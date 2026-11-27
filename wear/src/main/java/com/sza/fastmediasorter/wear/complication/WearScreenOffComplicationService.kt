@@ -55,7 +55,7 @@ class WearScreenOffComplicationService : SuspendingComplicationDataSourceService
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
-    private companion object {
+    companion object {
         // Clear of the stand-alone providers' 0..2 and the face slots' 355801..355804.
         const val REQUEST_CODE = 4018_00
     }

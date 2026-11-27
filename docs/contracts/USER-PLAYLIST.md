@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.25 02:51</sub>
+<sub class="doc-stamp">26.11.26 11:11</sub>
 
 # Pointer - `USER-PLAYLIST`
 
@@ -21,7 +21,7 @@
 - Refuse the JSON carrier whole (section 6 item A): a `.json` URL or a body opening with `{` / `[` imports nothing and shows its own message (`ImportResult.UnsupportedFormat`). That is the one refusal of 0.13 item 2, which the contract names `JsonCarrierUnread`: it is decided from the name before the body is read as a playlist, imports 0 entries and writes nothing.
 - Preserve local user customizations during import - never delete existing channels.
 - Classify imported stream URLs into audio / video using `StreamMediaKindClassifier`.
-- Deduplicate on insert by normalized stream URL (`addAllIgnoringDuplicates`). The key is the exact, case-sensitive match of 0.13 item 1: `StreamUrlNormalizer` folds only scheme and host case, the default port and a trailing slash, never `http` against `https`, so `duplicate` counts exact matches and this product reports no `folded` count.
+- Deduplicate on insert by the exact normalized key of 0.14 section 11 (`PlaylistDuplicateKey`) and store the supplied URL: a later occurrence in the file counts as skipped, a first occurrence already in storage as duplicate, and this product reports no `folded` count. Channel identity, pins and quality memory keep `StreamUrlNormalizer`. The replay of the key cases is open in the catalog registry.
 
 ## Where it lives here
 

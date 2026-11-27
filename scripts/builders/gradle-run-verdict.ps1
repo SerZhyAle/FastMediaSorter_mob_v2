@@ -20,6 +20,8 @@
 # Deliberately no Set-StrictMode here: this file is dot-sourced, so it would impose strict mode on
 # every consumer's whole scope - a side effect none of them asked for.
 
+. (Join-Path $PSScriptRoot '../utils/spawn-handle-isolation.ps1')
+
 # Gradle prints one of these whenever the worker process itself failed rather than a test inside it.
 # 'unexpected problem' is the generic wrapper; the executor line names the process and its exit code.
 $script:GradleWorkerDeathPatterns = @(
@@ -64,8 +66,8 @@ function Invoke-GradleClientWithFileOutput {
         $startInfo.Environment[$name] = $Arguments[$index]
         '"%' + $name + '%"'
     }
-    # Native file handles prevent the daemon from inheriting either the caller's output pipe or
-    # a managed redirection pipe whose asynchronous EOF wait could outlive the client.
+    # cmd's own file redirection leaves no managed redirection pipe whose asynchronous EOF wait
+    # could outlive the client; the caller's pipes are withheld at the start below (S4900).
     $command = '"%FMS_GRADLE_WRAPPER%" ' + ($references -join ' ') +
         ' >> "%FMS_GRADLE_OUTPUT%" 2>&1 < NUL'
     $startInfo.Arguments = '/d /v:off /s /c "' + $command + '"'
@@ -79,7 +81,7 @@ function Invoke-GradleClientWithFileOutput {
     $lines = [System.Collections.Generic.List[string]]::new()
     $pending = ''
     try {
-        $null = $process.Start()
+        $null = Invoke-WithoutHandleInheritance -Spawn { $process.Start() }
         do {
             $exited = $process.WaitForExit(100)
             $pending += $reader.ReadToEnd()

@@ -8,7 +8,8 @@
 <meta name="robots" content="noindex">
 <title>Довідка - Операції над файлами за розкладом</title>
 <link rel="stylesheet" href="help.css">
-<link rel="icon" type="image/png" href="img/product-mark.png">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" type="image/x-icon" href="../../favicon.ico">
 </head>
 <body class="help">
 <main class="container">
@@ -16,8 +17,10 @@
 <a href="index-uk.html">Зміст довідки</a><span class="sep" aria-hidden="true">/</span><span>Операції над файлами за розкладом</span>
 </nav>
 <header class="hero">
-<img class="product-mark" src="img/product-mark.png" width="48" height="48" alt="Fast Media Sorter">
+<div class="title-line">
+<picture><source media="(prefers-color-scheme: dark)" srcset="img/product-mark-dark.png"><img class="product-mark" src="img/product-mark.png" width="48" height="48" alt="Fast Media Sorter &amp; Organizer"></picture>
 <h1>Операції над файлами за розкладом</h1>
+</div>
 </header>
 <h2>Для чого цей екран</h2>
 <p class="lead">Операції за розкладом копіюють, переміщують, архівують або видаляють файли у фоні в заданий час - наприклад, щоночі переносять нові знімки з камери в мережеву папку. На цьому екрані вмикається функція, видно список операцій і видно, як минув кожен запуск.</p>
@@ -45,7 +48,7 @@
 </div>
 </details>
 <details class="el" id="enabled">
-<summary><span class="mk">2</span><span><span class="name">Використовувати операції за розкладом</span><span class="one">Вмикає або вимикає запуски за розкладом для всієї програми.</span></span></summary>
+<summary><span class="mk">2</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.99,2C6.47,2 2,6.48 2,12s4.47,10 9.99,10C17.52,22 22,17.52 22,12S17.52,2 11.99,2ZM12,20c-4.42,0 -8,-3.58 -8,-8s3.58,-8 8,-8 8,3.58 8,8 -3.58,8 -8,8ZM12.5,7H11v6l5.25,3.15 0.75,-1.23 -4.5,-2.67z" fill="currentColor"/></svg>Використовувати операції за розкладом</span><span class="one">Вмикає або вимикає запуски за розкладом для всієї програми.</span></span></summary>
 <div class="full">
 <p>Поки перемикач увімкнено, операції виконуються у свій час, навіть коли застосунок закрито. Поки вимкнено, за розкладом нічого не запускається, а кнопки й список приховано, але всі операції залишаються збереженими. Перемикач слідує за списком: він сам вимикається, коли ви видаляєте останню операцію, і знову вмикається, коли додаєте нову.</p>
 <dl class="facts">
@@ -61,7 +64,7 @@
 </details>
 <h3>Панель дій</h3>
 <details class="el" id="add">
-<summary><span class="mk">4</span><span><span class="name">Додати</span><span class="one">Створює нову операцію за розкладом.</span></span></summary>
+<summary><span class="mk">4</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" fill="currentColor"/></svg>Додати</span><span class="one">Створює нову операцію за розкладом.</span></span></summary>
 <div class="full">
 <p>Відкривається форма, у якій ви один раз описуєте завдання. Джерело - один із ваших ресурсів або будь-яка папка на пристрої. Операція - копіювання, переміщення, архівування або видалення; для всього, крім видалення, потрібне ще й призначення. Далі виберіть типи файлів, за бажанням - фільтр за часом (наприклад, лише нові з попередньої операції), додаткові обмеження за іменем, віком чи розміром, час початку й те, як часто повторювати (не частіше ніж раз на 15 хвилин). Якщо джерело лише для читання, доступне тільки копіювання. Кнопка «Зберегти в список операцій» додає нову картку до списку.</p>
 <p>Якщо ви прийшли з браузера файлів, форма відкривається з уже вибраним джерелом - папкою, у якій ви були. Переміщення й видалення прибирають вихідні файли у фоні, а на деяких пристроях для цього потрібен доступ до всіх файлів; якщо його немає, застосунок повідомить про це у сповіщенні.</p>
@@ -78,7 +81,7 @@
 </div>
 </details>
 <details class="el" id="pause">
-<summary><span class="mk">6</span><span><span class="name">Пауза всіх</span><span class="one">Призупиняє всі розклади або повертає їх у роботу.</span></span></summary>
+<summary><span class="mk">6</span><span><span class="name"><svg class="glyph" viewBox="0 0 24.0 24.0" aria-hidden="true" focusable="false"><path d="M6,19h4V5H6v14zm8,-14v14h4V5h-4z" fill="currentColor"/></svg>Пауза всіх</span><span class="one">Призупиняє всі розклади або повертає їх у роботу.</span></span></summary>
 <div class="full">
 <p>Поки розклади на паузі, кнопка називається «Відновити всі». Пауза зберігає всі операції та їхні налаштування, робить так, що «Запустити всі зараз» нічого не робить, і не дає застосунку знову ставити розклади в чергу після перезапуску. «Відновити всі» знімає паузу. Щоб призупинити одне завдання, скористайтеся перемикачем на його картці.</p>
 </div>
@@ -90,7 +93,7 @@
 </div>
 </details>
 <details class="el" id="clear-all">
-<summary><span class="mk">8</span><span><span class="name">Очистити все</span><span class="one">Одразу прибирає всі операції за розкладом.</span></span></summary>
+<summary><span class="mk">8</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15,16h4v2h-4zM15,8h7v2h-7zM15,12h6v2h-6zM3,18c0,1.1 0.9,2 2,2h6c1.1,0 2,-0.9 2,-2V8H3v10zM14,5h-3l-1,-1H6L5,5H2v2h12V5z" fill="currentColor"/></svg>Очистити все</span><span class="one">Одразу прибирає всі операції за розкладом.</span></span></summary>
 <div class="full">
 <p>Спершу застосунок питає «Очистити всі завдання за розкладом?». Після підтвердження всі операції видаляються, а їхні розклади скасовуються. Ваші файли не зачіпаються, журнал на панелі «Історія запусків» залишається. Коли список порожній, головний перемикач сам вимикається.</p>
 <dl class="facts">
@@ -182,7 +185,7 @@
 <li><a href="index-uk.html"><b>Зміст довідки</b></a></li>
 </ul>
 <footer class="help-foot">
-<span>Fast Media Sorter, 2026-11-24</span>
+<span>Fast Media Sorter &amp; Organizer, 2026-11-26</span>
 <a href="index-uk.html">Зміст довідки</a>
 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">Поставити запитання або повідомити про проблему</a>
 </footer>

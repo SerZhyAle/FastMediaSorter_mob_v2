@@ -29,7 +29,6 @@ compose-unmapped|wear|Icons.Filled.Videocam
 label-glyph|app_v2|app_v2/src/launcherEnabled/res/layout/gadget_launcher_stream_window_controls.xml|ic_play|launcher_stream_overlay_play_pause
 label-glyph|app_v2|app_v2/src/main/AndroidManifest.xml|ic_compass|widget_tourist_label
 label-glyph|app_v2|app_v2/src/main/java/com/sza/fastmediasorter/core/panel/OsShortcutCatalog.kt|ic_android|app_launch_panel_os_settings
-label-glyph|app_v2|app_v2/src/main/java/com/sza/fastmediasorter/ui/browse/managers/BrowseButtonSetupHelper.kt|ic_edit|rename
 label-glyph|app_v2|app_v2/src/main/res/layout-land/activity_browse.xml|ic_play|slideshow
 label-glyph|app_v2|app_v2/src/main/res/layout-land/activity_main.xml|ic_star_filled|tab_favorites
 label-glyph|app_v2|app_v2/src/main/res/layout-land/fragment_network_monitor_history.xml|ic_delete_sweep|network_monitor_history_clear

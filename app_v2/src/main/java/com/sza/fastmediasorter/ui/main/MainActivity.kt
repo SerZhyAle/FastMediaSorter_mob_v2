@@ -145,7 +145,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     private lateinit var permissionsHelper: MainStoragePermissionsHelper
     private lateinit var bannerManager: MainChromeOsBannerManager
     private val firstRunHints by lazy {
-        MainFirstRunHintsManager(this, binding.mainFirstRunHints, viewModel::addResource)
+        MainFirstRunHintsManager(this, binding.mainFirstRunHints, viewModel::addResource, ioDispatcher)
     }
     private lateinit var tabsManager: MainResourceTabsManager
     private lateinit var layoutChrome: MainLayoutChromeManager

@@ -53,7 +53,6 @@ import com.sza.fastmediasorter.ui.welcome.helpers.WelcomeTvNavigationManager
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import timber.log.Timber
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -768,7 +767,6 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
         // A second tap while the picker is already up would stack a duplicate showing the same choice.
         if (supportFragmentManager.findFragmentByTag(SearchableLanguagePickerDialog.TAG) != null) return
         val selectionCode = UiLanguagePickerItems.selectionCode(this)
-        Timber.d("S4836: welcome language picker selection=$selectionCode")
         SearchableLanguagePickerDialog.newInstanceForUiLanguage(selectionCode)
             .show(supportFragmentManager, SearchableLanguagePickerDialog.TAG)
     }

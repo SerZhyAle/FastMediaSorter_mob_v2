@@ -86,6 +86,8 @@ Set-Content -LiteralPath (Join-Path $LastFailedDir (Get-LastFailedFileName)) -En
 
 $code = Get-MergedExitCode -Merged $merged
 $flakyCount = @($merged.flows | Where-Object { $_.flaky }).Count
-Write-Host ("merge-shard-results: {0} shard(s), {1} flow(s), {2} failed, {3} skipped, {4} flaky -> {5} (exit {6})" -f `
-    $ExpectedCount, $merged.total, $merged.failed, $merged.skipped, $flakyCount, $Output, $code)
+# CHECK-VERDICT 0.14 item A: run = executed flows (passed and failed), skipped = selected, not executed.
+$verdict = if ($code -eq 0) { 'PASS' } else { 'FAIL' }
+Write-Host ("merge-shard-results: {0} (run={1} skipped={2} failed={3} flaky={4} shards={5} exit={6}, {7})" -f `
+    $verdict, ($merged.total - $merged.skipped), $merged.skipped, $merged.failed, $flakyCount, $ExpectedCount, $code, $Output)
 exit $code

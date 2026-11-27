@@ -66,6 +66,7 @@ object WearBroadcastEndpoints {
     private const val TRANSPORT_HTTP = "HTTP"
     private const val TRANSPORT_RTSP = "RTSP"
     private const val TRANSPORT_RELAY = "RELAY"
+    private const val SCHEME_HTTP = "http"
     private const val SCHEME_HTTPS = "https"
     private const val SCHEME_RTSP = "rtsp"
     private const val HTTPS_PORT = 443
@@ -127,6 +128,7 @@ object WearBroadcastEndpoints {
         recordMode: String?,
         boxPending: Boolean = false,
     ): List<WearBroadcastEndpoint> {
+        Timber.d("S4891: Wear broadcast endpoints read")
         val schema = schemaVersion(descriptor)
         if (schema > SUPPORTED_SCHEMA_VERSION) {
             Timber.w(
@@ -159,7 +161,12 @@ object WearBroadcastEndpoints {
         boxPending: Boolean,
     ): WearBroadcastEndpoint? {
         val uri = parseUri(record.text(KEY_URL))
-        return when (record.text(KEY_TRANSPORT)?.uppercase()) {
+        val transport = if (record.has(KEY_TRANSPORT)) {
+            record.text(KEY_TRANSPORT)?.uppercase()
+        } else {
+            inferLanTransport(uri, record)
+        }
+        return when (transport) {
             TRANSPORT_HTTP, TRANSPORT_RTSP -> uri?.let { lan(it, mode) }
             TRANSPORT_RELAY -> {
                 val seal = relaySeal(record)
@@ -169,6 +176,16 @@ object WearBroadcastEndpoints {
                     ?.let { relay(it, broadcastId, record.text(KEY_CERT_FINGERPRINT), mode) }
                     ?.copy(groupKey = (seal as? WearRelaySeal.Keyed)?.groupKey)
             }
+            else -> null
+        }
+    }
+
+    private fun inferLanTransport(uri: URI?, record: JsonObject): String? {
+        // An unlabelled sealed endpoint cannot be routed to a clear LAN player (LIVE-BROADCAST W and AA).
+        if (record.has(E2eBroadcastSeals.KEY_SEAL)) return null
+        return when (uri?.scheme?.lowercase()) {
+            SCHEME_RTSP -> TRANSPORT_RTSP
+            SCHEME_HTTP -> TRANSPORT_HTTP
             else -> null
         }
     }

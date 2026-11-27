@@ -42,7 +42,6 @@ import com.sza.fastmediasorter.utils.SafHelper
 import com.sza.fastmediasorter.utils.keepLongestWordOnOneLine
 import com.sza.fastmediasorter.utils.setOnClickListenerDebounced
 import com.sza.fastmediasorter.utils.setOnLongClickListenerDebounced
-import timber.log.Timber
 
 /** Callback from the adapter to the host (MainActivity) to start an ItemTouchHelper drag. */
 interface DragStartListener {
@@ -639,7 +638,6 @@ class ResourceAdapter(
         val moreActionsButton: android.view.View get() = binding.btnMoreActions
 
         init {
-            Timber.d("S4631: resource tile action target ${cardActionButtonPx(binding.root.resources)}px")
             binding.tvResourceName.keepLongestWordOnOneLine(
                 binding.root.resources.getDimension(R.dimen.text_size_tiny)
             )
@@ -781,7 +779,6 @@ class ResourceAdapter(
                 // every tile, the button-less one included, so a recycled holder never keeps a stale height
                 // and neighbouring tiles stay one height.
                 tvMediaTypes.minHeight = cardActionButtonPx(root.resources)
-                Timber.d("S4791: resource tile bottom strip ${tvMediaTypes.minHeight}px")
                 if (resource.id == -100L) {
                     btnMoreActions.visibility = android.view.View.GONE
                 } else {
@@ -842,7 +839,6 @@ class ResourceAdapter(
                 }
 
                 tvResourcePath.text = displayPath(resource)
-                Timber.d("S4847: row=${resource.name} path=${tvResourcePath.text} iconId=${resource.iconId}")
 
                 if (!resource.comment.isNullOrBlank()) {
                     tvResourceComment.text = resource.comment
@@ -1069,7 +1065,6 @@ class ResourceAdapter(
                     layoutInlineActions.visibility = android.view.View.GONE
                     ivDragHandle.visibility = android.view.View.GONE
                 } else {
-                    Timber.d("S4631: resource row action target ${cardActionButtonPx(root.resources)}px")
                     val isPredefinedVirtualResource = resource.path in VirtualPathUtils.ALL_VIRTUAL_PATHS
 
                     val showInlineActions = !overflowModeEnabled &&

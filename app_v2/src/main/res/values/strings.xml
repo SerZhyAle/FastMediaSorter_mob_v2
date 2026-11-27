@@ -4770,4 +4770,5 @@
     <string name="main_first_step_hint_action">Add folder</string>
     <string name="share_to_none_enabled">No Send to.. target is turned on for this kind of item. Turn one on in Settings - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">Station added to Own</string>
+    <string name="companion_import_fingerprint_error">This config has no valid server key fingerprint. Export it again on the device that shares it, then import the new copy.</string>
 </resources>

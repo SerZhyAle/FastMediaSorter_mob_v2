@@ -23,8 +23,15 @@
     covered folder passed. The other roots keep the directory rule.
 
     The local, gitignored registry dev/DOCUMENT_REGISTRY.jsonl is read when present (S4653): its globs name
-    files like the tracked ones, and each of its globs must match a file - the canon harness reads one
-    registry path only, so nothing else checks the local corpus. An absent local registry is no finding.
+    files like the tracked ones and count towards the covered set. An absent local registry is no finding.
+
+    S4924: the record rules are the harness validator's and this gate keeps no copy of them - registry -> disk
+    for both registries, the flags of a local record, ids unique across both, and the DOC-INTERNAL-QUALITY
+    item W generator/check fields under -Strict (the profile declares the local registry, HARNESS-PROFILE
+    rule 18). A tree that carries scripts/document_registry/validate.ps1 has that validator run with -Strict
+    before the walk, and its refusal is this gate's refusal: the release scope is where this repository
+    refuses a generated record naming neither field. A fixture tree carries no forwarder and is judged by
+    the walk alone.
 
     The roots are DECLARED here, never derived from git (strategic ADR-1). Measured 2026-09-06, the
     git index answers "is this a maintained document" wrongly in both directions on this tree:
@@ -50,8 +57,9 @@
 Exit codes:
     0 - every directory holding documents is covered by a record or accounted for in the baseline.
     1 - a directory or a file-level-root file is unaccounted for, a baseline reason is too thin, a
-        baseline row is stale, or a local registry glob matches no file.
-    2 - cannot verify: the registry is missing or unreadable, or RepoRoot does not exist.
+        baseline row is stale, or the registry validator refused under -Strict.
+    2 - cannot verify: the registry is missing or unreadable, RepoRoot does not exist, or the registry
+        validator could not run.
 #>
 [CmdletBinding()]
 param(
@@ -70,6 +78,30 @@ if (-not (Test-Path -LiteralPath $RepoRoot -PathType Container)) {
     exit 2
 }
 $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
+
+# --- record rules: the harness validator's, run once before the walk -------------------------------
+# S4924. This gate keeps no copy of them (see the header). A non-zero exit of the validator is a verdict
+# being read here, not a terminating error of this gate, hence the local preference change.
+$validatorPath = Join-Path $RepoRoot 'scripts/document_registry/validate.ps1'
+if (Test-Path -LiteralPath $validatorPath -PathType Leaf) {
+    $pwshExe = (Get-Process -Id $PID).Path
+    $ErrorActionPreference = 'Continue'
+    $validatorOutput = @(& $pwshExe -NoProfile -File $validatorPath -Strict 2>&1 | ForEach-Object { [string]$_ })
+    $validatorExit = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($validatorExit -ne 0) {
+        foreach ($line in $validatorOutput) { Write-Host "  $line" -ForegroundColor Red }
+        if ($validatorExit -eq 2) {
+            Write-Host "assert-document-registry-coverage: COULD NOT VERIFY - the registry validator could not run" -ForegroundColor Yellow
+            exit 2
+        }
+        Write-Host "assert-document-registry-coverage: FAIL (registry validator refused under -Strict)" -ForegroundColor Red
+        exit 1
+    }
+    if (-not $Quiet) {
+        foreach ($line in $validatorOutput) { Write-Host "  $line" -ForegroundColor Gray }
+    }
+}
 
 # A document is a .md file. Widening this set is a strategic extension point (section 5.3), not a
 # free change: every added extension drags its own tree of data files into the baseline.
@@ -176,41 +208,6 @@ function Test-FileRow {
 }
 
 $errors = [System.Collections.Generic.List[string]]::new()
-$advisories = [System.Collections.Generic.List[string]]::new()
-
-function Test-RenderFields {
-    <#
-        DOC-INTERNAL-QUALITY item W (S4653): a generated record names its generator and its drift check as
-        fields, each a command whose first .ps1 token exists. `check` = `none` is accepted as an ADVISORY -
-        the renders that have no drift check today are listed on every run rather than hidden as free text.
-    #>
-    param($Record)
-    $names = @($Record.PSObject.Properties.Name)
-    $isGenerated = ($names -contains 'generated') -and [bool]$Record.generated
-    if (-not $isGenerated) {
-        if ($names -contains 'generator') {
-            $errors.Add("record '$($Record.id)': carries 'generator' but is not generated - drop the field or set generated true")
-        }
-        return
-    }
-    foreach ($field in 'generator', 'check') {
-        $value = if ($names -contains $field) { "$($Record.$field)".Trim() } else { '' }
-        if (-not $value) {
-            $errors.Add("record '$($Record.id)': generated record has no '$field' field - name the command (DOC-INTERNAL-QUALITY item W)")
-            continue
-        }
-        if ($field -eq 'check' -and $value -ieq 'none') {
-            $advisories.Add("record '$($Record.id)': render has no drift check (check = none)")
-            continue
-        }
-        $script = @(($value -split '\s+') | Where-Object { $_ -like '*.ps1' } | Select-Object -First 1)
-        if (-not $script) {
-            $errors.Add("record '$($Record.id)': '$field' names no .ps1 command: $value")
-        } elseif (-not (Test-Path -LiteralPath (Join-Path $RepoRoot $script[0]))) {
-            $errors.Add("record '$($Record.id)': '$field' names a script that does not exist: $($script[0])")
-        }
-    }
-}
 
 # --- covered set: every directory a record glob actually reaches -------------------------------
 # Directory EQUALITY, never prefix: `.claude/` had covered siblings when `.claude/rules/` was
@@ -225,6 +222,8 @@ $covered = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::O
 $namedFiles = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
 $recordCount = 0
 $localRecordCount = 0
+# The path .sza-profile.json declares as paths.localDocumentRegistry (HARNESS-PROFILE rule 18). Read here for
+# the covered set only: the record rules of both registries are the validator's (S4924).
 $localRegistryPath = Join-Path $RepoRoot 'dev/DOCUMENT_REGISTRY.jsonl'
 $registrySources = @(@{ Path = $registryPath; Local = $false })
 if (Test-Path -LiteralPath $localRegistryPath) { $registrySources += @{ Path = $localRegistryPath; Local = $true } }
@@ -236,13 +235,9 @@ try {
             try { $record = "$line".Trim() | ConvertFrom-Json } catch { continue }
             if (-not ($record.PSObject.Properties.Name -contains 'paths')) { continue }
             if ($source.Local) { $localRecordCount++ } else { $recordCount++ }
-            Test-RenderFields -Record $record
             foreach ($registered in @($record.paths)) {
                 $pattern = Join-Path $RepoRoot ("$registered" -replace '/', [IO.Path]::DirectorySeparatorChar)
                 $matchedFiles = @(Get-ChildItem -Path $pattern -File -ErrorAction SilentlyContinue)
-                if ($source.Local -and $matchedFiles.Count -eq 0) {
-                    $errors.Add("local registry record '$($record.id)': glob '$registered' matches no file - fix or delete the glob in dev/DOCUMENT_REGISTRY.jsonl")
-                }
                 foreach ($file in $matchedFiles) {
                     [void]$covered.Add((Get-RelativeDirectory -FullPath $file.FullName))
                     [void]$namedFiles.Add((Get-RelativePath -FullPath $file.FullName))
@@ -359,6 +354,5 @@ if (-not $Quiet) {
     Write-Host ("  records: {0} (+{1} local)   covered directories: {2}   document directories: {3}   file-level files: {4}   baseline rows: {5}" -f `
         $recordCount, $localRecordCount, $covered.Count, $documentDirectories.Count, $fileLevelFiles.Count, $baseline.Count) -ForegroundColor Gray
 }
-foreach ($advisory in $advisories) { Write-Host "  advisory: $advisory" -ForegroundColor Yellow }
 Write-Host "assert-document-registry-coverage: PASS (every document directory is registered or accounted for)" -ForegroundColor Green
 exit 0

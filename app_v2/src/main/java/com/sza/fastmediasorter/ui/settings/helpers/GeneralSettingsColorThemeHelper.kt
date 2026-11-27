@@ -11,7 +11,6 @@ import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 /**
  * S0328: owns the "Color theme" spinner in Settings → General.
@@ -83,7 +82,6 @@ class GeneralSettingsColorThemeHelper(
             .setPositiveButton(R.string.restart) { _, _ ->
                 val activity = fragment.requireActivity()
                 fragment.viewLifecycleOwner.lifecycleScope.launch {
-                    Timber.d("S4824: theme restart confirmed value=%s, awaiting write", newValue)
                     viewModel.updateSettingsAwaitingWrite { it.copy(colorTheme = newValue) }
                     ColorThemePrefs.applyMode(newValue)
                     LocaleHelper.markReturnToSettings(activity)

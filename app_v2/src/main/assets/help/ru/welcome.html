@@ -7,16 +7,18 @@
 <meta name="color-scheme" content="light dark">
 <title>Справка - Мастер приветствия</title>
 <link rel="stylesheet" href="../help.css">
-<link rel="icon" type="image/png" href="../img/product-mark.png">
 </head>
 <body class="help">
+<div class="doc-stamp">26.11.26 20:13</div>
 <main class="container">
 <nav class="help-crumbs" aria-label="Оглавление справки">
 <a href="index.html">Оглавление справки</a><span class="sep" aria-hidden="true">/</span><span>Мастер приветствия</span>
 </nav>
 <header class="hero">
-<img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter">
+<div class="title-line">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../img/product-mark-dark.png"><img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter &amp; Organizer"></picture>
 <h1>Мастер приветствия</h1>
+</div>
 </header>
 <h2>Для чего этот экран</h2>
 <p class="lead">Мастер приветствия запускается при первом старте и проводит вас через язык, тему, профиль устройства, сетевые источники, возможности, разрешения и плеер по умолчанию. Позже его можно открыть снова из настроек.</p>
@@ -101,19 +103,19 @@
 </details>
 <h3>Сетевые ресурсы</h3>
 <details class="el" id="smb">
-<summary><span class="mk">10</span><span><span class="name">Локальная сеть (Ethernet) SMB</span><span class="one">Включает общие папки в локальной сети.</span></span></summary>
+<summary><span class="mk">10</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10,4H4C2.9,4 2,4.9 2,6L2,18C2,19.1 2.9,20 4,20H20C21.1,20 22,19.1 22,18V8C22,6.9 21.1,6 20,6H12L10,4ZM7,16a2,2 0,1,0 4,0a2,2 0,1,0 -4,0ZM11.5,12a2,2 0,1,0 4,0a2,2 0,1,0 -4,0ZM16,16a2,2 0,1,0 4,0a2,2 0,1,0 -4,0ZM10.993,15.232L12.503,13.889L11.507,12.768L9.997,14.111ZM14.497,13.889L16.007,15.232L17.003,14.111L15.493,12.768Z" fill="currentColor" fill-rule="evenodd"/></svg>Локальная сеть (Ethernet) SMB</span><span class="one">Включает общие папки в локальной сети.</span></span></summary>
 <div class="full">
 <p>Например: общая папка на компьютере с Windows, NAS вроде Synology или QNAP, USB-диск, подключённый к роутеру.</p>
 </div>
 </details>
 <details class="el" id="ftp">
-<summary><span class="mk">11</span><span><span class="name">Компьютер в интернете (S)FTP</span><span class="one">Включает серверы по FTP и SFTP.</span></span></summary>
+<summary><span class="mk">11</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2zm2 5c1.1 0 2 .9 2 2v1h1v4h-6v-4h1v-1c0-1.1.9-2 2-2zm-1 3v-1c0-.55.45-1 1-1s1 .45 1 1v1h-2z" fill="currentColor"/></svg>Компьютер в интернете (S)FTP</span><span class="one">Включает серверы по FTP и SFTP.</span></span></summary>
 <div class="full">
 <p>Например: хостинг по FTP, собственный домашний сервер по SFTP, камера, которая выгружает снимки в папку FTP.</p>
 </div>
 </details>
 <details class="el" id="cloud">
-<summary><span class="mk">12</span><span><span class="name">В облачных ресурсах</span><span class="one">Включает облачные хранилища: Google Drive, OneDrive и Dropbox.</span></span></summary>
+<summary><span class="mk">12</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) scale(0.917 0.917) translate(-12 -12)"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.36 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z" fill="currentColor"/></g></svg>В облачных ресурсах</span><span class="one">Включает облачные хранилища: Google Drive, OneDrive и Dropbox.</span></span></summary>
 <div class="full">
 <p>Например: войдите в Google Drive один раз и открывайте резервную копию фотографий как обычную папку. В версиях без поддержки облака эта строка скрыта.</p>
 </div>
@@ -125,62 +127,62 @@
 </div>
 </details>
 <details class="el" id="exchange-portal">
-<summary><span class="mk">14</span><span><span class="name">Обмен медиа между устройствами</span><span class="one">Открывает руководство по обмену медиа между устройствами.</span></span></summary>
+<summary><span class="mk">14</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.99,11L3,15l3.99,4v-3H14v-2H6.99v-3zM21,9l-3.99,-4v3H10v2h7.01v3L21,9z" fill="currentColor"/></svg>Обмен медиа между устройствами</span><span class="one">Открывает руководство по обмену медиа между устройствами.</span></span></summary>
 <div class="full">
 <p>Загляните, когда нужно переносить файлы между своими устройствами.</p>
 </div>
 </details>
 <h3>Что приложение будет делать?</h3>
 <details class="el" id="file-manager">
-<summary><span class="mk">15</span><span><span class="name">Разрешить режим «Все файлы»</span><span class="one">Разрешает режим «Все файлы».</span></span></summary>
+<summary><span class="mk">15</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10,4H4c-1.1,0 -1.99,0.9 -1.99,2L2,18c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V8c0,-1.1 -0.9,-2 -2,-2h-8l-2,-2z" fill="currentColor"/></svg>Разрешить режим «Все файлы»</span><span class="one">Разрешает режим «Все файлы».</span></span></summary>
 <div class="full">
 <p>Переключатель лишь разрешает режим, а включать его нужно отдельно для каждого ресурса.</p>
 </div>
 </details>
 <details class="el" id="audio">
-<summary><span class="mk">16</span><span><span class="name">Аудио</span><span class="one">Включает музыку и аудио.</span></span></summary>
+<summary><span class="mk">16</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12,3v9.28c-0.47,-0.17 -0.97,-0.28 -1.5,-0.28C8.01,12 6,14.01 6,16.5S8.01,21 10.5,21c2.31,0 4.2,-1.75 4.45,-4H15V6h4V3h-7z" fill="currentColor"/></svg>Аудио</span><span class="one">Включает музыку и аудио.</span></span></summary>
 <div class="full">
 <p>Воспроизведение музыки и аудио, сортировка треков по папкам.</p>
 </div>
 </details>
 <details class="el" id="video">
-<summary><span class="mk">17</span><span><span class="name">Видео</span><span class="one">Включает видео.</span></span></summary>
+<summary><span class="mk">17</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17,10.5V7c0,-0.55 -0.45,-1 -1,-1H4c-0.55,0 -1,0.45 -1,1v10c0,0.55 0.45,1 1,1h12c0.55,0 1,-0.45 1,-1v-3.5l4,4v-11l-4,4z" fill="currentColor"/></svg>Видео</span><span class="one">Включает видео.</span></span></summary>
 <div class="full">
 <p>Воспроизведение видео и сортировка роликов встроенным плеером.</p>
 </div>
 </details>
 <details class="el" id="documents">
-<summary><span class="mk">18</span><span><span class="name">Документы</span><span class="one">Включает документы.</span></span></summary>
+<summary><span class="mk">18</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18,2H6C4.9,2 4,2.9 4,4v16c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V4C20,2.9 19.1,2 18,2zM18,20H6V4h2v8l2.5,-1.5L13,12V4h5V20z" fill="currentColor"/></svg>Документы</span><span class="one">Включает документы.</span></span></summary>
 <div class="full">
 <p>Открытие PDF, текста, электронных книг и офисных файлов.</p>
 </div>
 </details>
 <details class="el" id="ocr">
-<summary><span class="mk">19</span><span><span class="name">Распознавание текста (OCR)</span><span class="one">Включает распознавание текста на изображениях и сканах.</span></span></summary>
+<summary><span class="mk">19</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5,9h3c0.6,0 1,0.5 1,1v4c0,0.5 -0.4,1 -1,1h-3c-0.6,0 -1,-0.5 -1,-1v-4c0,-0.5 0.4,-1 1,-1zM5,10.5v3h2v-3zM13.5,9h-3c-0.6,0 -1,0.5 -1,1v4c0,0.5 0.4,1 1,1h3c0.6,0 1,-0.5 1,-1v-0.5h-3.5v-3h3.5V10c0,-0.5 -0.4,-1 -1,-1zM15.5,9v6h1.5v-2h1.1l1.4,2h1.7l-1.5,-2.1c0.5,-0.2 0.8,-0.7 0.8,-1.2V10c0,-0.6 -0.5,-1 -1,-1zM17,10.5h2v1h-2z" fill="currentColor" fill-rule="evenodd"/></svg>Распознавание текста (OCR)</span><span class="one">Включает распознавание текста на изображениях и сканах.</span></span></summary>
 <div class="full">
 <p>Текст распознаётся и копируется. Пакет распознавания загружается прямо на этой странице, ход загрузки виден под строкой, а функция включается после успешной загрузки.</p>
 </div>
 </details>
 <details class="el" id="translation">
-<summary><span class="mk">20</span><span><span class="name">Перевод</span><span class="one">Включает перевод распознанного и выделенного текста.</span></span></summary>
+<summary><span class="mk">20</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12.87,15.07l-2.54,-2.51 0.03,-0.03c1.74,-1.94 2.98,-4.17 3.71,-6.53L17,6L17,4h-7L10,2L8,2v2L1,4v1.99h11.17C11.5,7.92 10.44,9.75 9,11.35 8.07,10.32 7.3,9.19 6.69,8h-2c0.73,1.63 1.73,3.17 2.98,4.56l-5.09,5.02L4,19l5,-5 3.11,3.11 0.76,-2.04zM18.5,10h-2L12,22h2l1.12,-3h4.75L21,22h2l-4.5,-12zM15.88,17l1.62,-4.33L19.12,17h-3.24z" fill="currentColor"/></svg>Перевод</span><span class="one">Включает перевод распознанного и выделенного текста.</span></span></summary>
 <div class="full">
 <p>Работает офлайн. Пакет перевода загружается прямо на этой странице, а функция включается после успешной загрузки.</p>
 </div>
 </details>
 <details class="el" id="streams">
-<summary><span class="mk">21</span><span><span class="name">Трансляции</span><span class="one">Включает интернет-трансляции.</span></span></summary>
+<summary><span class="mk">21</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21,6h-7.59l3.29,-3.29L16,2l-4,4 -4,-4 -0.71,0.71L10.59,6H3c-1.1,0 -2,0.89 -2,2v12c0,1.1 0.9,2 2,2h18c1.1,0 2,-0.9 2,-2V8c0,-1.11 -0.9,-2 -2,-2zM21,20H3V8h18v12zM9,10v8l7,-4z" fill="currentColor"/></svg>Трансляции</span><span class="one">Включает интернет-трансляции.</span></span></summary>
 <div class="full">
 <p>Воспроизведение интернет-трансляций и импорт встроенного каталога. Каталог импортируется прямо на этой странице, ход импорта виден под строкой.</p>
 </div>
 </details>
 <details class="el" id="statistics">
-<summary><span class="mk">22</span><span><span class="name">Сбор статистики</span><span class="one">Включает статистику использования.</span></span></summary>
+<summary><span class="mk">22</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13,3c-4.97,0 -9,4.03 -9,9H1l3.89,3.89 0.07,0.14L9,12H6c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.93,0 -3.68,-0.79 -4.94,-2.06l-1.42,1.42C8.27,19.99 10.51,21 13,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9zm-1,5v5l4.28,2.54 0.72,-1.21 -3.5,-2.08V8H12z" fill="currentColor"/></svg>Сбор статистики</span><span class="one">Включает статистику использования.</span></span></summary>
 <div class="full">
 <p>Она собирается на вашем устройстве, автоматически ничего не отправляется.</p>
 </div>
 </details>
 <details class="el" id="gestures">
-<summary><span class="mk">23</span><span><span class="name">Включить жесты</span><span class="one">Включает свайпы от левого края экрана.</span></span></summary>
+<summary><span class="mk">23</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) translate(-12.3 -13.5)"><path d="M9,11.24V7.5C9,6.12 10.12,5 11.5,5S14,6.12 14,7.5v3.74c1.21,-0.81 2,-2.18 2,-3.74C16,5.01 13.99,3 11.5,3S7,5.01 7,7.5c0,1.56 0.79,2.93 2,3.74zM18.84,15.87l-4.54,-2.26c-0.17,-0.07 -0.35,-0.11 -0.54,-0.11H13v-6C13,6.67 12.33,6 11.5,6S10,6.67 10,7.5v10.74l-3.43,-0.72c-0.08,-0.01 -0.15,-0.03 -0.24,-0.03 -0.31,0 -0.59,0.13 -0.79,0.33l-0.79,0.8 4.94,4.94c0.27,0.27 0.65,0.44 1.06,0.44h6.79c0.75,0 1.33,-0.55 1.44,-1.28l0.75,-5.27c0.01,-0.07 0.02,-0.14 0.02,-0.2 0,-0.62 -0.38,-1.16 -0.92,-1.4z" fill="currentColor"/></g></svg>Включить жесты</span><span class="one">Включает свайпы от левого края экрана.</span></span></summary>
 <div class="full">
 <p>Свайпы открывают меню и делают скриншот - обычный или тихий. Сначала Android может запросить разрешение «Поверх других приложений».</p>
 </div>
@@ -247,7 +249,7 @@
 <li><a href="index.html"><b>Оглавление справки</b></a></li>
 </ul>
 <footer class="help-foot">
-<span>Fast Media Sorter, 2026-11-24</span>
+<span>Fast Media Sorter &amp; Organizer, 2026-11-26</span>
 <a href="index.html">Оглавление справки</a>
 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">Задать вопрос или сообщить о проблеме</a>
 </footer>

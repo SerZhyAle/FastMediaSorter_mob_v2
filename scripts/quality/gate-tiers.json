@@ -868,6 +868,11 @@
       "medianSec": null,
       "runs": 0
     },
+    "assert-docs-seo-limits.ps1": {
+      "tier": "release",
+      "medianSec": null,
+      "runs": 0
+    },
     "generate-toolchain-pins.ps1": {
       "tier": "fast",
       "medianSec": 0.64,

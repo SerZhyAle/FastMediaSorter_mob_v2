@@ -7,16 +7,18 @@
 <meta name="color-scheme" content="light dark">
 <title>Справка - Браузер файлов</title>
 <link rel="stylesheet" href="../help.css">
-<link rel="icon" type="image/png" href="../img/product-mark.png">
 </head>
 <body class="help">
+<div class="doc-stamp">26.11.26 20:13</div>
 <main class="container">
 <nav class="help-crumbs" aria-label="Оглавление справки">
 <a href="index.html">Оглавление справки</a><span class="sep" aria-hidden="true">/</span><span>Браузер файлов</span>
 </nav>
 <header class="hero">
-<img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter">
+<div class="title-line">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../img/product-mark-dark.png"><img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter &amp; Organizer"></picture>
 <h1>Браузер файлов</h1>
+</div>
 </header>
 <h2>Для чего этот экран</h2>
 <p class="lead">Браузер файлов показывает содержимое одного ресурса: папки и файлы плитками или списком. Здесь вы находите нужный файл, сортируете и фильтруете папку, выделяете файлы и выполняете над ними действия или запускаете воспроизведение.</p>
@@ -38,7 +40,7 @@
 <div class="elements">
 <h3>Навигация и поиск</h3>
 <details class="el" id="back">
-<summary><span class="mk">1</span><span><span class="name">Назад</span><span class="one">Возвращает на шаг назад: из текущей папки, а из верхней папки - в список ресурсов.</span></span></summary>
+<summary><span class="mk">1</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z" fill="currentColor"/></svg>Назад</span><span class="one">Возвращает на шаг назад: из текущей папки, а из верхней папки - в список ресурсов.</span></span></summary>
 <div class="full">
 <p>Кнопка «Назад» устройства делает то же самое, поэтому из глубокой папки вы выходите по одному уровню, а не вылетаете из ресурса одним нажатием.</p>
 </div>
@@ -56,7 +58,7 @@
 </div>
 </details>
 <details class="el" id="filter">
-<summary><span class="mk">4</span><span><span class="name">Фильтр</span><span class="one">Сужает список по дате, размеру и типу медиа.</span></span></summary>
+<summary><span class="mk">4</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.25,5.61C6.27,8.2 10,13 10,13v6c0,0.55 0.45,1 1,1h2c0.55,0 1,-0.45 1,-1v-6s3.72,-4.8 5.74,-7.39c0.51,-0.66 0.04,-1.61 -0.79,-1.61H5.04c-0.83,0 -1.3,0.95 -0.79,1.61z" fill="currentColor"/></svg>Фильтр</span><span class="one">Сужает список по дате, размеру и типу медиа.</span></span></summary>
 <div class="full">
 <p>Задайте диапазон дат, диапазон размера в мегабайтах или отметьте нужные типы медиа и примените. Небольшое число на кнопке показывает, сколько фильтров включено, а строка под панелью - какие именно. Фильтр относится к этому ресурсу, а кнопка сброса отменяет его целиком.</p>
 </div>
@@ -81,25 +83,25 @@
 </details>
 <h3>Выделение и новые файлы</h3>
 <details class="el" id="select-all">
-<summary><span class="mk">8</span><span><span class="name">Выбрать всё</span><span class="one">Выделяет все файлы в папке.</span></span></summary>
+<summary><span class="mk">8</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z M18 8l-6 6-2-2-1.5 1.5L12 17l7.5-7.5z" fill="currentColor"/></svg>Выбрать всё</span><span class="one">Выделяет все файлы в папке.</span></span></summary>
 <div class="full">
 <p>Удобно перед копированием, перемещением или удалением, когда нужна вся папка. Начать выделение можно и долгим нажатием на файл, отмечая файлы по одному.</p>
 </div>
 </details>
 <details class="el" id="deselect-all">
-<summary><span class="mk">9</span><span><span class="name">Снять выбор</span><span class="one">Снимает выделение.</span></span></summary>
+<summary><span class="mk">9</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z M18 7.41L16.59 6 12 10.59 7.41 6 6 7.41 10.59 12 6 16.59 7.41 18 12 13.41 16.59 18 18 16.59 13.41 12 18 7.41z" fill="currentColor"/></svg>Снять выбор</span><span class="one">Снимает выделение.</span></span></summary>
 <div class="full">
 <p>Панель действий внизу при этом пропадает. Нажатие на отмеченную галочку снимает выделение только с этого файла.</p>
 </div>
 </details>
 <details class="el" id="create-folder">
-<summary><span class="mk">10</span><span><span class="name">Создать папку</span><span class="one">Добавляет подпапку в текущую папку.</span></span></summary>
+<summary><span class="mk">10</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20,6h-8l-2,-2H4c-1.11,0 -2,0.89 -2,2v12c0,1.11 0.89,2 2,2h16c1.11,0 2,-0.89 2,-2V8c0,-1.11 -0.89,-2 -2,-2zM19,14h-3v3h-2v-3h-3v-2h3V9h2v3h3v2z" fill="currentColor"/></svg>Создать папку</span><span class="one">Добавляет подпапку в текущую папку.</span></span></summary>
 <div class="full">
 <p>Работает на папках устройства, сетевых папках и облачных ресурсах. На ресурсе только для чтения кнопка скрыта.</p>
 </div>
 </details>
 <details class="el" id="create-text-note">
-<summary><span class="mk">11</span><span><span class="name">Создать заметку</span><span class="one">Начинает новую текстовую заметку в текущей папке.</span></span></summary>
+<summary><span class="mk">11</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14,2L6,2C4.9,2 4,2.9 4,4L4,20C4,21.1 4.9,22 6,22L18,22C19.1,22 20,21.1 20,20L20,8L14,2ZM18,20L6,20L6,4L13,4L13,9L18,9L18,20ZM11,17L13,17L13,14L16,14L16,12L13,12L13,9L11,9L11,12L8,12L8,14L11,14L11,17Z" fill="currentColor"/></svg>Создать заметку</span><span class="one">Начинает новую текстовую заметку в текущей папке.</span></span></summary>
 <div class="full">
 <p>Заметка сохраняется, только когда вы её сохраните, и имя спрашивается именно в этот момент. На ресурсе только для чтения кнопка скрыта.</p>
 </div>
@@ -130,7 +132,7 @@
 </div>
 </details>
 <details class="el" id="more-actions">
-<summary><span class="mk">16</span><span><span class="name">Ещё: действия с ресурсом</span><span class="one">Открывает меню со всем, чего нет на панели.</span></span></summary>
+<summary><span class="mk">16</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12,8c1.1,0 2,-0.9 2,-2s-0.9,-2 -2,-2 -2,0.9 -2,2 0.9,2 2,2zM12,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2zM12,16c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z" fill="currentColor"/></svg>Ещё: действия с ресурсом</span><span class="one">Открывает меню со всем, чего нет на панели.</span></span></summary>
 <div class="full">
 <p>Команды, не поместившиеся на узком экране, переезжают сюда, так что ничего не пропадает. В меню есть и действия с ресурсом, например поиск дубликатов, «Настройки программы» и «Справка», которая открывает эту страницу; клавиша F1 открывает её тоже.</p>
 </div>
@@ -206,7 +208,7 @@
 <li><a href="index.html"><b>Оглавление справки</b></a></li>
 </ul>
 <footer class="help-foot">
-<span>Fast Media Sorter, 2026-11-24</span>
+<span>Fast Media Sorter &amp; Organizer, 2026-11-26</span>
 <a href="index.html">Оглавление справки</a>
 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">Задать вопрос или сообщить о проблеме</a>
 </footer>

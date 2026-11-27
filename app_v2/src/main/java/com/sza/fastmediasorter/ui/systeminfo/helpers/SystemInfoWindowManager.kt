@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -66,8 +67,8 @@ class SystemInfoWindowManager @Inject constructor(
             onCopyField = { label, value -> onCopyField(label, value) },
         )
 
-        val isLandscape = activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val spanCount = if (isLandscape) SPAN_COUNT_LANDSCAPE else SPAN_COUNT_PORTRAIT
+        val spanCount = resolveSpanCount(activity.resources)
+        Timber.d("S4916: system info grid span count $spanCount")
         val gridLayoutManager = GridLayoutManager(activity, spanCount).apply {
             spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
                 override fun getSpanSize(position: Int): Int {
@@ -262,6 +263,24 @@ class SystemInfoWindowManager @Inject constructor(
             File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), name)
                 .writeText(text)
         }
+    }
+
+    /**
+     * Orientation sets the ceiling; the window width and the text scale (through the sp caption minimum) can
+     * only lower it, so a tile always fits its caption, the chevron, the icon and the 48 dp copy target.
+     */
+    private fun resolveSpanCount(resources: Resources): Int {
+        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val maxColumns = if (isLandscape) SPAN_COUNT_LANDSCAPE else SPAN_COUNT_PORTRAIT
+        val leadingSlot = resources.getDimensionPixelSize(R.dimen.settings_help_icon_size) +
+            resources.getDimensionPixelSize(R.dimen.system_info_group_leading_spacing)
+        val fixedParts = 2 * resources.getDimensionPixelSize(R.dimen.margin_tiny) +
+            2 * resources.getDimensionPixelSize(R.dimen.system_info_group_padding_horizontal) +
+            2 * leadingSlot +
+            resources.getDimensionPixelSize(R.dimen.touch_target_min_height)
+        val minTileWidth = fixedParts + resources.getDimensionPixelSize(R.dimen.system_info_group_caption_min_width)
+        val windowWidth = resources.configuration.screenWidthDp * resources.displayMetrics.density
+        return (windowWidth / minTileWidth).toInt().coerceIn(1, maxColumns)
     }
 
     private companion object {

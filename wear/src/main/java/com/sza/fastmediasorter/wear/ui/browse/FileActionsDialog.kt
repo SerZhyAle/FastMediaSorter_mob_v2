@@ -199,7 +199,7 @@ private fun WearFileOperationKind.iconRes(): Int = when (this) {
     // The same two icons in the other direction: the verb is what differs, not the kind of errand.
     WearFileOperationKind.COPY_TO_WATCH -> R.drawable.ic_copy
     WearFileOperationKind.MOVE_TO_WATCH -> R.drawable.ic_move
-    WearFileOperationKind.RENAME -> R.drawable.ic_edit
+    WearFileOperationKind.RENAME -> R.drawable.ic_rename
     WearFileOperationKind.DELETE -> R.drawable.ic_delete
     WearFileOperationKind.OPEN_ON_PHONE -> R.drawable.ic_open_in_new
     WearFileOperationKind.SEND_TO_RECEIVER -> R.drawable.ic_share

@@ -25,7 +25,6 @@ import com.google.android.material.textfield.TextInputLayout
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ViewSettingsDropdownRowBinding
 import com.sza.fastmediasorter.utils.widestUnbreakableRunPx
-import timber.log.Timber
 import kotlin.math.ceil
 
 /**
@@ -298,7 +297,6 @@ class SettingsDropdownRow @JvmOverloads constructor(
         }
         optionsPopup = popup
         popup.show()
-        Timber.d("S4837: options list gravityEnd=$valueAsText checked=$selectedIndex")
         if (selectedIndex in entries.indices) {
             popup.listView?.let { list ->
                 list.choiceMode = ListView.CHOICE_MODE_SINGLE
@@ -436,7 +434,6 @@ class SettingsDropdownRow @JvmOverloads constructor(
     private fun setValueStacked(stacked: Boolean) {
         if (stacked == valueStacked) return
         valueStacked = stacked
-        Timber.d("S4788: SettingsDropdownRow value stacked=%b", stacked)
         binding.sdrTitleLine.orientation = if (stacked) VERTICAL else HORIZONTAL
         valueTextView.updateLayoutParams<LinearLayout.LayoutParams> {
             marginStart = if (stacked) 0 else resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)

@@ -629,7 +629,6 @@ class TextViewerManager(
         canWriteCurrentDocument = isWritable
         // A file never resized keeps the session size, so paging between files behaves as before.
         TextFontScalePrefs.get(context, mediaFile.path)?.let { remembered ->
-            Timber.d("S4863: viewer adopts the remembered font size")
             textFontSizeSp = remembered.coerceIn(MIN_FONT_SIZE_SP, MAX_FONT_SIZE_SP)
         }
         viewerLoader.load(mediaFile, isWritable)
@@ -947,7 +946,6 @@ class TextViewerManager(
      * The host can restore its command panel before the editor asks it to refresh availability.
      */
     fun rerenderAfterRebind(beforeEditorReattach: () -> Unit = {}) {
-        Timber.d("S4714: rerenderAfterRebind restores the carried text viewer state")
         val snapshot = pendingRebindSnapshot
         pendingRebindSnapshot = null
         if (snapshot?.isViewerVisible == true) {
@@ -959,7 +957,6 @@ class TextViewerManager(
             updatePageIndicator()
         }
         val editorText = snapshot?.takeIf { it.isViewerVisible }?.editorText ?: return
-        Timber.d("S4840: restoring player chrome before reattaching the text editor")
         beforeEditorReattach()
         editorModeController.reattachEditor(editorText, snapshot.selectionStart, snapshot.selectionEnd)
     }
@@ -1153,8 +1150,6 @@ class TextViewerManager(
                 val file = openFile?.takeIf { it.isFile }
                 file to file?.let { buildLocalShareUri(it) }
             }
-            Timber.d("S4569: editor send-to payload carries file=%s", localFile != null)
-            Timber.d("S4869: editor send-to file check ran off main")
             val content = com.sza.fastmediasorter.core.share.ShareableContent(
                 uris = listOfNotNull(localUri),
                 mime = "text/plain",

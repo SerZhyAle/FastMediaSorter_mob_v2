@@ -700,7 +700,6 @@ class ReceiveShareActivity : AppCompatActivity() {
         applicationScope.launch(Dispatchers.IO) {
             // Built here and not above: the per-file length() and the lazy tempDir (created on first read)
             // touch the file system, which is what StrictMode flagged on the main thread.
-            Timber.d("S4678: share transfer request built on the IO dispatcher")
             val request = BrowseFileTransferRequest(
                 operationType = FileOperationType.COPY,
                 sourceResourceId = -1L,

@@ -49,7 +49,6 @@ import com.sza.fastmediasorter.ui.launcher.helpers.LauncherAppActionMenuManager
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -103,7 +102,6 @@ class LauncherAllAppsFragment : DialogFragment() {
     // without drawing every group collapsed first; the permit covers the load and the two reads below it.
     private val stateManager by lazy {
         StrictModeHelper.allowDiskReads {
-            Timber.d("S4678: launcher drawer state preferences opened under a disk-read permit")
             LauncherAllAppsStateManager(requireContext().getSharedPreferences(STATE_PREFERENCES, Context.MODE_PRIVATE))
         }
     }
@@ -270,7 +268,6 @@ class LauncherAllAppsFragment : DialogFragment() {
     private fun enterCategoryReorder(key: String): Boolean = isCategoryMode() && reorderManager.enter(key)
 
     private fun renameTargetCategory() {
-        Timber.d("S4563: rename pressed in the category reorder bar")
         val categoryId = reorderManager.targetCategoryId ?: return
         val label = currentSections.firstOrNull { it.isReorderTarget }?.title ?: return
         categoryDialog.showRename(categoryId, label)
@@ -492,7 +489,6 @@ class LauncherAllAppsFragment : DialogFragment() {
     }
 
     private fun toggleGroup(key: String) {
-        Timber.d("S4626: launcher menu group toggled key=$key")
         val category = LauncherCategoryAppGroupManager.isCategoryKey(key)
         val keys = if (category) expandedCategoryKeys else expandedGroupKeys
         if (!keys.add(key)) keys.remove(key)

@@ -36,10 +36,15 @@
 
 .PARAMETER Batch
     JSON file with one packageName, a releases array and optional listingRoot.
-    Paths in this file are relative to the file. Supply only Batch, Preflight and WhatIf in this mode.
+    Paths in this file are relative to the file. Supply only Batch, Preflight, Go and WhatIf in this mode.
 
 .PARAMETER Preflight
     Approved exact operations, accepted artifact and foreground-service declaration evidence.
+
+.PARAMETER Go
+    Required for a publication. A ticket id (its spec under PLAN/) or a release plan file that
+    carries the owner's go line for this application and every planned target. -WhatIf prints
+    the line to record.
 
 .PARAMETER WhatIf
     Print the local release plan without credentials or an API call.
@@ -51,7 +56,8 @@
     pwsh -NoProfile -File scripts/release/publish-play-release.ps1 -Track internal -Status draft -WhatIf
 
 .NOTES
-    Exit codes: 0 planned or committed, 1 invalid or rejected payload, 2 could not verify.
+    Exit codes: 0 planned or committed, 1 invalid or rejected payload, 2 could not verify or
+    stopped, a publication without the owner's recorded go (-Go) included.
 #>
 
 [CmdletBinding(SupportsShouldProcess)]
@@ -66,7 +72,8 @@ param(
     [string] $NotesFile,
     [string] $ListingRoot,
     [string] $Batch,
-    [string] $Preflight
+    [string] $Preflight,
+    [string] $Go
 )
 
 $ErrorActionPreference = 'Stop'
@@ -98,6 +105,7 @@ if ($Batch) {
     if ($ListingRoot) { $uploaderArgs += @('--listing-root', $ListingRoot) }
 }
 if ($Preflight) { $uploaderArgs += @('--preflight', $Preflight) }
+if ($Go) { $uploaderArgs += @('--go', $Go) }
 if ($WhatIfPreference) { $uploaderArgs += '--dry-run' }
 
 $commits = @(& $venvPython -B -u $pyScript @uploaderArgs | ForEach-Object {

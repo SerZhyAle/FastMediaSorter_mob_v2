@@ -49,7 +49,7 @@ $cleanPage = @'
 
 $exceptionRow = '| `PAGE-STYLE` | FastMediaSorter website | section 0 step 1: `reference/sza-kit.css` is not vendored | open | {0} |'
 
-function New-Fixture([string]$until = '2026-12-31') {
+function New-Fixture([string]$until = '2026-12-31', [string]$productCell = 'FastMediaSorter website') {
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ('s3453-' + [guid]::NewGuid().ToString('N'))
     $fixtures.Add($root)
     $site = Join-Path $root 'site'
@@ -59,8 +59,9 @@ function New-Fixture([string]$until = '2026-12-31') {
     }
     foreach ($name in $pageNames) { Set-Content -LiteralPath (Join-Path $site $name) -Value $cleanPage -Encoding utf8 }
     Set-Content -LiteralPath (Join-Path $catalog 'product-web-pages/reference/sza-kit.css') -Value ":root { --kit: 1; }`n" -Encoding utf8 -NoNewline
-    $row = if ($until) { $exceptionRow -f $until } else { '' }
-    $registry = "# Registry`n`n## 2. Adoption`n`n$($exceptionRow -f '2099-01-01')`n`n## 3. Exceptions`n`n| Contract | Product | Deviation | Status | Until |`n| --- | --- | --- | --- | --- |`n$row`n`n## 4. Planned`n"
+    $customRow = $exceptionRow -replace 'FastMediaSorter website', $productCell
+    $row = if ($until) { $customRow -f $until } else { '' }
+    $registry = "# Registry`n`n## 2. Adoption`n`n$($customRow -f '2099-01-01')`n`n## 3. Exceptions`n`n| Contract | Product | Deviation | Status | Until |`n| --- | --- | --- | --- | --- |`n$row`n`n## 4. Planned`n"
     Set-Content -LiteralPath (Join-Path $catalog '_meta/REGISTRY.md') -Value $registry -Encoding utf8
     return [pscustomobject]@{ Site = $site; Catalog = $catalog }
 }
@@ -95,6 +96,9 @@ function Invoke-Case {
 try {
     $f = New-Fixture
     Invoke-Case 'clean tree with an open exception passes' $f 0 'registry exception open until 2026-12-31'
+
+    $f = New-Fixture '2026-12-31' 'fms-a (website)'
+    Invoke-Case 'clean tree with an fms-a (website) exception passes' $f 0 'registry exception open until 2026-12-31'
 
     $f = New-Fixture
     Set-Page $f 'nolegal-uk.html' ($cleanPage -replace 'data-lang="ua">UA<', 'data-lang="ua">UK<')

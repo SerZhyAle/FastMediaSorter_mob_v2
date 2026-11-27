@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.emptyFlow
-import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.sqrt
@@ -63,9 +62,7 @@ class AttitudeReadingSource @Inject constructor(
         }
         manager.registerListener(listener, rotation, SensorManager.SENSOR_DELAY_GAME)
         if (gyroscope != null) manager.registerListener(listener, gyroscope, SensorManager.SENSOR_DELAY_GAME)
-        Timber.d("S4560: attitude sensors registered gyroscope=${gyroscope != null} rotation=${rotation.type}")
         awaitClose {
-            Timber.d("S4560: attitude sensors unregistered")
             manager.unregisterListener(listener)
         }
     }.conflate()

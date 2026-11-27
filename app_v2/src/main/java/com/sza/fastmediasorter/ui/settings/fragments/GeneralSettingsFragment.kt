@@ -62,7 +62,7 @@ import com.sza.fastmediasorter.ui.settings.helpers.GeneralSettingsResetHelper
 import com.sza.fastmediasorter.ui.settings.helpers.GeneralSettingsViewSetupHelper
 import com.sza.fastmediasorter.ui.settings.helpers.SftpServerSettingsPanelManager
 import com.sza.fastmediasorter.ui.settings.helpers.UnusedCredentialsHelper
-import com.sza.fastmediasorter.ui.settings.ticket.TicketComposerDialogFragment
+import com.sza.fastmediasorter.ui.settings.ticket.TicketComposerActivity
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.utils.viewScoped
 import dagger.hilt.android.AndroidEntryPoint
@@ -469,10 +469,11 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
     }
 
     // S4554: the third App data entry - a ticket filed into the SZA ticket inbox on the same Drive.
+    // S4914: the composer is a full-screen form, no longer a dialog over this screen.
     private fun setupTicketInboxRow() {
         binding.rowTicketInbox.isVisible = capabilityAvailability.isCloudAvailable()
         binding.rowTicketInbox.setOnRowClickListener {
-            TicketComposerDialogFragment().show(parentFragmentManager, TicketComposerDialogFragment.TAG)
+            startActivity(TicketComposerActivity.createIntent(requireContext()))
         }
     }
 

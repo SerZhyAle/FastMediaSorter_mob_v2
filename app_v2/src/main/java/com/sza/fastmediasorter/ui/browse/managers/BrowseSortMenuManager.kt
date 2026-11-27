@@ -7,7 +7,6 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.utils.UserActionLogger
-import timber.log.Timber
 
 /**
  * Manages sort mode popup menu and sort mode display names for BrowseActivity.
@@ -57,7 +56,6 @@ class BrowseSortMenuManager(
         val popup = PopupMenu(context, anchor)
         val resource = getCurrentResource()
         val sortModes = getRelevantSortModes(resource)
-        Timber.d("S4853: sort popup shown, current=${getCurrentSortMode()}")
 
         sortModes.forEachIndexed { index, mode ->
             popup.menu.add(0, index, index, getSortModeName(mode))

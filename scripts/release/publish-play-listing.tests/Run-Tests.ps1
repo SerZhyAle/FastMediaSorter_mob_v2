@@ -218,7 +218,9 @@ scratch = tempfile.TemporaryDirectory()
 work = Path(scratch.name)
 root = str(work / 'listing')
 play.state_root = lambda: work / 'state'
-play.confirm_console = lambda *args: None
+play.confirm_overview = lambda *args: None
+go = work / 'release.md'
+go.write_text('Owner go: probe.other.app | listing | 2026-11-26 | offline probe', encoding='utf-8')
 for folder in ('en-US', 'ru-RU', 'uk-UA'):
     base = os.path.join(root, folder)
     os.makedirs(os.path.join(base, 'images', 'wearScreenshots'))
@@ -255,6 +257,11 @@ print('validatesequence=%s' % ','.join(n for g, n, _ in calls if g == 'edits'))
 
 code, calls = run(['commit', '--package', 'probe.other.app', '--listing-root', root,
                    '--preflight', str(preflight)])
+print('nogoexit=%d' % code)
+print('nogocalls=%d' % len(calls))
+
+code, calls = run(['commit', '--package', 'probe.other.app', '--listing-root', root,
+                   '--preflight', str(preflight), '--go', str(go)])
 print('commitexit=%d' % code)
 print('commitguard=%s' % ','.join(k.get('changesInReviewBehavior', '')
                                  for g, n, k in calls if g == 'edits' and n == 'commit'))
@@ -287,6 +294,10 @@ function Get-RootObservation([string]$key) {
 Assert-That 'validation discards the edit and sends no commit' `
     ((Get-RootObservation 'validatesequence') -eq 'insert,validate,delete') `
     "expected: insert,validate,delete | actual: $(Get-RootObservation 'validatesequence')"
+
+Assert-That 'a commit without the recorded go exits 2 before any API call' `
+    ((Get-RootObservation 'nogoexit') -eq '2' -and (Get-RootObservation 'nogocalls') -eq '0') `
+    "expected: exit 2, 0 calls | actual: exit $(Get-RootObservation 'nogoexit'), $(Get-RootObservation 'nogocalls') calls"
 
 Assert-That 'standalone commit carries the review guard exactly once' `
     ((Get-RootObservation 'commitexit') -eq '0' -and (Get-RootObservation 'commitguard') -ceq 'ERROR_IF_IN_REVIEW') `

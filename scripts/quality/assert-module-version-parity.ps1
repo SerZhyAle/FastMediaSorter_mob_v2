@@ -32,6 +32,16 @@
     They did not: the tree carried `wear` = 260815161, byte-identical to app_v2's 9-digit code, so
     the first Wear submission would have been rejected and no local build could tell.
 
+    The watch face (`watchface/`, its own applicationId `com.sza.fastmediasorter.watchface`) holds no
+    checked-in pair: it takes the watch app's stamped code and the shared name from the in-build stamp,
+    the PACKAGE-VERSIONING row of the face (watch app map, band 6..9 in its own namespace). The gate
+    checks that wiring and the non-releasable `1` / `1.0.0` sentinel behind it, because a face that
+    quietly fell back to the sentinel, or took the phone code, would ship a code no row registers.
+
+.PARAMETER WatchFaceGradle
+    Path of the watch face build file to check. Defaults to `watchface/build.gradle.kts`; a test
+    points it at a modified copy.
+
 .NOTES
     Run from anywhere; paths are resolved relative to the repo root.
 
@@ -40,11 +50,12 @@
 
     Exit codes:
       0 - clean, both modules state one version under the documented derivation
-      1 - versionName differs, or the versionCode derivation is broken
+      1 - versionName differs, the versionCode derivation is broken, or the watch face left the stamp
       2 - cannot verify: a build file is missing or states no version constants
 #>
 [CmdletBinding()]
 param(
+    [string]$WatchFaceGradle = '',
     [switch]$Gate,
     [switch]$Quiet
 )
@@ -131,8 +142,27 @@ if ($wear.Code -eq $app.Code) {
     }
 }
 
+$faceGradle = if ($WatchFaceGradle) { $WatchFaceGradle } else { Join-Path $root 'watchface/build.gradle.kts' }
+if (-not (Test-Path -LiteralPath $faceGradle)) {
+    Write-Error "assert-module-version-parity: build file not found - '$faceGradle'." -ErrorAction Continue
+    Write-Host "assert-module-version-parity: COULD NOT VERIFY (build file not found - '$faceGradle')"
+    exit 2
+}
+$faceText = Get-Content -LiteralPath $faceGradle -Raw
+$faceChecks = [ordered]@{
+    'takes the watch app stamped code' = '(?m)^\s*val\s+stampedFaceVersionCode\s*=\s*extra\.properties\["fmsStampedWearVersionCode"\]'
+    'takes the shared stamped name'    = '(?m)^\s*val\s+stampedFaceVersionName\s*=\s*extra\.properties\["fmsStampedVersionName"\]'
+    'versionCode sentinel 1'           = '(?m)^\s*versionCode\s*=\s*overrideFaceVersionCode\s*\?:\s*stampedFaceVersionCode\s*\?:\s*1\s*$'
+    'versionName sentinel "1.0.0"'     = '(?m)^\s*versionName\s*=\s*overrideFaceVersionName\s*\?:\s*stampedFaceVersionName\s*\?:\s*"1\.0\.0"\s*$'
+}
+foreach ($check in $faceChecks.GetEnumerator()) {
+    if (-not [regex]::IsMatch($faceText, $check.Value)) {
+        $violations.Add("watchface: no longer $($check.Key) in '$faceGradle'. PACKAGE-VERSIONING registers the face on the watch app map (6 + floor(minute / 15), band 6..9, own namespace) with a non-releasable 1 / 1.0.0 sentinel; change the contract row first if the face is to take another code.")
+    }
+}
+
 if ($violations.Count -gt 0) {
-    Write-Error "assert-module-version-parity: $($violations.Count) violation(s) - app_v2 and wear state versions that cannot both ship." -ErrorAction Continue
+    Write-Error "assert-module-version-parity: $($violations.Count) violation(s) - app_v2, wear and the watch face state versions that cannot all ship." -ErrorAction Continue
     foreach ($violation in $violations) {
         Write-Host "  $violation"
     }
@@ -140,9 +170,9 @@ if ($violations.Count -gt 0) {
     # construction. The hint used to name build-release-spectrum.ps1 -SkipBuild, which after that
     # ticket resolves a version and writes nothing - it would have sent the reader to a no-op.
     Write-Host '  Fix: edit both build files by hand - keep versionName byte-identical, then take both codes from `. scripts/utils/build-version-stamp.ps1; Get-BuildVersionStamp -Now <the instant that versionName encodes>`. No build writes these constants (S1873).'
-    Write-Host 'assert-module-version-parity: FAIL (app_v2 and wear disagree on the version)'
+    Write-Host 'assert-module-version-parity: FAIL (the modules disagree on the version)'
     exit 1
 }
 
-Write-Host "assert-module-version-parity: PASS (app_v2 $($app.Name) ($($app.Code)) / wear $($wear.Name) ($($wear.Code)))"
+Write-Host "assert-module-version-parity: PASS (app_v2 $($app.Name) ($($app.Code)) / wear $($wear.Name) ($($wear.Code)) / watchface on the wear stamp)"
 exit 0

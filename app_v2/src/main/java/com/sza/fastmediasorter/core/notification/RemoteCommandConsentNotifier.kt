@@ -68,7 +68,6 @@ class RemoteCommandConsentNotifier @Inject constructor(
 
     override suspend fun ask(controllerName: String, handler: RemoteVerbHandler, args: JsonObject): Boolean {
         val entry = Pending(createPrompt(controllerName, handler, args))
-        Timber.d("S4701: consent asked verb=%s", handler.spec.name)
         pending.set(entry)
         var accepted = false
         try {

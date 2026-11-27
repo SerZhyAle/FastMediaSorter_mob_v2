@@ -14,6 +14,7 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceProfile
 import com.sza.fastmediasorter.domain.usecase.SmbOperationsUseCase
 import com.sza.fastmediasorter.utils.SftpPathUtils
+import com.sza.fastmediasorter.utils.SshFingerprintNormalizer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -85,12 +86,14 @@ class ExportCompanionConfigUseCase @Inject constructor(
     private suspend fun buildConfigDto(resource: MediaResource, includePassword: Boolean): CompanionConfigDto {
         // S4649, Q1=A: a resource never connected carries no pin, and the S4643 importer refuses a
         // blank-fingerprint config whole - refuse at the share action instead of shipping a broken file.
-        if (resource.hostKeyFingerprint.isNullOrBlank()) {
-            throw CompanionConfigException(
+        // FMSCFG 2.7: a pin restored from a backup or typed by hand may use another spelling, so the file
+        // gets the canonical one, and a pin that has none counts as no pin.
+        Timber.d("S4905: companion export fingerprint canonicalisation")
+        val fingerprint = SshFingerprintNormalizer.canonical(resource.hostKeyFingerprint)
+            ?: throw CompanionConfigException(
                 CompanionConfigException.Reason.UNPINNED_HOST_KEY,
                 "SFTP resource '${resource.name}' has no pinned host key; connect once before sharing"
             )
-        }
         val pathInfo = requireNotNull(SftpPathUtils.parseSftpPath(resource.path)) {
             "Resource path is not a valid SFTP path: ${resource.path}"
         }
@@ -110,7 +113,7 @@ class ExportCompanionConfigUseCase @Inject constructor(
             ),
             username = credentials.username,
             password = if (includePassword) credentials.password else "",
-            hostKeyFingerprintSha256 = resource.hostKeyFingerprint.orEmpty(),
+            hostKeyFingerprintSha256 = fingerprint,
             roots = listOf(buildRoot(resource, pathInfo.remotePath)),
             createdAt = isoTimestamp()
         )

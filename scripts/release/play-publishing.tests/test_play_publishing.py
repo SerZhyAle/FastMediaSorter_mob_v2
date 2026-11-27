@@ -1,3 +1,5 @@
+import gzip
+import io
 import json
 import os
 from pathlib import Path
@@ -8,6 +10,9 @@ import threading
 import time
 import unittest
 from unittest.mock import Mock, patch
+
+from googleapiclient.discovery import build
+import httplib2
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
@@ -24,6 +29,8 @@ PREFLIGHT = {
     "manifestComparison": "merged manifest comparison",
     "newForegroundServices": {},
 }
+GO_LINE = f"Owner go: {PACKAGE} | production@7 | 2026-11-26 | publish release 7"
+APPROVED = {**PREFLIGHT, "go": {"file": "release.md", "line": GO_LINE}}
 
 
 class ApiError(Exception):
@@ -79,8 +86,13 @@ class SafeguardsTest(unittest.TestCase):
 
     def run_commit(self, service):
         with play.open_edit(service, PACKAGE, self.root) as edit:
-            return play.commit_edit(service, PACKAGE, edit, self.root, PREFLIGHT,
+            return play.commit_edit(service, PACKAGE, edit, self.root, APPROVED,
                                     confirm=lambda _, __, mode, ___: self.confirmed.append(mode))
+
+    def go_file(self, text=GO_LINE):
+        path = self.root / "release.md"
+        path.write_text(text, encoding="utf-8")
+        return str(path)
 
     def test_automatic_and_held_share_the_guard(self):
         refusal = ApiError(400, "Changes cannot be sent for review automatically. "
@@ -154,6 +166,18 @@ class SafeguardsTest(unittest.TestCase):
                     self.assertEqual(edit_id, "new-probe")
             self.assertEqual([kind for kind, _ in service.calls], ["get", "insert", "delete"])
 
+    def test_probe_tries_a_held_lock_once_and_opens_no_edit(self):
+        # GOOGLE-PLAY 0.5 section 9 B: a probe reports the lock instead of waiting for it.
+        with patch.object(play, "state_root", return_value=self.root), play.app_lock(PACKAGE):
+            service = FakeEdits()
+            with patch.object(play, "connect_reader", return_value=service):
+                started = time.monotonic()
+                with self.assertRaisesRegex(play.PlayStop, "local file lock"):
+                    with play.probe_edit(PACKAGE, "unused"):
+                        self.fail("Probe opened an edit under a held lock")
+                self.assertLess(time.monotonic() - started, 2.0)
+            self.assertEqual(service.calls, [])
+
     def test_failed_cleanup_stops_future_inserts_until_the_old_edit_is_closed(self):
         broken = Mock(return_value=FakeRequest(ApiError(503, "delete unavailable")))
         service = FakeEdits()
@@ -183,12 +207,153 @@ class SafeguardsTest(unittest.TestCase):
             connection.getresponse.assert_called_once()
             connection.close.assert_called_once()
 
+    def test_commit_answer_parses_from_a_server_that_compresses_on_request(self):
+        class Server:
+            def __init__(self, *_args, **_kwargs):
+                self.compress = False
+
+            def request(self, _method, _target, body=None, headers=None):
+                sent = {key.lower(): value for key, value in headers.items()}
+                self.compress = "gzip" in sent.get("accept-encoding", "")
+
+            def getresponse(self):
+                payload = json.dumps({"id": "edit-7"}).encode()
+                head = [("Content-Type", "application/json")]
+                if self.compress:
+                    payload = gzip.compress(payload)
+                    head.append(("Content-Encoding", "gzip"))
+                return Mock(status=200, getheaders=Mock(return_value=head), read=Mock(return_value=payload))
+
+            def close(self):
+                pass
+
+        service = build("androidpublisher", "v3", http=httplib2.Http(), static_discovery=True)
+        request = service.edits().commit(packageName=PACKAGE, editId="edit-7", changesInReviewBehavior=play.GUARD)
+        self.assertIn("gzip", request.headers["accept-encoding"])
+        with patch.object(play, "HTTPSConnection", Server):
+            self.assertEqual(request.execute(http=play.SingleRequestHttp(Mock())), {"id": "edit-7"})
+
+    def test_forbidden_publishing_edit_names_the_service_account(self):
+        preflight = self.root / "preflight.json"
+        preflight.write_text(json.dumps(PREFLIGHT), encoding="utf-8")
+        http = Mock()
+        http.credentials.service_account_email = "reader@example.iam.gserviceaccount.com"
+        for status, named in [(403, True), (400, False)]:
+            with self.subTest(status=status), patch.object(play, "state_root", return_value=self.root), \
+                    patch("sys.stderr", new_callable=io.StringIO) as stderr:
+                with self.assertRaises(ApiError):
+                    with play.publishing_edit(PACKAGE, OPERATIONS, preflight, lambda _: (FakeEdits(), http),
+                                              go=self.go_file()):
+                        raise ApiError(status, "The caller does not have permission")
+                self.assertEqual("reader@example.iam.gserviceaccount.com" in stderr.getvalue(), named)
+
+    def confirm_through_file(self, wait, *writes):
+        answer = self.root / "answer.txt"
+        # A leftover answer of an earlier run must never confirm this one.
+        answer.write_text(f"{PACKAGE} edit-7 automatic", encoding="utf-8")
+        timers = [threading.Timer(delay, answer.write_text, args=(text,), kwargs={"encoding": "utf-8"})
+                  for delay, text in writes]
+        with patch.dict(os.environ, {"SZA_PLAY_CONFIRM_FILE": str(answer)}), \
+                patch.object(play, "CONFIRM_WAIT_SECONDS", wait), patch.object(play, "LOCK_POLL_SECONDS", 0.02), \
+                patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            for timer in timers:
+                timer.start()
+            try:
+                play.confirm_overview(PACKAGE, "edit-7", "automatic", PREFLIGHT)
+            finally:
+                for timer in timers:
+                    timer.join()
+        self.assertIn(str(answer.resolve()), stderr.getvalue())
+        self.assertFalse(answer.exists())
+
+    def test_confirmation_file_accepts_an_answer_written_after_the_prompt(self):
+        self.confirm_through_file(5, (0.1, f"{PACKAGE} edit"), (0.3, f"{PACKAGE} edit-7 automatic\n"))
+
+    def test_confirmation_file_ignores_a_leftover_answer(self):
+        with self.assertRaisesRegex(play.PlayStop, "No Publishing overview confirmation"):
+            self.confirm_through_file(0.2)
+
+    def test_confirmation_file_stops_on_another_answer(self):
+        with self.assertRaisesRegex(play.PlayStop, "did not match"):
+            self.confirm_through_file(5, (0.1, f"{PACKAGE} edit-8 automatic"))
+
+    def test_confirmation_without_the_variable_reads_the_default_file(self):
+        answer = self.root / f"{PACKAGE}.confirm.txt"
+        timer = threading.Timer(0.1, answer.write_text, args=(f"{PACKAGE} edit-7 automatic",))
+        with patch.dict(os.environ), patch.object(play, "state_root", return_value=self.root), \
+                patch.object(play, "CONFIRM_WAIT_SECONDS", 5), patch.object(play, "LOCK_POLL_SECONDS", 0.02), \
+                patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            os.environ.pop("SZA_PLAY_CONFIRM_FILE", None)
+            timer.start()
+            try:
+                play.confirm_overview(PACKAGE, "edit-7", "automatic", PREFLIGHT)
+            finally:
+                timer.join()
+        self.assertIn(str(answer), stderr.getvalue())
+
     def test_publisher_checks_evidence_before_connecting(self):
         with patch.object(play, "connect_publisher") as connector:
             with self.assertRaisesRegex(play.PlayStop, "preflight"):
-                with play.publishing_edit(PACKAGE, OPERATIONS, None):
+                with play.publishing_edit(PACKAGE, OPERATIONS, None, go=self.go_file()):
                     self.fail("Opened a Play edit without evidence")
             connector.assert_not_called()
+
+    def test_commit_run_without_a_go_names_the_line_and_never_connects(self):
+        for reference in (None, "", str(self.root / "absent.md"), self.go_file("no go here")):
+            with self.subTest(reference=reference), patch.object(play, "connect_publisher") as connector:
+                with self.assertRaises(play.PlayStop) as refusal:
+                    with play.publishing_edit(PACKAGE, OPERATIONS, None, go=reference):
+                        self.fail("Opened a Play edit without the owner's go")
+                self.assertIn(f"Owner go: {PACKAGE} | production@7 | <yyyy-MM-dd>", str(refusal.exception))
+                connector.assert_not_called()
+
+    def test_go_covers_only_its_application_targets_and_a_filled_line(self):
+        refused = [
+            play.go_line_template(PACKAGE, OPERATIONS),
+            GO_LINE.replace(PACKAGE, "com.example.other"),
+            GO_LINE.replace("production@7", "production@6"),
+            GO_LINE.replace("production@7", "internal@7"),
+            GO_LINE.replace("publish release 7", " "),
+            f"The format is `{GO_LINE}`",
+            f"```\n{GO_LINE}\n```",
+        ]
+        for text in refused:
+            with self.subTest(text=text), self.assertRaisesRegex(play.PlayStop, "No owner go"):
+                play.load_go(self.go_file(text), PACKAGE, OPERATIONS)
+        accepted = f"```\nexample\n```\n- {GO_LINE.replace('production@7', 'listing, production@7')}"
+        found = play.load_go(self.go_file(accepted), PACKAGE, [*OPERATIONS, {"listing": []}])
+        self.assertTrue(found["line"].startswith("- Owner go:"))
+
+    def test_every_planned_operation_kind_has_a_target(self):
+        operations = [*OPERATIONS, {"listing": []}, {"clearTrack": "internal"},
+                      {"clearImageType": "wearScreenshots", "locales": []}]
+        self.assertEqual(play.go_targets(operations),
+                         ["production@7", "listing", "clear:internal", "clear-images:wearScreenshots"])
+        with self.assertRaisesRegex(play.PlayStop, "No go target"):
+            play.go_targets([{"unknown": 1}])
+
+    def test_go_by_ticket_id_reads_the_plan_and_its_archive(self):
+        for folder in ("PLAN", "PLAN/archive"):
+            with self.subTest(folder=folder), tempfile.TemporaryDirectory() as directory:
+                spec = Path(directory) / folder / "S0001_release.md"
+                spec.parent.mkdir(parents=True)
+                spec.write_text(GO_LINE, encoding="utf-8")
+                with patch.object(play, "REPO_ROOT", Path(directory)):
+                    self.assertEqual(play.load_go("S0001", PACKAGE, OPERATIONS)["file"], str(spec))
+                    with self.assertRaisesRegex(play.PlayStop, "names no release ticket"):
+                        play.load_go("S0002", PACKAGE, OPERATIONS)
+
+    def test_a_preflight_file_cannot_supply_the_go(self):
+        preflight = self.root / "preflight.json"
+        preflight.write_text(json.dumps(APPROVED), encoding="utf-8")
+        service = FakeEdits()
+        with patch.object(play, "state_root", return_value=self.root):
+            with self.assertRaisesRegex(play.PlayStop, "no recorded owner go"):
+                with play.publishing_edit(PACKAGE, OPERATIONS, preflight, lambda _: (service, None),
+                                          commits=False) as (_, edit, root, evidence, http):
+                    play.commit_edit(service, PACKAGE, edit, root, evidence, http,
+                                     confirm=lambda *_: self.fail("Asked to confirm without a go"))
+        self.assertEqual([kind for kind, _ in service.calls], ["insert", "delete"])
 
     def test_first_use_stops_before_an_edit(self):
         path = self.root / "preflight.json"

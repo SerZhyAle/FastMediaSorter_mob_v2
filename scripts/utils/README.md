@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.09.06 22:14</sub>
+<sub class="doc-stamp">26.11.26 09:17</sub>
 
 # Utility Scripts
 
@@ -61,6 +61,10 @@ Development utilities and tools for FastMediaSorter v2.
 .\scripts\utils\check-typo-lint.ps1 -SkipLint                  # typo + Activity checks
 .\scripts\utils\check-typo-lint.ps1 -FailOnActivityWarnings    # non-zero exit on Activity warnings
 ```
+
+### Process Helpers
+
+- `spawn-handle-isolation.ps1` - dot-sourced library that keeps a spawned Gradle client from inheriting any pipe of its callers.
 
 ### Test Assets
 

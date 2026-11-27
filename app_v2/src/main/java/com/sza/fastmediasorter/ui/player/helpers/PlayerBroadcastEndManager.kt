@@ -70,7 +70,6 @@ class PlayerBroadcastEndManager @Inject constructor(
         val host = activity
         if (host != null && id != null && id != watchedId) {
             watchedId = id
-            Timber.d("S4607: player removal watch, bound to an entry=${session.entryKey != null}")
             hold.reset()
             removalWatch?.cancel()
             removalWatch = host.collectOnLifecycle(observeRemoval(id, session.entryKey)) { removed ->

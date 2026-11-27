@@ -29,8 +29,8 @@ permalink: /docs/wear/ICON_LEGEND-ru.html
 | <img src="../icons/svg/wear/ic_tourist_counter.svg" alt="" width="24" height="24"> | Добавить |
 | <img src="../icons/svg/wear/ic_copy.svg" alt="" width="24" height="24"> | Копировать |
 | <img src="../icons/svg/wear/ic_delete.svg" alt="" width="24" height="24"> | Удалить |
-| <img src="../icons/svg/wear/ic_edit.svg" alt="" width="24" height="24"> | Редактировать |
 | <img src="../icons/svg/wear/ic_move.svg" alt="" width="24" height="24"> | Переместить |
+| <img src="../icons/svg/wear/ic_rename.svg" alt="" width="24" height="24"> | Переименовать |
 | <img src="../icons/svg/wear/ic_share.svg" alt="" width="24" height="24"> | Поделиться |
 | <img src="../icons/svg/wear/ic_sort.svg" alt="" width="24" height="24"> | Сортировка |
 

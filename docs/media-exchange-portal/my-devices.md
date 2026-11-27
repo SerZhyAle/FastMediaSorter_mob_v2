@@ -1,11 +1,11 @@
 ---
 layout: doc
-title: "My devices: adding your exchange server, the pairing code and the connection string"
+title: "Media Exchange Server: My devices - adding the server, the pairing code and the connection string"
 description: "How to add an exchange server in My devices by pasting a string, scanning a QR code, choosing a file or typing an address, trust the server, sign in with a password or a pairing code, pass the server on to your other devices, and how the outgoing server is chosen by itself."
 category: "Media exchange"
 permalink: /docs/media-exchange-portal/my-devices.html
 ---
-<sub class="doc-stamp">26.10.23 15:45</sub>
+<sub class="doc-stamp">26.11.26 11:06</sub>
 
 # My devices: adding your exchange server
 

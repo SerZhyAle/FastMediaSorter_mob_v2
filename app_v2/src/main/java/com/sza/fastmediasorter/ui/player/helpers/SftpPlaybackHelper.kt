@@ -64,7 +64,6 @@ internal suspend fun VideoPlayerManager.playSftpVideo(
 
     // The password getter decrypts through the AndroidKeyStore, which is disk I/O; this runs on Main.
     val password = withContext(Dispatchers.IO) { credentials.password }
-    Timber.d("S4869: SFTP playback password decrypted off main")
     val dataSourceFactory = SftpDataSourceFactory(
         sftpClient,
         effectiveHost,

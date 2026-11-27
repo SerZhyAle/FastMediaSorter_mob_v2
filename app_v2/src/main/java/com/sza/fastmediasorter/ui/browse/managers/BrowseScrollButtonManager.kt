@@ -33,7 +33,6 @@ class BrowseScrollButtonManager(
      * and scroll-to-bottom/page-down are hidden at the bottom.
      */
     fun updateScrollButtonsVisibility(fileCount: Int) {
-        Timber.d("S4830: browse strips recomputed without list gutter, fileCount=$fileCount")
         val layoutManager = recyclerView.layoutManager
         val firstVisible = when (layoutManager) {
             is LinearLayoutManager -> layoutManager.findFirstVisibleItemPosition()

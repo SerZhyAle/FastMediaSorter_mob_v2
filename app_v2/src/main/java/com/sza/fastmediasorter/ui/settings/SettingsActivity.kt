@@ -228,7 +228,6 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             // Below API 35 this screen opts out of edge-to-edge, so the bars show the window background
             // and the default light icons are invisible on it (S4703).
             matchSystemBarIconsToBackground()
-            Timber.d("S4703: settings system-bar icons matched to background, sdk=${android.os.Build.VERSION.SDK_INT}")
         }
     }
 
@@ -269,7 +268,6 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             tab.text = getString(adapter.getTabTitleResId(position))
         }.attach()
         if (BuildConfig.DEBUG) Timber.d("SettingsActivity: [${elapsed()}ms] TabLayoutMediator attached")
-        Timber.d("S4634: four-tab strip attached tabs=${binding.tabLayout.tabCount}")
         setupConnectedTabs(adapter)
 
         val initialTab = intent.getIntExtra(EXTRA_INITIAL_TAB, -1)
@@ -418,7 +416,6 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             // word. The floor ignores the scale: a scaled one stops above the width the word needs (S4788).
             val floorPx = resources.dimenIgnoringFontScale(R.dimen.text_size_tiny)
             keepLongestWordOnOneLine(floorPx)
-            Timber.d("S4788: settings tab label fit floor=%.1f px", floorPx)
         }
     }
 
@@ -470,7 +467,6 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         if (isDestroyed || width <= 0) return
         val needed = tabLayout.tabCount * resources.getDimensionPixelSize(R.dimen.settings_tab_land_width)
         val scrollable = width < needed
-        Timber.d("S4704: wide tab fit width=$width needed=$needed scrollable=$scrollable")
         if (scrollable == (tabLayout.tabMode == TabLayout.MODE_SCROLLABLE)) return
         if (scrollable) {
             tabLayout.tabMode = TabLayout.MODE_SCROLLABLE

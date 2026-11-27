@@ -15,7 +15,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.ui.common.showSoftInputImplicitly
-import timber.log.Timber
 
 /**
  * Manages Find & Replace panel and editor toolbar actions for the inline text editor.
@@ -114,7 +113,6 @@ class TextEditorFindReplaceManager(
      * edit text; the text watcher survives `setText` and is re-added here to stay single.
      */
     fun setupCursorPositionTracking() {
-        Timber.d("S4723: setupCursorPositionTracking attaches selection and text watchers")
         val editText = safeViews.etTextContent
         editText.setAccessibilityDelegate(null)
         editText.accessibilityLiveRegion = android.view.View.ACCESSIBILITY_LIVE_REGION_NONE
@@ -155,7 +153,6 @@ class TextEditorFindReplaceManager(
         val start = Selection.getSelectionStart(text)
         if (start == lastSelectionStart) return
         lastSelectionStart = start
-        Timber.d("S4723: selection moved to $start, counter refreshed")
         updateCursorPosition()
     }
 

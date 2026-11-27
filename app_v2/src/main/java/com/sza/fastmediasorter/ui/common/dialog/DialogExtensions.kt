@@ -2,7 +2,6 @@ package com.sza.fastmediasorter.ui.common.dialog
 
 import android.app.Dialog
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
-import timber.log.Timber
 
 /**
  * Applies system-bar and display-cutout inset padding to a floating [Dialog]'s decor view
@@ -16,7 +15,6 @@ fun Dialog.applyDialogInsets(
     applyBottom: Boolean = true,
 ) {
     val decorView = window?.decorView ?: return
-    Timber.d("S4835: dialog insets applied without the status-bar fallback")
     decorView.applySystemBarInsetPadding(
         applyLeft = applyLeft,
         applyTop = applyTop,

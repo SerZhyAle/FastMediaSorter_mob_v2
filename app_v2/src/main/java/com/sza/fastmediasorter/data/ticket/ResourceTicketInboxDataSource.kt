@@ -6,7 +6,6 @@ import com.sza.fastmediasorter.data.transfer.transferProtocolKeyFor
 import com.sza.fastmediasorter.domain.model.ticket.TicketPacketCodec
 import com.sza.fastmediasorter.domain.model.ticket.TicketPacketManifest
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
-import timber.log.Timber
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
@@ -29,7 +28,6 @@ class ResourceTicketInboxDataSource @Inject constructor(
 
     /** Write the packet staged in [folder] into `<resource root>/new/<packetId>/`. */
     suspend fun upload(resourceId: Long, folder: File, manifest: TicketPacketManifest) {
-        Timber.d("S4573: folder inbox upload packet=${manifest.packetId} resource=$resourceId")
         val root = rootOf(resourceId)
         val strategy = strategyFor(root)
         val packet = join(join(root, NEW_DIR), manifest.packetId)
@@ -67,7 +65,6 @@ class ResourceTicketInboxDataSource @Inject constructor(
     // An SFTP mkdir answers "no such file" when the parent is missing, so the walk climbs to the first
     // level that exists - the resource root itself included - and creates everything below it.
     private suspend fun ensureDirectoryChain(strategy: FileOperationStrategy, path: String) {
-        Timber.d("S4674: inbox folder chain check path=$path")
         val missing = ArrayDeque<String>()
         var current: String? = path
         while (current != null && !strategy.exists(current).getOrDefault(false)) {

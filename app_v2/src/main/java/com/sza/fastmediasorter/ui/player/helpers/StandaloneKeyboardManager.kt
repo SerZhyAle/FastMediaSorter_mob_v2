@@ -4,6 +4,7 @@ import androidx.media3.common.Player
 import com.sza.fastmediasorter.core.input.KeyBindingManager
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.ui.player.standalone.helpers.StandaloneViewerCommandManager
+import timber.log.Timber
 
 /**
  * S0393 U4/U5: shared keyboard / D-pad / TV layer for the standalone hosts. The [PlayerKeyboardHandler]
@@ -49,6 +50,9 @@ class StandaloneKeyboardManager(
     }
 
     var viewerCommands: StandaloneViewerCommandManager? = null
+
+    /** Set by a host that shows still images; a supplier so the host can build the zoom surface lazily. */
+    var stillZoom: () -> StillImageZoomManager? = { null }
 
     private val legacyCallback = object : PlayerKeyboardHandler.PlayerKeyboardCallback {
         override fun onDeleteFile() = onDelete()
@@ -105,8 +109,32 @@ class StandaloneKeyboardManager(
         override fun onUndoOperation() { /* delete-undo handled by the shared coordinator */ }
     }
 
+    // Still images only: the standalone video has no surface VideoZoom understands, a permanent
+    // MEDIA-VIEWER variant, so video zoom keys fall through unhandled.
+    private val zoomingCallback = object : PlayerKeyboardHandler.PlayerKeyboardCallback by legacyCallback {
+        override fun onZoom(action: ZoomAction): Boolean {
+            Timber.d("S4898: standalone zoom key $action on ${getCurrentMediaType()}")
+            val zoom = stillZoomForCurrentType() ?: return false
+            return when (action) {
+                ZoomAction.IN -> zoom.zoomIn()
+                ZoomAction.OUT -> zoom.zoomOut()
+                ZoomAction.FIT -> zoom.fit()
+                ZoomAction.ACTUAL_SIZE -> zoom.actualSize()
+            }
+        }
+
+        override fun onZoomAt(factor: Float, x: Float, y: Float): Boolean =
+            stillZoomForCurrentType()?.zoomAt(factor, x, y) ?: false
+
+        private fun stillZoomForCurrentType(): StillImageZoomManager? =
+            when (getCurrentMediaType()) {
+                MediaType.IMAGE, MediaType.GIF -> stillZoom()
+                else -> null
+            }
+    }
+
     val handler: PlayerKeyboardHandler = PlayerKeyboardHandler(
-        callback = StandaloneViewerKeyboardCallback(legacyCallback) { viewerCommands },
+        callback = StandaloneViewerKeyboardCallback(zoomingCallback) { viewerCommands },
         keyBindingManager = keyBindingManager,
     )
 }

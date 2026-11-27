@@ -4694,4 +4694,5 @@
     <string name="main_first_step_hint_action">Додати папку</string>
     <string name="share_to_none_enabled">Для цього типу даних не ввімкнено жодної цілі «Надіслати до..». Увімкніть її: Налаштування - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">Станцію додано до «Власні»</string>
+    <string name="companion_import_fingerprint_error">У цій конфігурації немає правильного відбитка ключа сервера. Експортуйте її знову на пристрої, що ділиться доступом, та імпортуйте нову копію.</string>
 </resources>

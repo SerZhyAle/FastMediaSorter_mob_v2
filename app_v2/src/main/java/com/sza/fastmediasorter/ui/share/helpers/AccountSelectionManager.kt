@@ -80,7 +80,6 @@ class AccountSelectionManager(
             .setPositiveButton(R.string.ok) { _, _ ->
                 if (onAddAccount != null && selectedIndex == accounts.size) {
                     Timber.i("AccountSelectionManager: user chose add account host=%s", host)
-                    Timber.d("S4581: picker add row chosen host=%s", host)
                     onAddAccount()
                     return@setPositiveButton
                 }

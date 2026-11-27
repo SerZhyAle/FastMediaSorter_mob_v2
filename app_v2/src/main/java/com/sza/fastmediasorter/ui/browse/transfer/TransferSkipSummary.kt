@@ -61,7 +61,6 @@ internal object TransferSkipSummary {
         val text = format(context, event) ?: return
         if (event.workId == lastAnnouncedWorkId) return
         lastAnnouncedWorkId = event.workId
-        Timber.d("S4718: player announces a skipped transfer, workId=${event.workId}")
         Toast.makeText(context, text, Toast.LENGTH_LONG).show()
     }
 

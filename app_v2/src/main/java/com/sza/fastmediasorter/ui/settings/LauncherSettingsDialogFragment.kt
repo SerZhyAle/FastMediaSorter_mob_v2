@@ -150,7 +150,6 @@ class LauncherSettingsDialogFragment : DialogFragment() {
         // Additive on top of the layout's padding_normal: fitsSystemWindows on the root replaced that padding
         // with the bare inset, which left the content flush against the side edge.
         binding.root.applySystemBarInsetPadding()
-        Timber.d("S4781: launcher settings root inset padding applied")
         binding.btnClose.setOnClickListener { dismiss() }
         desktopSwipeSettingsManager = LauncherDesktopSwipeSettingsManager(
             host = this,

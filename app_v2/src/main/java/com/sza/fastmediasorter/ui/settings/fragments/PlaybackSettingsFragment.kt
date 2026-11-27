@@ -472,7 +472,6 @@ class PlaybackSettingsFragment : BaseSettingsFragment() {
         val appContext = requireContext().applicationContext
         // Bound to the view: leaving the screen before the flag arrives drops a hint nobody can see.
         viewLifecycleOwner.lifecycleScope.launch {
-            timber.log.Timber.d("S4678: battery hint flag read moved to the IO dispatcher")
             val (prefs, alreadyShown) = withContext(ioDispatcher) {
                 val hintPrefs = appContext.getSharedPreferences(PREFS_NAME_HINT, Context.MODE_PRIVATE)
                 hintPrefs to hintPrefs.getBoolean(KEY_HAS_SHOWN_BATTERY_HINT, false)

@@ -216,6 +216,7 @@ scripts/add_to_dev_log.ps1
     -Description     (req)  [String]
     -Branch                 [String] = ""
     -AllowDuplicate         [SwitchParameter]
+    -Help            (req)  [SwitchParameter]
   Exit: 0 - the entry was appended, skipped as a recent duplicate, or explicitly not applicable
 ```
 
@@ -400,6 +401,7 @@ scripts/all_features/add.ps1
     -ListAreas    (req)  [SwitchParameter]
     -NoLegal             [SwitchParameter]
     -Quiet               [SwitchParameter]
+    -Help         (req)  [SwitchParameter]
 ```
 
 ### diff.ps1
@@ -444,6 +446,7 @@ scripts/all_features/patch.ps1
     -Gate                  [String] = ""
     -NoLegal               [SwitchParameter]
     -Quiet                 [SwitchParameter]
+    -Help           (req)  [SwitchParameter]
 ```
 
 ### remove.ps1
@@ -4221,6 +4224,20 @@ scripts/quality/assert-docs-search.ps1
   Quality Gate: Assert Documentation Search & Responsiveness
   Params:
     -Strict         [SwitchParameter]
+```
+
+### assert-docs-seo-limits.ps1
+S4895 - every published documentation page keeps its title and description under the DOC-EXTERNAL-QUALITY rule 5 limits.
+
+```
+scripts/quality/assert-docs-seo-limits.ps1
+  S4895 - every published documentation page keeps its title and description under the DOC-EXTERNAL-QUALITY rule 5 limits.
+  Params:
+    -Files            [String] = ''
+    -RepoRoot         [String] = ''
+    -Quiet            [SwitchParameter]
+    -Gate             [SwitchParameter]
+  Exit: 0 - every judged title and description is within its limit.; 1 - a title over 59 or a description over 159 code points.; 2 - could not verify: RepoRoot or documentation/ does not exist.
 ```
 
 ### assert-docs-termbase.ps1
@@ -8953,6 +8970,8 @@ scripts/spec_catalog/archive.ps1
   Params:
     -Id                    (req)  [String[]]
     -AllowMissingArtefact         [SwitchParameter]
+    -Reason                       [String]
+    -FromShipment                 [SwitchParameter]
   Exit: 0 every id archived (including any archived under -AllowMissingArtefact, which is behaviour
 ```
 
@@ -8968,14 +8987,15 @@ scripts/spec_catalog/bulk-update.ps1
 ```
 
 ### check-audit-recorded.ps1
-Gate: a spec handed on as Verified or BlockNeedUserTest carries a written verdict (S2298, S2367).
+Gate: a spec handed on as Verified or BlockNeedUserTest carries a written verdict (S2298, S2367), and one handed on as Verified also records an executed check and no open release item (TASK-FLOW 0.48).
 
 ```
 scripts/spec_catalog/check-audit-recorded.ps1
-  Gate: a spec handed on as Verified or BlockNeedUserTest carries a written verdict (S2298, S2367).
+  Gate: a spec handed on as Verified or BlockNeedUserTest carries a written verdict (S2298, S2367), and one handed on as Verified also records an executed check and no open release item (TASK-FLOW 0.48).
   Params:
-    -Id  (req)  [String]
-  Exit: 0 - the spec carries a non-empty `## Last Audit` block.; 1 - the block is absent, or present with nothing under it.; 2 - bad invocation (malformed id, or an id no record carries), or catalog / spec unreadable.
+    -Id         (req)  [String]
+    -NewStatus         [String]
+  Exit: 0 - the spec carries a non-empty `## Last Audit` block, and for Verified the evidence above.; 1 - the block is absent or empty, or a Verified entry lacks the evidence.; 2 - bad invocation (malformed id, or an id no record carries), or catalog / spec unreadable.
 ```
 
 ### check-block-note.ps1
@@ -9074,6 +9094,8 @@ scripts/spec_catalog/close-and-log.ps1
     -SkipCatalogSync         [SwitchParameter]
     -SkipFuncLog             [SwitchParameter]
     -StatusOnly              [SwitchParameter]
+    -PostStatus              [SwitchParameter]
+    -Help             (req)  [SwitchParameter]
 ```
 
 ### close.ps1
@@ -9083,6 +9105,7 @@ scripts/spec_catalog/close.ps1
   Params:
     -Id      (req)  [String]
     -Status  (req)  [String]  {Verified|Archived}
+    -Reason         [String]
 ```
 
 ### complete.ps1
@@ -9093,6 +9116,7 @@ scripts/spec_catalog/complete.ps1
     -Id            (req)  [String]
     -Status               [String] = 'Verified'  {Verified|Archived}
     -SkipValidate         [SwitchParameter]
+    -Reason               [String]
 ```
 
 ### delete.ps1
@@ -9101,6 +9125,7 @@ scripts/spec_catalog/complete.ps1
 scripts/spec_catalog/delete.ps1
   Params:
     -Id              [String]
+    -Reason          [String]
     -Confirm         [SwitchParameter]
     -Help            [SwitchParameter]
 ```
@@ -9143,6 +9168,7 @@ scripts/spec_catalog/list-blockneedusertest.ps1
   Read-only snapshot of the BlockNeedUserTest backlog.
   Params:
     -MinPriority         [Int32] = 0
+    -Checklist           [SwitchParameter]
   Exit: 0 - listed successfully (an empty backlog is still 0 - this is a report, not
 ```
 
@@ -9204,6 +9230,7 @@ scripts/spec_catalog/plan-tick.ps1
     -Log               [String] = ''
     -Json              [SwitchParameter]
     -Reconcile         [SwitchParameter]
+    -Help       (req)  [SwitchParameter]
   Exit: 0 - every listed step was rewritten.; 1 - a listed step was not found, or a file could not be written.; 2 - usage error, or neither layout holds the requested phase.; 3 - INDEX.md and the phase file disagreed before the write; nothing was written at all.; 4 - a -Checkbox fragment matched no bullet, or matched more than one.
 ```
 
@@ -9243,11 +9270,11 @@ scripts/spec_catalog/release-plan.ps1
 ```
 
 ### release-queue.ps1
-operator CLI for PLAN/RELEASE_QUEUE.md, the owner's release plan.
+operator CLI for the release plan: the queue file and the two views the ledger renders.
 
 ```
 scripts/spec_catalog/release-queue.ps1
-  operator CLI for PLAN/RELEASE_QUEUE.md, the owner's release plan.
+  operator CLI for the release plan: the queue file and the two views the ledger renders.
   Params:
     -Reconcile          [SwitchParameter]
     -Validate           [SwitchParameter]
@@ -9260,8 +9287,10 @@ scripts/spec_catalog/release-queue.ps1
     -Version            [String] = ''
     -DryRun             [SwitchParameter]
     -Seed        (req)  [SwitchParameter]
+    -Show        (req)  [String]  {Ready|Done}
     -Since              [String] = ''
     -Apply              [SwitchParameter]
+    -Help        (req)  [SwitchParameter]
 ```
 
 ### run-spec-all-queue.ps1
@@ -9337,6 +9366,7 @@ scripts/spec_catalog/session-bootstrap.ps1
     -Threshold                [Int32] = 0
     -Reason                   [String] = 'session-bootstrap'
     -Format                   [String] = 'json'  {json|table}
+    -Help                     [SwitchParameter]
   Exit: 0 - every requested block succeeded.; 1 - at least one block failed.; 2 - usage error, or a component script is missing.; 3 - a candidate was selected but the claim was lost to a live sibling session.
 ```
 
@@ -9351,6 +9381,7 @@ scripts/spec_catalog/skip-cache.ps1
     -Id             [String]
     -Reason         [String] = ''
     -Ttl            [Int32] = 7
+    -Help    (req)  [SwitchParameter]
   Exit: 0 - action done (for -Action check: an active skip exists).; 1 - substantive answer "no" (-Action check: no active skip for this id).; 2 - bad arguments: -Id missing or malformed, -Reason missing for 'add'.
 ```
 
@@ -9370,6 +9401,7 @@ scripts/spec_catalog/spec-next-preflight.ps1
     -ClaimAs                   [String] = ''
     -Reason                    [String] = 'spec-next-preflight'
     -AdditionalExclude         [String[]] = @()
+    -Help                      [SwitchParameter]
 ```
 
 ### spec-next-session.ps1
@@ -9388,6 +9420,7 @@ scripts/spec_catalog/spec-next-session.ps1
     -Threshold              [Int32] = 300000
     -Force                  [SwitchParameter]
     -StaleMinutes           [Int32] = 45
+    -Help            (req)  [SwitchParameter]
 ```
 
 ### spec-preamble.ps1
@@ -9406,6 +9439,7 @@ scripts/spec_catalog/spec-preamble.ps1
     -Drift               [SwitchParameter]
     -NoDrift             [SwitchParameter]
     -Json                [SwitchParameter]
+    -Help         (req)  [SwitchParameter]
   Exit: 0 record resolved and (unless -NoLease) the lease is owned by this session. Drift and the
 ```
 
@@ -9424,14 +9458,16 @@ Ticket leases for parallel /spec-next and /spec-do sessions (S1437).
 scripts/spec_catalog/ticket-lease.ps1
   Ticket leases for parallel /spec-next and /spec-do sessions (S1437).
   Params:
-    -Verb          (req)  [String]  {Claim|Release|List|Status|Sweep|Clean}
-    -Id                   [String]
-    -Reason               [String] = 'spec-picker'
-    -Handoff              [String]
-    -Json                 [SwitchParameter]
-    -Force                [SwitchParameter]
-    -StaleMinutes         [Int32] = 0
-    -QuietMinutes         [Int32] = 0
+    -Verb               (req)  [String]  {Claim|Release|List|Status|Sweep|Clean}
+    -Id                        [String]
+    -Reason                    [String] = 'spec-picker'
+    -Handoff                   [String]
+    -ExpectedSessionId         [String]
+    -Json                      [SwitchParameter]
+    -Force                     [SwitchParameter]
+    -StaleMinutes              [Int32] = 0
+    -QuietMinutes              [Int32] = 0
+    -Help               (req)  [SwitchParameter]
   Exit: 0 - done: claimed, released, or reported.; 1 - error: unreadable store, bad argument shape, write failure.; 2 - refused to look: Clean was asked to judge liveness by a window narrower than the shared
 ```
 
@@ -9450,21 +9486,20 @@ scripts/spec_catalog/unverified-backlog.ps1
 ```
 
 ### update.ps1
-PositionalBinding = $false (S1504): a stray unnamed token is never intentional here, and the
 
 ```
 scripts/spec_catalog/update.ps1
-  PositionalBinding = $false (S1504): a stray unnamed token is never intentional here, and the
   Params:
-    -Id                 [String]
-    -Status             [String]  {Draft|Approved|Tactical|In Progress|Implemented|Verified|Partial|Broken|BlockByOtherTask|BlockNeedUserTest|BlockQuestions|BlockExternal|Archived}
-    -Name               [String]
-    -File               [String]
-    -Tier               [Int32] = -1
-    -Priority           [Int32] = -1
-    -Title              [String]
-    -StatusNote         [String] = $null
-    -Help               [SwitchParameter]
+    -Id                     [String]
+    -Status                 [String]  {Draft|Approved|Tactical|In Progress|Implemented|Verified|Partial|Broken|BlockByOtherTask|BlockNeedUserTest|BlockQuestions|BlockExternal|Archived}
+    -Name                   [String]
+    -File                   [String]
+    -Tier                   [Int32] = -1
+    -Priority               [Int32] = -1
+    -Title                  [String]
+    -StatusNote             [String] = $null
+    -ExpectedStatus         [String]
+    -Help                   [SwitchParameter]
 ```
 
 ### validate.ps1
@@ -10290,6 +10325,7 @@ scripts/utils/enter-code-lock.ps1
     -Wait                       [SwitchParameter]
     -WaitTimeoutSeconds         [Int32] = 1200
     -Handoff                    [String] = ''
+    -Help                (req)  [SwitchParameter]
   Exit: 0 - start editing. Three different states share this code, and only the first leaves you
 ```
 
@@ -10567,6 +10603,7 @@ scripts/utils/lock-status.ps1
     -Wait                       [SwitchParameter]
     -WaitTimeoutSeconds         [Int32] = 900
     -PollSeconds                [Int32] = 2
+    -Help                (req)  [SwitchParameter]
   Exit: 2 = could not determine (lock file unreadable), or -Wait ran out of time.; 1 = held, ONLY under -StrictExit.
 ```
 
@@ -11180,7 +11217,7 @@ Scenario check for the agent-lock queue: fairness, ticket retirement, liveness, 
 scripts/utils/test-agent-lock-queue.ps1
   Scenario check for the agent-lock queue: fairness, ticket retirement, liveness, compatibility.
   (no param block)
-  Exit: 0 - every assertion that ran passed; the sandbox is deleted. S2421: a case whose behaviour
+  Exit: 0 - every assertion ran and passed; the sandbox is deleted.; 1 - at least one assertion failed; the sandbox is kept for inspection and its path is printed.; 2 - the sandbox could not be prepared, or its isolation could not be confirmed (some paths.*
 ```
 
 ### wait-for-lock-turn.ps1
@@ -11196,6 +11233,7 @@ scripts/utils/wait-for-lock-turn.ps1
     -PollSeconds                [Int32] = 5
     -Acquire                    [SwitchParameter]
     -Handoff                    [String] = ''
+    -Help                (req)  [SwitchParameter]
   Exit: 0 - granted: it is this session's turn, ticket left in place for the caller. With -Acquire
 ```
 

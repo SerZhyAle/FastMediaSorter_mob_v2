@@ -179,14 +179,15 @@ function Exit-Suite {
     } else {
         $verdict = if ($Pass) { 'PASS' } else { 'FAIL' }
         $color   = if ($Pass) { 'Green' } else { 'Red' }
-        # A skipped flow is neither passed nor failed, so it is named on its own rather than folded
+        # A skipped flow is neither passed nor failed, so it is counted on its own rather than folded
         # into either count - a summary reading "23/25 passed" with no third number is how a
-        # precondition that never held reads as coverage that did (S2720).
-        $skipNote = if ($Skipped -gt 0) { ", $Skipped skipped" } else { '' }
+        # precondition that never held reads as coverage that did (S2720). CHECK-VERDICT 0.14 item A:
+        # run = executed flows (passed and failed), skipped = selected flows that did not execute.
+        $counts = 'run={0} skipped={1} failed={2} exit={3}' -f ($Total - $Skipped), $Skipped, $Failed, $Code
         # S4413 criterion 5: the CLI start is the largest share of a flow, so the suite names it.
-        if ($null -ne $script:MedianStartSeconds) { $skipNote += (", median start {0} s" -f $script:MedianStartSeconds) }
-        if ($Reason) { Write-Host "SUITE $verdict ($Code) - $Reason$skipNote" -ForegroundColor $color }
-        else { Write-Host ("SUITE {0} - {1}/{2} flows passed{3}" -f $verdict, ($Total - $Failed - $Skipped), $Total, $skipNote) -ForegroundColor $color }
+        if ($null -ne $script:MedianStartSeconds) { $counts += (' median-start-s={0}' -f $script:MedianStartSeconds) }
+        if ($Reason) { $counts += ", $Reason" }
+        Write-Host "maestro-suite: $verdict ($counts)" -ForegroundColor $color
     }
     exit $Code
 }

@@ -119,8 +119,9 @@ private const val IMAGE_ZOOM_MIN = 1f
 private const val IMAGE_ZOOM_MAX = 4f
 
 // One crown detent multiplies the zoom rather than adding to it, so the picture grows by the same
-// proportion at every magnification - an additive step feels coarse at 1x and imperceptible at 4x.
-private const val IMAGE_ZOOM_STEP_FACTOR = 1.15f
+// proportion at every magnification - an additive step feels coarse at 1x and imperceptible at 4x. 1.25 is
+// the step MEDIA-VIEWER rule 3 fixes for every viewer.
+private const val IMAGE_ZOOM_STEP_FACTOR = 1.25f
 
 /**
  * Image viewer screen for Wear OS.
@@ -382,6 +383,7 @@ private fun ZoomableImage(
             .fillMaxSize()
             .rotaryActionSteps { step ->
                 val next = (zoom * IMAGE_ZOOM_STEP_FACTOR.pow(step)).coerceIn(IMAGE_ZOOM_MIN, IMAGE_ZOOM_MAX)
+                Timber.d("S4898: crown zoom step=$step $zoom -> $next")
                 zoom = next
                 if (next <= IMAGE_ZOOM_MIN) offset = Offset.Zero
             }

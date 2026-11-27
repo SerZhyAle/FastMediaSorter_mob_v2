@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -141,7 +140,6 @@ class LauncherAllAppsViewModel @Inject constructor(
     }
 
     fun renameCategory(categoryId: String, name: String, labelOf: (AppCategory) -> String) {
-        Timber.d("S4563: rename category submitted")
         viewModelScope.launch {
             val result = renameAppCategory(categoryId, name, labelOf)
             if (result.exceptionOrNull() is AppCategoryNameTakenException) {

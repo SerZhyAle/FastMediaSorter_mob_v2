@@ -256,6 +256,62 @@ class SyncNotesThroughExchangeUseCaseTest {
     }
 
     @Test
+    fun `a purged record conflict keeps a local edit as a new note`() = runBlocking {
+        val remote = FakeNotesRemote()
+        val sync = useCase(remote)
+        remote.otherDevicePut(NOTE_ID, "before")
+        sync.sync()
+        notesDir.listFiles().orEmpty().single().writeText("edited")
+        remote.beforeNextPut = { remote.records.remove(NOTE_ID) }
+
+        val result = sync.sync() as NotesSyncOutcome.Synced
+
+        assertEquals(0, result.refused)
+        assertFalse(NOTE_ID in remote.records)
+        assertEquals(listOf("edited"), remote.liveTexts())
+    }
+
+    @Test
+    fun `a purged record conflict completes a local delete`() = runBlocking {
+        val remote = FakeNotesRemote()
+        val sync = useCase(remote)
+        remote.otherDevicePut(NOTE_ID, "before")
+        sync.sync()
+        assertTrue(notesDir.listFiles().orEmpty().single().delete())
+        remote.beforeNextPut = { remote.records.remove(NOTE_ID) }
+
+        val result = sync.sync() as NotesSyncOutcome.Synced
+        val putsAfterDelete = remote.puts
+        sync.sync()
+
+        assertEquals(0, result.refused)
+        assertTrue(noteFiles().isEmpty())
+        assertEquals(putsAfterDelete, remote.puts)
+    }
+
+    @Test
+    fun `capacity rejection survives restart and a later edit can sync`() = runBlocking {
+        val remote = FakeNotesRemote()
+        val note = File(notesDir, "a.txt").apply { writeText("kept locally") }
+        remote.refuseCapacity = true
+
+        val first = useCase(remote).sync() as NotesSyncOutcome.Synced
+        val second = useCase(remote).sync() as NotesSyncOutcome.Synced
+
+        assertEquals(listOf(note.name), first.tooLarge)
+        assertEquals(first.tooLarge, second.tooLarge)
+        assertEquals(1, remote.puts)
+        assertEquals("kept locally", note.readText())
+
+        remote.refuseCapacity = false
+        note.writeText("edited")
+        useCase(remote).sync()
+
+        assertEquals(2, remote.puts)
+        assertEquals(listOf("edited"), remote.liveTexts())
+    }
+
+    @Test
     fun `an unchanged note is not sent again`() = runBlocking {
         val remote = FakeNotesRemote()
         val sync = useCase(remote)
@@ -279,6 +335,7 @@ class SyncNotesThroughExchangeUseCaseTest {
         var calls = 0
         var puts = 0
         var beforeNextPut: (() -> Unit)? = null
+        var refuseCapacity = false
         private var counter = 0L
         private var fullNext = false
 
@@ -307,7 +364,8 @@ class SyncNotesThroughExchangeUseCaseTest {
             val accepted = if (stored == null) baseRevision == 0L else baseRevision == stored.revision
             return when {
                 !sealed -> NotesPutOutcome.NotSealed
-                !accepted -> NotesPutOutcome.Conflict(remoteOf(noteId, checkNotNull(stored)))
+                !accepted -> NotesPutOutcome.Conflict(stored?.let { remoteOf(noteId, it) })
+                refuseCapacity -> NotesPutOutcome.TooLarge
                 else -> {
                     records[noteId] = Record(++counter, payload)
                     NotesPutOutcome.Stored(counter)

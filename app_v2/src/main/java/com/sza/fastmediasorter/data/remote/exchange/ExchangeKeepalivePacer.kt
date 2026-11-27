@@ -2,7 +2,6 @@ package com.sza.fastmediasorter.data.remote.exchange
 
 import android.os.SystemClock
 import kotlinx.coroutines.delay
-import timber.log.Timber
 
 /**
  * Paces the keepalive of a DEVICE-EXCHANGE control stream (7.3) in real time.
@@ -62,7 +61,6 @@ internal class ExchangeKeepalivePacer(
 
     private fun sendOwed(send: () -> Boolean): Boolean {
         if (windowMissed() || !send()) return false
-        Timber.d("S4815: keepalive sent, silent %d ms, last one %d ms ago", silentForMs(), now() - sentAt)
         sentAt = now()
         return true
     }

@@ -57,7 +57,6 @@ class StreamBroadcastEndManager @Inject constructor(
         val id = session.broadcastId
         if (playedUrl != playingUrl) {
             playingUrl = playedUrl
-            Timber.d("S4607: inline removal watch, bound to an entry=${session.entryKey != null}")
             hold.reset()
             removalWatch?.cancel()
             removalWatch = id?.let {

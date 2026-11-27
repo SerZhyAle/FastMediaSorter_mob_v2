@@ -83,7 +83,6 @@ class DocumentPrintManager(
      * via [NetworkFileManager]. Returns null and shows a message on failure or size overflow.
      */
     private suspend fun prepareLocalFile(mediaFile: MediaFile): File? {
-        Timber.d("S4580: prepareLocalFile measures the prepared file inside the IO block")
         val (file, sizeBytes) = try {
             withContext(Dispatchers.IO) {
                 val prepared = host.printNetworkFileManager.prepareFileForRead(mediaFile)

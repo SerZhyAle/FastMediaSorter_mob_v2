@@ -5,7 +5,6 @@ import android.view.ViewGroup
 import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ActivityBrowseBinding
-import timber.log.Timber
 
 /**
  * Adaptive priority+overflow controller for the Browse top command bar (S0374).
@@ -126,7 +125,6 @@ class BrowseCommandOverflowManager(
         }
 
         val allocation = allocateCommandBar(slots, available, reserved)
-        Timber.d("S4767: browse bar available=$available reserved=$reserved overflow=${allocation.overflowIds.size}")
 
         eligible.forEach { c ->
             val view = c.barView ?: return@forEach

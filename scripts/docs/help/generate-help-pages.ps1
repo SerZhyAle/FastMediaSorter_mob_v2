@@ -29,6 +29,8 @@
                                 "elements": { "<element id>": { "summary", "details", "undo", "shortcut" } } },
                         "ru": { .. }, "uk": { .. } } }
     - Marker numbers are the 1-based position in the root `elements` array, in every locale.
+    - An element's glyph is the SVG export of the drawable its `viewId` shows in the layouts; an optional
+      `glyph` names a drawable instead (or `none`). The shared rule and what gets exported: lib/help-glyphs.ps1.
     - `steps` holds at most seven items; a "(N)" in a step becomes a link to marker N.
     - With `groups`, every element belongs to exactly one group and the entries are listed per group under an <h3>.
     - `shortcut` is a key combination written with `+` ("Ctrl+Shift+F"); alternatives are separated by " / ".
@@ -135,6 +137,7 @@ $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot '../lib/site-addresses.ps1')
 . (Join-Path $PSScriptRoot '../lib/doc-stamp.ps1')
+. (Join-Path $PSScriptRoot '../lib/help-glyphs.ps1')
 
 $script:SourceLocale = 'en'
 $script:SiteBase = 'https://serzhyale.github.io/FastMediaSorter_mob_v2/'
@@ -703,42 +706,22 @@ function New-MarkImageHref {
 }
 
 $script:ProductMarkFile = 'product-mark.png'
+$script:ProductMarkDarkFile = 'product-mark-dark.png'
 
 function New-ProductMarkHtml {
     # PRODUCT-IDENTITY rule 8: the help.head rendition (written by scripts/identity/build-identity.ps1) beside the title.
     # The title names the screen, not the product, so the picture stands alone and its alt is the product name (rule 11).
+    # Rule 28: the transparent head takes the dark tones under the dark theme help.css follows.
     param([string]$HelpId, [string]$Target, [string]$ProductName)
     $href = New-MarkImageHref $HelpId $Target $script:ProductMarkFile
-    return "<img class=`"product-mark`" src=`"$href`" width=`"48`" height=`"48`" alt=`"$(ConvertTo-HtmlText $ProductName)`">"
+    $darkHref = New-MarkImageHref $HelpId $Target $script:ProductMarkDarkFile
+    return "<picture><source media=`"(prefers-color-scheme: dark)`" srcset=`"$darkHref`">" +
+        "<img class=`"product-mark`" src=`"$href`" width=`"48`" height=`"48`" alt=`"$(ConvertTo-HtmlText $ProductName)`"></picture>"
 }
 
 function Get-ViewGlyphTable {
-    # viewId -> the one drawable its views show, read once from every phone layout. A viewId whose views show
-    # different drawables maps to nothing: a guessed glyph would teach the wrong meaning.
-    if ($null -ne $script:ViewGlyphs) { return $script:ViewGlyphs }
-    $androidNs = 'http://schemas.android.com/apk/res/android'
-    $iconAttrs = @('icon', 'src', 'srcCompat', 'drawableStart', 'drawableLeft', 'drawableTop', 'navigationIcon')
-    $seen = @{}
-    $resRoot = Join-Path $script:Cfg.Root 'app_v2/src/main/res'
-    foreach ($dir in Get-ChildItem -LiteralPath $resRoot -Directory -Filter 'layout*') {
-        foreach ($file in Get-ChildItem -LiteralPath $dir.FullName -File -Filter '*.xml') {
-            try { $doc = [xml][System.IO.File]::ReadAllText($file.FullName) } catch { Write-Problem "layout $($file.Name) is not XML: $($_.Exception.Message)"; continue }
-            foreach ($node in $doc.SelectNodes('//*')) {
-                $idAttr = $node.Attributes.GetNamedItem('id', $androidNs)
-                if ($null -eq $idAttr -or $idAttr.Value -notmatch '^@\+?id/(.+)$') { continue }
-                $viewId = $Matches[1]
-                foreach ($attr in $node.Attributes) {
-                    if ($attr.LocalName -notin $iconAttrs -or $attr.Value -notmatch '^@drawable/(.+)$') { continue }
-                    if (-not $seen.ContainsKey($viewId)) { $seen[$viewId] = [System.Collections.Generic.HashSet[string]]::new() }
-                    $null = $seen[$viewId].Add($Matches[1])
-                }
-            }
-        }
-    }
-    $script:ViewGlyphs = @{}
-    foreach ($viewId in $seen.Keys) {
-        if ($seen[$viewId].Count -eq 1) { $script:ViewGlyphs[$viewId] = @($seen[$viewId])[0] }
-    }
+    # Read once per run; the rule itself is shared with the SVG exporter (lib/help-glyphs.ps1).
+    if ($null -eq $script:ViewGlyphs) { $script:ViewGlyphs = Read-ViewGlyphTable -RepoRoot $script:Cfg.Root }
     return $script:ViewGlyphs
 }
 
@@ -775,7 +758,8 @@ function Get-GlyphSvg {
 
 function New-HeroHtml {
     param([string]$HelpId, [string]$Target, [string]$Title, [string]$Mark, [string]$ProductName)
-    $lines = @('<header class="hero">', (New-ProductMarkHtml $HelpId $Target $ProductName))
+    # CONTEXT-HELP 0.6 item Q: the mark precedes the title on the same line.
+    $lines = @('<header class="hero">')
     $text = ConvertTo-HtmlText $Title
     if ($Mark -eq 'head') {
         $lines += "<img class=`"exchange-head`" src=`"$(New-MarkImageHref $HelpId $Target 'mark-full-256.png')`" width=`"128`" height=`"128`" alt=`"Media Exchange Server`">"
@@ -783,7 +767,7 @@ function New-HeroHtml {
     if ($Mark -eq 'inline') {
         $text += " <img class=`"exchange-inline`" src=`"$(New-MarkImageHref $HelpId $Target 'mark-24.png')`" width=`"24`" height=`"24`" alt=`"Media Exchange Server`">"
     }
-    return $lines + @("<h1>$text</h1>", '</header>')
+    return $lines + @('<div class="title-line">', (New-ProductMarkHtml $HelpId $Target $ProductName), "<h1>$text</h1>", '</div>', '</header>')
 }
 
 function New-HelpPageBody {
@@ -937,8 +921,10 @@ function New-IndexPageBody {
     $title = ConvertTo-OneLine ([string](Get-Prop $block 'title'))
     $body = [System.Collections.Generic.List[string]]::new()
     $body.Add('<header class="hero">')
+    $body.Add('<div class="title-line">')
     $body.Add((New-ProductMarkHtml 'index' $Target $ProductName))
     $body.Add("<h1>$(ConvertTo-HtmlText $title)</h1>")
+    $body.Add('</div>')
     $body.Add('</header>')
     foreach ($paragraph in @(ConvertTo-ParagraphsHtml ([string](Get-Prop $block 'purpose')) 'lead')) { $body.Add($paragraph) }
     $body.Add('<ul class="related">')
@@ -961,6 +947,11 @@ function New-PageHtml {
     # a visitor from a search needs, so it stays crawlable (no robots.txt block) but out of the index. The in-app copy is
     # an offline asset, not a page of any site.
     $robots = if ($Target -eq 'portal') { @('<meta name="robots" content="noindex">') } else { @() }
+    # CONTEXT-HELP 0.6 item Q: the favicon is the site's web.favicon-* rendition, two levels above documentation/help/.
+    # The in-app WebView shows no tab, so the asset copy links none.
+    $favicon = if ($Target -eq 'portal') {
+        @('<link rel="icon" type="image/svg+xml" href="../../favicon.svg">', '<link rel="icon" type="image/x-icon" href="../../favicon.ico">')
+    } else { @() }
     $head = @(
         '<!doctype html>',
         "<html lang=`"$Locale`" dir=`"$dir`">",
@@ -971,8 +962,8 @@ function New-PageHtml {
         '<meta name="color-scheme" content="light dark">'
     ) + $robots + @(
         "<title>$(ConvertTo-HtmlText $DocTitle)</title>",
-        "<link rel=`"stylesheet`" href=`"$(Get-CssHref $Target)`">",
-        "<link rel=`"icon`" type=`"image/png`" href=`"$(Get-ImageHref $Target $script:ProductMarkFile)`">",
+        "<link rel=`"stylesheet`" href=`"$(Get-CssHref $Target)`">"
+    ) + $favicon + @(
         '</head>',
         '<body class="help">',
         '<main class="container">'
@@ -1089,7 +1080,7 @@ function Invoke-Main {
     }
 
     $productName = [string](Get-Prop $map 'product')
-    if (-not $productName) { $productName = 'Fast Media Sorter' }
+    if (-not $productName) { $productName = 'Fast Media Sorter & Organizer' }
     $version = Get-AppVersionName
     $outputs = [System.Collections.Generic.List[object]]::new()
     foreach ($locale in $script:Cfg.Locales) {

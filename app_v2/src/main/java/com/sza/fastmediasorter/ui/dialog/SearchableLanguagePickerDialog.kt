@@ -32,7 +32,6 @@ import com.sza.fastmediasorter.ui.player.helpers.LanguageCapability
 import com.sza.fastmediasorter.ui.player.helpers.LanguageItem
 import com.sza.fastmediasorter.ui.player.helpers.TranslationLanguageCatalog
 import com.sza.fastmediasorter.ui.player.helpers.withAutoDetectLabel
-import timber.log.Timber
 import java.util.Locale
 
 /**
@@ -141,7 +140,6 @@ class SearchableLanguagePickerDialog : DialogFragment() {
         val languages = when (mode) {
             Mode.SOURCE -> {
                 val autoDetectLabel = getString(R.string.language_auto_detect)
-                Timber.d("S4836: auto-detect label=$autoDetectLabel")
                 TranslationLanguageCatalog.buildSourceLanguageList(interfaceLanguage)
                     .map { it.withAutoDetectLabel(autoDetectLabel) }
             }
@@ -164,15 +162,11 @@ class SearchableLanguagePickerDialog : DialogFragment() {
             isFocusable = true
         }
         languageAdapter.submit(languages)
-        Timber.d("S4708: language picker opened mode=$mode rows=${languages.size} keyboard=${opensKeyboardOnShow()}")
-        Timber.d("S4820: language picker bounds mode=$mode orientation=${resources.configuration.orientation}")
-        Timber.d("S4836: language picker rows mode=$mode selected=$selectedCode")
 
         binding.editLanguageSearch.doOnTextChanged { text, _, _, _ ->
             languageAdapter.filter(text?.toString().orEmpty()) { isEmpty ->
                 // The commit callback can outlive the view when the dialog closes mid-diff.
                 _binding?.tvLanguageEmpty?.isVisible = isEmpty
-                Timber.d("S4708: language picker filter emptyState=$isEmpty")
             }
         }
         binding.editLanguageSearch.post {

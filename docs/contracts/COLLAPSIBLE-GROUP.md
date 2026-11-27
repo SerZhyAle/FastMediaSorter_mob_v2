@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.14 16:01</sub>
+<sub class="doc-stamp">26.11.26 17:11</sub>
 
 # Pointer - `COLLAPSIBLE-GROUP`
 
@@ -17,6 +17,11 @@
   shape is recorded as a permanent variant in the size-profile record. The watch draws one group header itself, on
   the System info screen; it keeps this contract's geometry and does not meet it yet (`docs/ui/WEAR_SIZE_PROFILE.md`,
   open deviation 2).
+- The phone System information report keeps an equal-width grid of collapsed headers, at most 2 columns in portrait
+  and 4 in landscape. The catalog's registry records it as a permanent variant of section 4 rules 3-4 (canon
+  CANONR-0181, quiz decisions of 2026-11-25). The variant holds while three conditions hold: a separate copy target
+  of at least 48 dp, a caption that wraps whole with no clipping and no shrinking, and fewer columns where the
+  window width or the text scale cannot fit a caption and both targets.
 - Not implemented on the existing surfaces yet - not "not applicable": the migration, and the evidence the
   contract asks for before conformance is claimed, are owned by S4619.
 - The deviations currently open are recorded as exceptions in the catalog's registry.

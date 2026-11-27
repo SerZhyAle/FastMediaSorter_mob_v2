@@ -236,7 +236,6 @@ class LauncherStatusStripManager @Inject constructor(
             insets.getInsets(WindowInsetsCompat.Type.systemBars()).top,
         )
         val height = maxOf(root.resources.getDimensionPixelSize(R.dimen.launcher_status_strip_height), unsafeTop)
-        Timber.d("S4828: status strip covers unsafe top $unsafeTop px with height $height px")
         if (root.layoutParams.height != height) root.updateLayoutParams { this.height = height }
     }
 

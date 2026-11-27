@@ -14,14 +14,15 @@ it replaces the old record (Console: Create new release, then Add from library).
 Exit codes:
   0 - the track was cleared and the edit committed
   1 - refused: the track carries a release that is not a draft
-  2 - could not verify: key file missing, credentials refused, or the API call failed
+  2 - could not verify: key file missing, credentials refused, the API call failed,
+      or a write without the owner's recorded go (--go)
   3 - nothing to do: the track already holds no release records
 """
 import argparse
 import json
 import os
 import sys
-from play_publishing import commit_edit, probe_edit, publishing_edit
+from play_publishing import commit_edit, go_line_template, probe_edit, publishing_edit
 
 PACKAGE_NAME = "com.sza.fastmediasorter"
 KEY_PATH = os.path.join(".secrets", "play-console-key.json")
@@ -33,6 +34,7 @@ def parse_args(argv):
     parser.add_argument("--package", default=PACKAGE_NAME)
     parser.add_argument("--key", default=KEY_PATH, help="Legacy key for read-only previews.")
     parser.add_argument("--preflight", help="Approved preflight JSON required for writes.")
+    parser.add_argument("--go", help="Ticket id or release plan file with the owner's go; required for writes.")
     parser.add_argument("--allow-non-draft", action="store_true",
                         help="Retired: Play removes drafts only, so a non-draft track is refused "
                              "whatever this says. Kept so an old invocation reaches the refusal.")
@@ -74,11 +76,14 @@ def main(argv):
     # The key stays in the planned operations: an approved preflight must match them exactly.
     operations = [{"clearTrack": args.track, "allowNonDraft": args.allow_non_draft}]
     print(f"Planned operations: {json.dumps(operations)}")
+    print(f"Owner go line for a commit: {go_line_template(args.package, operations)}")
     try:
         if args.dry_run:
             with probe_edit(args.package, args.key) as (service, edit_id):
                 return clear_track(service, edit_id, args)
-        with publishing_edit(args.package, operations, args.preflight) as (service, edit, root, evidence, http):
+        with publishing_edit(args.package, operations, args.preflight, go=args.go) as (
+            service, edit, root, evidence, http
+        ):
             result = clear_track(service, edit["id"], args)
             if result:
                 return result

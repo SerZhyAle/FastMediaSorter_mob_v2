@@ -8,7 +8,8 @@
     them, so a link inside a document that no page publishes was judged by nothing. This gate reads the
     Markdown source instead: every inline link `[text](target)` whose target is relative - no scheme, not
     site-absolute (`/..`), not a bare `#fragment` of the same file is still checked against its own headings -
-    is resolved against the linking file's directory, and a `#fragment` must match a heading of the target
+    is resolved against the linking file's directory - for a recipe under docs/content/recipes*/, the directory
+    generate-docs-pages.ps1 renders it into (documentation/<canonical_url dir>/) - and a `#fragment` must match a heading of the target
     by GitHub's slug rules. Links inside fenced code blocks and inline code spans are not links.
 
     Known broken targets live in -BaselinePath, one `<source file> -> <target>` per line; the baseline only
@@ -106,9 +107,23 @@ function Get-Slugs([string] $FullPath) {
     return $slugs
 }
 
+# generate-docs-pages.ps1 copies a recipe's hrefs verbatim into documentation/<canonical dir>/, so the
+# source directory under docs/content/ is not where its relative links are followed from.
+function Get-LinkBaseDirectory([string] $FullPath) {
+    $sourceDirectory = Split-Path -Parent $FullPath
+    if ((Get-Relative $FullPath) -notmatch '^docs/content/recipes(-[a-z]+)?/') { return $sourceDirectory }
+    foreach ($line in @([IO.File]::ReadLines($FullPath) | Select-Object -First 40)) {
+        if ($line -match '^canonical_url:\s*["'']?documentation/(?<page>[^"''\s]+\.html)') {
+            $renderRelative = 'documentation/' + $Matches['page']
+            return Split-Path -Parent (Join-Path $RepoRoot ($renderRelative -replace '/', [IO.Path]::DirectorySeparatorChar))
+        }
+    }
+    return Join-Path $RepoRoot 'documentation'
+}
+
 function Get-BrokenLinks([string] $FullPath) {
     $broken = [System.Collections.Generic.List[string]]::new()
-    $directory = Split-Path -Parent $FullPath
+    $directory = Get-LinkBaseDirectory $FullPath
     $inFence = $false
     foreach ($line in [IO.File]::ReadAllLines($FullPath)) {
         if ($line -match '^\s*(```|~~~)') { $inFence = -not $inFence; continue }

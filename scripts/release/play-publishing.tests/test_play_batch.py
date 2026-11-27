@@ -46,8 +46,14 @@ class BatchTest(unittest.TestCase):
         ]
         self.batch = self.root / "batch.json"
         self.preflight = self.root / "preflight.json"
-        self.argv = ["--batch", str(self.batch), "--preflight", str(self.preflight)]
+        self.go = self.root / "release.md"
+        self.argv = ["--batch", str(self.batch), "--preflight", str(self.preflight), "--go", str(self.go)]
         self.write_batch()
+        with contextlib.redirect_stdout(io.StringIO()):
+            *_, operations = release.prepare_plan(release.parse_args(self.argv))
+        self.go.write_text(play.go_line_template(self.package, operations)
+                           .replace("<yyyy-MM-dd>", "2026-11-26")
+                           .replace("<the owner's words>", "publish this batch"), encoding="utf-8")
         self.api = MagicMock()
         self.edits = self.api.edits.return_value
         self.bundles = self.edits.bundles.return_value
@@ -88,7 +94,7 @@ class BatchTest(unittest.TestCase):
                     "newForegroundServices": {}, "operations": operations,
                 }), encoding="utf-8")
             with patch.object(play, "state_root", return_value=self.root / "state"), \
-                    patch.object(play, "confirm_console") as confirm, \
+                    patch.object(play, "confirm_overview") as confirm, \
                     patch.object(release, "connect_publisher", return_value=(self.api, None)) as connect:
                 result = release.main(argv)
         return result, stdout.getvalue(), stderr.getvalue(), connect, confirm
@@ -150,6 +156,13 @@ class BatchTest(unittest.TestCase):
         code, out, err, connect, _ = self.run_release(self.argv + ["--dry-run"], approve=False)
         self.assertEqual(code, 0, err)
         self.assertIn("Planned operations", out)
+        connect.assert_not_called()
+
+    def test_a_publication_without_the_go_names_the_line_and_never_connects(self):
+        code, out, err, connect, _ = self.run_release(self.argv[:-2])
+        self.assertEqual(code, 2, err)
+        self.assertIn("production@7 wear:production@8 internal@8 listing", out)
+        self.assertIn("Record the owner's go there as this line", err)
         connect.assert_not_called()
 
     def test_duplicate_tracks_and_cross_app_entries_are_rejected_locally(self):

@@ -178,7 +178,6 @@ private class ClockGadgetView(
             ClockSwipeDirection.RIGHT -> stateStore.setSecondsVisible(false)
             ClockSwipeDirection.LEFT -> stateStore.setSecondsVisible(true)
             ClockSwipeDirection.UP -> {
-                Timber.d("S4562: clock up-swipe rolls a new dial font and colour")
                 stateStore.setDialColor(
                     ClockDialRandomizer.nextDialColor(randomizeSurfaceColor())
                 )

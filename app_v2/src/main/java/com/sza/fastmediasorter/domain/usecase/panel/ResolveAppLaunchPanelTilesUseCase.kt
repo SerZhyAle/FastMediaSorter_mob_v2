@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -55,7 +54,6 @@ class ResolveAppLaunchPanelTilesUseCase @Inject constructor(
         availability: Map<String, ResolvePanelRouteAvailabilityUseCase.Availability>,
     ): List<AppLaunchPanelTileUi> {
         val bySlot = tiles.associateBy { it.slotIndex }
-        Timber.d("S4828: resolving quick-launch slots against current program availability")
         return (0 until APP_LAUNCH_PANEL_SLOT_COUNT).map { slot ->
             val tile = bySlot[slot]
             if (tile == null) emptySlot(slot) else resolveTile(tile, availability) ?: emptySlot(slot)

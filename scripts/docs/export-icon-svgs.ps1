@@ -4,9 +4,10 @@
 
 .DESCRIPTION
     Reads docs/icons/icon-inventory.json (Phase 1) and, for every DISTINCT
-    drawable with assetFormat=vector and public=true, reads the Android
-    VectorDrawable at app_v2/src/main/res/drawable/<drawable>.xml and converts it
-    to a colour-neutral SVG under docs/icons/svg/<drawable>.svg:
+    drawable with assetFormat=vector and public=true, plus every glyph the in-app
+    help pages draw (lib/help-glyphs.ps1), reads the Android VectorDrawable at
+    app_v2/src/main/res/drawable/<drawable>.xml and converts it to a colour-neutral
+    SVG under docs/icons/svg/<drawable>.svg:
       - android:viewportWidth/Height  -> viewBox + width/height
       - <path android:pathData="D">   -> <path d="D">  (grammar is identical)
       - every android:fillColor (placeholder @android:color/white, literal #hex,
@@ -49,6 +50,7 @@ $ErrorActionPreference = 'Stop'
 # S0889: the VectorDrawable -> SVG conversion moved to a shared lib so the doc-icon PNG
 # exporter reuses the exact same path (no drift between the two generated trees).
 . (Join-Path $PSScriptRoot 'lib/vectordrawable-svg.ps1')
+. (Join-Path $PSScriptRoot 'lib/help-glyphs.ps1')
 
 $inventoryPath = Join-Path $RepoRoot 'docs/icons/icon-inventory.json'
 $drawableDir   = Join-Path $RepoRoot 'app_v2/src/main/res/drawable'
@@ -63,8 +65,9 @@ $inventory = Get-Content -LiteralPath $inventoryPath -Raw | ConvertFrom-Json
 
 # Drawables are reused across many inventory rows - dedup to distinct names so we
 # emit one SVG per drawable, not one per entry.
-$vectorNames = @(@($inventory | Where-Object { $_.assetFormat -eq 'vector' -and $_.public }) |
-    ForEach-Object { $_.drawable } | Sort-Object -Unique)
+$helpNames = @(Get-HelpGlyphDrawables -RepoRoot $RepoRoot)
+$vectorNames = @(@(@($inventory | Where-Object { $_.assetFormat -eq 'vector' -and $_.public }) |
+        ForEach-Object { $_.drawable }) + $helpNames | Sort-Object -Unique)
 $rasterNames = @(@($inventory | Where-Object { $_.assetFormat -eq 'raster' -and $_.public }) |
     ForEach-Object { $_.drawable } | Sort-Object -Unique)
 
@@ -124,6 +127,7 @@ finally { Exit-CodeLockScope -Scope $codeScope }
 Write-Host ''
 Write-Host 'Icon SVG export complete.'
 Write-Host ('  vector drawables (distinct, public): ' + $vectorNames.Count)
+Write-Host ('  of them named by help pages:         ' + $helpNames.Count)
 Write-Host ('  SVGs emitted:                        ' + $emitted)
 Write-Host ('  raster PNGs copied:                  ' + $copied)
 Write-Host ('  stale assets pruned:                 ' + $pruned)

@@ -161,10 +161,8 @@ class GeneralSettingsViewSetupHelper(
                         // S4785: restartApp finishes this activity, which cancels viewModelScope; a write
                         // launched there and not yet handed to DataStore is lost and the switch snaps back.
                         val activity = fragment.requireActivity()
-                        Timber.d("S4785: compact restart confirmed value=$isChecked, awaiting write")
                         fragment.viewLifecycleOwner.lifecycleScope.launch {
                             viewModel.updateSettingsAwaitingWrite { it.copy(useCompactElements = isChecked) }
-                            Timber.d("S4785: compact write returned, restarting")
                             LocaleHelper.markReturnToSettings(activity)
                             LocaleHelper.restartApp(activity)
                         }
@@ -362,7 +360,6 @@ class GeneralSettingsViewSetupHelper(
         )
         fragment.viewLifecycleOwner.collectOnLifecycle(viewModel.resources) { resources ->
             button.isVisible = resources.none(ensureAllFilesPredefinedResourceUseCase::isPredefinedResource)
-            Timber.d("S4889: all-files create button visible=${button.isVisible}")
         }
     }
 

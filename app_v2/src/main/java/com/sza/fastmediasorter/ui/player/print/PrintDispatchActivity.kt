@@ -138,7 +138,6 @@ class PrintDispatchActivity : AppCompatActivity() {
     }
 
     private fun dispatchText() {
-        Timber.d("S4580: dispatchText checks the file on IO")
         val current = request ?: return finish()
         val file = File(current.filePath)
         // S1195: the read and the escaping both scale with file size and used to run on the main

@@ -225,7 +225,6 @@ class GeneralSettingsCacheHelper(
     // AppSettings() seed right after awaitPersistedSettings(), and copying it would write every other
     // setting back to its default.
     private suspend fun persistCacheSize(newCacheSizeMb: Int, isUserModified: Boolean) {
-        Timber.d("S4580: persistCacheSize writes glide_config on IO")
         viewModel.updateSettings { it.copy(cacheSizeMb = newCacheSizeMb, isCacheSizeUserModified = isUserModified) }
         val appContext = fragment.requireContext().applicationContext
         // Loading the prefs file is a disk read; apply() keeps the write itself asynchronous.

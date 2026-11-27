@@ -32,7 +32,6 @@ import com.sza.fastmediasorter.util.TextNoteTargetPolicy
 import com.sza.fastmediasorter.util.VirtualPathUtils
 import com.sza.fastmediasorter.util.showBoundToHost
 import dagger.hilt.android.qualifiers.ActivityContext
-import timber.log.Timber
 import javax.inject.Inject
 
 class ResourceOpsMenuManager @Inject constructor(
@@ -68,7 +67,6 @@ class ResourceOpsMenuManager @Inject constructor(
         popup.inflate(R.menu.menu_resource_ops)
         val resource = viewModel.state.value.resource
         val hasSelection = viewModel.state.value.selectedFiles.isNotEmpty()
-        Timber.d("S4838: browse overflow menu opened hasSelection=$hasSelection")
 
         // S0374: a top-bar command appears in this menu iff the overflow manager pushed it off
         // the bar. Push model - the manager is the single owner of "is this command visible".

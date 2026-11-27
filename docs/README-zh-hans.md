@@ -3,7 +3,7 @@ layout: doc
 title: "Fast Media Sorter & Organizer"
 permalink: /docs/README-zh-hans.html
 ---
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.11.26 07:50</sub>
 
 <div lang="zh-Hans" dir="ltr" markdown="1">
 
@@ -322,7 +322,7 @@ Wear OS 文档：
 - 🌟 **[Wear OS 网页门户](wear/index.md)** - 完整的功能展示、截图和应用商店下载入口
 - [Wear OS 快速上手](WEAR_OS_QUICK_START.md) - 分步配对与设置指南
 - [Wear OS 设置](WEAR_OS_SETUP.md) - 模块架构和伴侣桥接配置
-- [Features 文档中的 Wear OS 部分](FEATURES.md#16-settings--navigation)
+- [Features 文档中的 Wear OS 部分](FEATURES.md#6-a-companion-on-the-watch)
 
 ## 构建说明 {#build-instructions}
 

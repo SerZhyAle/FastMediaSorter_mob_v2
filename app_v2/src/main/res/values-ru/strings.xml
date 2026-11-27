@@ -4709,4 +4709,5 @@
     <string name="main_first_step_hint_action">Добавить папку</string>
     <string name="share_to_none_enabled">Для этого типа данных не включена ни одна цель «Отправить в..». Включите её: Настройки - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">Станция добавлена в «Свои»</string>
+    <string name="companion_import_fingerprint_error">В этой конфигурации нет правильного отпечатка ключа сервера. Выгрузите её заново на устройстве, которое делится доступом, и импортируйте новую копию.</string>
 </resources>

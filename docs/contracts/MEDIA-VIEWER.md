@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.24 21:52</sub>
+<sub class="doc-stamp">26.11.26 08:38</sub>
 
 # Pointer - `MEDIA-VIEWER`
 
@@ -22,7 +22,8 @@
 ## Conformance cases
 
 Phone in-app player is the supported profile for every clause below; the standalone players keep
-pinch zoom and wheel paging, and their key zoom routes are declared as not offered yet.
+pinch zoom and wheel paging. The standalone photo and GIF player routes the zoom keys and Ctrl+wheel through the
+same 1.25 step, fit and actual-size targets (S4898); the standalone video's key zoom is a permanent variant below.
 
 | Clause | Positive case | Negative case | Proof |
 | --- | --- | --- | --- |
@@ -41,6 +42,7 @@ pinch zoom and wheel paging, and their key zoom routes are declared as not offer
 | MV-4.4 same-folder refusal | a move/copy whose destination holds the file already shows an explanatory toast and enqueues nothing | a different destination transfers normally | `SameFolderTransferPolicyTest`, `PlayerKeyboardHandlerMediaViewerTest` |
 | MV-4.5 moved item removed | after a successful move the old list item is removed and the next file shown | a failed or skipped move keeps the item | `PlayerNavigationCoordinator.dropCurrentFile`, source reading |
 | MV-5 slideshow | default 10 s, 1 s floor at the controller and the preset path, play to end, normal order wraps, random is a no-repeat cycle whose new cycle never starts with the last item, countdown only above 3 s, manual navigation restarts the timer | an interval below 1 s is raised to 1 s; no item repeats across a cycle seam | `PlayerNavigationCoordinatorShuffleTest`, `DeviceProfilePresetApplierSlideshowIntervalTest` |
+| MV-5.2 repeated start | a repeated start of a running show halves the running interval down to the 1 s floor | the stored interval preference is never written by it; stopping the show restores the stored interval | `PlayerViewModel.accelerateRunningSlideShow`, `StandalonePlayerViewModel.startOrAccelerateSlideshow`, source reading |
 | MV-6 capabilities | classifying an extension never claims decoding; unrendered image kinds are classified, not listed | `.svg`, `.tiff`, `.ico`, `.wmf`, `.emf` never reach the gallery | `MediaCategoryClassifierTest` |
 
 Device evidence (emulator key and wheel injection over the clauses above) is collected by the
@@ -48,11 +50,11 @@ ticket's device test at the release; its verdict is recorded
 in the ticket's `## Last Audit` block.
 
 Declared not offered on the phone: rule 1.2 natural-number order, rule 2.2 jump to a number, rule 2.3
-opening another file through the platform picker, the repeated-start halving of rule 5.2.
+opening another file through the platform picker.
 
 ## Permanent variants
 
-Both are recorded in the catalog's registry as permanent supported variants; this section is the place their
+Each is recorded in the catalog's registry as a permanent supported variant; this section is the place its
 design record is linked from.
 
 - Phone, rule 1.8 - the Browse kind filter offers the product's routing kinds instead of the
@@ -60,6 +62,13 @@ design record is linked from.
   `PLAN/archive/S4353_contract-sync-20261017/research/02_media-streams.md`.
 - Watch, rules 5.1 and 5.7 - the standalone slideshow default is 5 s and no countdown is drawn. Design record:
   S4353 research 02 section 3.4, dated 2026-10-18, same file.
+- Watch, rule 3 - the crown steps the image zoom by 1.25 about the centre in a 1-4 range, with no actual-size
+  target and no view rotation; pinch and pan work only in crop mode. On a round screen of about 1.2 inches one
+  finger both pages and dismisses, the actual size of a multi-megapixel photo on 480 px is an arbitrary fragment,
+  and the crown is taken by zoom. Design record: S4898 section 3, dated 2026-11-26, `PLAN/S4898_contract-sync-watch-ui-contract-gaps.md`.
+- Phone standalone video player, rules 3.1-3.2 - the zoom keys are not offered: the standalone video has no zoom
+  surface the in-app player's `VideoZoom` understands, and the host opens one file handed over by another app.
+  Design record: S4898 section 3, dated 2026-11-26, same file.
 
 ## Where it lives here
 

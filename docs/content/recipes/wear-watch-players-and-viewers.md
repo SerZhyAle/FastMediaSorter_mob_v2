@@ -59,6 +59,8 @@ steps:
     text: |
       In the [video player](term:video-player), turning the crown or bezel changes the **media volume**, not the playback position, matching how the audio player and the platform itself treat a rotary input - and the current level is drawn right in the control panel while it is visible, so you are never adjusting it blind; turning the bezel brings the panel up if it was hidden. Seeking moved to a long press on the **Previous** and **Next** buttons instead, and both stay on screen even for a single file or a live stream, so seeking is always reachable. TalkBack announces each long press by its own name.
 
+      No crown needed: in **fit** mode a swipe up on the video raises the volume and a swipe down lowers it, in the same steps as the crown. In **crop-and-pan** mode a swipe moves the frame instead.
+
       Leave the player and come back, or restart the app entirely, and the frame mode you last chose - **fit** or **crop-and-pan** - is still set; one memory covers both a file and a stream, since they share the same player. Never touched the button? It starts on fit.
 
       With the slideshow turned on, a video that finishes opens the next one in the same set by itself, wrapping back to the first past the end - the same rule the phone app follows for video. With the slideshow off, or with only one file in the set, the player simply stops at the end instead.
@@ -174,6 +176,6 @@ next_recipes:
     description: The Chromecast session the watch's Show on TV hands off to.
 ---
 
-<sub class="doc-stamp">26.10.26 10:12</sub>
+<sub class="doc-stamp">26.11.26 08:55</sub>
 
 A tour of the watch app's three players - image, video and audio - plus its text document reader and sending what's on the watch to a TV.

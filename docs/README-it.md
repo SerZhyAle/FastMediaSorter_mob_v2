@@ -3,7 +3,7 @@ layout: doc
 title: "Fast Media Sorter & Organizer"
 permalink: /docs/README-it.html
 ---
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.11.26 07:50</sub>
 
 <div lang="it" dir="ltr" markdown="1">
 
@@ -322,7 +322,7 @@ Documentazione Wear OS:
 - 🌟 **[Portale Web Wear OS](wear/index.md)** - Vetrina completa delle funzionalità, screenshot e download dagli store
 - [Guida rapida Wear OS](WEAR_OS_QUICK_START.md) - Guida passo passo per l'associazione e la configurazione
 - [Configurazione Wear OS](WEAR_OS_SETUP.md) - Architettura del modulo e configurazione del bridge companion
-- [Sezione Wear OS in Features](FEATURES.md#16-settings--navigation)
+- [Sezione Wear OS in Features](FEATURES.md#6-a-companion-on-the-watch)
 
 ## Istruzioni di build {#build-instructions}
 

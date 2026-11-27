@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.player
 
+import com.sza.fastmediasorter.data.util.StreamAddressSchemes
 import com.sza.fastmediasorter.domain.model.StereoMode
 import timber.log.Timber
 import java.io.File
@@ -67,8 +68,7 @@ class Mp4SpatialMetadataReader {
         path.startsWith("sftp://") ||
         path.startsWith("ftp://") ||
         path.startsWith("ftps://") ||
-        path.startsWith("http://") ||
-        path.startsWith("https://") ||
+        StreamAddressSchemes.isHttp(path) ||
         path.startsWith("gdrive://") ||
         path.startsWith("onedrive://") ||
         path.startsWith("dropbox://") ||

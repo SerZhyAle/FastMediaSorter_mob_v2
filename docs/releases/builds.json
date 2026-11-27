@@ -5,10 +5,10 @@
       "package": "phone",
       "flavor": "nolegal",
       "kind": "debug",
-      "version": "2.61.1242.114",
-      "builtAt": "2026-11-24T21:17:30+01:00",
+      "version": "2.61.1270.105",
+      "builtAt": "2026-11-27T01:12:50+01:00",
       "artifact": "DOWNLOADS/FastMediaSorter_nolegal_debug.apk",
-      "sha256": "2d5006c2b80b6611c89832920f70896e1cb0a17e80cbec8a1978ed369f9b982e"
+      "sha256": "20d0edf12676447eeda6ec7c7f66516953a3d4afe24d6d61886816a586075347"
     },
     {
       "package": "phone",
@@ -32,10 +32,10 @@
       "package": "wear",
       "flavor": "standard",
       "kind": "debug",
-      "version": "2.61.1242.342",
-      "builtAt": "2026-11-24T23:43:48+01:00",
+      "version": "2.61.1270.149",
+      "builtAt": "2026-11-27T01:50:54+01:00",
       "artifact": "DOWNLOADS/FastMediaSorter_wear_debug.apk",
-      "sha256": "21eefaa0b1d9f9a2b31de088e4ce2538ad8e459761121079ff1be2705f70f854"
+      "sha256": "f7589b84fb07c7443c585dda1814af0a03f41609cd5ac0ae53496b19df1a2194"
     }
   ]
 }

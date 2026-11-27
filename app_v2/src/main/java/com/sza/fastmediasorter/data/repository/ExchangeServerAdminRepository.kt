@@ -20,6 +20,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -92,11 +93,14 @@ class ExchangeServerAdminRepository @Inject constructor(
         }
     }
 
-    /** Replaces the account's own limits as a whole; empty [limits] clear them. */
+    /** Applies the editable limits to the latest own limits read from the server. */
     suspend fun setAccountLimits(session: DeviceExchangeAdminSession, login: String, limits: ExchangeAdminOwnLimits) {
+        Timber.d("S4891: Account limits save started")
+        val accounts = call(session, DeviceExchangeAdminCodec.OP_ACCOUNT_LIST)
+        val replacement = DeviceExchangeAdminCodec.accountLimitsReplacement(accounts, login, limits)
         call(session, DeviceExchangeAdminCodec.OP_ACCOUNT_LIMITS) {
             addProperty(DeviceExchangeAdminCodec.KEY_LOGIN, login)
-            add(DeviceExchangeAdminCodec.KEY_LIMITS, DeviceExchangeAdminCodec.ownLimitsJson(limits))
+            add(DeviceExchangeAdminCodec.KEY_LIMITS, replacement)
         }
     }
 

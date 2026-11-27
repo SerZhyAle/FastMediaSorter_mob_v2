@@ -26,13 +26,11 @@ class FeedbackSendToManager(
 ) {
 
     fun show(handoff: FeedbackHandoff) {
-        Timber.d("S4573: feedback Send to.. handoff attachments=${handoff.attachments.size}")
         activity.lifecycleScope.launch {
             // getUriForFile canonicalises the file, which is disk I/O per attachment.
             val uris = withContext(Dispatchers.IO) {
                 handoff.attachments.mapNotNull { shareableUri(Uri.parse(it.uri)) }
             }
-            Timber.d("S4869: feedback attachments re-addressed off main, uris=${uris.size}")
             val mimes = handoff.attachments.map { it.mimeType }.distinct()
             val mediaType = when {
                 uris.isEmpty() -> MediaType.TEXT

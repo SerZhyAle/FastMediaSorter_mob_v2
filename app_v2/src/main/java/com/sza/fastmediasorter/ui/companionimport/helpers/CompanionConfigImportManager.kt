@@ -44,8 +44,18 @@ class CompanionConfigImportManager @Inject constructor(
     fun rejectionMessageRes(e: Throwable): Int = when ((e as? CompanionConfigException)?.reason) {
         CompanionConfigException.Reason.UNSUPPORTED_VERSION -> R.string.companion_import_version_error
         CompanionConfigException.Reason.NO_USABLE_ACCESS_PATH -> R.string.companion_import_no_access_path_error
+        CompanionConfigException.Reason.INVALID_FINGERPRINT -> R.string.companion_import_fingerprint_error
         else -> R.string.companion_import_invalid_error
     }
+
+    /** A typed refusal keeps its own message; any other import failure is not a verdict on the file. */
+    @StringRes
+    fun failureMessageRes(e: Throwable): Int =
+        if (e is CompanionConfigException) rejectionMessageRes(e) else R.string.companion_import_failed
+
+    /** FMSCFG 2.7: whether the import would accept the fingerprint, asked before the confirm dialog opens. */
+    fun hasAcceptableFingerprint(config: CompanionConfigDto): Boolean =
+        importUseCase.hasAcceptableFingerprint(config)
 
     /** Runs the insert-only import of an already-parsed config. */
     suspend fun import(config: CompanionConfigDto): Result<CompanionImportResult> = importUseCase.import(config)

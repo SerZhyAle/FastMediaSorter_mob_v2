@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.25 02:51</sub>
+<sub class="doc-stamp">26.11.26 11:11</sub>
 
 # Pointer - `CONTEXT-HELP`
 
@@ -28,9 +28,8 @@
   is an option and none of the rules above changes with it.
 - Since 0.6 (section 11 items Q and R): the page title carries the product's `help.head` picture, the favicon is the
   product's, and an element entry that names a control with an `ICON-SET` meaning shows that glyph beside the name.
-  Not held yet on the phone: the picture sits above the title with a non-empty `alt`, the favicon is the `help.head`
-  PNG, and the glyph table skips the custom `str_icon` / `csh_icon` / `sdr_icon` attributes; dated exceptions in the
-  catalog registry, carrier S4897.
+  Since 0.7 (section 12) the mark standing alone at the heading carries the product's full name
+  (`help-map.json` member `product`). Remaining 0.6 items are the exceptions of the catalog registry, carrier S4897.
 
 ## Decisions taken here (the contract delegates them to the product)
 

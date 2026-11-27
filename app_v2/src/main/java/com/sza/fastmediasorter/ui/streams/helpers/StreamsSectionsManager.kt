@@ -9,7 +9,6 @@ import com.sza.fastmediasorter.domain.model.DisplayMode
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionsManager
 import com.sza.fastmediasorter.ui.common.widget.MaxHeightLinearLayout
-import timber.log.Timber
 
 /**
  * S1141: coordinates the streams screen's two stacked sections - pinned (top) and main/unpinned
@@ -111,7 +110,6 @@ class StreamsSectionsManager(
     }
 
     private fun applySectionSizing() {
-        Timber.d("S4626: streams sizing pinned=$pinnedExpanded main=$mainExpanded sibling=$siblingTopicVisible")
         val mainOpen = !hasSeveralTopics() || mainExpanded
         // The pinned body keeps weight 1 inside its section, so under a cap it shrinks to its rows and in a
         // fill section it stretches over the whole section.
@@ -124,7 +122,6 @@ class StreamsSectionsManager(
     }
 
     private fun setPinnedShape(fill: Boolean, capFraction: Float) {
-        Timber.d("S4751: pinned section shape fill=$fill capFraction=$capFraction")
         pinnedSection.maxHeightFraction = capFraction
         val lp = pinnedSection.layoutParams as? LinearLayout.LayoutParams ?: return
         lp.height = if (fill) 0 else LinearLayout.LayoutParams.WRAP_CONTENT

@@ -97,16 +97,39 @@ object BroadcastExchangeEndpoints {
      * The exchange server a stored channel plays through, for its caption; null for a LAN-only channel. S4675: read
      * from the addresses alone, so a row bound on screen opens no secret, and a row whose key is lost still names it.
      */
-    fun exchangeServer(stored: String?): ExchangeServer? =
+    fun exchangeServer(stored: String?): ExchangeServer? = sealedAddresses(stored).firstNotNullOfOrNull {
+        when (it) {
+            is BroadcastExchangeEndpoint.Relay -> it.server
+            is BroadcastExchangeEndpoint.Tunnel -> it.server
+            is BroadcastExchangeEndpoint.Lan -> null
+        }
+    }
+
+    /**
+     * S4912: the broadcast id a stored channel plays under, null for a LAN-only channel. The id stands in the
+     * address, so it is read like [exchangeServer]: no Keystore call, and a row whose key is lost keeps it.
+     */
+    fun broadcastId(stored: String?): String? = sealedAddresses(stored).firstNotNullOfOrNull {
+        when (it) {
+            is BroadcastExchangeEndpoint.Relay -> it.broadcastId
+            is BroadcastExchangeEndpoint.Tunnel -> it.broadcastId
+            is BroadcastExchangeEndpoint.Lan -> null
+        }
+    }
+
+    // The sealed exchange endpoints as their addresses alone describe them: no key, so none of these can be played.
+    private fun sealedAddresses(stored: String?): Sequence<BroadcastExchangeEndpoint> =
         BroadcastEndpointCodec.decodeMetadata(stored)?.asSequence()
             ?.filter { it.seal?.isKnown == true }
-            ?.firstNotNullOfOrNull(::endpointServer)
+            ?.mapNotNull(::address)
+            .orEmpty()
 
-    private fun endpointServer(dto: BroadcastEndpointDto): ExchangeServer? = when (dto.transport.trim().uppercase()) {
-        TRANSPORT_RELAY -> parseRelay(dto.url.trim(), null)?.server
-        TRANSPORT_TUNNEL -> parseTunnel(dto.url.trim(), dto.inner?.trim(), null)?.server
-        else -> null
-    }
+    private fun address(dto: BroadcastEndpointDto): BroadcastExchangeEndpoint? =
+        when (dto.transport.trim().uppercase()) {
+            TRANSPORT_RELAY -> parseRelay(dto.url.trim(), null)
+            TRANSPORT_TUNNEL -> parseTunnel(dto.url.trim(), dto.inner?.trim(), null)
+            else -> null
+        }
 
     /**
      * Null for an endpoint this app cannot play: an unknown transport, a `seal` of an unknown version, or a sealed

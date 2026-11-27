@@ -25,6 +25,7 @@
     "migrateDoneDir": "temp/done",
     "changelog": "dev/CHANGELOG.md",
     "documentRegistry": "docs/DOCUMENT_REGISTRY.jsonl",
+    "localDocumentRegistry": "dev/DOCUMENT_REGISTRY.jsonl",
     "docsMap": "docs/DOCS_MAP.md",
     "sitemap": "sitemap.xml",
     "allFeatures": "docs/ALL_FEATURES.jsonl",

@@ -102,6 +102,7 @@ class M3uPlaylistParserTest {
         const val HLS_MANIFEST = "hls-manifest-rejection.m3u8"
         const val HLS_ENTRY = "valid-extended-hls-entry.m3u8"
         const val EXTENDED = "valid-extended.m3u8"
-        val VECTORS = setOf(HLS_MANIFEST, HLS_ENTRY, EXTENDED)
+        const val JSON_CARRIER = "valid-playlist.sza-playlist.json"
+        val VECTORS = setOf(HLS_MANIFEST, HLS_ENTRY, EXTENDED, JSON_CARRIER)
     }
 }

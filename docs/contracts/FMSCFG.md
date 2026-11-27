@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.25 02:51</sub>
+<sub class="doc-stamp">26.11.26 11:11</sub>
 
 # Pointer - `FMSCFG`
 
@@ -32,7 +32,8 @@
   and never create a resource that cannot log in. An export that leaves the password out writes
   `"password":""` and never omits the key (2.2 amendment, item C).
 - An absent, blank or non-`SHA256:<base64>` `hostKeyFingerprintSha256` refuses the whole file before anything is
-  written, and a document with no `lan`, `ipv6` or `portforward` path is refused whole with its own message (2.6,
+  written, with a message naming the fingerprint and the next step, and the writer writes only the canonical
+  spelling of the pin (2.7); a document with no `lan`, `ipv6` or `portforward` path is refused whole with its own message (2.6,
   C2 and C3); the writer refuses to export an SFTP resource that has no host-key pin (S4649).
 - The payload is a secret (rule 6): no log line, diagnostic or crash report may carry a password, a PIN
   or the payload; exported files stay in the app's private cache and are replaced on the next export.

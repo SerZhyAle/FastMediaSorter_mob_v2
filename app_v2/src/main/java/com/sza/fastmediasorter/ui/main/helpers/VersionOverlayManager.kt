@@ -2,8 +2,10 @@ package com.sza.fastmediasorter.ui.main.helpers
 
 import android.app.Activity
 import android.graphics.Color
+import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.RoundedCorner
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -13,7 +15,6 @@ import androidx.core.view.doOnAttach
 import com.google.android.material.color.MaterialColors
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.R
-import timber.log.Timber
 import java.io.IOException
 
 object VersionOverlayManager {
@@ -46,8 +47,8 @@ object VersionOverlayManager {
             ),
         )
         // S4837: the app draws edge to edge, so in landscape the content frame runs under the side bar
-        // and an end-gravity label straddles the boundary. Only the horizontal inset is applied: the
-        // portrait label sits on the bottom bar strip and has never been cut there.
+        // and an end-gravity label straddles the boundary. Only the horizontal margin is applied: the
+        // label stays on the bottom bar strip.
         ViewCompat.setOnApplyWindowInsetsListener(versionView) { view, insets ->
             applyEndInset(view, insets)
             insets
@@ -59,12 +60,21 @@ object VersionOverlayManager {
 
     private fun applyEndInset(view: View, insets: WindowInsetsCompat) {
         val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-        val endInset = if (view.layoutDirection == View.LAYOUT_DIRECTION_RTL) safe.left else safe.right
-        Timber.d("S4837: version label end inset=$endInset")
+        val isRtl = view.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val barInset = if (isRtl) safe.left else safe.right
+        val endInset = maxOf(barInset, bottomEndCornerRadius(insets, isRtl))
         val params = view.layoutParams as? FrameLayout.LayoutParams ?: return
         if (params.marginEnd == endInset) return
         params.marginEnd = endInset
         view.layoutParams = params
+    }
+
+    // A rounded screen corner belongs to no bar or cutout inset, yet its arc crops whatever sits in it.
+    // The label is flush with the bottom edge, where the arc takes the whole radius.
+    private fun bottomEndCornerRadius(insets: WindowInsetsCompat, isRtl: Boolean): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return 0
+        val position = if (isRtl) RoundedCorner.POSITION_BOTTOM_LEFT else RoundedCorner.POSITION_BOTTOM_RIGHT
+        return insets.toWindowInsets()?.getRoundedCorner(position)?.radius ?: 0
     }
 
     // An absent asset is the normal case for a stamped build, where BuildConfig already carries the

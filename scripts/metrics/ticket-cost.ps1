@@ -13,7 +13,9 @@
                    temp/<Id>/context-map.md. Silent on success: post-change.ps1 calls it at every
                    ticket closure, and printing would add to the very context it measures.
     -Verb Map      Prints temp/<Id>/context-map.md; a file line whose content changed since the
-                   record ends in "(changed)".
+                   record ends in "(changed)". No map recorded yet prints "no context map yet"
+                   and exits 0 (S4919) - a first entry into a ticket is the normal empty state;
+                   add -Strict to make a missing map exit 3.
     -Verb Summary  Ranks tickets by chars read but never edited, reads before the first edit and
                    the longest failure streak of one command; totals per runtime; average input
                    tokens of a first versus a repeat entry into a ticket.
@@ -22,10 +24,10 @@
     measured: a Claude Code session carried FMS_AGENT_RUNTIME=Codex on 2026-09-15.
 
     Exit codes:
-      0 - Record wrote a row, Map printed the map, Summary printed.
+      0 - Record wrote a row, Map printed the map or its no-context-map-yet notice, Summary printed.
       1 - the extractor failed.
       2 - bad invocation, or python not found.
-      3 - Map: no context map recorded for the ticket.
+      3 - Map with -Strict: no context map recorded for the ticket.
 
 .EXAMPLE
     pwsh -NoProfile -File scripts/metrics/ticket-cost.ps1 -Verb Map -Id S3147
@@ -35,6 +37,7 @@
 param(
     [Parameter(Mandatory)][ValidateSet('Record', 'Map', 'Summary')][string]$Verb,
     [string]$Id,
+    [switch]$Strict,
     [string]$Transcript,
     [string]$Since,
     [string]$Until,
@@ -77,6 +80,7 @@ switch ($Verb) {
     'Map' {
         $pyArgs = @($extractor, 'map', '--map', (Join-Path $repoRoot "temp/$Id/context-map.md"),
             '--repo-root', $repoRoot)
+        if ($Strict) { $pyArgs += '--strict' }
     }
     'Summary' {
         $pyArgs = @($extractor, 'summary', '--ledger', $ledger, '--top', "$Top")

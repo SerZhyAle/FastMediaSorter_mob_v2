@@ -24,6 +24,7 @@ import com.sza.fastmediasorter.core.playback.resilience.StreamFailureClass
 import com.sza.fastmediasorter.core.playback.resilience.StreamVideoFailure
 import com.sza.fastmediasorter.core.playback.resilience.StreamVideoRetryDecision
 import com.sza.fastmediasorter.core.playback.resilience.StreamVideoRetryPolicy
+import com.sza.fastmediasorter.data.util.StreamAddressSchemes
 import com.sza.fastmediasorter.di.PlayerStreamPlaybackEntryPoint
 import com.sza.fastmediasorter.di.StreamQualityMemoryEntryPoint
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackPairs
@@ -76,7 +77,7 @@ internal suspend fun VideoPlayerManager.playStreamVideo(requestedPath: String, p
     streamWatchdogRecoveryWindow.clear()
     streamWatchdogReconnecting = false
 
-    val isRtsp = path.startsWith("rtsp://")
+    val isRtsp = StreamAddressSchemes.isRtsp(path)
     val uri: Uri = Uri.parse(path)
     val dataSourceFactory = StreamDataSourceFactoryProvider.create(context)
 
@@ -190,7 +191,6 @@ internal suspend fun VideoPlayerManager.playStreamVideo(requestedPath: String, p
     // A user Retry from the unavailable dialog lands here through playVideo, so this is the one place a
     // new first connection begins; the watchdog's re-anchor and the error ladder re-prepare inside a session.
     streamStallRule.beginPlaybackSession()
-    Timber.d("S4596: playStreamVideo opens a new first connection")
     player.prepare()
     player.playWhenReady = playWhenReady
     Timber.i("VideoPlayerManager.playStreamVideo: prepared %s (rtsp=%s)", path, isRtsp)
@@ -557,7 +557,7 @@ private fun VideoPlayerManager.streamPlaybackListener(
     sessionPlayer: ExoPlayer,
 ): Player.Listener =
     object : Player.Listener {
-        private val isRtsp = path.startsWith("rtsp://")
+        private val isRtsp = StreamAddressSchemes.isRtsp(path)
 
         // S1513: the two recovery budgets and both backoff ladders. Session-scoped like the counters
         // it replaced - a new stream starts with a full allowance because the listener is new.

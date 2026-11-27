@@ -344,7 +344,6 @@ class CommandPanelController(
         if (callback.isTextEditorOpen()) {
             // The editor hides these itself when it opens; the pass above re-shows whatever the planner
             // put on the bar, and the big-buttons sync it posts reads visibility only after this returns.
-            Timber.d("S4724: editor open, editor-owned bar buttons held hidden after the layout pass")
             safeViews.btnEditTextCmd.isVisible = false
             safeViews.btnCopyTextCmd.isVisible = false
             safeViews.btnTranslateTextCmd.isVisible = false
@@ -629,9 +628,6 @@ class CommandPanelController(
             editorOpen && it == CommandPanelLayoutPlanner.PlayerCommand.SEND_TO
         }
         if (commands.isEmpty() && !editorOpen) return
-        if (editorOpen) {
-            Timber.d("S4636: overflow built without Send to.. while the text editor is open")
-        }
 
         // S0158: Big Buttons Mode uses a custom ListPopupWindow with doubled row height.
         // S4676: its rows are planner commands only, so the editor's actions need the PopupMenu.
@@ -644,7 +640,6 @@ class CommandPanelController(
 
         val popup = PopupMenu(context, anchor)
         popup.setForceShowIcon(true)
-        Timber.d("S4570: embedded overflow built with a glyph on every item")
 
         val iconColor = context.popupIconColor()
 

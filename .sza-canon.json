@@ -53,6 +53,16 @@
       "id": "SZA-SEC04",
       "path": "wear/src/test/resources/golden/wear-payload/payload_sync_v1.json",
       "reason": "Golden v1 sync payload: the sshPrivateKey field is a stub whose base64 body decodes to the word openssh. Same file: entry in scripts/quality/no-secrets-allowlist.txt."
+    },
+    {
+      "id": "SZA-SEC04",
+      "path": "app_v2/src/test/java/com/sza/fastmediasorter/core/security/SecretMaskerTest.kt",
+      "reason": "2026-11-26: The phone masking test surrounds FAKEKEYBYTES with PEM markers to verify redaction. The payload is synthetic. The local secret gate records the same fixture."
+    },
+    {
+      "id": "SZA-SEC04",
+      "path": "wear/src/test/java/com/sza/fastmediasorter/wear/core/logging/WearLogBufferTest.kt",
+      "reason": "2026-11-26: The watch masking test surrounds FAKEKEYBYTES with PEM markers to verify redaction. The payload is synthetic. The local secret gate records the same fixture."
     }
   ]
 }

@@ -5,7 +5,7 @@
 | | |
 | --- | --- |
 | **Id** | `STREAM-BANK` |
-| **Version** | 2.12, active. Owner: this product |
+| **Version** | 2.13, active. Owner: this product |
 | **Home** | `stream-catalog/README.md` in the shared contracts catalog |
 | **Role here** | producer (the publish script) and consumer (the phone and watch importers) |
 
@@ -47,8 +47,10 @@
   (`app_v2/src/test/resources/streams/`, `StreamFacetFoldingTest`); the first-connection poll bound is
   `MAX_EMPTY_POLLS = 2` (`StreamStallRule`); a failed probe is not written offline while a reachable result may be;
   "the section 5.2 budget" names the shape and each backend keeps its numbers, with section 6.1 counted per prepare;
-  an untrusted certificate is a hard failure (S4641). Not held: item AA point 1 - the in-app inline manager has no
-  retry window once a stream has played (`StreamInlineRetryPolicy`); a dated exception, carrier S4892.
+  an untrusted certificate is a hard failure (S4641). Item AA point 1: the in-app inline manager gives up a stream
+  that played five minutes after its first retry, the service backend's window (`StreamInlineRetryPolicy`, S4892).
+- 2.13 (items AC and AD, S4892): `facet-golden.tsv` carries the `US;CA` to blank country row; the vendored copy
+  stays byte-identical to the catalog's.
 - Transient ladder (`06` section 5.2): every call site here flattens the doubling at 8 s (2 s, 4 s, 8 s, 8 s). The
   catalog accepted the correction as 2.12 on 2026-11-20 (the reference ladder now reads 2 s, 4 s, 8 s, 8 s in place of
   2 s, 4 s, 8 s, 16 s), so this product's call sites and the reference text agree; S4801 carried the proposal.

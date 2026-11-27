@@ -4,7 +4,7 @@ title: "Fast Media Sorter & Organizer"
 permalink: /docs/README.html
 ---
 
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.11.26 07:50</sub>
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
@@ -327,7 +327,7 @@ Wear OS documentation:
 - 🌟 **[Wear OS Web Portal](wear/index.md)** - Complete feature showcase, screenshots, and app store downloads
 - [Wear OS Quick Start](WEAR_OS_QUICK_START.md) - Step-by-step pairing and setup guide
 - [Wear OS Setup](WEAR_OS_SETUP.md) - Module architecture and companion bridge configuration
-- [Wear OS section in Features](FEATURES.md#16-settings--navigation)
+- [Wear OS section in Features](FEATURES.md#6-a-companion-on-the-watch)
 
 ## Build Instructions
 

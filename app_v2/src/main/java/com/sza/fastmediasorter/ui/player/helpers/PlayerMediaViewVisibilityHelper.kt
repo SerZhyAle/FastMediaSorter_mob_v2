@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
 import androidx.core.view.isVisible
+import com.sza.fastmediasorter.data.util.StreamAddressSchemes
 import com.sza.fastmediasorter.databinding.ActivityPlayerUnifiedBinding
 import com.sza.fastmediasorter.domain.model.ResourceType
 
@@ -62,8 +63,8 @@ class PlayerMediaViewVisibilityHelper(
         // Internet streams: classified before the LOCAL fallback so playVideo() dispatches them to
         // the stream helper instead of failing File.exists() (S0565). Player-local: only the playback
         // path calls this, so resource browsing is unaffected.
-        path.startsWith("http://") || path.startsWith("https://") -> ResourceType.HTTP_STREAM
-        path.startsWith("rtsp://") -> ResourceType.RTSP_STREAM
+        StreamAddressSchemes.isHttp(path) -> ResourceType.HTTP_STREAM
+        StreamAddressSchemes.isRtsp(path) -> ResourceType.RTSP_STREAM
         else -> defaultType ?: ResourceType.LOCAL
     }
 }

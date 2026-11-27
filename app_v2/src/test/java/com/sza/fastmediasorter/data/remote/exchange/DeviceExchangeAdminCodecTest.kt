@@ -51,6 +51,28 @@ class DeviceExchangeAdminCodecTest {
     }
 
     @Test
+    fun `replacing visible limits preserves the server's other own limits`() {
+        val accounts = json(
+            """[{"login":"bob","limits":{"notesPerAccount":123}},
+            {"login":"anna","limits":{"devicesPerAccount":4,"resourcesPerAccount":3,
+            "notesPerAccount":0,"notesMaxBytes":268435456,"futureLimit":9}}]""",
+        )
+        val edits = ExchangeAdminOwnLimits(devicesPerAccount = 2)
+        val replacement = DeviceExchangeAdminCodec.accountLimitsReplacement(accounts, "anna", edits)
+
+        assertEquals(
+            json("""{"devicesPerAccount":2,"notesPerAccount":0,"notesMaxBytes":268435456,"futureLimit":9}"""),
+            replacement,
+        )
+    }
+
+    @Test(expected = DeviceExchangeWireException::class)
+    fun `malformed own limits cannot be replaced as though they were empty`() {
+        val accounts = json("""[{"login":"anna","limits":9}]""")
+        DeviceExchangeAdminCodec.accountLimitsReplacement(accounts, "anna", ExchangeAdminOwnLimits())
+    }
+
+    @Test
     fun `an absent kind reads as member and absent own limits stay null`() {
         val account = DeviceExchangeAdminCodec.readAccounts(
             json(

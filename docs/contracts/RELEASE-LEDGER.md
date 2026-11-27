@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.24 12:37</sub>
+<sub class="doc-stamp">26.11.26 16:55</sub>
 
 # Pointer - `RELEASE-LEDGER`
 
@@ -6,7 +6,7 @@
 | --- | --- |
 | **Id** | `RELEASE-LEDGER` |
 | **Version** | 0.2, draft. Owner: sza-unified-rules (the canon) |
-| **Home** | `release-ledger/README.md` in the shared contracts catalog (`P:\Contracts\`) |
+| **Home** | `release-ledger/README.md` in the shared contracts catalog |
 | **Role here** | adopter - the release ledger of this product's packages and channels; the canon ships the only writer |
 
 ## What this repository must do to stay conformant
@@ -28,4 +28,4 @@
 - `scripts/utils/log-release-ledger-build.ps1` - the never-failing wrapper every builder under `scripts/builders/` calls as its last step.
 - `scripts/utils/log-release-ledger-publish.ps1` - the never-failing wrapper the two publishers call.
 - `scripts/release/publish-github-release.ps1`, `scripts/release/publish-play-release.ps1` - the publishers that record their channel steps (S4679).
-- Adoption row: the `RELEASE-LEDGER` table of the catalog registry `P:\Contracts\_meta\REGISTRY.md`.
+- Adoption row: the `RELEASE-LEDGER` entry in the shared contract registry.

@@ -5,7 +5,6 @@ import android.widget.TextView
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.DriveBroadcastPublishState
 import com.sza.fastmediasorter.domain.model.DriveBroadcastPublishState.NotAnnounced
-import timber.log.Timber
 
 /**
  * Renders the Google Drive line of the broadcast screen beside the exchange server line (contract DEVICE-EXCHANGE
@@ -25,7 +24,6 @@ class BroadcastDriveStatusManager {
                 NotAnnounced.Reason.GUEST -> R.string.broadcast_drive_line_guest
             }
         }
-        Timber.d("S4608: Drive line state=${state::class.simpleName}")
         line?.let(view::setText)
         view.visibility = if (line == null) View.GONE else View.VISIBLE
     }

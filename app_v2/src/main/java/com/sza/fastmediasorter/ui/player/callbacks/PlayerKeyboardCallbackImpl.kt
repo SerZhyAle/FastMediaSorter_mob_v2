@@ -371,7 +371,7 @@ class PlayerKeyboardCallbackImpl(
             viewModel.setSlideShowActive(true)
             activity.showSlideshowEnabledMessage()
         } else if (!random) {
-            viewModel.setSlideShowInterval(ViewerKeyStepMath.fasterSlideshowIntervalMs(state.slideShowInterval))
+            viewModel.accelerateRunningSlideShow(ViewerKeyStepMath.fasterSlideshowIntervalMs(state.slideShowInterval))
         }
         activity.dialogAndUiStateManager.updateSlideShowButton()
         activity.navigationManager.updateSlideshowState()

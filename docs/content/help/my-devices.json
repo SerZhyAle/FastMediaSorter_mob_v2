@@ -50,7 +50,7 @@
   ],
   "locales": {
     "en": {
-      "title": "My devices",
+      "title": "Media Exchange Server: My devices",
       "purpose": "My devices holds the exchange servers that link all your own devices - phone, computer, watch, TV box. Once this phone is signed in to one, it can see the folders and broadcasts your other devices share, and they can see yours; the server only passes them along.",
       "steps": [
         "Open My devices from Settings, on the General tab (the row is there in editions with network sources). With no server yet, a short message (2) says so; press Add server (5) to begin.",
@@ -183,7 +183,7 @@
       }
     },
     "ru": {
-      "title": "Мои устройства",
+      "title": "Media Exchange Server: Мои устройства",
       "purpose": "«Мои устройства» - серверы обмена, которые связывают все ваши устройства: телефон, компьютер, часы, ТВ-приставку. Когда телефон вошёл на такой сервер, он видит папки и трансляции других ваших устройств, а они видят ваши; сервер лишь передаёт их дальше.",
       "steps": [
         "Откройте «Мои устройства» в настройках, на вкладке «Общие» (строка есть в версиях с сетевыми источниками). Если серверов ещё нет, об этом говорит короткое сообщение (2); нажмите «Добавить сервер» (5), чтобы начать.",
@@ -316,7 +316,7 @@
       }
     },
     "uk": {
-      "title": "Мої пристрої",
+      "title": "Media Exchange Server: Мої пристрої",
       "purpose": "«Мої пристрої» - сервери обміну, які поєднують усі ваші пристрої: телефон, комп’ютер, годинник, ТВ-приставку. Коли телефон увійшов на такий сервер, він бачить теки й трансляції інших ваших пристроїв, а вони бачать ваші; сервер лише передає їх далі.",
       "steps": [
         "Відкрийте «Мої пристрої» в налаштуваннях, на вкладці «Загальні» (рядок є у версіях із мережевими джерелами). Якщо серверів ще немає, про це каже коротке повідомлення (2); натисніть «Додати сервер» (5), щоб почати.",

@@ -216,7 +216,6 @@ class CalculatorInputManager(
             }
             showHintOn(key, action.hint)
         }
-        Timber.d("S4712: calculator key hints bound at the shared key text size")
     }
 
     /**
@@ -274,7 +273,6 @@ class CalculatorInputManager(
 
     private fun loadPersistedMemory() {
         storageExecutor.executeUnlessShutdown {
-            Timber.d("S4716: calculator memory store opened on the storage worker")
             val stored = memoryStore.loadMemory()
             val expanded = memoryStore.loadRowExpanded()
             mainHandler.post {
@@ -306,7 +304,6 @@ class CalculatorInputManager(
 
     private fun loadPersistedHistory() {
         storageExecutor.executeUnlessShutdown {
-            Timber.d("S4716: calculator history store opened on the storage worker")
             val entries = historyStore.load()
             mainHandler.post {
                 if (!historyReplacedBeforeLoad) {

@@ -1,11 +1,11 @@
-<sub class="doc-stamp">26.11.24 12:37</sub>
+<sub class="doc-stamp">26.11.26 18:51</sub>
 
 # Pointer - `SETTINGS-NAVIGATION`
 
 | | |
 | --- | --- |
 | **Id** | `SETTINGS-NAVIGATION` |
-| **Version** | 2.4, active. Owner: shared |
+| **Version** | 2.5, active. Owner: shared |
 | **Home** | `settings-navigation/README.md` in the shared contracts catalog |
 | **Role here** | consumer - the main settings, every settings dialog and the watch settings |
 
@@ -19,8 +19,9 @@
 - Since 2.3 (item F) the contract binds the settings windows of Windows desktop applications and the settings surface of
   an Android phone application is outside it, which is the shape the phone settings already have; the watch reading of
   item C stays bound.
-- Since 2.4 (additive, items G and H): static rail section headings and a marked cross-window action row are permitted
-  on a rail. Neither the phone tab strip nor the watch page list has a rail, so neither is used and nothing is owed.
+- Since 2.4 and 2.5 (additive, items G to K): static rail section headings, work-window rail grouping, destination
+  title glyph tinting and marked cross-window action rows apply to a rail. Neither the phone tab strip nor the watch
+  page list has a rail, so none is used and nothing is owed.
 
 ## Where it lives here
 

@@ -27,7 +27,6 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ViewSettingsInputRowBinding
-import timber.log.Timber
 
 /**
  * Canonical reusable labelled input row for settings surfaces.
@@ -238,7 +237,6 @@ class SettingsInputRow @JvmOverloads constructor(
         titleLine.measure(unbounded, unbounded)
         if (titleLine.measuredWidth > available) {
             params.width = available.coerceAtLeast(0)
-            Timber.d("S4711: SettingsInputRow caps title line %d -> %d px", titleLine.measuredWidth, params.width)
         }
     }
 

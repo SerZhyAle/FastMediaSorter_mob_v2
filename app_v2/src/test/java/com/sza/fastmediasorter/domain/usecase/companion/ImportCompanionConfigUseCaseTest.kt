@@ -160,14 +160,14 @@ class ImportCompanionConfigUseCaseTest {
     fun `malformed fingerprint is rejected before any write`() = runTest {
         val result = useCase.importFromPayload(config(fingerprint = "not-a-fingerprint"))
 
-        assertEquals(CompanionConfigException.Reason.INVALID_CONTENT, reasonOf(result))
+        assertEquals(CompanionConfigException.Reason.INVALID_FINGERPRINT, reasonOf(result))
         coVerify(exactly = 0) { smbOperations.saveSftpCredentials(any(), any(), any(), any(), any()) }
     }
 
     private fun assertRefusedWithNothingWritten(
         result: Result<CompanionImportResult>,
         detail: String? = null,
-        reason: CompanionConfigException.Reason = CompanionConfigException.Reason.INVALID_CONTENT,
+        reason: CompanionConfigException.Reason = CompanionConfigException.Reason.INVALID_FINGERPRINT,
     ) {
         assertEquals(reason, reasonOf(result))
         detail?.let { assertTrue(result.exceptionOrNull()?.message.orEmpty().contains(it)) }

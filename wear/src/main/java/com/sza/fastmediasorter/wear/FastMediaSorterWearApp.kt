@@ -12,6 +12,7 @@ import com.sza.fastmediasorter.wear.domain.repository.WearNowPlayingRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
 import com.sza.fastmediasorter.wear.domain.usecase.DrainPendingVoiceNotesUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.RefreshVoiceNoteTitlesUseCase
+import com.sza.fastmediasorter.wear.domain.usecase.RequestWearComplicationRefreshUseCase
 import com.sza.fastmediasorter.wear.service.helpers.WearExchangeRuntime
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
@@ -67,6 +68,9 @@ class FastMediaSorterWearApp : Application() {
 
     /** Lazy, so the encrypted entry store it reads is not opened on the main thread during process start. */
     @Inject lateinit var exchangeRuntime: Lazy<WearExchangeRuntime>
+
+    /** Lazy, so nothing is built for it on the main thread during process start. */
+    @Inject lateinit var requestComplicationRefresh: Lazy<RequestWearComplicationRefreshUseCase>
 
     /**
      * Outlives every screen by construction: the drain must finish even if the user closes the app
@@ -126,6 +130,9 @@ class FastMediaSorterWearApp : Application() {
         applicationScope.launch { nowPlayingRepository.get().clearPlayingFlag() }
 
         applicationScope.launch { exchangeRuntime.get().start() }
+
+        // S4939: a button whose tap record the system dropped heals at the next process start.
+        applicationScope.launch { requestComplicationRefresh.get().restoreDroppedTapActions() }
 
         Timber.d("FastMediaSorter Wear OS app started")
     }

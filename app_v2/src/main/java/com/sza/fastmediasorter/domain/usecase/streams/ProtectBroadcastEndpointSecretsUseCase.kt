@@ -15,7 +15,6 @@ class ProtectBroadcastEndpointSecretsUseCase @Inject constructor(
 ) {
 
     suspend operator fun invoke() {
-        Timber.d("S4675: startup migration of saved endpoint secrets")
         val report = secrets.protectStored()
         if (report.migrated + report.raced + report.failed == 0) return
         Timber.i(

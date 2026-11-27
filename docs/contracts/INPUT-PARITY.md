@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.25 02:51</sub>
+<sub class="doc-stamp">26.11.26 11:11</sub>
 
 # Pointer - `INPUT-PARITY`
 
@@ -26,9 +26,10 @@
   The water flashlight (`WaterFlashlightActivity`, `WaterFlashlightLockdownManager`) is this product's touch-locked
   screen and a permanent supported variant, named in the registry row. Its exit is `WaterFlashlightExitGate`: one of
   the six hardware exit keys held 1500 ms, or three presses of them with the third at most 2000 ms after the first,
-  read against item K.3 from the code and not run. `Back` is deliberately not an exit event (under gesture navigation
-  it arrives from a swipe across the glass, which K.2 forbids from ending the screen), so the gate is stricter than
-  K.3's "platform's back". Item K.4 (help and listing wording, `ask: off`) is a separate read.
+  read against item K.3 from the code and not run. A `Back` gesture or on-screen Back is swallowed (under gesture
+  navigation it arrives from a swipe across the glass, which K.2 forbids from ending the screen), and `Back` counts
+  only from an identified hardware key (0.9 K.3). The watch Tourist lock and watch water flashlight still count a
+  generic Back: open registry exception, carrier S4930. Item K.4 (help and listing wording, `ask: off`) is a separate read.
 - The watch Tourist lock (`TouristLockOverlay`, the dashboard touch lock) is this product's second touch-locked screen
   and a permanent supported variant: it keeps the telemetry readable while swimming or running, and no touch or crown
   turn reaches the dashboard under it. Its exit is the watch `WaterFlashlightExitGate`, shared with the watch water
@@ -40,7 +41,9 @@
 - The deviations currently open are recorded as exceptions in the catalog's registry. The 0.4 `VIEWER-KEYBOARD.md`
   player defaults ship in `default_bindings.json` and `PlayerKeyboardHandler` (S4363); the rows once open
   (`G`, `N`, `F4`, frame step, A-B loop, the standalone hosts) are bound and routed in the tree and await device
-  acceptance. The watch video player binds the crown to volume with no touch volume route (0.6 item J), carrier S4898. The registry exception stays open until the collection surfaces, numbered-frame stepping,
+  acceptance, carried by S4898. The watch video player has a touch volume route (0.6 item J as clarified by 0.9):
+  in Fit a vertical drag on the video steps the volume as the crown does; in crop the drag pans, and Fit is one tap
+  of the scale-mode button away (S4898). The registry exception stays open until the collection surfaces, numbered-frame stepping,
   A-B repeat and host routes are observed on device; a compile or mocked timestamp test is not that verdict.
 
 `INPUT-CHORD`, the chord notation beside it in the same folder, is not adopted: our bindings are stored as an

@@ -444,6 +444,7 @@ class PlayerMediaLoaderManager(
         credentialsId: String?,
         controller: AudioServiceController
     ) {
+        Timber.d("S4912: network audio start, the password is read off the main thread")
         val streamUri: Uri
         val streamCredentials: StreamCredentials?
         if (resourceType == ResourceType.CLOUD) {
@@ -458,7 +459,9 @@ class PlayerMediaLoaderManager(
                 return
             }
             streamUri = buildNetworkStreamUri(path, creds.server, creds.shareName)
-            streamCredentials = StreamCredentials(creds.username, creds.password, creds.domain, creds.port)
+            // The password getter decrypts through Keystore, which reads the disk.
+            val password = withContext(ioDispatcher) { creds.password }
+            streamCredentials = StreamCredentials(creds.username, password, creds.domain, creds.port)
         }
 
         // Position key is the original network/cloud path, never the stream URI (ADR-2/ADR-3).

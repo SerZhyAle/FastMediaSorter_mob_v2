@@ -21,6 +21,7 @@
 #   FMS_STUB_AVD_NAMES comma-separated target=avdname pairs `emu avd name` answers from; a target with
 #                      no pair answers nothing, like a console that names no AVD (S4304)
 #   FMS_STUB_SERIALNO  what `getprop ro.serialno` reports (default EMULATOR35X1) (S4304)
+#   FMS_STUB_IDLE      1 = `uiautomator dump` refuses with 'could not get idle state' (S4922)
 #
 # Exit codes:
 #   0  - the call matched the table
@@ -172,6 +173,7 @@ switch -Regex ($sig) {
 
     # ---- ui tree / screenshot plumbing ----
     '^exec-out uiautomator dump /dev/tty$' {
+        if ($env:FMS_STUB_IDLE -eq '1') { Write-Output 'ERROR: could not get idle state.'; exit 0 }
         $tree = $env:FMS_STUB_TREE
         if (-not $tree) { Add-Content -LiteralPath (Join-Path $home_ 'stub-misses.txt') -Value "exec-out tree with no FMS_STUB_TREE: $sig"; exit 99 }
         $content = Get-Content -LiteralPath $tree -Raw -Encoding UTF8
@@ -193,6 +195,16 @@ switch -Regex ($sig) {
     }
     '^shell settings put system font_scale \S+$' { exit 0 }
     '^shell settings delete system font_scale$' { exit 0 }
+
+    # ---- animation scales (S4922) ----
+    # Stateful like `wm density`, so a case can write 0 and watch the journal put the original back.
+    '^shell settings get global (?<k>\w+_scale)$' {
+        $marker = Join-Path $home_ "global-$($Matches['k']).txt"
+        if (Test-Path -LiteralPath $marker) { Write-Output (Get-Content -LiteralPath $marker -Raw).Trim() } else { Write-Output '1.0' }
+        exit 0
+    }
+    '^shell settings put global (?<k>\w+_scale) (?<v>\S+)$' { Set-Content -LiteralPath (Join-Path $home_ "global-$($Matches['k']).txt") -Value $Matches['v']; exit 0 }
+    '^shell settings delete global (?<k>\w+_scale)$' { Remove-Item -LiteralPath (Join-Path $home_ "global-$($Matches['k']).txt") -ErrorAction SilentlyContinue; exit 0 }
 
     # ---- run-as DataStore (S3201 state journal) ----
     '^shell run-as \S+ ls files/datastore$' {

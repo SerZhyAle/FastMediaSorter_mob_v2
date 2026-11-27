@@ -1,11 +1,11 @@
-<sub class="doc-stamp">26.11.24 12:37</sub>
+<sub class="doc-stamp">26.11.26 20:02</sub>
 
 # Pointer - `HARNESS-PROFILE`
 
 | | |
 | --- | --- |
 | **Id** | `HARNESS-PROFILE` |
-| **Version** | 0.22, draft. Owner: the canon (sza-unified-rules) |
+| **Version** | 0.24, draft. Owner: the canon (sza-unified-rules) |
 | **Home** | `rule-adoption/README.md` section 3 in the shared contracts catalog |
 | **Role here** | adopter - configures the shipped harness through `.sza-profile.json` |
 
@@ -27,6 +27,11 @@
 - 0.22 (clarification, wire unchanged) makes the default runner prompt of rule 2 refer to the unattended-pass
   instructions in the lifecycle skill. This profile overrides `runner.promptTemplate` (`/spec-all {Id}`) and appends
   `.claude/runner/silent-mode.md` per instance, so the default does not apply and nothing is owed.
+
+- 0.23 and 0.24 (additive, wire 1.0 unchanged) add the optional `runner.passCeiling` (rule 17, default 45 minutes / 15
+  USD; not declared here, the shipped default applies) and `paths.localDocumentRegistry` (rule 18, default empty).
+  This profile declares the second as `dev/DOCUMENT_REGISTRY.jsonl` since S4924, so the harness registry validator
+  and query read the local corpus registry; the renderer never does.
 
 ## Where it lives here
 

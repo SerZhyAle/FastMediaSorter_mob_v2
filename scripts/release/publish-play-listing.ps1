@@ -22,12 +22,17 @@
 .PARAMETER Preflight
     Approved application-scoped operation list and first-use evidence. Required for every edit.
 
+.PARAMETER Go
+    Required in commit mode. A ticket id (its spec under PLAN/) or a release plan file that
+    carries the owner's go line for this application and the listing. -WhatIf prints the line to
+    record.
+
 .PARAMETER WhatIf
     Check the local listing and print its operation list without opening a Play edit.
 
 .EXAMPLE
     pwsh -File scripts/release/publish-play-listing.ps1 -WhatIf
-    pwsh -File scripts/release/publish-play-listing.ps1 -Mode commit -Preflight <approved JSON>
+    pwsh -File scripts/release/publish-play-listing.ps1 -Mode commit -Preflight <approved JSON> -Go <Sxxxx>
     pwsh -File scripts/release/publish-play-listing.ps1 -Mode validate -Package <face package> -ListingRoot play/watchface/listing -Preflight <approved JSON>
 
 .NOTES
@@ -36,8 +41,8 @@
       1 - the listing is at fault: a missing text file, a text over its Play limit, a listing root
           with no publishable locale, or a payload Play rejected. Fix the listing.
       2 - could not verify: the virtual environment is absent, Play refuses to validate under
-          enforcement, or a sustained transient failure (5xx / rate limit / network). The listing
-          is NOT implicated - re-run later.
+          enforcement, a sustained transient failure (5xx / rate limit / network), or a commit
+          without the owner's recorded go (-Go). The listing is NOT implicated.
 
     Code 2 must survive the trip out of Python. Under $ErrorActionPreference = 'Stop' a `throw`
     kills the process with 1, so wrapping the child's exit code in one collapses the distinction
@@ -50,7 +55,8 @@ param(
     [string] $Mode = 'validate',
     [string] $Package,
     [string] $ListingRoot,
-    [string] $Preflight
+    [string] $Preflight,
+    [string] $Go
 )
 
 $ErrorActionPreference = "Stop"
@@ -70,6 +76,7 @@ $extraArgs = @()
 if (-not [string]::IsNullOrWhiteSpace($Package)) { $extraArgs += @('--package', $Package) }
 if (-not [string]::IsNullOrWhiteSpace($ListingRoot)) { $extraArgs += @('--listing-root', $ListingRoot) }
 if ($Preflight) { $extraArgs += @('--preflight', $Preflight) }
+if ($Go) { $extraArgs += @('--go', $Go) }
 if ($WhatIfPreference) { $extraArgs += '--dry-run' }
 & $venvPython $pyScript $Mode @extraArgs
 $pyExit = $LASTEXITCODE

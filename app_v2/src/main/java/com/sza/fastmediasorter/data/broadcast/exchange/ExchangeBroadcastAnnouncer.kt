@@ -307,13 +307,17 @@ class ExchangeBroadcastAnnouncer @Inject constructor(
     @Synchronized
     private fun end(): Boolean {
         current ?: return false
+        Timber.d("S4912: announced broadcast ends, tunnel keys are deleted on the IO scope")
         current = null
         mutablePreparedOutcome.value = PreparedBroadcastStartOutcome.None
         announced.value = null
         val told = producer.endBroadcast(ANNOUNCE_TIMEOUT_MS)
         uploader.finish(RELAY_FINISH_TIMEOUT_MS)
         relayKeys.end()
-        tunnelIdentities.end()
+        // The service's deliberate end runs on the main thread: the identity is forgotten at once, while its
+        // Keystore entries, disk work, are deleted on the IO scope.
+        val adoptedAlias = tunnelIdentities.release()
+        appScope.launch { tunnelIdentities.deleteEnded(adoptedAlias) }
         credentials.end()
         grants.clear()
         announcedRevision = NOT_ANNOUNCED

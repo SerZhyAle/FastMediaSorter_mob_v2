@@ -1,33 +1,36 @@
 package com.sza.fastmediasorter.ui.settings.ticket
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
+import android.view.KeyEvent
 import android.widget.ArrayAdapter
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
-import androidx.fragment.app.DialogFragment
-import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.databinding.DialogTicketComposerBinding
+import com.sza.fastmediasorter.core.theme.ColorThemePrefs
+import com.sza.fastmediasorter.core.util.LocaleHelper
+import com.sza.fastmediasorter.databinding.ActivityTicketComposerBinding
 import com.sza.fastmediasorter.domain.model.feedback.FeedbackFolderChoice
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.model.ticket.TicketOrigin
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
-import com.sza.fastmediasorter.ui.common.dialog.DialogWindowSizer
-import com.sza.fastmediasorter.ui.common.dialog.applyDialogInsets
-import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
+import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketAttachmentPickerManager
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketDestinationPickerManager
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketVoiceRecordManager
+import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
+import com.sza.fastmediasorter.utils.setOnClickListenerDebounced
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -35,18 +38,17 @@ import timber.log.Timber
 /**
  * S4554: files a ticket into the SZA ticket inbox on the owner's Google Drive (INBOX-PACKET v1).
  *
- * A dialog beside the cross-device packet queue, like the other App data surfaces: the composer on
- * top (or left, in landscape) and this phone's outbox with each packet's state below it. The work
- * lives in the ViewModel and the two helpers; this class only wires views.
+ * S4914: a full-screen form instead of the dialog it was - the floating window cut the rows short on
+ * a phone. The composer and this phone's outbox with each packet's state share the screen, and Close
+ * with Send stay pinned under them. The work lives in [TicketComposerViewModel] and the helpers; this
+ * class only wires views and activity results.
  */
 @AndroidEntryPoint
-class TicketComposerDialogFragment : DialogFragment() {
-
-    private var _binding: DialogTicketComposerBinding? = null
-    private val binding get() = requireNotNull(_binding)
+class TicketComposerActivity : AppCompatActivity() {
 
     private val viewModel: TicketComposerViewModel by viewModels()
 
+    private lateinit var binding: ActivityTicketComposerBinding
     private var voice: TicketVoiceRecordManager? = null
     private var attachmentsAdapter: TicketRowAdapter? = null
     private var outboxAdapter: TicketRowAdapter? = null
@@ -55,9 +57,13 @@ class TicketComposerDialogFragment : DialogFragment() {
     private var shownDestinations: FeedbackFolderChoice? = null
     private var handledSends = 0
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.applyLocale(newBase))
+    }
+
     private val pickFiles = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isEmpty()) return@registerForActivityResult
-        val picker = TicketAttachmentPickerManager(requireContext())
+        val picker = TicketAttachmentPickerManager(this)
         lifecycleScope.launch { viewModel.addAttachments(picker.resolve(uris)) }
     }
 
@@ -65,43 +71,39 @@ class TicketComposerDialogFragment : DialogFragment() {
         if (granted) startVoice() else snack(getString(R.string.ticket_inbox_voice_failed))
     }
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        _binding = DialogTicketComposerBinding.inflate(inflater, container, false)
-        return binding.root
-    }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        Timber.d("S4914: ticket composer opened as a full-screen activity")
+        ColorThemePrefs.applyThemeOverlay(this)
+        binding = ActivityTicketComposerBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        binding.root.applySystemBarInsetPadding()
 
-    override fun onStart() {
-        super.onStart()
-        dialog?.let { shown ->
-            DialogWindowSizer.applyTo(shown)
-            shown.applyDialogInsets()
-            DialogHelpEntryManager.attach(shown, DialogHelpEntryManager.surfaceIdOf(shown, null))
-        }
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
         val form = binding.composer
-        val recorder = TicketVoiceRecordManager(requireContext())
+        val recorder = TicketVoiceRecordManager(this)
         voice = recorder
         form.btnTicketVoice.isVisible = recorder.isAvailable()
         form.btnTicketVoice.setOnClickListener { toggleVoice() }
         form.btnTicketAttach.setOnClickListener { pickFiles.launch(arrayOf("*/*")) }
-        binding.btnTicketClose.setOnClickListener { dismiss() }
+        binding.ticketToolbar.setNavigationOnClickListener { finish() }
+        binding.btnTicketClose.setOnClickListener { finish() }
         binding.btnTicketSend.setOnClickListener {
+            Timber.d("S4914: Send tapped on the full-screen ticket composer")
             val text = form.etTicketText.text?.toString().orEmpty()
             viewModel.send(text, form.spinnerTicketProject.selectedItemPosition)
         }
         binding.outbox.btnTicketRefresh.setOnClickListener { viewModel.refresh() }
-        binding.outbox.btnTicketGrantDrive.setOnClickListener { viewModel.grantDriveAccess(requireActivity()) }
+        binding.outbox.btnTicketGrantDrive.setOnClickListener { viewModel.grantDriveAccess(this) }
+        bindHelpEntry()
 
         val attachments = TicketRowAdapter { row -> viewModel.removeAttachment(row.id) }
         attachmentsAdapter = attachments
-        form.listTicketAttachments.layoutManager = LinearLayoutManager(requireContext())
+        form.listTicketAttachments.layoutManager = LinearLayoutManager(this)
         form.listTicketAttachments.adapter = attachments
         val outbox = TicketRowAdapter { row -> viewModel.discard(row.id) }
         outboxAdapter = outbox
-        binding.outbox.listTicketOutbox.layoutManager = LinearLayoutManager(requireContext())
+        binding.outbox.listTicketOutbox.layoutManager = LinearLayoutManager(this)
         binding.outbox.listTicketOutbox.adapter = outbox
 
         destinationPicker = TicketDestinationPickerManager(
@@ -114,18 +116,28 @@ class TicketComposerDialogFragment : DialogFragment() {
         collectOnLifecycle(viewModel.folders, block = ::renderDestinations)
     }
 
-    override fun onDestroyView() {
+    override fun onDestroy() {
         voice?.release()
         voice = null
         binding.composer.listTicketAttachments.adapter = null
         binding.outbox.listTicketOutbox.adapter = null
-        attachmentsAdapter = null
-        outboxAdapter = null
-        destinationPicker = null
-        shownProjects = null
-        shownDestinations = null
-        super.onDestroyView()
-        _binding = null
+        super.onDestroy()
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_F1 &&
+            HelpOpenManager.openIfPresent(this, HELP_SURFACE_ID, null)
+        ) {
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    /** F1 and the "?" button both resolve [HELP_SURFACE_ID], so they give one answer. */
+    private fun bindHelpEntry() {
+        val button = binding.ticketHelp.root
+        button.isVisible = HelpOpenManager.hasHelp(this, HELP_SURFACE_ID)
+        button.setOnClickListenerDebounced { HelpOpenManager.openIfPresent(this, HELP_SURFACE_ID, null) }
     }
 
     private fun render(state: TicketComposerUiState) {
@@ -168,7 +180,6 @@ class TicketComposerDialogFragment : DialogFragment() {
 
     private fun renderDestinations(choice: FeedbackFolderChoice) {
         shownDestinations = choice
-        Timber.d("S4663: folder choices available=%b folders=%d", choice.available, choice.folders.size)
         destinationPicker?.render(choice, viewModel.state.value.destinationId)
     }
 
@@ -177,7 +188,7 @@ class TicketComposerDialogFragment : DialogFragment() {
         val labels = listOf(getString(R.string.ticket_inbox_project_none)) +
             projects.orEmpty().map { "${it.name} (${it.key})" }
         binding.composer.spinnerTicketProject.adapter =
-            ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, labels)
+            ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
         binding.composer.spinnerTicketProject.isEnabled = !projects.isNullOrEmpty()
     }
 
@@ -185,7 +196,6 @@ class TicketComposerDialogFragment : DialogFragment() {
         // S4663: a feedback form's folder-bound packet stays that form's to show; whatever this
         // composer filed - Drive or a folder - is listed here with its state.
         val entries = all.filter { it.destination == TicketDestination.Drive || it.origin == TicketOrigin.TICKET }
-        Timber.d("S4663: outbox rows total=%d shown=%d", all.size, entries.size)
         binding.outbox.tvTicketOutboxEmpty.isVisible = entries.isEmpty()
         outboxAdapter?.submitList(
             entries.map { entry ->
@@ -232,7 +242,7 @@ class TicketComposerDialogFragment : DialogFragment() {
             if (file == null) {
                 snack(getString(R.string.ticket_inbox_voice_failed))
             } else {
-                viewModel.addAttachments(listOf(TicketAttachmentPickerManager(requireContext()).voiceNote(file)))
+                viewModel.addAttachments(listOf(TicketAttachmentPickerManager(this).voiceNote(file)))
             }
         } else {
             askMicrophone.launch(Manifest.permission.RECORD_AUDIO)
@@ -255,6 +265,8 @@ class TicketComposerDialogFragment : DialogFragment() {
     }
 
     companion object {
-        const val TAG = "TicketComposerDialog"
+        private const val HELP_SURFACE_ID = "TicketComposerActivity"
+
+        fun createIntent(context: Context): Intent = Intent(context, TicketComposerActivity::class.java)
     }
 }

@@ -22,7 +22,6 @@ import com.sza.fastmediasorter.ui.share.SendToMenuManager
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -107,7 +106,6 @@ class NotesActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        Timber.d("S4721: focus=${currentFocus?.javaClass?.simpleName} touch=${window.decorView.isInTouchMode}")
         // Returning from the editor is the moment a note was created or changed, so the list is re-read.
         viewModel.start(getString(R.string.notes_title))
     }

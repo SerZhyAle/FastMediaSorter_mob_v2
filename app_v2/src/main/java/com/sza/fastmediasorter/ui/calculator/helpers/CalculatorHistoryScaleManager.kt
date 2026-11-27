@@ -29,7 +29,6 @@ class CalculatorHistoryScaleManager(
     }
 
     private var stepIndex: Int = StrictModeHelper.allowDiskReads {
-        timber.log.Timber.d("S4678: calculator history step read under a disk-read permit")
         prefs.getInt(KEY_STEP, DEFAULT_STEP_INDEX).coerceIn(0, STEPS_SP.lastIndex)
     }
 

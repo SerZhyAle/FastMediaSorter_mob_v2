@@ -11,6 +11,7 @@ import com.sza.fastmediasorter.core.orientation.isWideLayout
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.data.repository.streams.StreamFrameCache
 import com.sza.fastmediasorter.data.repository.streams.StreamFramePersistentStore
+import com.sza.fastmediasorter.data.util.StreamAddressSchemes
 import com.sza.fastmediasorter.domain.model.DisplayMode
 import com.sza.fastmediasorter.ui.streams.StreamGridAdapter
 import com.sza.fastmediasorter.ui.streams.StreamSourceAdapter
@@ -195,7 +196,7 @@ class StreamGridModeManager(
     // Mirrors StreamGridAdapter.isCaptureableVideo: only http(s) VIDEO sources have a persisted frame.
     private fun isCaptureableVideo(source: StreamSourceEntity): Boolean =
         source.mediaKind == "VIDEO" &&
-            (source.url.startsWith("http://") || source.url.startsWith("https://"))
+            StreamAddressSchemes.isHttp(source.url)
 
     private fun onPullToRefresh() {
         // Explicit user pull: re-capture every visible tile, even still-fresh ones.

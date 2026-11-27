@@ -1,9 +1,9 @@
 package com.sza.fastmediasorter.domain.player
 
-import com.sza.fastmediasorter.data.broadcast.exchange.BroadcastExchangeEndpoint
 import com.sza.fastmediasorter.data.broadcast.exchange.BroadcastExchangeEndpoints
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveLiveBroadcastSourcesUseCase
+import timber.log.Timber
 
 /** A broadcast row being played: the stored row and, when it plays through an exchange server, its broadcast id. */
 class BroadcastPlaybackSession(val source: StreamSourceEntity, val broadcastId: String?) {
@@ -32,6 +32,7 @@ object BroadcastPlaybackSessions {
     /** Records that [playedUrl] plays the stored row [source]. */
     @Synchronized
     fun register(playedUrl: String, source: StreamSourceEntity) {
+        Timber.d("S4912: broadcast playback registered, the id is read from the addresses without Keystore")
         if (endedInService?.id == source.id) endedInService = null
         byPlayedUrl.remove(playedUrl)
         byPlayedUrl[playedUrl] = BroadcastPlaybackSession(source, broadcastIdOf(source))
@@ -81,16 +82,12 @@ object BroadcastPlaybackSessions {
     @Synchronized
     fun consumeEndedInService(): StreamSourceEntity? = endedInService.also { endedInService = null }
 
+    // Callers register on the main thread, so the stored list is read without opening its sealed boxes.
     private fun broadcastIdOf(source: StreamSourceEntity): String? =
-        BroadcastExchangeEndpoints.playOrder(source.broadcastEndpoints, source.url).firstNotNullOfOrNull {
-            when (it) {
-                is BroadcastExchangeEndpoint.Relay -> it.broadcastId
-                is BroadcastExchangeEndpoint.Tunnel -> it.broadcastId
-                is BroadcastExchangeEndpoint.Lan -> null
-            }
-        } ?: source.id.takeIf { it.startsWith(ObserveLiveBroadcastSourcesUseCase.ID_PREFIX) }
-            ?.removePrefix(ObserveLiveBroadcastSourcesUseCase.ID_PREFIX)
-            ?.takeIf { it.isNotEmpty() }
+        BroadcastExchangeEndpoints.broadcastId(source.broadcastEndpoints)
+            ?: source.id.takeIf { it.startsWith(ObserveLiveBroadcastSourcesUseCase.ID_PREFIX) }
+                ?.removePrefix(ObserveLiveBroadcastSourcesUseCase.ID_PREFIX)
+                ?.takeIf { it.isNotEmpty() }
 }
 
 private const val LOAD_FACTOR = 0.75f

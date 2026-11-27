@@ -74,7 +74,7 @@ class ExchangeNotesRepository @Inject constructor(
 
     private fun putOf(result: ExchangeNotesPutResult): NotesPutOutcome = when (result) {
         is ExchangeNotesPutResult.Stored -> NotesPutOutcome.Stored(result.stored.revision)
-        is ExchangeNotesPutResult.Conflict -> NotesPutOutcome.Conflict(remoteOf(result.current))
+        is ExchangeNotesPutResult.Conflict -> NotesPutOutcome.Conflict(result.current?.let(::remoteOf))
         is ExchangeNotesPutResult.Refused -> NotesPutOutcome.Refused(result.reason)
         ExchangeNotesPutResult.NoRecipient -> NotesPutOutcome.NoRecipient
         ExchangeNotesPutResult.TooLarge -> NotesPutOutcome.TooLarge

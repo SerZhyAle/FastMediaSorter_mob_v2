@@ -43,6 +43,7 @@ Checklist for every `description:` field:
 
 - Rule (behavioral, always-loaded): `CLAUDE.md` - then mirror it per the rule mirroring contract below.
 - Rule detail (the mechanism, incident and measurement behind a numbered rule): `.claude/rules/<topic>.md` with `paths:` frontmatter, loaded by Claude Code only when it reads a file matching one of the globs (S2521). The statement and the number stay in `CLAUDE.md`; the detail file holds no numbered statement of its own. `scripts/quality/assert-always-loaded-budget.ps1` refuses a rules file without `paths:` that the baseline does not list - such a file is always-loaded and costs exactly what it was moved to avoid - and a `paths` entry whose literal prefix names nothing on disk, which is a rule that never loads.
+- Full wording of a core statement (tracked): `dev/agent-rules/<area>.md` behind `CLAUDE.md`, `dev/agent-rules/codex-<area>.md` behind `AGENTS.md`. Both root files state every rule briefly and name these files in their "before touching" table; change the statement and its full text together. A matching `.claude/rules/` file points at the tracked text.
 - Mechanical gate: `scripts/quality/assert-*.ps1`, wired into `scripts/post-change.ps1` and `a.ps1 fg`.
 - Slash command: `.claude/commands/<name>.md` with a trigger-focused `description:` in frontmatter.
 - Auto-triggered skill: `.claude/skills/<name>/SKILL.md`.

@@ -84,7 +84,6 @@ class StreamsDeviceBroadcastsViewModel @Inject constructor(
         // Item BJ: a channel chosen here belongs to the entry that listed it, and only that entry's directory ends it.
         val listing = ImportStreamBroadcastUseCase.ListingBinding(item.entryKey, item.broadcastId)
             .takeIf { item.entryKey.isNotEmpty() }
-        Timber.d("S4607: listing import, bound to an entry=${listing != null}")
         viewModelScope.launch {
             _messages.send(messageFor(importBroadcast(item.descriptorJson, listing = listing)))
         }

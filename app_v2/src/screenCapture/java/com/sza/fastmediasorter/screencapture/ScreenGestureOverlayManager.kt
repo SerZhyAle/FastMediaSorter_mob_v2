@@ -208,7 +208,6 @@ class ScreenGestureOverlayManager(
     private fun WindowManager.LayoutParams.allowCutoutArea() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-            Timber.d("S4879: gesture overlay window uses the ALWAYS cutout mode title=%s", title)
         }
     }
 

@@ -3,7 +3,9 @@ package com.sza.fastmediasorter.domain.player
 import com.sza.fastmediasorter.data.broadcast.BroadcastEndpointCodec
 import com.sza.fastmediasorter.data.broadcast.BroadcastEndpointDto
 import com.sza.fastmediasorter.data.broadcast.BroadcastSealDto
+import com.sza.fastmediasorter.data.broadcast.KeystoreBroadcastSecretBox
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
+import com.sza.fastmediasorter.testing.fakes.FakeBroadcastSecretBox
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -52,6 +54,27 @@ class BroadcastPlaybackSessionsTest {
         assertEquals(BROADCAST_ID, BroadcastPlaybackSessions.forUrl("$PLAYED/tunnel")?.broadcastId)
         assertEquals(LIVE_ID, BroadcastPlaybackSessions.forUrl("$PLAYED/live")?.broadcastId)
         assertNull(BroadcastPlaybackSessions.forUrl("$PLAYED/lan")?.broadcastId)
+    }
+
+    @Test
+    fun aSealedRow_namesItsBroadcast_withoutOpeningTheBox() {
+        val box = FakeBroadcastSecretBox()
+        val clear = BroadcastEndpointCodec.encode(listOf(relay()))
+        val sealed = BroadcastEndpointCodec.protect(clear, box) as BroadcastEndpointCodec.Protection.Protected
+        val opensAfterSealing = box.opens
+        box.loseKey()
+        BroadcastEndpointCodec.secretBox = box
+        try {
+            BroadcastPlaybackSessions.register(
+                "$PLAYED/sealed",
+                row("s", null).copy(broadcastEndpoints = sealed.value),
+            )
+        } finally {
+            BroadcastEndpointCodec.secretBox = KeystoreBroadcastSecretBox
+        }
+
+        assertEquals(BROADCAST_ID, BroadcastPlaybackSessions.forUrl("$PLAYED/sealed")?.broadcastId)
+        assertEquals(opensAfterSealing, box.opens)
     }
 
     @Test

@@ -50,6 +50,7 @@
 {"file":"scripts/quality/em-dash-baseline.txt","shape":"count","owner":"scripts/quality/assert-source-gates.ps1","write":"down-only","verdict":"safe"}
 {"file":"scripts/quality/empty-catch-baseline.txt","shape":"count","owner":"scripts/quality/assert-source-gates.ps1","write":"down-only","verdict":"safe"}
 {"file":"scripts/quality/empty-compose-effect-baseline.txt","shape":"count","owner":"scripts/quality/assert-source-gates.ps1","write":"down-only","verdict":"safe"}
+{"file":"scripts/quality/exit-forward-baseline.txt","shape":"set","owner":"scripts/quality/assert-exit-contract.ps1 (Rule K)","write":"hand-only","verdict":"safe"}
 {"file":"scripts/quality/exit-reason-baseline.txt","shape":"count","owner":"scripts/quality/assert-exit-contract.ps1","write":"hand-only","verdict":"safe"}
 {"file":"scripts/quality/file-line-ceiling-baseline.txt","shape":"count","owner":"scripts/quality/assert-file-line-ceiling.ps1","write":"hand-only","verdict":"safe"}
 {"file":"scripts/quality/fileop-journal-pairing-baseline.txt","shape":"set","owner":"scripts/quality/assert-fileop-journal-pairing.ps1","write":"raise-with-reason","verdict":"safe"}
@@ -99,6 +100,7 @@
 {"file":"scripts/quality/rtl-layout-attrs-baseline.txt","shape":"count","owner":"scripts/quality/assert-rtl-layout-attrs.ps1","write":"down-only","verdict":"safe"}
 {"file":"scripts/quality/runcatching-over-suspend-baseline.txt","shape":"count","owner":"scripts/quality/assert-source-gates.ps1","write":"down-only","verdict":"safe"}
 {"file":"scripts/quality/runcatching-over-suspend-wear-baseline.txt","shape":"count","owner":"scripts/quality/assert-source-gates.ps1","write":"down-only","verdict":"safe"}
+{"file":"scripts/quality/runner-skip-baseline.txt","shape":"set","owner":"scripts/quality/assert-exit-contract.ps1 (Rule J)","write":"hand-only","verdict":"safe"}
 {"file":"scripts/quality/script-described-baseline.txt","shape":"count","owner":"scripts/quality/assert-script-described.ps1","write":"hand-only","verdict":"safe"}
 {"file":"scripts/quality/script-reference-baseline.txt","shape":"set","owner":"scripts/quality/assert-script-references.ps1","write":"hand-only","verdict":"safe"}
 {"file":"scripts/quality/settings-read-modify-write-baseline.txt","shape":"count","owner":"scripts/quality/assert-source-gates.ps1","write":"down-only","verdict":"safe"}

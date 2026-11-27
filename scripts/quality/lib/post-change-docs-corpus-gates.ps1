@@ -146,8 +146,9 @@ else {
 }
 
 # S4256: fatal - DOC-EXTERNAL-QUALITY 0.11 items F, H and I; the writer of a portal page, variant or label knows its set.
+# Exit 3 (stale translations only, which the release rebuilds) is advisory; 1 and 2 stay fatal (S4894).
 if ($runsPortalPages) {
-    Invoke-Gate "portal-pages" { Invoke-GateChild @argvPortalPages }
+    Invoke-FixedInputGate "portal-pages" $argvPortalPages 'assert-portal-pages.ps1'
 }
 else {
     Skip-Step "portal-pages" "not applicable - no changed portal page, picture, label file, section manifest or scheme renderer"

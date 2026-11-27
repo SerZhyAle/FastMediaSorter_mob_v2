@@ -93,13 +93,13 @@ class CompanionConfigImportActivity : AppCompatActivity() {
     private suspend fun loadAndConfirm(uri: Uri) {
         importManager.readConfig(contentResolver, uri).fold(
             onSuccess = { dto ->
-                // S4649, Q2: the import refuses a blank-fingerprint config whole (FMSCFG 2.6 C2), so
-                // the confirm dialog refuses before it opens instead of warning about a server the
-                // import would reject anyway.
-                if (dto.hostKeyFingerprintSha256.isNullOrBlank()) {
-                    showResultAndFinish(getString(R.string.companion_import_invalid_error))
-                } else {
+                // S4649, Q2: the import refuses a config without an acceptable fingerprint whole
+                // (FMSCFG 2.6 C2), so the confirm dialog refuses before it opens instead of warning
+                // about a server the import would reject anyway.
+                if (importManager.hasAcceptableFingerprint(dto)) {
                     showConfirmDialog(dto)
+                } else {
+                    showResultAndFinish(getString(R.string.companion_import_fingerprint_error))
                 }
             },
             onFailure = { e -> showResultAndFinish(getString(importManager.rejectionMessageRes(e))) }
@@ -149,7 +149,7 @@ class CompanionConfigImportActivity : AppCompatActivity() {
                 },
                 onFailure = { e ->
                     Timber.e(e, "Companion import from incoming intent failed")
-                    getString(R.string.companion_import_failed)
+                    getString(importManager.failureMessageRes(e))
                 }
             )
             showResultAndFinish(message)

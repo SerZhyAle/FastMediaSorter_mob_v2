@@ -68,14 +68,12 @@ internal class ExternalControlViewModel @Inject constructor(
     }
 
     fun setClass(deviceId: String, risk: RemoteRiskClass, mode: RemoteConsentMode?) = write(deviceId) {
-        Timber.d("S4817: external control class=%s mode=%s", risk.wire, mode?.wire)
         if (state.value.listening && state.value.directory.devices.any { it.deviceId == deviceId }) {
             if (mode == null) manage.denyClass(deviceId, risk) else manage.setMode(deviceId, risk, mode)
         }
     }
 
     fun answer(key: Int, accepted: Boolean) {
-        Timber.d("S4817: external control consent answered allow=%b", accepted)
         viewModelScope.launch { consent.answer(key, accepted) }
     }
 

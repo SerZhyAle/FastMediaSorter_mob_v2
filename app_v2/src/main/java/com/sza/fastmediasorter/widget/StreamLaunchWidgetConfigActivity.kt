@@ -48,7 +48,6 @@ class StreamLaunchWidgetConfigActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        Timber.d("S4879: StreamLaunchWidgetConfigActivity onCreate with enableEdgeToEdge")
         setContentView(R.layout.activity_stream_launch_widget_config)
 
         appWidgetId = intent?.getIntExtra(

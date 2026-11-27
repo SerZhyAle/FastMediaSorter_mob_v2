@@ -411,7 +411,6 @@ class PdfViewerManager(
                     }
                 }
 
-                Timber.d("S4869: PDF existence check runs off main")
                 if (!withContext(ioDispatcher) { file.exists() }) {
                     loadingToastJob.cancel()
                     safeViews.playerProgressBar.isVisible = false

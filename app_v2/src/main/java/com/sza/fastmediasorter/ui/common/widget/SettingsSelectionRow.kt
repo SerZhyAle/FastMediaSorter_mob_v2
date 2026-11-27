@@ -19,7 +19,6 @@ import androidx.core.view.updateLayoutParams
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ViewSettingsSelectionRowBinding
 import com.sza.fastmediasorter.utils.widestUnbreakableRunPx
-import timber.log.Timber
 import kotlin.math.ceil
 
 /**
@@ -269,7 +268,6 @@ class SettingsSelectionRow @JvmOverloads constructor(
         group.measure(unbounded, unbounded)
         if (group.measuredWidth > available) {
             params.width = available.coerceAtLeast(0)
-            Timber.d("S4711: SettingsSelectionRow caps text group %d -> %d px", group.measuredWidth, params.width)
         }
     }
 
@@ -322,7 +320,6 @@ class SettingsSelectionRow @JvmOverloads constructor(
     private fun setValueStacked(stacked: Boolean) {
         if (stacked == valueStacked) return
         valueStacked = stacked
-        Timber.d("S4788: SettingsSelectionRow value stacked=%b", stacked)
         binding.ssrTitleLine.orientation = if (stacked) VERTICAL else HORIZONTAL
         valueView.updateLayoutParams<LinearLayout.LayoutParams> {
             marginStart = if (stacked) 0 else resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)

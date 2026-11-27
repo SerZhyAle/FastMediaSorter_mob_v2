@@ -86,7 +86,8 @@ if ($Help) {
 }
 
 $handPages = @('index.html', 'index-ru.html', 'index-uk.html', 'nolegal.html', 'nolegal-ru.html', 'nolegal-uk.html')
-$product = 'FastMediaSorter website'
+$product = 'fms-a (website)'
+$productNames = @('fms-a (website)', 'FastMediaSorter website')
 
 function Stop-CannotVerify([string]$reason) {
     Write-Host "assert-page-style: COULD NOT VERIFY - $reason" -ForegroundColor Yellow
@@ -204,7 +205,7 @@ if (-not $kitLinked) {
             if ($line -notmatch '^\|') { continue }
             $cells = @($line.Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
             if ($cells.Count -lt 5) { continue }
-            if ($cells[0] -notmatch '`PAGE-STYLE`' -or $cells[1] -ne $product) { continue }
+            if ($cells[0] -notmatch '`PAGE-STYLE`' -or ($productNames -notcontains $cells[1])) { continue }
             if ($cells[2] -notmatch 'sza-kit\.css' -or $cells[2].StartsWith('~~') -or $line -match '\*\*CLOSED') { continue }
             $open = $cells[-1]
             break

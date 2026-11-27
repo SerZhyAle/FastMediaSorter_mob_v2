@@ -144,7 +144,6 @@ class DriveBroadcastAnnouncer @Inject constructor(
             writtenAtMs = now,
             ttlSeconds = RECORD_TTL_SECONDS,
         )
-        Timber.d("S4608: Drive broadcast record write mode=${descriptor.mode}")
         writes.withLock {
             store.writeBroadcast(record)
                 .onSuccess {

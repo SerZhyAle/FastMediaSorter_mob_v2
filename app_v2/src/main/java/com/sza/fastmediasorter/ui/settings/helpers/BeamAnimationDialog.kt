@@ -57,13 +57,12 @@ import com.sza.fastmediasorter.ui.settings.WearSyncUiState
 import com.sza.fastmediasorter.ui.settings.WearSyncViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
-import timber.log.Timber
 
 @AndroidEntryPoint
 class BeamAnimationDialog : DialogFragment() {
 
     private val viewModel: WearSyncViewModel by viewModels(
-        { requireParentFragment().also { } },
+        { requireParentFragment() },
         factoryProducer = { defaultViewModelProviderFactory }
     )
 
@@ -72,7 +71,6 @@ class BeamAnimationDialog : DialogFragment() {
         // A Compose card has no XML slot for the help button, so the card draws it and takes this opener.
         val openHelp = DialogHelpEntryManager.debouncedOpener(beamDialog, HELP_SURFACE_ID)
             .takeIf { HelpOpenManager.hasHelp(requireContext(), HELP_SURFACE_ID) }
-        Timber.d("S4666: beam help button shown=${openHelp != null}")
         val composeView = ComposeView(requireContext()).apply {
             setContent {
                 FastMediaSorterComposeTheme {

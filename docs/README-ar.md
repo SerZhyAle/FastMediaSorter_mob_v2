@@ -3,7 +3,7 @@ layout: doc
 title: "Fast Media Sorter & Organizer"
 permalink: /docs/README-ar.html
 ---
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.11.26 07:50</sub>
 
 <div lang="ar" dir="rtl" markdown="1">
 
@@ -323,7 +323,7 @@ permalink: /docs/README-ar.html
 - 🌟 **[بوابة Wear OS على الويب](wear/index.md)** - عرض كامل للميزات، ولقطات شاشة، وتنزيلات من متاجر التطبيقات
 - [البدء السريع مع Wear OS](WEAR_OS_QUICK_START.md) - دليل خطوة بخطوة للاقتران والإعداد
 - [إعداد Wear OS](WEAR_OS_SETUP.md) - بنية الوحدة وإعداد جسر الرفيق
-- [قسم Wear OS في الميزات](FEATURES.md#16-settings--navigation)
+- [قسم Wear OS في الميزات](FEATURES.md#6-a-companion-on-the-watch)
 
 ## تعليمات البناء {#build-instructions}
 

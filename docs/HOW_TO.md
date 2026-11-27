@@ -3,7 +3,7 @@ layout: doc
 title: "📖 How-To Guides"
 permalink: /docs/HOW_TO.html
 ---
-<sub class="doc-stamp">26.11.25 01:42</sub>
+<sub class="doc-stamp">26.11.26 07:50</sub>
 
 # 📖 How-To Guides
 
@@ -60,8 +60,8 @@ If a feature is marked with "✗", choose the **Standard** or **XR / noLegal** b
 6. [Read cloud documents and EPUBs on the go](#read-cloud-documents-and-epubs-on-the-go)
 7. [Translate signs, scans and screenshots with OCR](#translate-signs-scans-and-screenshots-with-ocr)
 8. [Hand network files off to specialist apps](#hand-network-files-off-to-specialist-apps)
-9. [Quick Math & Text Calculations](#quick-math-and-text-calculations)
-10. [Cloud Markdown & Code Notes](#cloud-markdown-and-code-notes)
+9. [Quick Math & Text Calculations](#quick-math--text-calculations)
+10. [Cloud Markdown & Code Notes](#cloud-markdown--code-notes)
 
 #### Power-user and mixed media workflows
 

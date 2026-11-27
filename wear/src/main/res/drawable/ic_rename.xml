@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- action.rename - a text field holding a line of typed text and an I-beam caret after it, the phone's
+     drawing. It is deliberately not a pencil: the pencil is action.edit. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -6,5 +8,5 @@
     android:viewportHeight="24">
     <path
         android:fillColor="@android:color/white"
-        android:pathData="M3,17.25V21h3.75L17.81,9.94l-3.75,-3.75L3,17.25zM20.71,7.04c0.39,-0.39 0.39,-1.02 0,-1.41l-2.34,-2.34c-0.39,-0.39 -1.02,-0.39 -1.41,0l-1.83,1.83 3.75,3.75 1.83,-1.83z" />
+        android:pathData="M3,5h18v14H3zM5,7v10h14V7zM7,11h5v2H7zM13,9h4v1h-1v4h1v1h-4v-1h1v-4h-1z" />
 </vector>

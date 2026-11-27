@@ -332,7 +332,10 @@ class PlayerControlsSetupManager(
             activity.scheduleHideControls()
         }
 
-        // EPUB Exit Fullscreen Button
+        // EPUB Exit Fullscreen Button. S4910: same floating-over-media placement as its sibling
+        // btnDocumentFullscreenExit (S4305), same inset treatment.
+        binding.btnExitEpubFullscreen.applyTopSystemBarInsetMargin()
+        Timber.d("S4910: epub exit button top inset margin applied")
         binding.btnExitEpubFullscreen.setOnClickListener {
             UserActionLogger.logButtonClick("ExitEpubFullscreen", "PlayerActivity")
             epubViewerManagerProvider().exitFullscreenMode()
@@ -539,6 +542,10 @@ class PlayerControlsSetupManager(
      * Tapping it re-displays the audio touch zones overlay (first-run hint layout).
      */
     fun setupTouchZonesHelpButton() {
+        // S4910: floats over the edge-to-edge media area, which starts at window y=0 once the
+        // command panel is hidden - without the inset the button sits inside the visible status bar.
+        binding.btnTouchZonesHelp?.applyTopSystemBarInsetMargin()
+        Timber.d("S4910: touch-zones help button top inset margin applied")
         binding.btnTouchZonesHelp?.setOnClickListener {
             UserActionLogger.logButtonClick("TouchZonesHelp", "PlayerActivity")
             activity.showTouchZonesHelpOverlay()

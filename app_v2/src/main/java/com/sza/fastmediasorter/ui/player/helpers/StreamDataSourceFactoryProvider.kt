@@ -12,7 +12,6 @@ import androidx.media3.datasource.HttpDataSource
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.domain.player.BroadcastPasswordRequiredException
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackPairs
-import timber.log.Timber
 import java.io.OutputStream
 
 /**
@@ -64,7 +63,6 @@ private class RadioHttpDataSource(
 ) : DataSource by delegate {
 
     override fun open(dataSpec: DataSpec): Long {
-        Timber.d("S4605: radio open, response headers forwarded to the player")
         val uri = dataSpec.uri
         val userInfo = uri.userInfo
         val host = uri.host

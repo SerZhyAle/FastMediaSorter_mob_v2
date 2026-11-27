@@ -61,7 +61,6 @@ class DestinationButtonsManager(
         val textEditContainer = safeViews.findNullable<View>(R.id.textEditContainer)
         val isEditorVisible = textEditContainer?.isVisible == true
         if (inLandscape && isEditorVisible && !wasEditorVisible) {
-            Timber.d("S4841: landscape editor opens with destination panels")
             wasEditorVisible = true
             if (safeViews.copyToButtonsGrid.isVisible || safeViews.moveToButtonsGrid.isVisible) {
                 Timber.d("DestinationButtonsManager: auto-collapsing destination panels in landscape for editor")
@@ -678,7 +677,6 @@ class DestinationButtonsManager(
      * digit is the fallback. A button past slot 10 or in a collapsed group carries no badge.
      */
     fun refreshSlotBadges() {
-        Timber.d("S4638: refreshSlotBadges numbering=${shouldNumberSlots()}")
         val numberable = if (shouldNumberSlots()) addressableButtons().toSet() else emptySet()
         listOf(safeViews.copyToButtonsGrid to true, safeViews.moveToButtonsGrid to false).forEach { (grid, isCopy) ->
             flattenButtons(grid).forEach { button ->

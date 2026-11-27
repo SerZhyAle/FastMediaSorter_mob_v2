@@ -16,7 +16,6 @@ import com.sza.fastmediasorter.ui.common.input.UiSurface
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionsManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 @AndroidEntryPoint
 class WearResourceSelectionActivity : BaseActivity<ActivityWearResourceSelectionBinding>() {
@@ -54,7 +53,6 @@ class WearResourceSelectionActivity : BaseActivity<ActivityWearResourceSelection
 
     // COLLAPSIBLE-GROUP section 4 rule 7: the user's expansion choice outlives the screen.
     private fun toggleCategory(category: ResourceCategory) {
-        Timber.d("S4626: wear resource category toggled category=$category")
         viewModel.toggleCategoryExpanded(category)
         sectionStore.setExpanded(sectionKey(category), category in viewModel.uiState.value.expandedCategories)
     }

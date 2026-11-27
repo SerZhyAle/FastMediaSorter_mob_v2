@@ -113,6 +113,7 @@ class PlayerUiStateCoordinatorCallbackImpl(
     override fun updateVolumeButtonsVisibility() = activity.dialogAndUiStateManager.updateVolumeButtonsVisibility()
 
     override fun showTouchZoneHintOverlay(type: TouchZoneHintType) = activity.showTouchZoneHintOverlay(type)
+    override fun dismissTouchZoneHintOverlay() = activity.touchZoneSetupManager.dismissHintOverlay()
     override fun showSlideshowEnabledMessage() = activity.showSlideshowEnabledMessage()
 
     override fun toggleSlideShow() = viewModel.toggleSlideShow()

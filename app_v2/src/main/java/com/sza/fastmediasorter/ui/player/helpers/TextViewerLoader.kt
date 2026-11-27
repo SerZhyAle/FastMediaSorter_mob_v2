@@ -18,7 +18,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import java.io.File
 import java.nio.charset.Charset
 
@@ -88,7 +87,6 @@ internal class TextViewerLoader(
         safeViews.epubWebViewOrNull?.isVisible = false
         safeViews.setVisibleIfPresent(R.id.epubControlsLayout, false)
         safeViews.btnExitEpubFullscreenOrNull?.isVisible = false
-        Timber.d("S4722: text viewer shown below the file-name plate inset")
         safeViews.textViewerContainer.isVisible = true
         safeViews.textScrollView.isVisible = true
         safeViews.textEditContainer.isVisible = false

@@ -29,8 +29,8 @@ sealed interface NotesListOutcome {
 sealed interface NotesPutOutcome {
     data class Stored(val revision: Long) : NotesPutOutcome
 
-    /** `note-conflict` (item FJ): nothing was stored; [current] is what the server holds. */
-    data class Conflict(val current: RemoteNote) : NotesPutOutcome
+    /** A missing [current] means the server no longer holds the note (items FJ and FX). */
+    data class Conflict(val current: RemoteNote?) : NotesPutOutcome
     data class Refused(val reason: String) : NotesPutOutcome
     data object TooLarge : NotesPutOutcome
     data object NoRecipient : NotesPutOutcome

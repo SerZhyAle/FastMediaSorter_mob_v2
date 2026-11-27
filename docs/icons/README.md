@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.09.24 04:19</sub>
+<sub class="doc-stamp">26.11.26 20:12</sub>
 
 # Icon documentation - conventions
 
@@ -94,7 +94,11 @@ Generated - **never hand-edit** these:
 - `icon-inventory.json` - the scanned set of every public icon (surface, string key,
   drawable, asset format). Produced by the `IconInventoryExportTest` from the same app
   registries the UI ships, so it cannot silently drift from the interface.
-- `svg/*.svg` (and any `svg/*.png`) - the web assets, one per public drawable.
+- `svg/*.svg` (and any `svg/*.png`) - the web assets, one per public inventory drawable and one per glyph
+  the in-app help pages draw. A help glyph is an `ic_*` vector that a help element of `docs/content/help/`
+  shows (its `viewId`'s drawable, or its explicit `glyph`), unless `icon-contract-map.json` declares it
+  private (`scripts/docs/lib/help-glyphs.ps1`). Those drawables come from plain layouts, so they are not
+  inventory rows and are not on the legend.
 - `ICON_LEGEND.md` / `ICON_LEGEND-ru.md` / `ICON_LEGEND-uk.md` - the trilingual legend
   pages. Meanings are pulled live from the app's own string table, so they stay in sync.
 
@@ -113,11 +117,14 @@ Run the three stages in order after an icon or a related string changes:
    .\gradlew.bat :app_v2:testStandardDebugUnitTest --tests "*IconInventoryExportTest" -Dicon.inventory.generate=true
    ```
 
-2. SVG assets (from the inventory):
+2. SVG assets (from the inventory and the help sources):
 
    ```
    pwsh -NoProfile -File scripts/docs/export-icon-svgs.ps1
    ```
+
+   After a help source or a layout glyph changes, run it and then
+   `scripts/docs/help/generate-help-pages.ps1`.
 
 3. Legend pages (from the inventory + annotations + app strings):
 

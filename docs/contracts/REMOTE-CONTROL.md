@@ -1,11 +1,11 @@
-<sub class="doc-stamp">26.11.25 02:51</sub>
+<sub class="doc-stamp">26.11.26 18:51</sub>
 
 # Pointer - `REMOTE-CONTROL`
 
 | | |
 | --- | --- |
 | **Id** | `REMOTE-CONTROL` |
-| **Version** | 0.9, draft. The Android target implements the External control screen of rule 18. |
+| **Version** | 0.10, draft; 0.9 asks nothing of a target built against 0.8 and 0.10 moves file-verb ordering from write time to release time, so every 0.9 target conforms. The Android target implements the External control screen of rule 18. |
 | **Home** | `remote-control/README.md` in the shared contracts catalog |
 | **Role here** | target - the phone app answers commands from the account's other devices; the watch app is not a target |
 

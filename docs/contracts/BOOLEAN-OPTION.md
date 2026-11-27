@@ -1,11 +1,11 @@
-<sub class="doc-stamp">26.11.24 13:35</sub>
+<sub class="doc-stamp">26.11.26 18:51</sub>
 
 # Pointer - `BOOLEAN-OPTION`
 
 | | |
 | --- | --- |
 | **Id** | `BOOLEAN-OPTION` |
-| **Version** | 2.2, active. Owner: shared |
+| **Version** | 2.3, active. Owner: shared |
 | **Home** | `boolean-option/README.md` in the shared contracts catalog |
 | **Role here** | consumer - phone, launcher and watch settings |
 
@@ -21,6 +21,8 @@
 - Phone and launcher rows: the shared row `SettingsToggleRow` keeps its `MaterialSwitch` at the row's start,
   before the text group, instead of the contract's checkbox, and the whole row toggles it - the portfolio owner's decision of 2026-11-15 (S4634), recorded as the catalog registry
   exception row "S4634".
+- Since 2.3 (section 9, clarification): a declared Windows compact range may shrink the check square and row gaps
+  while holding contrast and target minimums; neither the phone/launcher rows (S4634) nor the watch rows (S4619) change.
 - The deviations currently open are recorded as exceptions in the catalog's registry.
 
 ## Where it lives here

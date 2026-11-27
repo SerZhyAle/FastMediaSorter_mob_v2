@@ -123,7 +123,7 @@ private fun iconOf(kind: WearFileOperationKind): Int = when (kind) {
     WearFileOperationKind.COPY_TO_WATCH -> R.drawable.ic_copy
     WearFileOperationKind.MOVE_TO_WATCH -> R.drawable.ic_move
     WearFileOperationKind.DELETE -> R.drawable.ic_delete
-    WearFileOperationKind.RENAME -> R.drawable.ic_edit
+    WearFileOperationKind.RENAME -> R.drawable.ic_rename
     WearFileOperationKind.OPEN_ON_PHONE -> R.drawable.ic_open_in_new
     WearFileOperationKind.SEND_TO_RECEIVER -> R.drawable.ic_share
     WearFileOperationKind.ENCRYPT_FILEDO -> R.drawable.ic_lock

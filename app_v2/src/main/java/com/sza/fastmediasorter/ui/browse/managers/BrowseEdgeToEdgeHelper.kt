@@ -9,7 +9,6 @@ import androidx.core.view.updatePadding
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ActivityBrowseBinding
 import com.sza.fastmediasorter.utils.getStatusBarHeightSafe
-import timber.log.Timber
 
 /**
  * Applies edge-to-edge window insets to BrowseActivity layout.
@@ -46,7 +45,6 @@ object BrowseEdgeToEdgeHelper {
             // so the "Filters: .." line sat under it exactly while a search was being typed.
             val rootBottom = rootOrigPaddingBottom + imeBottom(insets)
             if (binding.root.paddingBottom != rootBottom) {
-                Timber.d("S4852: root lifted above keyboard rootBottom=$rootBottom")
                 binding.root.updatePadding(bottom = rootBottom)
             }
 

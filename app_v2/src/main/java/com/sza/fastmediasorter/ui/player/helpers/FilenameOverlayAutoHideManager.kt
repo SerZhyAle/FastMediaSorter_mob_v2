@@ -146,7 +146,6 @@ class FilenameOverlayAutoHideManager(
      * fresh countdown only if it had not already auto-hidden before the editor opened.
      */
     fun setSuppressed(suppress: Boolean) {
-        Timber.d("S4861: setSuppressed suppress=$suppress editor open hides the file-name plate")
         if (released || suppressed == suppress) return
         suppressed = suppress
         if (suppress) {

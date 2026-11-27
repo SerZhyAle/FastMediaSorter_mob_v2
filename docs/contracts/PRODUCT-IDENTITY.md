@@ -1,11 +1,11 @@
-<sub class="doc-stamp">26.11.25 02:51</sub>
+<sub class="doc-stamp">26.11.26 11:11</sub>
 
 # Pointer - `PRODUCT-IDENTITY`
 
 | | |
 | --- | --- |
 | **Id** | `PRODUCT-IDENTITY` |
-| **Version** | 0.8, draft. Owner: shared |
+| **Version** | 0.8, draft (section 9 asked no code change here). Owner: shared |
 | **Home** | `product-identity/README.md` in the shared contracts catalog |
 | **Role here** | consumer - the phone app and the watch app, their listing sources (Play, and Meta for the `vr` flavor), the site, the README and the in-app help |
 

@@ -99,6 +99,8 @@ try {
         $lockStub = 'function Enter-BuildLockOrExit { param($Reason) }' + "`n" +
             'function Exit-AgentLock { param($Name) ' + $releaseBody + ' }'
         [IO.File]::WriteAllText((Join-Path $project 'scripts/utils/agent-lock.ps1'), $lockStub)
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../../utils/spawn-handle-isolation.ps1') `
+            -Destination (Join-Path $project 'scripts/utils/spawn-handle-isolation.ps1')
         [IO.File]::WriteAllText((Join-Path $project 'scripts/quality/lib/check-subject.ps1'), @'
 function Write-CheckSubject { param($Axes) Write-Host 'fixture subject' }
 '@)

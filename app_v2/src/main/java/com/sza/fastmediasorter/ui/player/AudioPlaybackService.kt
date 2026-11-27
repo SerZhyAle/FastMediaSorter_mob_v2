@@ -852,7 +852,6 @@ class AudioPlaybackService : MediaSessionService() {
         val asEnded = channelTitle != null && (ended || (notify && broadcastEnd.removedAtFailure()))
         if (asEnded) broadcastEnd.recordEnded(endedUrl)
         broadcastEnd.cancel()
-        Timber.d("S4609: service session ended, queue cleared, notify=$notify broadcast=${channelTitle != null}")
         cancelPendingStreamRetry()
         broadcastFailover.cancelResolution()
         broadcastFailover.closeBridgeOf(endedUrl)
@@ -910,7 +909,6 @@ class AudioPlaybackService : MediaSessionService() {
     /** S4609: a different default network makes the LAN address of a broadcast left here a guess; ask again. */
     private fun onDefaultNetworkChanged() {
         val playedUrl = currentStreamUrl()
-        Timber.d("S4609: default network changed, left=${broadcastFailover.isLeftToService(playedUrl)}")
         if (player?.playWhenReady == true && broadcastFailover.isLeftToService(playedUrl) && playedUrl != null) {
             Timber.i("AudioPlaybackService: default network changed - resolving the broadcast again")
             broadcastFailover.reresolve(serviceScope, playedUrl) { applyBroadcastOutcome(playedUrl, it) }
@@ -918,7 +916,6 @@ class AudioPlaybackService : MediaSessionService() {
     }
 
     private fun applyBroadcastOutcome(resolvedFor: String, outcome: AudioServiceBroadcastFailoverManager.Outcome) {
-        Timber.d("S4609: broadcast resolved again in the service - $outcome")
         val p = player
         // Paused, stopped or switched while the resolution ran: the answer is about something no longer playing.
         if (p == null || !p.playWhenReady || currentStreamUrl() != resolvedFor) return
@@ -965,7 +962,6 @@ class AudioPlaybackService : MediaSessionService() {
                 wasLiveOrDurationUnknown = liveWhilePlaying,
             )
         }
-        Timber.d("S4598: service stream ended outcome=$outcome liveWhilePlaying=$liveWhilePlaying")
         val decision = if (outcome == StreamEndedOutcome.RECONNECT) {
             streamRetryPolicy.onFailure(StreamEndedRule.CONNECTION_LOST, SystemClock.elapsedRealtime())
         } else {

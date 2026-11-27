@@ -79,7 +79,6 @@ class TicketComposerViewModel @Inject constructor(
         viewModelScope.launch {
             outbox.collect { rows ->
                 val needed = rows.any(TicketOutboxEntry::needsDriveAccess)
-                Timber.d("S4765: driveAccessNeeded=%b rows=%d", needed, rows.size)
                 mutableState.update { it.copy(driveAccessNeeded = needed) }
             }
         }
@@ -110,7 +109,6 @@ class TicketComposerViewModel @Inject constructor(
             return
         }
         val project = current.projects?.getOrNull(projectIndex - 1)?.key
-        Timber.d("S4663: send destination=%s project=%s", current.destinationId ?: "drive", project ?: "none")
         mutableState.update { it.copy(busy = true) }
         viewModelScope.launch {
             val draft = TicketDraft(
@@ -147,11 +145,11 @@ class TicketComposerViewModel @Inject constructor(
     /** S4765: shows the Drive consent screen; a grant reloads the project list and asks for a delivery pass. */
     fun grantDriveAccess(activity: Activity) {
         if (mutableState.value.busy) return
-        Timber.d("S4765: grantDriveAccess tapped")
         mutableState.update { it.copy(busy = true) }
         viewModelScope.launch {
             val result = grantAccess(activity)
-            Timber.d("S4765: consent result=%s", result::class.simpleName)
+            Timber.i("Ticket Drive access grant: ${result.javaClass.simpleName}")
+            Timber.d("S4909: Drive grant finished, a success starts an immediate delivery pass")
             if (result is IdentitySignInResult.Success) {
                 loadProjects()
                 refresh()

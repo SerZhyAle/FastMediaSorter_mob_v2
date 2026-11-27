@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,12 +26,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphIntrinsics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.resolveDefaults
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import timber.log.Timber
 
 private val INFORMATION_ROW_VERTICAL_PADDING = 2.dp
 private const val INFORMATION_ROW_COLUMNS = 2
@@ -59,9 +62,10 @@ data class WearInformationRowGestures(
  * A compact caption-value pair for watch-sized information screens.
  *
  * In the side-by-side layout, the caption and value meet at the row centre across a gap. The value
- * wraps within its half so it stays close to the caption that explains it. When a caption word is
- * wider than its half, stacking makes the full row width available for that word. One merged
- * semantic node keeps the pair meaningful to TalkBack as well.
+ * wraps within its half so it stays close to the caption that explains it. When a word of either
+ * one is wider than its half, the half would break it mid-word, so the pair stacks and that word
+ * gets the full row width (S4738). One merged semantic node keeps the pair meaningful to TalkBack
+ * as well.
  *
  * Vertically the two columns share a first baseline rather than a centre (S3180): a device-provided
  * value that wraps to three lines used to centre the caption against the whole block, leaving the
@@ -115,31 +119,40 @@ fun WearInformationRow(
         .semantics(mergeDescendants = true) { contentDescription = description }
 
     BoxWithConstraints(modifier = commonModifier, propagateMinConstraints = true) {
-        val stacked = narrow || captionNeedsFullWidth(label, constraints)
+        val stacked = narrow || pairNeedsFullWidth(label, value, constraints)
+        LaunchedEffect(label, stacked) {
+            Timber.d("S4738: information row caption=$label stacked=$stacked")
+        }
         InformationRowContent(label, value, accentColor, stacked)
     }
 }
 
 @Composable
-private fun captionNeedsFullWidth(label: String, constraints: Constraints): Boolean {
+private fun pairNeedsFullWidth(label: String, value: String, constraints: Constraints): Boolean {
     if (!constraints.hasBoundedWidth) return false
 
-    val captionStyle = MaterialTheme.typography.caption2
+    val columnWidth = with(LocalDensity.current) {
+        (constraints.maxWidth - INFORMATION_ROW_COLUMN_GAP.roundToPx()).coerceAtLeast(0) / INFORMATION_ROW_COLUMNS
+    }
+    val captionWordWidth = longestWordWidth(label, MaterialTheme.typography.caption2)
+    val valueWordWidth = longestWordWidth(value, MaterialTheme.typography.body2)
+    return maxOf(captionWordWidth, valueWordWidth) > columnWidth
+}
+
+/** The narrowest width, in pixels, at which [text] still wraps only between words. */
+@Composable
+private fun longestWordWidth(text: String, style: TextStyle): Float {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val fontFamilyResolver = LocalFontFamilyResolver.current
-    val minCaptionWidth = remember(label, captionStyle, density, layoutDirection, fontFamilyResolver) {
+    return remember(text, style, density, layoutDirection, fontFamilyResolver) {
         ParagraphIntrinsics(
-            text = label,
-            style = resolveDefaults(captionStyle, layoutDirection),
+            text = text,
+            style = resolveDefaults(style, layoutDirection),
             density = density,
             fontFamilyResolver = fontFamilyResolver
         ).minIntrinsicWidth
     }
-    val columnWidth = with(density) {
-        (constraints.maxWidth - INFORMATION_ROW_COLUMN_GAP.roundToPx()).coerceAtLeast(0) / INFORMATION_ROW_COLUMNS
-    }
-    return minCaptionWidth > columnWidth
 }
 
 @Composable

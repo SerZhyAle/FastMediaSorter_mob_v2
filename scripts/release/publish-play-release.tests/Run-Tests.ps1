@@ -248,15 +248,19 @@ def run(argv):
             'acceptedArtifact': 'earlier bundle', 'manifestComparison': 'checked',
             'newForegroundServices': {},
         }), encoding='utf-8')
-    code = mod.main([*argv, '--preflight', str(preflight)])
+        go.write_text(play.go_line_template(package, operations)
+                      .replace('<yyyy-MM-dd>', '2026-11-26')
+                      .replace("<the owner's words>", 'offline probe'), encoding='utf-8')
+    code = mod.main([*argv, '--preflight', str(preflight), '--go', str(go)])
     return code, recorder
 
 
 scratch = tempfile.TemporaryDirectory()
 work = scratch.name
 preflight = Path(work) / 'preflight.json'
+go = Path(work) / 'release.md'
 play.state_root = lambda: Path(work) / 'state'
-play.confirm_console = lambda *args: None
+play.confirm_overview = lambda *args: None
 aab = os.path.join(work, 'Probe_watchface_release.aab')
 open(aab, 'wb').close()
 notes = os.path.join(work, 'notes.txt')
@@ -282,6 +286,13 @@ code, calls = run(['internal', 'completed', '--aab', aab, '--version-code', '5',
                    '--package', 'probe.other.app'])
 print('nonotesexit=%d' % code)
 print('nonotescalls=%d' % len(calls))
+
+nogo = []
+mod.connect_publisher = lambda package: (Service(nogo), None)
+code = mod.main(['internal', 'completed', '--aab', aab, '--version-code', '6', '--version-name', 'offline-build',
+                 '--preflight', str(preflight)])
+print('nogoexit=%d' % code)
+print('nogocalls=%d' % len(nogo))
 '@
 
 $packageProbeFile = Join-Path ([IO.Path]::GetTempPath()) ("s4009-package-probe-{0}.py" -f $PID)
@@ -321,6 +332,14 @@ Assert-That 'the notes file reaches the track body per language' `
 Assert-That 'another package without a notes file exits 1 before any API call' `
     ((Get-PackageObservation 'nonotesexit') -eq '1' -and (Get-PackageObservation 'nonotescalls') -eq '0') `
     "expected: exit 1, 0 calls | actual: exit $(Get-PackageObservation 'nonotesexit'), $(Get-PackageObservation 'nonotescalls') calls - a face release must never borrow the phone's text"
+
+Assert-That 'a publication without the recorded go exits 2 before any API call' `
+    ((Get-PackageObservation 'nogoexit') -eq '2' -and (Get-PackageObservation 'nogocalls') -eq '0') `
+    "expected: exit 2, 0 calls | actual: exit $(Get-PackageObservation 'nogoexit'), $(Get-PackageObservation 'nogocalls') calls"
+
+Assert-That 'the wrapper hands -Go to the uploader' `
+    ($ps1Code -match [regex]::Escape("@('--go', `$Go)")) `
+    'a wrapper that drops -Go refuses every publication it is asked to make'
 
 Assert-That 'the package literal is declared once in the uploader' `
     ([regex]::Matches((Get-Content -LiteralPath $pyScript -Raw), [regex]::Escape("'com.sza.fastmediasorter'")).Count -eq 1) `

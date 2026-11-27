@@ -524,7 +524,6 @@ class StandaloneFileOperationsHandler(
     private fun toastTransferDone(result: FileOperationResult, label: String, isMove: Boolean) {
         val skipLine = TransferSkipSummary.format(activity, result)
         if (skipLine != null) {
-            Timber.d("S4718: standalone direct transfer skipped, skip toast shown")
             Toast.makeText(activity, skipLine, Toast.LENGTH_LONG).show()
             return
         }

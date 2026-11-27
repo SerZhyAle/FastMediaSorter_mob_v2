@@ -26,8 +26,12 @@ data class TicketDraft(
     val origin: TicketOrigin = TicketOrigin.TICKET
 )
 
-/** S4554: one delivery pass - how many packets reached Drive and how many still wait. */
-data class TicketDeliveryReport(val delivered: Int, val waiting: Int)
+/**
+ * S4554: one delivery pass - how many packets reached Drive and how many still wait.
+ *
+ * [blocked] (S4909) is the part of [waiting] that no timed retry can deliver, because it needs a user action.
+ */
+data class TicketDeliveryReport(val delivered: Int, val waiting: Int, val blocked: Int = 0)
 
 /**
  * S4554: the phone half of the SZA ticket inbox (INBOX-PACKET v1).

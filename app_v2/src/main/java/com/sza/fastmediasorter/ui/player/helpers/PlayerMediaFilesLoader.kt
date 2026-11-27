@@ -11,6 +11,7 @@ import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
 import com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry
 import com.sza.fastmediasorter.data.network.ConnectionThrottleManager
 import com.sza.fastmediasorter.data.repository.CachedFileListRepository
+import com.sza.fastmediasorter.data.util.StreamAddressSchemes
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -305,10 +306,9 @@ class PlayerMediaFilesLoader(
                 // synthetic resource id), play it directly as a one-item list instead of running a
                 // file scanner over a non-filesystem path. determineResourceType() then classifies the
                 // scheme to a stream ResourceType and routes it to the stream playback helper.
-                val streamPath = initialFilePath?.takeIf {
-                    it.startsWith("http://") || it.startsWith("https://") || it.startsWith("rtsp://")
-                }
+                val streamPath = initialFilePath?.takeIf(StreamAddressSchemes::isStream)
                 if (streamPath != null) {
+                    Timber.d("S4905: stream launch by supplied address")
                     // S0590: show the human-readable channel name (from the stream list) as the
                     // player title instead of the raw URL segment. Resolved by URL so it works for
                     // any launch path; null title falls back to the URL-derived name downstream.
@@ -356,9 +356,7 @@ class PlayerMediaFilesLoader(
                             title = entity.title.takeIf { it.isNotBlank() },
                         )
                     }
-                    val targetUrl = currentFilePath?.takeIf {
-                        it.startsWith("http://") || it.startsWith("https://") || it.startsWith("rtsp://")
-                    } ?: streamPath
+                    val targetUrl = currentFilePath?.takeIf(StreamAddressSchemes::isStream) ?: streamPath
                     // A tap may launch a temporary loopback URL; the catalog keeps the original row address.
                     val storedTargetUrl = BroadcastPlaybackSessions.forUrl(targetUrl)?.source?.url ?: targetUrl
                     val targetIndex = catalogFiles.indexOfFirst { it.path == storedTargetUrl }

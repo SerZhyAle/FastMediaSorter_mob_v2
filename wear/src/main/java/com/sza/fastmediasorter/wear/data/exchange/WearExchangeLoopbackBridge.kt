@@ -65,8 +65,9 @@ class WearExchangeLoopbackBridge(
         val upstream = try {
             opener()
         } catch (e: IOException) {
-            // The player sees a closed connection and runs its own retry; the reason is logged without the id.
+            // The player sees a reset connection and runs its own retry; the reason is logged without the id.
             Timber.w("WearExchangeLoopbackBridge %s: upstream refused - %s", label, e.javaClass.simpleName)
+            abortQuietly(client)
             release(client)
             return
         }
@@ -114,6 +115,7 @@ class WearExchangeLoopbackBridge(
 
     // Either direction ending closes both sockets, which unblocks the opposite pump.
     private fun pump(clientToUpstream: Boolean, client: Socket, upstream: WearExchangeConnection) {
+        var failed = false
         try {
             val input: InputStream = if (clientToUpstream) client.getInputStream() else upstream.input
             val output: OutputStream = if (clientToUpstream) upstream.output else client.getOutputStream()
@@ -125,12 +127,28 @@ class WearExchangeLoopbackBridge(
                 read = input.read(buffer)
             }
         } catch (e: SocketException) {
+            failed = true
             Timber.v("WearExchangeLoopbackBridge %s: stream closed - %s", label, e.javaClass.simpleName)
         } catch (e: IOException) {
+            failed = true
             Timber.d("WearExchangeLoopbackBridge %s: stream failed - %s", label, e.javaClass.simpleName)
         } finally {
+            // Only the upstream side's failure is the player's business; a clean upstream end stays a graceful one.
+            if (failed && !clientToUpstream && !closed.get()) abortQuietly(client)
             release(client)
             release(upstream)
+        }
+    }
+
+    /**
+     * A graceful close of an answer without a length reads as the producer's end, so the player stops for good.
+     * A reset reaches it as a load error instead, which its own retry and the endpoint walk can recover from.
+     */
+    private fun abortQuietly(client: Socket) {
+        try {
+            client.setSoLinger(true, 0)
+        } catch (e: SocketException) {
+            Timber.v("WearExchangeLoopbackBridge %s: reset not armed - %s", label, e.javaClass.simpleName)
         }
     }
 

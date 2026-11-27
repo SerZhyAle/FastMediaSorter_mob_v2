@@ -11,8 +11,8 @@ import com.sza.fastmediasorter.data.local.db.StreamQualityMemoryEntity
 import com.sza.fastmediasorter.data.local.db.StreamSourceDao
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.data.local.db.StreamUserStateDao
+import com.sza.fastmediasorter.data.util.PlaylistDuplicateKey
 import com.sza.fastmediasorter.data.util.StreamChannelIdentity
-import com.sza.fastmediasorter.data.util.StreamUrlNormalizer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -79,18 +79,18 @@ class StreamSourceRepository @Inject constructor(
     /**
      * Inserts new sources, ignoring duplicates; returns how many were actually inserted.
      *
-     * USER-PLAYLIST rule 4: a duplicate is judged on the normalized address against every stored row, not
-     * on the exact text the unique index sees, so a re-import cannot add `HTTP://Host:80/x` beside a
+     * USER-PLAYLIST section 11: a duplicate is judged by [PlaylistDuplicateKey] against every stored row,
+     * not on the exact text the unique index sees, so a re-import cannot add `HTTP://Host:80/x` beside a
      * stored `http://host/x`. The exact-url unique index stays as the second guard.
      */
     suspend fun addAllIgnoringDuplicates(sources: List<StreamSourceEntity>): Int =
         // One transaction like the sibling mergeCatalog (S0732): a kill mid-import must not leave a
         // half-inserted playlist that observeSources re-emits as an intermediate state.
         db.withTransaction {
-            val knownKeys = dao.allUrls().mapTo(HashSet()) { StreamUrlNormalizer.normalize(it) }
+            val knownKeys = dao.allUrls().mapTo(HashSet()) { PlaylistDuplicateKey.of(it) }
             var inserted = 0
             for (source in sources) {
-                val isNew = knownKeys.add(StreamUrlNormalizer.normalize(source.url))
+                val isNew = knownKeys.add(PlaylistDuplicateKey.of(source.url))
                 if (isNew && dao.insertIgnore(source.withIdentity().withProtectedEndpoints()) != -1L) inserted++
             }
             inserted

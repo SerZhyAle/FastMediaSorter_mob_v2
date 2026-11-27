@@ -16,7 +16,6 @@ import androidx.fragment.app.FragmentManager
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ViewDialogHelpButtonBinding
 import com.sza.fastmediasorter.ui.common.input.UiSurface
-import timber.log.Timber
 
 /**
  * The help of a dialog (contract `CONTEXT-HELP` 0.2 items A and E): F1 and the "?" of the title row
@@ -36,7 +35,6 @@ object DialogHelpEntryManager {
     fun openHelp(dialog: Dialog, surfaceId: String?): Boolean {
         val activity = activityOf(dialog.context)
         if (surfaceId == null || activity == null) return false
-        Timber.d("S4660: dialog help open surface=$surfaceId")
         return HelpOpenManager.openIfPresent(activity, surfaceId, UiSurface.DIALOG)
     }
 
@@ -49,8 +47,6 @@ object DialogHelpEntryManager {
         val available = surfaceId != null && HelpOpenManager.hasHelp(dialog.context, surfaceId)
         val button = decor.findHostView(R.id.btnDialogHelp) ?: if (available) appendToTitleRow(decor) else null
         button ?: return
-        Timber.d("S4666: help slot surface=$surfaceId available=$available")
-        Timber.d("S4660: dialog help button surface=$surfaceId visible=$available")
         button.visibility = if (available) View.VISIBLE else View.GONE
         val open = debouncedOpener(dialog, surfaceId)
         button.setOnClickListener { open() }

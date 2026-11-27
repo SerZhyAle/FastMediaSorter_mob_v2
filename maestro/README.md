@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.10.15 16:55</sub>
+<sub class="doc-stamp">26.11.26 19:19</sub>
 
 # Maestro Capability Suite
 
@@ -40,6 +40,27 @@ Runner contract:
 - Exit `5`: a `wear` suite was aimed at a target whose `ro.build.characteristics` does not say
   `watch` - the watch and phone debug builds share one application id, so the runner refuses the
   pairing instead of verifying the wrong app (S2548 ADR-3).
+
+## Driver down (`UNAVAILABLE`)
+
+`UNAVAILABLE` from `mcp__maestro__*` or in a CLI trace means the on-device Maestro driver stopped
+answering. It says nothing about the app.
+
+1. Restart the driver once: stop both driver apps, then run the flow once.
+
+   ```powershell
+   pwsh -NoProfile -File scripts/devtest/adb.ps1 shell -DeviceId <serial> -Cmd "am force-stop dev.mobile.maestro; am force-stop dev.mobile.maestro.test"
+   pwsh -NoProfile -File maestro/run-tests.ps1 -Suite <flow.yaml> -DeviceId <serial>
+   ```
+
+   The CLI behind the runner reinstalls and starts both driver apps before every run
+   (`maestro test --reinstall-driver`, on by default), so the second command is the restart.
+2. A second `UNAVAILABLE` ends the attempts: report a driver failure with the trace path, and
+   never re-run the flow in a loop.
+3. A running `maestro mcp` server keeps one session per device and does not reopen the driver
+   (Maestro 2.6.1), so do not repeat `mcp__maestro__run` or `mcp__maestro__inspect_screen`. In an
+   interactive session reconnect the server with `/mcp`; otherwise finish the walk with
+   `scripts/devtest/adb.ps1` (`uidump`, `tap-id`, `shot`).
 
 ## Flow Map
 

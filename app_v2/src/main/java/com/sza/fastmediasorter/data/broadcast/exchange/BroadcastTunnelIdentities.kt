@@ -45,7 +45,7 @@ class BroadcastTunnelIdentities @Inject constructor() {
     @Synchronized
     fun ensure(broadcastId: String): BroadcastTunnelIdentity? {
         held?.takeIf { it.broadcastId == broadcastId }?.let { return it.identity }
-        end()
+        deleteEnded(release())
         val alias = ALIAS_PREFIX + UUID.randomUUID()
         val made = keystoreOrNull { create(alias) }
         held = made?.let { Held(broadcastId, alias, it) }
@@ -54,7 +54,7 @@ class BroadcastTunnelIdentities @Inject constructor() {
 
     /**
      * S4247, DEVICE-EXCHANGE item DW: a tunnel key made before its broadcast starts, under its own alias prefix so
-     * [end] never sweeps it. Null when Keystore refused, so the prepared link offers no tunnel.
+     * [deleteEnded] sweeps it only once adopted. Null when Keystore refused, so the prepared link offers no tunnel.
      */
     @Synchronized
     fun prepare(): PreparedTunnelKey? {
@@ -69,7 +69,7 @@ class BroadcastTunnelIdentities @Inject constructor() {
     @Synchronized
     fun adopt(broadcastId: String, alias: String): BroadcastTunnelIdentity? {
         held?.takeIf { it.broadcastId == broadcastId && it.alias == alias }?.let { return it.identity }
-        end()
+        deleteEnded(release())
         val adopted = keystoreOrNull { identityOf(alias) }
         held = adopted?.let { Held(broadcastId, alias, it) }
         return adopted
@@ -92,13 +92,26 @@ class BroadcastTunnelIdentities @Inject constructor() {
     fun current(broadcastId: String): BroadcastTunnelIdentity? =
         held?.takeIf { it.broadcastId == broadcastId }?.identity
 
-    /** Deletes the live identity, and any a killed process left behind. */
+    /**
+     * Forgets the live identity without touching Keystore, so the main thread may call it. Answers the prepared
+     * alias it had adopted, null when it held none, for [deleteEnded].
+     */
     @Synchronized
-    fun end() {
+    fun release(): String? {
         // An adopted prepared key belongs to the broadcast that consumed it and dies with it.
         val adopted = held?.alias?.takeIf { it.startsWith(PREPARED_PREFIX) }
         held = null
-        deleteWhere { it.startsWith(ALIAS_PREFIX) || it == adopted }
+        return adopted
+    }
+
+    /**
+     * Deletes the keys of ended broadcasts: [adopted] and every broadcast key, those a killed process left behind
+     * included. The key held now stays, because a newer broadcast may have made it before this call ran.
+     */
+    @Synchronized
+    fun deleteEnded(adopted: String?) {
+        val live = held?.alias
+        deleteWhere { it != live && (it.startsWith(ALIAS_PREFIX) || it == adopted) }
     }
 
     private fun deleteWhere(predicate: (String) -> Boolean) {

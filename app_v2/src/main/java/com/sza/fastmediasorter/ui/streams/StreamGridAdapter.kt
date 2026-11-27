@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.menu.StreamMenuAction
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
+import com.sza.fastmediasorter.data.util.StreamAddressSchemes
 import com.sza.fastmediasorter.databinding.ItemStreamGridCellBinding
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveLiveBroadcastSourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.RecordStreamPlayOutcomeUseCase
@@ -422,7 +423,6 @@ class StreamGridAdapter(
                 RecordStreamPlayOutcomeUseCase.OUTCOME_ENDED ->
                     Triple(R.drawable.ic_stop, R.color.stream_status_unknown, R.string.stream_status_ended)
                 RecordStreamPlayOutcomeUseCase.OUTCOME_UNKNOWN -> {
-                    Timber.d("S4754: grid tile bound as not confirmed")
                     Triple(
                         R.drawable.ic_stream_status_unknown,
                         R.color.stream_status_unknown,
@@ -448,7 +448,7 @@ class StreamGridAdapter(
 
     private fun isCaptureableVideo(source: StreamSourceEntity): Boolean =
         source.mediaKind == "VIDEO" &&
-            (source.url.startsWith("http://") || source.url.startsWith("https://"))
+            StreamAddressSchemes.isHttp(source.url)
 
     /**
      * S1424: composition comes from the shared catalog through [StreamMenuBinder], so this tile and

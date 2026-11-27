@@ -46,6 +46,7 @@
       - assert-dotsource-tracked       (S2616 every dot-sourced script target is in the git index)
       - assert-document-registry-coverage (S2618 every directory holding documents is registered or excused)
       - assert-internal-doc-links (S4653 relative links and anchors inside docs/ and dev/ resolve on disk)
+      - assert-docs-seo-limits (S4895 published documentation titles and descriptions stay under the rule 5 limits)
       - assert-temp-root-inventory     (S3030 every top-level entry of temp/ is declared or ticket-bound)
       - assert-lock-path-coverage      (S3456 every tracked path matches a lock path rule)
       - assert-wear-store-boundary     (S3178 both Wear merged manifests vs the store boundary policy)
@@ -227,6 +228,13 @@ $gates = [ordered]@{
     'assert-wear-phone-identity-parity.ps1' = @()   # S3364 - subject: the shipped phone+wear identity pair
     'assert-wear-64bit-abi.ps1'             = @('-AllowMissingArtifact')   # S3364 - subject: the shipped wear release APK
     'assert-meta-packaging-limits.ps1'      = @('-AllowMissingArtifact')   # S3364 - subject: the shipped VR-flavor release APK
+    # S4896. PRODUCT-IDENTITY rungs 2, 3, 6 and 8: the identity manifest against the master and the catalog, and
+    # the generated help pages against rule 8. The subject is every rendition and every page, not a changed file,
+    # and a stale picture reaches a user only when a release ships it. -Release makes a composition drawn from an
+    # earlier master a finding (rule 10).
+    'assert-product-identity.ps1'           = @('-Release')
+    'assert-help-identity.ps1'              = @()
+    'assert-exchange-mark-pages.ps1'        = @()   # S4896 - EXCHANGE-MARK rung 4 over the help pages of rules 10-11
     # S3371. The numeric performance budgets in scripts/quality/perf-budgets.json, the first of them
     # the Wear cold start S3368 won. Rule 33 puts it here on all four criteria: a cold start
     # regresses because of a new dependency, an added initializer or something nobody in this
@@ -330,6 +338,9 @@ $gates = [ordered]@{
     # S4653. DOC-INTERNAL-QUALITY rule 3 over the whole internal corpus: the per-ticket run judges only the
     # Markdown a session changed, so a link broken by renaming a file nobody re-opened is visible only here.
     'assert-internal-doc-links.ps1'    = @('-Quiet')
+    # S4895. DOC-EXTERNAL-QUALITY rule 5 over every published page: the subject is the rendered tree, which the
+    # generator rewrites as a whole, so a recipe edit is judged when the pages are regenerated for the release.
+    'assert-docs-seo-limits.ps1'       = @('-Quiet')
     # S4653. DOC-EXTERNAL-QUALITY 0.11 item G: a portal translation must be rebuilt from the English original
     # before the release that carries it; per ticket the same dimension is an advisory, because the original leads.
     'assert-portal-pages.ps1'          = @('-Dimension', 'freshness', '-Strict', '-Quiet')
@@ -451,6 +462,7 @@ $gateInputGroups = @{
     'assert-source-gates.ps1'                     = @('phone-src', 'wear-src')
     'assert-document-registry-coverage.ps1'       = @('docs', 'scripts')
     'assert-internal-doc-links.ps1'               = @('docs')
+    'assert-docs-seo-limits.ps1'                  = @('docs')
     'assert-suite-tracked.ps1'                    = @('scripts')
     'assert-dotsource-tracked.ps1'                = @('scripts')
     'assert-wear-store-boundary.ps1'              = @('wear-src')

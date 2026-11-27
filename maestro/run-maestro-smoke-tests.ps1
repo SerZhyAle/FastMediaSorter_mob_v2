@@ -192,14 +192,16 @@ function Run-All-Tests {
         if ($results[$test]) { $passed++ } else { $failed++ }
     }
     
-    Write-Host "`nTotal: $passed passed, $failed failed in $($totalTime.Elapsed.TotalSeconds)s"
-    
+    # CHECK-VERDICT 0.14 item A: the count line is the last line, run = executed flows.
+    $counts = 'run={0} skipped=0 failed={1} elapsed-s={2:N1}' -f ($passed + $failed), $failed, $totalTime.Elapsed.TotalSeconds
     if ($failed -eq 0) {
         Write-Host "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
         Write-Host "🎉 All smoke tests passed!"
         Write-Host "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+        Write-Host "run-maestro-smoke-tests: PASS ($counts)"
     }
     else {
+        Write-Host "run-maestro-smoke-tests: FAIL ($counts)"
         exit 1
     }
 }

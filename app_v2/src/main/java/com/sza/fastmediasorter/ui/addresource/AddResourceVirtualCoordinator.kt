@@ -162,7 +162,6 @@ internal class AddResourceVirtualCoordinator(
                 )
 
                 val filter = resolveScanFilterUseCase(resource, settings)
-                Timber.d("S4850: counting local folder with browse filters")
                 val fileCount = try {
                     scanner.scanFolder(
                         path = path,

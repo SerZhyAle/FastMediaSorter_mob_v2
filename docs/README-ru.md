@@ -4,7 +4,7 @@ title: "Fast Media Sorter & Organizer"
 permalink: /docs/README-ru.html
 ---
 
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.11.26 07:50</sub>
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
@@ -431,7 +431,7 @@ Fast Media Sorter & Organizer поддерживает широкий спект
 - 🌟 **[Веб-портал Wear OS](wear/index-ru.md)** - Полный обзор фичей, скриншоты и ссылки на магазины
 - [Wear OS Quick Start](WEAR_OS_QUICK_START.md) - Руководство по привязке и первичной настройке
 - [Wear OS Setup](WEAR_OS_SETUP.md) - Архитектура модуля и синхронизация с телефоном
-- [Раздел Wear OS в FEATURES](FEATURES.md#16-settings--navigation)
+- [Раздел Wear OS в FEATURES](FEATURES.md#6-a-companion-on-the-watch)
 
 ## Инструкция по сборке
 

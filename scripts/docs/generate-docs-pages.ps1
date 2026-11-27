@@ -346,6 +346,34 @@ function ConvertTo-HtmlAttribute([string]$text) {
     return [System.Net.WebUtility]::HtmlEncode(([string]$text))
 }
 
+# DOC-EXTERNAL-QUALITY rule 5 reads "under 60" / "under 160" and item C "the 60-character limit";
+# staying strictly below satisfies both readings. Search engines count characters, not UTF-16 units,
+# so the budget is in code points of the entity-decoded text.
+$script:SeoTitleMax = 59
+$script:SeoDescriptionMax = 159
+$script:SeoTitleSuffix = ' - Fast Media Sorter'
+
+function Get-CodePointCount([string]$text) {
+    return @($text.EnumerateRunes()).Count
+}
+
+function Limit-CodePoints([string]$text, [int]$max) {
+    $plain = ([System.Net.WebUtility]::HtmlDecode(([string]$text)) -replace '\s+', ' ').Trim()
+    if ((Get-CodePointCount $plain) -le $max) { return $plain }
+    $runes = @($plain.EnumerateRunes())
+    $cut = [string]::Concat(@($runes[0..($max - 3)] | ForEach-Object { $_.ToString() }))
+    $space = $cut.LastIndexOf(' ')
+    if ($space -gt $cut.Length / 2) { $cut = $cut.Substring(0, $space) }
+    # A cut that ends on a joining word ("Sleep Timer and..") reads as a broken sentence.
+    $cut = [regex]::Replace($cut.TrimEnd(), '(?i)[\s,;:]+(and|or|the|a|an|of|to|with|for|in|on|и|или|в|на|с|для|по|та|і|й|або|з|у)$', '')
+    return ($cut.TrimEnd(' ', ',', ';', ':', '.', '-') + '..')
+}
+
+function Get-SeoTitle([string]$title) {
+    $budget = $script:SeoTitleMax - (Get-CodePointCount $script:SeoTitleSuffix)
+    return (Limit-CodePoints $title $budget) + $script:SeoTitleSuffix
+}
+
 # S2972: the canon sitemap generator reads a page's address only from a `permalink:` line in its
 # first 12 lines, and a static HTML file has nowhere else to declare one. `layout: null` keeps
 # Jekyll from wrapping the page in a theme layout once it sees front matter.
@@ -424,8 +452,8 @@ function Get-SeoHeadHtml([hashtable]$m, [string]$outRel) {
     if ($ukRel) { $null = $altHtml.AppendLine("    <link rel=`"alternate`" hreflang=`"uk`" href=`"$script:SiteBase/documentation/$ukRel`">") }
     $null = $altHtml.Append("    <link rel=`"alternate`" hreflang=`"x-default`" href=`"$script:SiteBase/documentation/$xDefaultRel`">")
 
-    $t = ConvertTo-HtmlAttribute "$title - Fast Media Sorter"
-    $d = ConvertTo-HtmlAttribute $desc
+    $t = ConvertTo-HtmlAttribute (Get-SeoTitle $title)
+    $d = ConvertTo-HtmlAttribute (Limit-CodePoints $desc $script:SeoDescriptionMax)
     return @"
     <link rel="canonical" href="$pageUrl">
 $($altHtml.ToString())
@@ -504,8 +532,8 @@ $frontMatter<!DOCTYPE html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>$title - Fast Media Sorter</title>
-    <meta name="description" content="$desc">
+    <title>$(ConvertTo-HtmlAttribute (Get-SeoTitle $title))</title>
+    <meta name="description" content="$(ConvertTo-HtmlAttribute (Limit-CodePoints $desc $script:SeoDescriptionMax))">
 $seoHead
 
     <link rel="icon" type="image/x-icon" href="${p}../favicon.ico">

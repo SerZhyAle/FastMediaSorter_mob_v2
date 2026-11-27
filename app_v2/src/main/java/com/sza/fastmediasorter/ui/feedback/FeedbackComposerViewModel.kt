@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
 
 /** S4573: a one-shot message of the feedback form. */
@@ -87,7 +86,6 @@ class FeedbackComposerViewModel @Inject constructor(
     fun attachLogs() {
         val current = mutableState.value
         if (current.buildingLogs || current.busy) return
-        Timber.d("S4685: attach logs pressed")
         mutableState.update { it.copy(buildingLogs = true) }
         viewModelScope.launch {
             val outcome = runCatching { attachFeedbackLogs() }
@@ -116,7 +114,6 @@ class FeedbackComposerViewModel @Inject constructor(
     }
 
     fun send(text: String) {
-        Timber.d("S4573: feedback send pressed attachments=${mutableState.value.attachments.size}")
         val current = mutableState.value
         if (current.busy) return
         val attachments = current.attachments
@@ -129,7 +126,6 @@ class FeedbackComposerViewModel @Inject constructor(
             sendFeedback(text.trim(), attachments).fold(
                 onSuccess = { result ->
                     val staged = result.packetId != null
-                    Timber.d("S4651: feedback send done staged=$staged keepsForm=${!staged}")
                     mutableState.update {
                         it.copy(
                             busy = false,
@@ -142,7 +138,6 @@ class FeedbackComposerViewModel @Inject constructor(
                     // worker enqueue from stage() stays the fallback, so a cancelled pass only
                     // leaves the packet QUEUED for it.
                     if (staged) {
-                        Timber.d("S4685: immediate delivery pass started packetId=${result.packetId}")
                         launch { runCatching { deliverQueued() }.onFailure { it.rethrowIfCancellation() } }
                     }
                 },

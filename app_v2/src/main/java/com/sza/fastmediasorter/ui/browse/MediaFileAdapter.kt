@@ -572,7 +572,6 @@ class MediaFileAdapter(
         }
 
         init {
-            Timber.d("S4631: list row action targets compact=$useCompactElements")
             val getFile: () -> MediaFile? = ::getItemByPosition
             binding.ivThumbnail.bindFileTypeClick(getFile)
             binding.root.bindFileTypeClick(getFile)
@@ -894,7 +893,6 @@ class MediaFileAdapter(
          * right to make room (S0419).
          */
         private fun applyCheckboxPlacement(anchor: View, leftOfIcon: Boolean) {
-            Timber.d("S4826: list checkbox placement leftOfIcon=$leftOfIcon compact=$useCompactElements")
             val cbLp = binding.cbSelect.layoutParams as? ConstraintLayout.LayoutParams ?: return
             val anchorLp = anchor.layoutParams as? ConstraintLayout.LayoutParams ?: return
             val unset = ConstraintLayout.LayoutParams.UNSET

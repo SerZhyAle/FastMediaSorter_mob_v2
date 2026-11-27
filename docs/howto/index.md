@@ -3,7 +3,7 @@ layout: doc
 title: "Step-by-Step Guides - Fast Media Sorter & Organizer"
 permalink: /docs/howto/
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.11.26 07:50</sub>
 
 # <img src="../icons/doc/ic_book.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> Step-by-Step Guides
 
@@ -33,8 +33,8 @@ Practical walkthroughs for real-world use cases. No prior experience needed - ev
 - <img src="../icons/doc/ic_resource_smb.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> _"I hear about SMB/NAS but don't know how to connect"_ → [Connect to NAS / Windows Share](scenario-smb-setup.md)
 - <img src="../icons/doc/ic_widget_resource_launch.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> _"I want to place one-tap shortcuts on my home screen to record notes or start slides"_ → [Home-Screen Smart Widgets](../HOW_TO.md#home-screen-smart-widgets)
 - <img src="../icons/doc/ic_vr_headset.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> _"I want to watch SBS 3D movies on my phone, or go fully immersive on a Quest"_ → [OpenXR VR Immersive Cinema](../HOW_TO.md#openxr-vr-immersive-cinema)
-- <img src="../icons/doc/ic_calculator.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> _"I want to quickly extract numbers and calculate math formulas from texts/images"_ → [Quick Math & Text Calculations](../HOW_TO.md#quick-math-and-text-calculations)
-- <img src="../icons/doc/ic_edit.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> _"I want to edit Markdown and code notes directly on my cloud or network drive"_ → [Cloud Markdown & Code Notes](../HOW_TO.md#cloud-markdown-and-code-notes)
+- <img src="../icons/doc/ic_calculator.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> _"I want to quickly extract numbers and calculate math formulas from texts/images"_ → [Quick Math & Text Calculations](../HOW_TO.md#quick-math--text-calculations)
+- <img src="../icons/doc/ic_edit.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> _"I want to edit Markdown and code notes directly on my cloud or network drive"_ → [Cloud Markdown & Code Notes](../HOW_TO.md#cloud-markdown--code-notes)
 - <img src="../icons/doc/ic_launcher_mode.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> _"I want my old tablet to show my folders, clock and weather instead of an app grid"_ → [Use the App as Your Home Screen](scenario-launcher-mode.md) • [Launcher Web Portal](../launcher/index.md)
 
 ---
@@ -58,8 +58,8 @@ Practical walkthroughs for real-world use cases. No prior experience needed - ev
 | [<img src="../icons/doc/ic_resource_smb.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> Connect to NAS / Windows Share (SMB)](scenario-smb-setup.md) | Step-by-step SMB setup with every field explained in plain language | ~10 min | Standard / Photos / Legacy / VR / noLegal |
 | [<img src="../icons/doc/ic_widget_resource_launch.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> Home-Screen Smart Widgets](../HOW_TO.md#home-screen-smart-widgets) | Add one-tap widgets to record voice, run tasks, or show a random photo frame | ~5 min | All flavors (per widget) |
 | [<img src="../icons/doc/ic_vr_headset.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> OpenXR VR Immersive Cinema](../HOW_TO.md#openxr-vr-immersive-cinema) | Single-eye SBS/OU/180°/360° 3D on any flavor's flat player; full per-eye immersion on a Quest (noLegal sideload) | ~10 min | Any (flat 3D) / noLegal (immersion) |
-| [<img src="../icons/doc/ic_calculator.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> Quick Math & Text Calculations](../HOW_TO.md#quick-math-and-text-calculations) | Select math equations in PDFs or OCR results to evaluate them in a popup | ~5 min | Standard / Legacy / VR / noLegal |
-| [<img src="../icons/doc/ic_edit.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> Cloud Markdown & Code Notes](../HOW_TO.md#cloud-markdown-and-code-notes) | Create and edit Markdown text files and code notes directly on cloud or network drives | ~10 min | Standard / Legacy / VR / noLegal |
+| [<img src="../icons/doc/ic_calculator.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> Quick Math & Text Calculations](../HOW_TO.md#quick-math--text-calculations) | Select math equations in PDFs or OCR results to evaluate them in a popup | ~5 min | Standard / Legacy / VR / noLegal |
+| [<img src="../icons/doc/ic_edit.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> Cloud Markdown & Code Notes](../HOW_TO.md#cloud-markdown--code-notes) | Create and edit Markdown text files and code notes directly on cloud or network drives | ~10 min | Standard / Legacy / VR / noLegal |
 | [<img src="../icons/doc/ic_launcher_mode.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> Use the App as Your Home Screen](scenario-launcher-mode.md) | Replace the device home screen with a desktop of your own folders, clock, weather, apps and a taskbar | ~10 min | Standard / noLegal |
 
 ---

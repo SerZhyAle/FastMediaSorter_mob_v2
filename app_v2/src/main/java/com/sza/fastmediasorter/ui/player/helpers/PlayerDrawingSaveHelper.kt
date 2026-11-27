@@ -109,8 +109,6 @@ class PlayerDrawingSaveHelper(
         }
         if (activity.isFinishing || activity.isDestroyed) return
         val toTrash = deleteGoesToTrash(activity.viewModel.settings.value.useTrash, listOf(currentFile.path))
-        Timber.d("S4770: drawing helper delete confirm shown")
-        Timber.d("S4771: drawing helper delete confirm toTrash=$toTrash")
         MaterialAlertDialogBuilder(activity, R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive)
             .setTitle(R.string.confirm_delete_title)
             .setMessage(activity.resources.deleteFilesConfirmText(1, toTrash))

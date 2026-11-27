@@ -1,14 +1,16 @@
 ---
-source_sha256: 5cc5d3b34efa3ec0abef196940d068075bb323ac74f78264cc7afb0a9da7d7aa
+source_sha256: 239553f12882ec93455444ad5c7f20f771b8590ab81c5ed9185f83ac4b31bd75
 layout: doc
-title: "Як видалити акаунт"
+title: "Media Exchange Server: Як видалити акаунт"
 description: "Як видалити свій акаунт на сервері обміну Fast Media Sorter & Organizer: у застосунку або без нього, попросивши того, хто тримає сервер, - що стирається одразу, що лишається і що робити, якщо телефон втрачено."
 category: "Обмін медіа"
 permalink: /docs/media-exchange-portal/account-deletion-uk.html
 ---
-<sub class="doc-stamp">26.11.15 15:28</sub>
+<sub class="doc-stamp">26.11.26 11:06</sub>
 
 # Як видалити акаунт
+
+<img src="exchange-mark/full-256.png" alt="Media Exchange Server" width="128">
 
 Ця сторінка - про акаунт на сервері обміну, який ви створили в застосунку **Fast Media Sorter & Organizer** для Android, випущеному його розробником **SerZhyAle**. Акаунт живе на сервері обміну - тому, який тримаєте ви, або тому, який для вас тримає людина, яку ви знаєте. Розробник сервера не тримає, тому акаунт видаляється на цьому сервері: вами в застосунку або тим, хто сервер тримає.
 

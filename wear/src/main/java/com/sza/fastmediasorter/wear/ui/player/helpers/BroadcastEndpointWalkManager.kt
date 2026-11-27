@@ -9,12 +9,14 @@ import com.sza.fastmediasorter.wear.domain.playback.WearStreamFailure
 import com.sza.fastmediasorter.wear.domain.usecase.WalkWearBroadcastEndpointsUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
 /**
@@ -29,7 +31,7 @@ import timber.log.Timber
 class BroadcastEndpointWalkManager(
     private val scope: CoroutineScope,
     private val walkEndpoints: WalkWearBroadcastEndpointsUseCase,
-    networkChannel: Flow<WearNetworkChannel>,
+    private val networkChannel: StateFlow<WearNetworkChannel>,
     private val reconnectRoute: () -> WearBroadcastRoute?,
     private val onMoved: suspend (WearBroadcastPlayback.Playable) -> Unit,
     private val onExhausted: (WearStreamFailure) -> Unit,
@@ -63,7 +65,7 @@ class BroadcastEndpointWalkManager(
     fun walk(route: WearBroadcastRoute, fromTop: Boolean, failure: WearStreamFailure, afterPlay: Boolean = false) {
         job?.cancel()
         job = scope.launch {
-            val next = walkEndpoints(route, fromTop)
+            val next = walkEndpoints(route, fromTop || awaitLinkReturned())
             when {
                 next != null -> onMoved(next)
                 afterPlay -> askAfterEnd(route, failure)
@@ -73,6 +75,21 @@ class BroadcastEndpointWalkManager(
                 }
             }
         }
+    }
+
+    /**
+     * S4902: while the watch's own link is down every endpoint and the after-end question fail with it, so a short
+     * Wi-Fi drop used to exhaust the walk. A link that returns inside the window is a reconnect, which 7.7 starts
+     * from the top; a window that passes with none walks on as before.
+     */
+    private suspend fun awaitLinkReturned(): Boolean {
+        if (networkChannel.value.kind != WearNetworkChannelKind.NONE) return false
+        Timber.i("BroadcastEndpointWalkManager: no network, waiting for the link before walking")
+        Timber.d("S4902: walk waits for the link")
+        val returned = withTimeoutOrNull(LINK_RETURN_WAIT_MS) {
+            networkChannel.first { it.kind != WearNetworkChannelKind.NONE }
+        }
+        return returned != null
     }
 
     private suspend fun askAfterEnd(route: WearBroadcastRoute, failure: WearStreamFailure) {
@@ -91,5 +108,9 @@ class BroadcastEndpointWalkManager(
 
     fun cancel() {
         job?.cancel()
+    }
+
+    private companion object {
+        const val LINK_RETURN_WAIT_MS = 15_000L
     }
 }

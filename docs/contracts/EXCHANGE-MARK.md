@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.25 02:51</sub>
+<sub class="doc-stamp">26.11.26 11:11</sub>
 
 # Pointer - `EXCHANGE-MARK`
 
@@ -22,6 +22,7 @@
 - Use one-tone glyph `ic_exchange_mono` where the platform or theme allows one colour only (settings rows, watch settings list) and in high-contrast themes (Rule 3).
 - Display full form (`full-256.png`) or banner at the head of portal pages whose subject is the exchange server, once, with alt "Media Exchange Server" (Rule 10, Rule 14).
 - Display inline mark beside the title of in-app help pages about surfaces that show the mark (Rule 11).
+- A page dedicated to the server, its accounts or the server-backed clipboard holds "Media Exchange Server" in its document title and head alt (0.7 rule 14): the portal server pages and `docs/content/help/my-devices.json`.
 - Accessible name: the full name "Media Exchange Server" for identity head images; the localized term of `DEVICE-EXCHANGE` item CW ("Exchange server" / "Сервер обмена" / "Сервер обміну") for markers (Rule 14).
 - Never replace or badge the product's own launcher icon (Rule 12).
 - Record the vendored version (0.6) in the catalog's adoption registry (Rule 16).

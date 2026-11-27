@@ -20,7 +20,6 @@ import com.sza.fastmediasorter.domain.model.allowsWriteOperations
 import com.sza.fastmediasorter.ui.common.MediaTypeColorCatalog
 import com.sza.fastmediasorter.ui.common.recycler.notifyChangedRuns
 import com.sza.fastmediasorter.ui.main.ResourceAdapter
-import timber.log.Timber
 
 private const val PAYLOAD_SELECTION = "payload_selection"
 private const val CHIP_STROKE_ACTIVE_DP = 1.5f
@@ -111,14 +110,14 @@ class ResourceToAddAdapter(
 
         fun bind(resource: MediaResource) {
             currentResource = resource
-            
+
             binding.apply {
                 cbAdd.setOnCheckedChangeListener(null)
                 cbAdd.isChecked = resource.path in selectedPaths
                 cbAdd.setOnCheckedChangeListener { _, isChecked ->
                     onSelectionChanged(resource, isChecked)
                 }
-                
+
                 etName.removeTextChangedListener(nameWatcher)
                 // Skip setText when field has focus - user is actively editing,
                 // resetting text would jump the cursor to position 0.
@@ -126,9 +125,8 @@ class ResourceToAddAdapter(
                     etName.setText(resource.name)
                 }
                 etName.addTextChangedListener(nameWatcher)
-                
+
                 tvPath.text = ResourceAdapter.displayPath(resource)
-                Timber.d("S4847: staging path=${tvPath.text} types=${resource.supportedMediaTypes.size}")
                 tvFileCount.text = when {
                     resource.fileCount >= 1000 -> itemView.context.getString(R.string.file_count_over_1000)
                     else -> itemView.resources.getQuantityString(
@@ -137,7 +135,7 @@ class ResourceToAddAdapter(
                         resource.fileCount
                     )
                 }
-                
+
                 // --- Media Type Toggles ---
                 val downloadsPath = android.os.Environment
                     .getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
@@ -159,7 +157,7 @@ class ResourceToAddAdapter(
                 cbDestination.setOnCheckedChangeListener { _, isChecked ->
                     onDestinationChanged(resource, isChecked)
                 }
-                
+
                 cbScanSubdirectories.setOnCheckedChangeListener(null)
                 cbScanSubdirectories.isChecked = resource.scanSubdirectories
                 cbScanSubdirectories.setOnCheckedChangeListener { _, isChecked ->
@@ -172,7 +170,7 @@ class ResourceToAddAdapter(
                 cbReadOnly.setOnCheckedChangeListener { _, isChecked ->
                     onReadOnlyChanged(resource, isChecked)
                 }
-                
+
                 // All Files checkbox
                 cbAllFiles.setOnCheckedChangeListener(null)
                 cbAllFiles.isChecked = resource.allFiles
@@ -193,7 +191,6 @@ class ResourceToAddAdapter(
                 }
             }
         }
-
 
         private fun bindMediaTypeChip(
             chip: Chip,

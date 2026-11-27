@@ -262,6 +262,14 @@ class CollapsibleSectionHeader @JvmOverloads constructor(
     }
 
     /**
+     * Lifts the default three-line cap and its ellipsis, for hosts whose layout must show the whole caption.
+     */
+    fun setTitleUnbounded() {
+        titleView.maxLines = Int.MAX_VALUE
+        titleView.ellipsize = null
+    }
+
+    /**
      * Overrides the title size, in pixels, for hosts that tile headers in narrow columns.
      */
     fun setTitleTextSizePx(px: Float) {

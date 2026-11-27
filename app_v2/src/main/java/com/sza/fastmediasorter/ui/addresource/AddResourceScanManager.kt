@@ -99,7 +99,6 @@ internal class AddResourceScanManager(
     // ========== Folder Selection Dialog ==========
 
     fun showFolderSelectionDialog() {
-        Timber.d("S4846: folder selection dialog opened, wide window and chip flow")
         val dialogView = activity.layoutInflater.inflate(R.layout.dialog_folder_selection, null)
 
         val dialog = MaterialAlertDialogBuilder(activity)

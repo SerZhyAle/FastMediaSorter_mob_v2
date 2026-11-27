@@ -669,8 +669,10 @@ def cmd_record(args):
 
 def cmd_map(args):
     if not os.path.isfile(args.map):
-        print(f"ticket-cost: no context map at {args.map}")
-        return 3
+        # An absent map is the normal state of a first entry into a ticket (S4919): say so and
+        # exit 0; only a --strict caller asks for the failure exit.
+        print("ticket-cost: no context map yet")
+        return 3 if args.strict else 0
     with open(args.map, "r", encoding="utf-8") as fh:
         for raw in fh.read().splitlines():
             match = MAP_LINE.match(raw)
@@ -704,6 +706,7 @@ def main(argv=None):
     mp = sub.add_parser("map")
     mp.add_argument("--map", required=True)
     mp.add_argument("--repo-root", required=True)
+    mp.add_argument("--strict", action="store_true")
     sm = sub.add_parser("summary")
     sm.add_argument("--ledger", required=True)
     sm.add_argument("--since", default="")

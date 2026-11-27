@@ -1,14 +1,19 @@
 package com.sza.fastmediasorter.wear.domain.usecase
 
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
+import com.sza.fastmediasorter.wear.MainActivity
 import com.sza.fastmediasorter.wear.complication.WearClockStyleComplicationService
 import com.sza.fastmediasorter.wear.complication.WearFacePhotoComplicationService
 import com.sza.fastmediasorter.wear.complication.WearFavouritesComplicationService
 import com.sza.fastmediasorter.wear.complication.WearLastResourceComplicationService
+import com.sza.fastmediasorter.wear.complication.WearScreenOffComplicationService
 import com.sza.fastmediasorter.wear.domain.model.WearComplicationKind
 import dagger.hilt.android.qualifiers.ApplicationContext
+import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -52,7 +57,39 @@ class RequestWearComplicationRefreshUseCase @Inject constructor(
         }
     }
 
+    /**
+     * S4939: a tap action is a PendingIntent record the system can drop (a force-stop is the documented
+     * case) while the face keeps the data it was handed. A provider with no update period is never asked
+     * again, so its button stays dead unless the app asks. A live record is left alone.
+     */
+    fun restoreDroppedTapActions() {
+        for ((provider, requestCode) in STATIC_TAP_PROVIDERS) {
+            val alive = hasTapRecord(requestCode)
+            Timber.d("S4939: ${provider.simpleName} tap record alive=$alive")
+            if (!alive) {
+                ComplicationDataSourceUpdateRequester
+                    .create(context, ComponentName(context, provider))
+                    .requestUpdateAll()
+            }
+        }
+    }
+
+    // Extras are not part of a PendingIntent's identity, so the bare activity intent matches the provider's.
+    private fun hasTapRecord(requestCode: Int): Boolean = PendingIntent.getActivity(
+        context,
+        requestCode,
+        Intent(context, MainActivity::class.java),
+        PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+    ) != null
+
     companion object {
+        /** Providers with a tap action and no update period, each with the request code its tap uses. */
+        private val STATIC_TAP_PROVIDERS: List<Pair<Class<*>, Int>> = listOf(
+            WearScreenOffComplicationService::class.java to WearScreenOffComplicationService.REQUEST_CODE,
+            WearLastResourceComplicationService::class.java to WearComplicationKind.LAST_RESOURCE.ordinal,
+            WearFavouritesComplicationService::class.java to WearComplicationKind.FAVOURITES_COUNT.ordinal
+        )
+
         /** The providers bound to the watch face's hidden slots, which follow the backdrop together. */
         val WATCH_FACE_PROVIDERS: List<Class<*>> = listOf(
             WearClockStyleComplicationService::class.java,

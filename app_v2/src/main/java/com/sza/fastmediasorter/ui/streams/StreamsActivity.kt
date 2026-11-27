@@ -721,7 +721,6 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             viewModel.onQueryChanged(it?.toString().orEmpty())
         }
         binding.btnFilter.setOnClickListener {
-            Timber.d("S4756: filter click touchFocusable=${binding.btnFilter.isFocusableInTouchMode}")
             cancelHealthProbe()
             showFilterDialog()
         }
@@ -1156,7 +1155,6 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
 
         val controlsDownId = if (bannerBelowControls) R.id.btnCatalogBannerAction else firstContentFocusId()
         val sortDownId = if (bannerBelowControls) R.id.btnCatalogBannerDismiss else firstContentFocusId()
-        Timber.d("S4747: focus routing controlsDown=$controlsDownId pinned=$pinnedVisible devices=$devicesVisible")
         binding.etSearch.nextFocusDownId = controlsDownId
         binding.btnMediaKindVideo.nextFocusDownId = controlsDownId
         binding.btnMediaKindAudio.nextFocusDownId = controlsDownId
@@ -1188,8 +1186,6 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
         // STREAM-BANK 2.8: the sweep and the grid frame refresh need one active transport; with none, probing
         // would only time out per row and write the outage over the person's verified marks.
         if (!viewModel.hasNetworkForStream) {
-            Timber.d("S4617: refresh refused, no transport")
-            Timber.d("S4753: refresh refused, refresh-specific no-network toast")
             Toast.makeText(this, R.string.streams_error_no_network_refresh, Toast.LENGTH_SHORT).show()
             return
         }
@@ -1515,7 +1511,6 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
     }
 
     private fun showSourceDialog(isImport: Boolean) {
-        Timber.d("S4755: add stream dialog opened isImport=$isImport")
         val dialogBinding = DialogAddStreamBinding.inflate(layoutInflater)
         dialogBinding.tilUrl.hint = getString(
             if (isImport) R.string.streams_import_url_hint else R.string.streams_add_url_hint

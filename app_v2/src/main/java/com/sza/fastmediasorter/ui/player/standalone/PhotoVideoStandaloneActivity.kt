@@ -66,6 +66,7 @@ import com.sza.fastmediasorter.ui.player.helpers.StandalonePlayerSettingsManager
 import com.sza.fastmediasorter.ui.player.helpers.StandaloneVideoControlsManager
 import com.sza.fastmediasorter.ui.player.helpers.StandaloneVideoTouchDelegate
 import com.sza.fastmediasorter.ui.player.helpers.StandaloneViewManager
+import com.sza.fastmediasorter.ui.player.helpers.StillImageZoomManager
 import com.sza.fastmediasorter.ui.player.print.PrintDispatchActivity
 import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.util.showBoundTo
@@ -879,6 +880,14 @@ class PhotoVideoStandaloneActivity :
         )
     }
 
+    // Built on the first zoom key, when the binding and the photo view exist.
+    private val stillZoom: StillImageZoomManager by lazy {
+        StillImageZoomManager(binding.photoView) {
+            val file = viewModel.state.value.mediaFile
+            if (file?.width != null && file.height != null) file.width to file.height else null
+        }
+    }
+
     private fun setupKeyboardHandler() {
         keyboardHandler = StandaloneKeyboardManager(
             keyBindingManager = keyBindingManager,
@@ -905,6 +914,7 @@ class PhotoVideoStandaloneActivity :
             onShowHelp = { com.sza.fastmediasorter.ui.player.helpers.PlayerHelpEntryManager.open(this) },
         ).also {
             it.viewerCommands = viewerCommands
+            it.stillZoom = { stillZoom }
         }.handler.also { it.textInputFocused = { currentFocus?.onCheckIsTextEditor() == true } }
     }
 

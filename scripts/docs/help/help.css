@@ -71,8 +71,12 @@ kbd { font-family: var(--font-mono); font-size: .8em; padding: .12em .45em; bord
 .help-crumbs .sep { opacity: .5; }
 
 .hero { padding-block: .6rem 1rem; }
-.hero h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 800; }
-.help .product-mark { display: block; width: 48px; height: 48px; margin-block-end: .5rem; }
+.hero { --title-size: clamp(1.6rem, 4vw, 2.2rem); }
+.hero h1 { font-size: var(--title-size); font-weight: 800; }
+/* CONTEXT-HELP 0.7 item Q: 1.1 x the title's font size lies between its cap height (about .7em) and twice it */
+.help .title-line { display: flex; align-items: center; }
+.help .title-line picture { flex: none; display: block; margin-inline-end: .6rem; }
+.help .product-mark { display: block; width: calc(var(--title-size) * 1.1); height: calc(var(--title-size) * 1.1); }
 .help .glyph { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -.2em; margin-inline-end: .35em; fill: currentColor; }
 .help .exchange-head { display: block; width: 128px; height: 128px; margin-block-end: .8rem; }
 .help .exchange-inline { display: inline-block; width: 24px; height: 24px; vertical-align: middle; margin-inline-start: .4rem; }
@@ -180,6 +184,7 @@ details.el .full > * + * { margin-block-start: .7rem; }
   .help-crumbs { gap: 0; margin-bottom: .4rem; }
   .help-crumbs > * { margin-right: .7rem; }
   .hero { padding-top: .6rem; padding-bottom: 1rem; }
+  .help .title-line picture { margin-right: .6rem; }
   .help h2 { margin-top: 2rem; margin-bottom: .8rem; }
   .help h3 { margin-top: 1.4rem; margin-bottom: .6rem; }
   .lead + .lead { margin-top: .6rem; }
@@ -219,6 +224,7 @@ details.el .full > * + * { margin-block-start: .7rem; }
   [dir="rtl"] details.el > summary::after { margin-left: 0; margin-right: auto;
     border-right: 0; border-left: 2px solid var(--muted); }
   [dir="rtl"] .pill { margin-left: 0; margin-right: .4rem; }
+  [dir="rtl"] .help .title-line picture { margin-right: 0; margin-left: .6rem; }
   [dir="rtl"] .help-foot > * { margin-right: 0; margin-left: 1.2rem; }
 }
 /* the reference gutter where clamp() exists but the logical shorthands do not (Chrome 79-86) */
@@ -226,7 +232,7 @@ details.el .full > * + * { margin-block-start: .7rem; }
   .container { padding-left: var(--gutter); padding-right: var(--gutter); }
 }
 @supports not (width: clamp(1px, 1px, 1px)) {
-  .hero h1 { font-size: 1.6rem; }
+  .hero { --title-size: 1.6rem; }
   .related { grid-template-columns: 1fr; }
 }
 @supports not (overflow-wrap: anywhere) {

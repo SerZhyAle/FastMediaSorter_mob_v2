@@ -558,7 +558,8 @@
     <dimen name="system_info_group_padding_horizontal">6dp</dimen>
     <dimen name="system_info_group_leading_spacing">4dp</dimen>
     <dimen name="system_info_group_title_text_size">14sp</dimen>
-    <dimen name="system_info_group_copy_button_width">40dp</dimen>
+    <!-- S4916: in sp so the system text scale widens it and the grid drops columns instead of clipping. -->
+    <dimen name="system_info_group_caption_min_width">56sp</dimen>
     <dimen name="settings_divider_height">1dp</dimen>
     <dimen name="padding_none">0dp</dimen>
 

@@ -7,7 +7,6 @@ import android.view.Window
 import androidx.core.content.ContextCompat
 import com.google.android.material.textfield.TextInputLayout
 import com.sza.fastmediasorter.R
-import timber.log.Timber
 
 /**
  * S0943: draws the D-pad/TV focus affordance the platform-standard way - by decorating the focused
@@ -72,7 +71,6 @@ class FocusDecorationController(private val window: Window) {
             .filterIsInstance<TextInputLayout>()
             .firstOrNull()
         val outlined = layout?.boxBackgroundMode == TextInputLayout.BOX_BACKGROUND_OUTLINE
-        Timber.d("S4836: focus decoration outlinedTextInput=$outlined view=${view.javaClass.simpleName}")
         return outlined
     }
 

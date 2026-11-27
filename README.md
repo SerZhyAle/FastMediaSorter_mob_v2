@@ -1,6 +1,6 @@
-<sub class="doc-stamp">26.11.20 00:04</sub>
+<sub class="doc-stamp">26.11.26 08:13</sub>
 
-<img src="assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/identity/out/readme-head-128-dark.png"><img src="assets/identity/out/readme-head-128.png" width="64" height="64" alt=""></picture>
 
 # Fast Media Sorter & Organizer 🚀
 

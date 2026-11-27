@@ -2,7 +2,6 @@ package com.sza.fastmediasorter.ui.settings.search
 
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.ui.settings.SettingsSearchIndex
-import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -44,7 +43,6 @@ class SettingsSearchRegistry @Inject constructor(
             if (again != null && again.first == language) {
                 again.second
             } else {
-                Timber.d("S4787: settings search index rebuilt for language=$language")
                 rawEntries.mapNotNull { collector.enrich(it, language) }.also { enriched = language to it }
             }
         }

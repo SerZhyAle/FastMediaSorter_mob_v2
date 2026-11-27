@@ -80,6 +80,7 @@ internal class PlayerObserverManager(
                         activity.currentSettings = settings
                         activity.loadFullSizeImages = settings.loadFullSizeImages
                         activity.nineZoneGridEnabled = settings.nineZoneGridEnabled
+                        activity.uiStateCoordinator.syncTouchZonesOverlay(viewModel.state.value, settings)
 
                         activity.imageLoadingManager.setLetterboxHaloSettings(settings.letterboxHalo)
                         activity.imageLoadingManager.setDynamicBackgroundEnabled(settings.dynamicBackgroundExtension)

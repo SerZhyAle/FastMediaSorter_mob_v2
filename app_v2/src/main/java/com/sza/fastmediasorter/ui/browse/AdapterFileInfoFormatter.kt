@@ -72,7 +72,6 @@ object AdapterFileInfoFormatter {
     fun buildFileInfo(context: Context, file: MediaFile): String {
         if (file.isDirectory) {
             val count = file.childCount ?: 0
-            Timber.d("S4769: folder row info count=$count")
             return if (count == 0) {
                 context.getString(R.string.empty_folder)
             } else {

@@ -10,10 +10,8 @@ import org.junit.Test
  * Characterization of the inline mini-player ladder as `StreamInlineAudioManager.canRetry`,
  * `canContinueRetrying` and `scheduleLocalRetry` ran it before S1513 moved it.
  *
- * The site shares the service's delay arithmetic and accepted code range but not its gate: one gate
- * shape serves both the schedule and the fire moment, and a stream that has played once is bounded
- * by nothing at all. Strategic §1 lists that asymmetry as a symptom and §2 forbids fixing it here,
- * so the unbounded case below asserts the current truth, not what a reader would expect.
+ * The site shares the service's delay arithmetic, accepted code range and reconnect window, but not its
+ * gate: one gate shape serves both the schedule and the fire moment.
  */
 class StreamInlineRetryPolicyTest {
 
@@ -48,24 +46,57 @@ class StreamInlineRetryPolicyTest {
         assertFalse(policy.mayReconnect(hasEverPlayed = false, nowMs = CONNECT_WINDOW_CLOSES_AT_MS))
     }
 
+    @Test
+    fun `the reconnect window is the service's five minutes`() {
+        assertEquals(StreamServiceRetryPolicy.RECONNECT_WINDOW_MS, StreamInlineRetryPolicy.RECONNECT_WINDOW_MS)
+    }
+
     /**
-     * The asymmetry strategic §1 names: the service gives up on the same stream five minutes after
-     * its first retry, this site never gives up at all. Thirty days of failures still answer with a
-     * retry, and the only bound in sight is the delay plateau.
+     * STREAM-BANK 2.11 item AA: a stream that played gives up once its own window is spent, so the
+     * failure dialog follows a decommissioned live stream instead of a silent retry for ever.
      */
     @Test
-    fun `a stream that already played retries with no upper bound whatsoever`() {
+    fun `a stream that already played gives up once the reconnect window from its first retry is spent`() {
+        val policy = startedPolicy()
+        val firstRetryAtMs = youngConnectionMs()
+
+        assertEquals(retryAfter(DELAY_1_MS), policy.onPlayedFailure(firstRetryAtMs))
+        assertEquals(retryAfter(DELAY_2_MS), policy.onPlayedFailure(firstRetryAtMs + RECONNECT_WINDOW_MS - 1))
+        assertEquals(GIVE_UP, policy.onPlayedFailure(firstRetryAtMs + RECONNECT_WINDOW_MS))
+        // The fire-time gate stays open, so a pending retry still runs and its failure is the give-up.
+        assertTrue(policy.mayReconnect(hasEverPlayed = true, nowMs = firstRetryAtMs + RECONNECT_WINDOW_MS))
+    }
+
+    @Test
+    fun `audible playback closes the reconnect window so the next outage gets a full one`() {
+        val policy = startedPolicy()
+        val firstRetryAtMs = youngConnectionMs()
+        policy.onPlayedFailure(firstRetryAtMs)
+        policy.onPlaybackHealthy()
+
+        val nextOutageAtMs = firstRetryAtMs + RECONNECT_WINDOW_MS
+        assertEquals(retryAfter(DELAY_1_MS), policy.onPlayedFailure(nextOutageAtMs))
+        assertEquals(retryAfter(DELAY_2_MS), policy.onPlayedFailure(nextOutageAtMs + RECONNECT_WINDOW_MS - 1))
+    }
+
+    /** A service-owned failure stamps nothing, so the window is the in-app player's alone. */
+    @Test
+    fun `a failure the service owns does not open the in-app reconnect window`() {
         val policy = startedPolicy()
 
-        repeat(UNBOUNDED_PROBE_ATTEMPTS) {
-            policy.onFailure(ioFailure(), hasEverPlayed = true, usingService = false, nowMs = FAR_FUTURE_MS)
-        }
-
         assertEquals(
-            retryAfter(DELAY_3_MS),
-            policy.onFailure(ioFailure(), hasEverPlayed = true, usingService = false, nowMs = FAR_FUTURE_MS),
+            OWNED_BY_SERVICE,
+            policy.onFailure(ioFailure(), hasEverPlayed = true, usingService = true, nowMs = youngConnectionMs()),
         )
-        assertTrue(policy.mayReconnect(hasEverPlayed = true, nowMs = FAR_FUTURE_MS))
+        assertEquals(
+            OWNED_BY_SERVICE,
+            policy.onFailure(
+                ioFailure(),
+                hasEverPlayed = true,
+                usingService = true,
+                nowMs = youngConnectionMs() + RECONNECT_WINDOW_MS,
+            ),
+        )
     }
 
     /**
@@ -177,6 +208,9 @@ class StreamInlineRetryPolicyTest {
         nowMs = nowMs,
     )
 
+    private fun StreamInlineRetryPolicy.onPlayedFailure(nowMs: Long): StreamInlineRetryDecision =
+        onFailure(ioFailure(), hasEverPlayed = true, usingService = false, nowMs = nowMs)
+
     private fun youngConnectionMs(): Long = CONNECTED_AT_MS + YOUNG_CONNECTION_AGE_MS
 
     private fun ioFailure(): StreamAudioFailure =
@@ -214,10 +248,7 @@ class StreamInlineRetryPolicyTest {
         const val CONNECTED_AT_MS = 120_000L
         const val YOUNG_CONNECTION_AGE_MS = 1_000L
         const val CONNECT_WINDOW_CLOSES_AT_MS = CONNECTED_AT_MS + CONNECT_WINDOW_MS
-        const val FAR_FUTURE_MS = 30L * 24 * 60 * 60 * 1000
-
-        /** Far past any budget the other two ladders own - this one has none to exhaust. */
-        const val UNBOUNDED_PROBE_ATTEMPTS = 100
+        const val RECONNECT_WINDOW_MS = 5L * 60 * 1000
         const val HTTP_FORBIDDEN = 403
     }
 }

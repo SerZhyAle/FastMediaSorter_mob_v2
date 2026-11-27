@@ -576,29 +576,48 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    // MEDIA-VIEWER 5.2: a repeated start speeds up the running show only - the stored preference stays
+    // unchanged, so the interval it held before the first speed-up is kept here until the show stops.
+    private var storedSlideShowIntervalMs: Long? = null
+
     fun toggleSlideShow() {
-        updateState { it.copy(isSlideShowActive = !it.isSlideShowActive) }
+        setSlideShowActive(!state.value.isSlideShowActive)
     }
 
     fun setSlideShowActive(isActive: Boolean) {
-        updateState { it.copy(isSlideShowActive = isActive) }
+        val restored = if (isActive) null else storedSlideShowIntervalMs
+        storedSlideShowIntervalMs = null
+        updateState { current ->
+            current.copy(
+                isSlideShowActive = isActive,
+                slideShowInterval = restored ?: current.slideShowInterval
+            )
+        }
     }
 
     fun setSlideShowInterval(interval: Long) {
+        storedSlideShowIntervalMs = null
         updateState { it.copy(slideShowInterval = interval) }
-        // Persist
         saveSlideshowSettings(interval, state.value.playToEndInSlideshow, state.value.slideshowMusicUri)
+    }
+
+    fun accelerateRunningSlideShow(interval: Long) {
+        Timber.d("S4898: accelerate running slideshow to $interval ms, stored=$storedSlideShowIntervalMs")
+        if (storedSlideShowIntervalMs == null) storedSlideShowIntervalMs = state.value.slideShowInterval
+        updateState { it.copy(slideShowInterval = interval) }
     }
 
     fun setPlayToEndInSlideshow(playToEnd: Boolean) {
         updateState { it.copy(playToEndInSlideshow = playToEnd) }
-        saveSlideshowSettings(state.value.slideShowInterval, playToEnd, state.value.slideshowMusicUri)
+        saveSlideshowSettings(persistedSlideShowInterval(), playToEnd, state.value.slideshowMusicUri)
     }
 
     fun setSlideshowMusic(uri: String?) {
         updateState { it.copy(slideshowMusicUri = uri) }
-        saveSlideshowSettings(state.value.slideShowInterval, state.value.playToEndInSlideshow, uri)
+        saveSlideshowSettings(persistedSlideShowInterval(), state.value.playToEndInSlideshow, uri)
     }
+
+    private fun persistedSlideShowInterval(): Long = storedSlideShowIntervalMs ?: state.value.slideShowInterval
 
     private fun saveSlideshowSettings(intervalMs: Long, playToEnd: Boolean, musicUri: String?) {
         viewModelScope.launch {

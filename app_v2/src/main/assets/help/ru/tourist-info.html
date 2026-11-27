@@ -7,16 +7,18 @@
 <meta name="color-scheme" content="light dark">
 <title>Справка - Турист</title>
 <link rel="stylesheet" href="../help.css">
-<link rel="icon" type="image/png" href="../img/product-mark.png">
 </head>
 <body class="help">
+<div class="doc-stamp">26.11.26 20:13</div>
 <main class="container">
 <nav class="help-crumbs" aria-label="Оглавление справки">
 <a href="index.html">Оглавление справки</a><span class="sep" aria-hidden="true">/</span><span>Турист</span>
 </nav>
 <header class="hero">
-<img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter">
+<div class="title-line">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../img/product-mark-dark.png"><img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter &amp; Organizer"></picture>
 <h1>Турист</h1>
+</div>
 </header>
 <h2>Для чего этот экран</h2>
 <p class="lead">Панель для прогулки, поездки или похода: скорость, высота, направление, координаты, шаги, погода и многое другое, каждое на своей плитке. Одна плитка показана крупно вверху, остальные ждут ниже, а кнопки позволяют открыть карту, поделиться местоположением или позвать на помощь.</p>
@@ -52,7 +54,7 @@
 </div>
 </details>
 <details class="el" id="main-reset">
-<summary><span class="mk">4</span><span><span class="name">Сбросить</span><span class="one">Начинает поездку или счёт шагов заново с нуля.</span></span></summary>
+<summary><span class="mk">4</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) translate(-10.55 -12)"><path d="M14,12c0,-1.1 -0.9,-2 -2,-2s-2,0.9 -2,2 0.9,2 2,2 2,-0.9 2,-2zM12,3c-4.97,0 -9,4.03 -9,9L0,12l4,4 4,-4L5,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.51,0 -2.91,-0.49 -4.06,-1.3l-1.42,1.44C8.04,20.3 9.94,21 12,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9z" fill="currentColor"/></g></svg>Сбросить</span><span class="one">Начинает поездку или счёт шагов заново с нуля.</span></span></summary>
 <div class="full">
 <p>Кнопка есть только у плиток, которые накапливают данные: «Скорость», «Шаги», «Дистанция», «Набор высоты», «Время в пути», «Время в движении» и «Средняя скорость». У «Шагов» она сбрасывает только шаги, у остальных - всю поездку (дистанцию, наибольшую скорость, набор высоты, времена и среднюю скорость вместе). Вопроса перед этим нет.</p>
 <dl class="facts">
@@ -79,7 +81,7 @@
 </div>
 </details>
 <details class="el" id="direction-arrow">
-<summary><span class="mk">8</span><span><span class="name">Стрелка направления</span><span class="one">Стрелка, указывающая, куда направлено значение.</span></span></summary>
+<summary><span class="mk">8</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z" fill="currentColor"/></svg>Стрелка направления</span><span class="one">Стрелка, указывающая, куда направлено значение.</span></span></summary>
 <div class="full">
 <p>Показывается на плитках «Курс движения», где указывает, куда вы движетесь (начните двигаться, чтобы её увидеть), «Ветер» и «Давление», где наклон стрелки вверх, вниз или в сторону означает рост, падение или стабильность давления.</p>
 </div>
@@ -97,7 +99,7 @@
 </div>
 </details>
 <details class="el" id="stopwatch-reset">
-<summary><span class="mk">11</span><span><span class="name">Сброс</span><span class="one">Обнуляет секундомер плитки и останавливает его.</span></span></summary>
+<summary><span class="mk">11</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) translate(-10.55 -12)"><path d="M14,12c0,-1.1 -0.9,-2 -2,-2s-2,0.9 -2,2 0.9,2 2,2 2,-0.9 2,-2zM12,3c-4.97,0 -9,4.03 -9,9L0,12l4,4 4,-4L5,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.51,0 -2.91,-0.49 -4.06,-1.3l-1.42,1.44C8.04,20.3 9.94,21 12,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9z" fill="currentColor"/></g></svg>Сброс</span><span class="one">Обнуляет секундомер плитки и останавливает его.</span></span></summary>
 <div class="full">
 <p>Пригодится между двумя замерами.</p>
 <dl class="facts">
@@ -127,7 +129,7 @@
 </details>
 <h3>Кнопки действий</h3>
 <details class="el" id="open-map">
-<summary><span class="mk">15</span><span><span class="name">Карта</span><span class="one">Показывает ваше положение в приложении карт.</span></span></summary>
+<summary><span class="mk">15</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5,3l-0.16,0.03L15,5.1 9,3 3.36,4.9c-0.21,0.07 -0.36,0.25 -0.36,0.48V20.5c0,0.28 0.22,0.5 0.5,0.5l0.16,-0.03L9,18.9l6,2.1 5.64,-1.9c0.21,-0.07 0.36,-0.25 0.36,-0.48V3.5c0,-0.28 -0.22,-0.5 -0.5,-0.5zM15,19l-6,-2.11V5l6,2.11V19z" fill="currentColor"/></svg>Карта</span><span class="one">Показывает ваше положение в приложении карт.</span></span></summary>
 <div class="full">
 <p>Передаёт ваши координаты приложению карт на телефоне; если приложения карт нет, открывает страницу карты в браузере. Если позиции пока нет, открывается приложение карт без точки, а если у телефона нет приложения карт, короткое сообщение говорит, что позиция ещё определяется.</p>
 </div>
@@ -139,7 +141,7 @@
 </div>
 </details>
 <details class="el" id="reset-trip">
-<summary><span class="mk">17</span><span><span class="name">Сбросить дистанцию</span><span class="one">Начинает поездку заново с нуля.</span></span></summary>
+<summary><span class="mk">17</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) translate(-10.55 -12)"><path d="M14,12c0,-1.1 -0.9,-2 -2,-2s-2,0.9 -2,2 0.9,2 2,2 2,-0.9 2,-2zM12,3c-4.97,0 -9,4.03 -9,9L0,12l4,4 4,-4L5,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.51,0 -2.91,-0.49 -4.06,-1.3l-1.42,1.44C8.04,20.3 9.94,21 12,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9z" fill="currentColor"/></g></svg>Сбросить дистанцию</span><span class="one">Начинает поездку заново с нуля.</span></span></summary>
 <div class="full">
 <p>Очищает дистанцию, наибольшую скорость, набор высоты, время в пути, время в движении и среднюю скорость вместе. Если крупная плитка - «Шаги», сбрасывается счёт шагов. Работает с любой плитки и ничего не спрашивает.</p>
 <dl class="facts">
@@ -165,7 +167,7 @@
 <li><a href="index.html"><b>Оглавление справки</b></a></li>
 </ul>
 <footer class="help-foot">
-<span>Fast Media Sorter, 2026-11-24</span>
+<span>Fast Media Sorter &amp; Organizer, 2026-11-26</span>
 <a href="index.html">Оглавление справки</a>
 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">Задать вопрос или сообщить о проблеме</a>
 </footer>

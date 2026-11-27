@@ -445,7 +445,6 @@ object LocaleHelper {
      * `BaseActivity` already applied, so a writer that skips this leaves a stale override behind.
      */
     fun applyLanguageLive(context: Context, languageCode: String) {
-        Timber.d("S4603: applyLanguageLive code=$languageCode")
         saveLanguage(context, languageCode)
         val resolvedLanguageCode = if (isFollowSystemLanguage(languageCode)) {
             detectSystemLanguage(context)
@@ -466,7 +465,6 @@ object LocaleHelper {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
         if (isFollowingSystemLanguage(context)) return
         val languageCode = getLanguage(context)
-        Timber.d("S4603: restoreForAppCompat code=$languageCode")
         AppCompatDelegate.setApplicationLocales(appCompatLocales(languageCode))
     }
 

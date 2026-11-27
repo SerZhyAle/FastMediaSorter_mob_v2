@@ -3,7 +3,7 @@ layout: doc
 title: "Fast Media Sorter & Organizer"
 permalink: /docs/README-ur.html
 ---
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.11.26 07:50</sub>
 
 <div lang="ur" dir="rtl" markdown="1">
 
@@ -322,7 +322,7 @@ Wear OS دستاویزات:
 - 🌟 **[Wear OS ویب پورٹل](wear/index.md)** - مکمل خصوصیات کی نمائش، اسکرین شاٹس اور ایپ اسٹور ڈاؤن لوڈز
 - [Wear OS Quick Start](WEAR_OS_QUICK_START.md) - قدم بہ قدم جوڑنے اور سیٹ اپ کرنے کا گائیڈ
 - [Wear OS سیٹ اپ](WEAR_OS_SETUP.md) - ماڈیول آرکیٹیکچر اور کمپینیئن بریج کنفیگریشن
-- [FEATURES میں Wear OS سیکشن](FEATURES.md#16-settings--navigation)
+- [FEATURES میں Wear OS سیکشن](FEATURES.md#6-a-companion-on-the-watch)
 
 ## بلڈ ہدایات {#build-instructions}
 

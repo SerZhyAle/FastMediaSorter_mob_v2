@@ -369,9 +369,7 @@ class FileOperationsHandler(
                     Timber.w("FileOperationsHandler.deleteCurrentFile: Activity is finishing/destroyed, skipping confirm dialog")
                     return@launch
                 }
-                Timber.d("S4770: player delete confirm shown")
                 val toTrash = deleteGoesToTrash(settings.useTrash, listOf(currentFile.path))
-                Timber.d("S4771: player delete confirm toTrash=$toTrash")
                 MaterialAlertDialogBuilder(context, com.sza.fastmediasorter.R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive)
                     .setTitle(com.sza.fastmediasorter.R.string.confirm_delete_title)
                     .setMessage(context.resources.deleteFilesConfirmText(1, toTrash))

@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -122,6 +123,10 @@ private val PROGRESS_BAR_TOUCH_HEIGHT = 24.dp
 private val PROGRESS_BAR_SPACING = 4.dp
 private const val PROGRESS_BAR_CORNER_PERCENT = 50
 private const val STATION_PART_SEPARATOR = " · "
+
+// Judged per drag event, the same thresholds as the audio player volume drag, so both players feel alike.
+private const val VOLUME_DRAG_THRESHOLD_UP_PX = -10f
+private const val VOLUME_DRAG_THRESHOLD_DOWN_PX = 10f
 
 private data class VideoPlayerActions(
     val onBack: () -> Unit,
@@ -309,7 +314,7 @@ private fun VideoSurfaceHost(
     scaleMode: VideoScaleMode,
     panOffsetX: Float,
     panOffsetY: Float,
-    onPanDelta: (Float, Float) -> Unit,
+    actions: VideoPlayerActions,
     modifier: Modifier = Modifier
 ) {
     val resizeMode = if (scaleMode == VideoScaleMode.CROP_PAN) {
@@ -334,7 +339,19 @@ private fun VideoSurfaceHost(
                 if (scaleMode == VideoScaleMode.CROP_PAN) {
                     detectDragGestures { change, dragAmount ->
                         change.consume()
-                        onPanDelta(dragAmount.x, dragAmount.y)
+                        actions.onPanDelta(dragAmount.x, dragAmount.y)
+                    }
+                } else {
+                    // INPUT-PARITY item J: the crown is not a touch route, so in Fit a vertical drag steps the
+                    // volume with the audio player's thresholds. Crop keeps the drag for panning.
+                    detectVerticalDragGestures { change, dragAmount ->
+                        change.consume()
+                        Timber.d("S4898: video Fit vertical drag dy=$dragAmount")
+                        if (dragAmount < VOLUME_DRAG_THRESHOLD_UP_PX) {
+                            actions.onRotaryStep(1)
+                        } else if (dragAmount > VOLUME_DRAG_THRESHOLD_DOWN_PX) {
+                            actions.onRotaryStep(-1)
+                        }
                     }
                 }
             },
@@ -384,7 +401,7 @@ private fun VideoPlayerContent(
             scaleMode = uiState.scaleMode,
             panOffsetX = uiState.panOffsetX,
             panOffsetY = uiState.panOffsetY,
-            onPanDelta = actions.onPanDelta,
+            actions = actions,
             modifier = Modifier.fillMaxSize()
         )
 

@@ -1,14 +1,16 @@
 ---
-source_sha256: c9409c40841492025df1568adc4d0b7fb6ff787a0853a0736a4fcfe345ded2e9
+source_sha256: fbebc3cb66cb5de063ab8ac9ddce05be48625751573541d1830d3f647ed408be
 layout: doc
-title: "Буфер на сервере"
+title: "Media Exchange Server: Буфер на сервере"
 description: "Отправьте скопированное на одном из ваших устройств на сервер обмена и получите на другом: две кнопки, где они находятся, один объект за раз, только последнее значение, предел размера и что видит сервер."
 category: "Обмен медиа"
 permalink: /docs/media-exchange-portal/exchange-clipboard-ru.html
 ---
-<sub class="doc-stamp">26.11.15 15:28</sub>
+<sub class="doc-stamp">26.11.26 11:06</sub>
 
 # Буфер на сервере
+
+<img src="exchange-mark/full-256.png" alt="Media Exchange Server" width="128">
 
 Скопируйте что-нибудь на одном устройстве, нажмите одну кнопку и вставьте на другом. [Сервер обмена](exchange-server-ru.html) держит одно значение на ваш аккаунт - то, которое вы отправили последним, - и любое другое устройство аккаунта может его взять. Буфер только ваш: ни с кем вне аккаунта он не делится.
 

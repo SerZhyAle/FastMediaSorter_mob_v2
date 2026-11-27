@@ -18,9 +18,11 @@
            assetFormat=raster && public   -> docs/icons/svg/<drawable>.png MUST exist
            assetFormat=framework          -> NO svg may exist (android.R.drawable.*
                                              has no local asset)
+         and every glyph the in-app help pages draw (scripts/docs/lib/help-glyphs.ps1)
+         MUST have its svg.
       3. Orphan assets (pure PS) - every docs/icons/svg/*.svg MUST map back to a
-         vector && public inventory drawable, so a stale svg left after an icon was
-         removed or made private is caught.
+         vector && public inventory drawable or a help page glyph, so a stale svg
+         left after an icon was removed or made private is caught.
       4. Legend freshness (pure PS) - re-render the trilingual legend to a temp dir
          via render-icon-legend.ps1 -OutDir <temp> and byte-diff each committed
          docs/ICON_LEGEND*.md. Any drift fails with a "re-run the renderer" hint.
@@ -73,6 +75,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $RepoRoot "scripts/utils/agent-lock.ps1")
 . (Join-Path $RepoRoot "scripts/utils/code-lock-scope.ps1")
 . (Join-Path $RepoRoot "scripts/utils/process-timeout.ps1")
+. (Join-Path $PSScriptRoot "../docs/lib/help-glyphs.ps1")
 
 $invPath = Join-Path $RepoRoot 'docs/icons/icon-inventory.json'
 $svgDir  = Join-Path $RepoRoot 'docs/icons/svg'
@@ -201,14 +204,15 @@ if ($missingSettings.Count -gt 0 -or $staleSettings.Count -gt 0) {
 
 # Distinct drawable buckets. A drawable is reused across many entries (e.g. one
 # feature per surface), so dedup to distinct names before comparing against assets.
-$expectedSvg = @(@($inventory | Where-Object { $_.assetFormat -eq 'vector' -and $_.public }) | ForEach-Object { $_.drawable } | Sort-Object -Unique)
+$helpGlyphs = @(Get-HelpGlyphDrawables -RepoRoot $RepoRoot)
+$expectedSvg = @(@(@($inventory | Where-Object { $_.assetFormat -eq 'vector' -and $_.public }) | ForEach-Object { $_.drawable }) + $helpGlyphs | Sort-Object -Unique)
 $expectedPng = @(@($inventory | Where-Object { $_.assetFormat -eq 'raster' -and $_.public }) | ForEach-Object { $_.drawable } | Sort-Object -Unique)
 $frameworkSet = @(@($inventory | Where-Object { $_.assetFormat -eq 'framework' }) | ForEach-Object { $_.drawable } | Sort-Object -Unique)
 
 # --- Check 2: asset coverage --------------------------------------------------
 foreach ($d in $expectedSvg) {
     if (-not (Test-Path (Join-Path $svgDir "$d.svg"))) {
-        Add-Fail 'asset-coverage' "vector&&public icon '$d' has no docs/icons/svg/$d.svg - run: pwsh -NoProfile -File scripts/docs/export-icon-svgs.ps1"
+        Add-Fail 'asset-coverage' "public inventory icon or help glyph '$d' has no docs/icons/svg/$d.svg - run: pwsh -NoProfile -File scripts/docs/export-icon-svgs.ps1, then scripts/docs/help/generate-help-pages.ps1"
     }
 }
 foreach ($d in $expectedPng) {
@@ -226,7 +230,7 @@ foreach ($d in $frameworkSet) {
 $onDiskSvg = @(Get-ChildItem -LiteralPath $svgDir -Filter '*.svg' -File -ErrorAction SilentlyContinue | ForEach-Object { $_.BaseName })
 foreach ($s in $onDiskSvg) {
     if ($s -notin $expectedSvg) {
-        Add-Fail 'orphan-asset' "docs/icons/svg/$s.svg has no vector&&public inventory drawable (stale) - re-run: pwsh -NoProfile -File scripts/docs/export-icon-svgs.ps1"
+        Add-Fail 'orphan-asset' "docs/icons/svg/$s.svg has no vector&&public inventory drawable and no help page draws it (stale) - re-run: pwsh -NoProfile -File scripts/docs/export-icon-svgs.ps1"
     }
 }
 

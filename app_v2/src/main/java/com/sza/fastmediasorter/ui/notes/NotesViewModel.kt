@@ -145,9 +145,6 @@ class NotesViewModel @Inject constructor(
     }
 
     fun toggleSelection(note: NoteSummary) {
-        if (_state.value.selected.isEmpty()) {
-            Timber.d("S4865: selection mode entered")
-        }
         _state.update { state ->
             val next = if (note.path in state.selected) state.selected - note.path else state.selected + note.path
             state.copy(selected = next)
@@ -165,7 +162,6 @@ class NotesViewModel @Inject constructor(
     fun deleteSelected() {
         val paths = _state.value.selected.toList()
         if (paths.isEmpty()) return
-        Timber.d("S4865: delete of ${paths.size} selected notes confirmed")
         viewModelScope.launch {
             val failed = deleteNote.deleteAll(paths)
             _state.update { it.copy(selected = emptySet()) }

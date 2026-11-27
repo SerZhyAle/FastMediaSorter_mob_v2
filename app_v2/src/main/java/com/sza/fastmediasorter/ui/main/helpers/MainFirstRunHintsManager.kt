@@ -6,10 +6,15 @@ import android.os.Environment
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
 import com.sza.fastmediasorter.core.util.UriPathResolver
 import com.sza.fastmediasorter.databinding.ViewMainFirstRunHintsBinding
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.utils.setOnClickListenerDebounced
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
@@ -24,33 +29,39 @@ class MainFirstRunHintsManager(
     private val activity: AppCompatActivity,
     private val hints: ViewMainFirstRunHintsBinding,
     private val onAddResource: () -> Unit,
+    private val ioDispatcher: CoroutineDispatcher,
 ) {
 
+    // Read on the IO dispatcher only: opening the preferences and resolving the Downloads path touch the disk.
     private val prefs by lazy { activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
     private val downloadsPath: String by lazy {
         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath
     }
 
+    private var cardAnswer: Job? = null
+
     fun setup() {
+        Timber.d("S4912: first-run hints set up, the first-step card is answered off the main thread")
         hints.btnFirstStepAdd.setOnClickListenerDebounced { onAddResource() }
     }
 
     fun render(resources: List<MediaResource>, isTableShowing: Boolean) {
-        if (isTableShowing) {
-            hints.tvDestinationLegend.isVisible = false
+        cardAnswer?.cancel()
+        hints.tvDestinationLegend.isVisible =
+            !isTableShowing && MainFirstRunHintsPolicy.showDestinationLegend(resources)
+        // An empty list already shows the empty-state Add prompt; a second invitation would repeat it.
+        if (isTableShowing || !MainFirstRunHintsPolicy.hasAnyResource(resources)) {
             hints.cardFirstStepHint.isVisible = false
             return
         }
-        hints.tvDestinationLegend.isVisible = MainFirstRunHintsPolicy.showDestinationLegend(resources)
-        hints.cardFirstStepHint.isVisible = shouldShowFirstStepCard(resources)
-        Timber.d("S4860: hints legend=${hints.tvDestinationLegend.isVisible} card=${hints.cardFirstStepHint.isVisible}")
+        // The card keeps its current state until the answer arrives, so a re-render does not blink it.
+        cardAnswer = activity.lifecycleScope.launch {
+            hints.cardFirstStepHint.isVisible = withContext(ioDispatcher) { shouldShowFirstStepCard(resources) }
+        }
     }
 
     private fun shouldShowFirstStepCard(resources: List<MediaResource>): Boolean {
-        // An empty list already shows the empty-state Add prompt; a second invitation would repeat it.
-        if (prefs.getBoolean(KEY_FIRST_STEP_DONE, false) || !MainFirstRunHintsPolicy.hasAnyResource(resources)) {
-            return false
-        }
+        if (prefs.getBoolean(KEY_FIRST_STEP_DONE, false)) return false
         val userAdded = MainFirstRunHintsPolicy.hasUserAddedResource(resources, downloadsPath, ::resolvePath)
         if (userAdded) {
             prefs.edit { putBoolean(KEY_FIRST_STEP_DONE, true) }

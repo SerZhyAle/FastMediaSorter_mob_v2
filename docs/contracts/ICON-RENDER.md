@@ -1,11 +1,11 @@
-<sub class="doc-stamp">26.11.24 21:52</sub>
+<sub class="doc-stamp">26.11.26 18:51</sub>
 
 # Pointer - `ICON-RENDER`
 
 | | |
 | --- | --- |
 | **Id** | `ICON-RENDER` |
-| **Version** | 0.26, draft. Owner: this product |
+| **Version** | 0.28, draft. Owner: this product |
 | **Home** | `iconography/README.md` sections 3, 10, 25 and 28 in the shared contracts catalog |
 | **Role here** | owner and reference implementation - phone, launcher, watch, documentation and the website |
 
@@ -35,6 +35,9 @@
   is a text action that `BUTTONS` permits to be text-only, and a select or another input is not a member of the set of
   commands; a mark of an item's current state - the group triangle, a now-playing disc over a favicon - is not a member
   of a sibling set while the item's own picture is drawn on every member or on none.
+- Since 0.27 and 0.28 (sections 36 and 37, additive): pointer-first Windows products may size compact pointer controls
+  to their declared compact floor, and fixed-destination navigation windows may repeat the active destination glyph in
+  its identity ink at the page title start; neither binds the Android phone or launcher.
 - The deviations currently open are recorded as exceptions in the catalog's registry.
 
 ## Where it lives here

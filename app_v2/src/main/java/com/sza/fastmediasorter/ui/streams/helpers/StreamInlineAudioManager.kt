@@ -328,7 +328,6 @@ class StreamInlineAudioManager(
         // S4609: from here the service alone answers a lost link or a refusal of this broadcast.
         currentSource?.url?.takeIf { usingService && BroadcastPlaybackSessions.forUrl(it) != null }
             ?.let(BroadcastPlaybackSessions::markLeftToService)
-        Timber.d("S4609: screen left, broadcast handed to the service=${usingService && currentSource != null}")
         player?.removeListener(playerListener)
         player = null
         usingService = false
@@ -388,7 +387,6 @@ class StreamInlineAudioManager(
             player = null
         }
         updatePaused(true)
-        Timber.d("S4615: paused service=$usingService")
         // A paused station is not resumed after a restart, as a pause from the notification is not either.
         callbacks.onPlaybackStateChanged(null, false)
         renderTitle()
@@ -403,7 +401,6 @@ class StreamInlineAudioManager(
             return
         }
         updatePaused(false)
-        Timber.d("S4615: resume on the service player at the live edge")
         successReported = false
         countPlay = false
         readySincePrepare = false
@@ -494,7 +491,6 @@ class StreamInlineAudioManager(
         renderTitle()
         val source = currentSource ?: return
         callbacks.onPlaybackStarted(source)
-        Timber.d("S4615: playback started counted=${countPlay && !isCountedByService(source)} service=$usingService")
         if (countPlay && !isCountedByService(source)) callbacks.onSuccess(source)
     }
 
@@ -602,12 +598,10 @@ class StreamInlineAudioManager(
             hasPlayed = successReported,
             wasLiveOrDurationUnknown = liveWhilePlaying,
         )
-        Timber.d("S4598: inline stream ended outcome=$outcome liveWhilePlaying=$liveWhilePlaying")
         if (outcome != StreamEndedOutcome.RECONNECT) {
             // A finished track has nothing left to pause or resume, so its bar and row would only advertise
             // audio that is gone. A source that never played keeps its tolerance timer, which answers it
             // with the failure dialog that stop() would cancel.
-            Timber.d("S4750: finite track ended played=$successReported service=$usingService")
             if (successReported) stop()
             return
         }

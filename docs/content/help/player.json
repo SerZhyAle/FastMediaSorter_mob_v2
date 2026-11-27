@@ -22,7 +22,7 @@
     { "id": "rewind", "viewId": "btnRewind10", "labelKey": "rewind_10_seconds" },
     { "id": "play-pause", "viewId": "exo_play_pause", "labelKey": "play_pause" },
     { "id": "forward", "viewId": "btnForward30", "labelKey": "forward_10_seconds" },
-    { "id": "next-file", "viewId": "exo_next_file", "labelKey": "next_file" },
+    { "id": "next-file", "viewId": "exo_next_file", "glyph": "ic_skip_next", "labelKey": "next_file" },
     { "id": "playback-settings", "viewId": "btnPlaybackControl", "labelKey": "control" },
     { "id": "picture-in-picture", "viewId": "btnPictureInPicture", "labelKey": "picture_in_picture" }
   ],

@@ -26,6 +26,10 @@
     repository is never judged: an assertion that added or removed a record would edit the state it
     is judging.
 
+    S4924: the DOC-INTERNAL-QUALITY item W cases left with the interim check - the harness validator judges
+    those fields, and the gate runs it only over a tree carrying scripts/document_registry/validate.ps1. Three
+    cases prove that handoff with a stub validator; the local registry is read for the covered set alone.
+
 .NOTES
     Exit codes:
       0   all cases pass.
@@ -242,42 +246,52 @@ $result = Invoke-Gate $fixture
 Assert-That 'S4653 a file row naming no file fails as stale' `
     (($result.Code -eq 1) -and ($result.Text -match 'dev/GONE\.md')) $result.Text
 
-$fixture = New-Fixture -Records @((New-Record -Id 'guides' -Paths @('docs/GUIDE.md'))) -Documents @('docs/GUIDE.md')
-if (-not (Test-Path -LiteralPath (Join-Path $fixture 'dev'))) { [void](New-Item -ItemType Directory -Path (Join-Path $fixture 'dev')) }
+$fixture = New-Fixture -Records @((New-Record -Id 'guides' -Paths @('docs/GUIDE.md'))) `
+    -Documents @('docs/GUIDE.md', 'dev/LOCAL_notes.md')
+$result = Invoke-Gate $fixture
+Assert-That 'S4653 an unrecorded file under dev/ fails without the local registry' `
+    (($result.Code -eq 1) -and ($result.Text -match 'dev/LOCAL_notes\.md')) $result.Text
+
 (New-Record -Id 'local' -Paths @('dev/LOCAL_*.md')) | ConvertTo-Json -Compress -Depth 6 |
     Set-Content -LiteralPath (Join-Path $fixture 'dev/DOCUMENT_REGISTRY.jsonl') -Encoding utf8
 $result = Invoke-Gate $fixture
-Assert-That 'S4653 a local registry glob matching no file fails' `
-    (($result.Code -eq 1) -and ($result.Text -match "local registry record 'local'")) $result.Text
+Assert-That 'S4653 a local registry glob names its files for the covered set' ($result.Code -eq 0) $result.Text
 
-Set-Content -LiteralPath (Join-Path $fixture 'dev/LOCAL_notes.md') -Value '# fixture document' -Encoding utf8
+# S4924: a local glob that finds nothing is the harness validator's refusal, not this gate's.
+$fixture = New-Fixture -Records @((New-Record -Id 'guides' -Paths @('docs/GUIDE.md'))) -Documents @('docs/GUIDE.md')
+[void](New-Item -ItemType Directory -Path (Join-Path $fixture 'dev') -Force)
+(New-Record -Id 'local' -Paths @('dev/LOCAL_*.md')) | ConvertTo-Json -Compress -Depth 6 |
+    Set-Content -LiteralPath (Join-Path $fixture 'dev/DOCUMENT_REGISTRY.jsonl') -Encoding utf8
 $result = Invoke-Gate $fixture
-Assert-That 'S4653 a local registry glob names its files' ($result.Code -eq 0) $result.Text
+Assert-That 'S4924 a local registry glob matching no file is not reported by this gate' `
+    (($result.Code -eq 0) -and ($result.Text -notmatch 'local registry record')) $result.Text
 
 $fixture = New-Fixture -Records @((New-Record -Id 'guides' -Paths @('docs/GUIDE.md'))) -Documents @('docs/GUIDE.md')
 $result = Invoke-Gate $fixture
 Assert-That 'S4653 an absent local registry is no finding' ($result.Code -eq 0) $result.Text
 
-# --- S4653: a generated record names its generator and its check ------------------------------
-function New-RenderFixture([hashtable] $Fields) {
-    $record = New-Record -Id 'render' -Paths @('docs/GUIDE.md')
-    $record['generated'] = $true
-    foreach ($key in $Fields.Keys) { $record[$key] = $Fields[$key] }
-    $fixture = New-Fixture -Records @($record) -Documents @('docs/GUIDE.md', 'scripts/gen.ps1')
+# --- S4924: the record rules are the harness validator's, run before the walk ---------------------
+# A fixture tree that carries scripts/document_registry/validate.ps1 has it run with -Strict; a stub stands
+# in for the forwarder, so the handoff is proven without a harness.
+function New-ValidatorFixture([string] $StubBody) {
+    $fixture = New-Fixture -Records @((New-Record -Id 'guides' -Paths @('docs/GUIDE.md'))) `
+        -Documents @('docs/GUIDE.md', 'dev/notes/DESIGN.md')
+    $validatorDir = Join-Path $fixture 'scripts/document_registry'
+    [void](New-Item -ItemType Directory -Path $validatorDir -Force)
+    Set-Content -LiteralPath (Join-Path $validatorDir 'validate.ps1') -Value $StubBody -Encoding utf8
     return $fixture
 }
-$result = Invoke-Gate (New-RenderFixture @{})
-Assert-That 'S4653 generator: a generated record without generator and check fails' `
-    (($result.Code -eq 1) -and ($result.Text -match "no 'generator' field")) $result.Text
-$result = Invoke-Gate (New-RenderFixture @{ generator = 'pwsh -File scripts/gen.ps1'; check = 'pwsh -File scripts/gen.ps1 -Check' })
-Assert-That 'S4653 generator: existing generator and check pass' ($result.Code -eq 0) $result.Text
-$result = Invoke-Gate (New-RenderFixture @{ generator = 'pwsh -File scripts/missing.ps1'; check = 'none' })
-Assert-That 'S4653 generator: a missing generator script fails' `
-    (($result.Code -eq 1) -and ($result.Text -match 'does not exist')) $result.Text
-$result = Invoke-Gate (New-RenderFixture @{ generator = 'pwsh -File scripts/gen.ps1'; check = 'none' })
-Assert-That 'S4653 generator: check none passes as an advisory' `
-    (($result.Code -eq 0) -and ($result.Text -match 'advisory')) $result.Text
+$result = Invoke-Gate (New-ValidatorFixture "Write-Host 'Document registry FAILED: 1 error(s)'; exit 1")
+Assert-That 'S4924 a refusing validator fails the gate with its own line' `
+    (($result.Code -eq 1) -and ($result.Text -match 'Document registry FAILED')) $result.Text
 
+$result = Invoke-Gate (New-ValidatorFixture "Write-Host 'validate.ps1: the SZA harness is not installed'; exit 2")
+Assert-That 'S4924 a validator that cannot run exits 2' `
+    (($result.Code -eq 2) -and ($result.Text -match 'COULD NOT VERIFY')) $result.Text
+
+$result = Invoke-Gate (New-ValidatorFixture "Write-Host 'Document registry PASS: 1 record(s)'; exit 0")
+Assert-That 'S4924 a passing validator leaves the verdict to the walk' `
+    (($result.Code -eq 1) -and ($result.Text -match 'Document registry PASS') -and ($result.Text -match 'dev/notes')) $result.Text
 Remove-Item -LiteralPath $sandboxRoot -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ''
