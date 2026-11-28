@@ -184,6 +184,11 @@
     "ru": "Открывает политику конфиденциальности приложения.",
     "uk": "Відкриває політику конфіденційності застосунку."
   },
+  "btnProductSite": {
+    "en": "Opens the official website of this app.",
+    "ru": "Открывает официальный сайт приложения.",
+    "uk": "Відкриває офіційний сайт застосунку."
+  },
   "btnReleasedTickets": {
     "en": "Lists the tickets included in this debug build, so a tester can see what there is to check.",
     "ru": "Показывает тикеты, вошедшие в эту отладочную сборку, чтобы было понятно, что проверять.",
@@ -2003,6 +2008,16 @@
     "en": "Chooses what the outer button on the right of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
     "ru": "Выбирает, что открывает или показывает внешняя кнопка справа на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, системное значение вроде заряда или следующего будильника, либо ничего. Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
     "uk": "Вибирає, що відкриває або показує зовнішня кнопка праворуч на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, системне значення на кшталт заряду чи наступного будильника, або нічого. Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
+  },
+  "wearFaceSlot5": {
+    "en": "Chooses what the top-left button on the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value or action such as the battery, the next alarm or screen off, or nothing (empty by default). Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
+    "ru": "Выбирает, что открывает или показывает верхняя левая кнопка на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, системное значение или действие вроде заряда, следующего будильника или выключения экрана, либо ничего (по умолчанию пусто). Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
+    "uk": "Вибирає, що відкриває або показує верхня ліва кнопка на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, системне значення чи дію на кшталт заряду, наступного будильника або вимкнення екрана, або нічого (типово порожньо). Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
+  },
+  "wearFaceSlot6": {
+    "en": "Chooses what the top-right button on the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value or action such as screen off (the default), the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
+    "ru": "Выбирает, что открывает или показывает верхняя правая кнопка на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, системное значение или действие вроде выключения экрана (по умолчанию), заряда или следующего будильника, либо ничего. Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
+    "uk": "Вибирає, що відкриває або показує верхня права кнопка на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, системне значення чи дію на кшталт вимкнення екрана (типово), заряду чи наступного будильника, або нічого. Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
   },
   "wearFileDoOperations": {
     "en": "Adds Encrypt FileDO and Decrypt FileDO to a file's action menu on the watch, for one file at a time, where the watch can write a container beside it - its own files and the Download and Documents folders; both ask for a password. Off by default. A .fd-sec container opens from the file list with its password whether this is on or off.",

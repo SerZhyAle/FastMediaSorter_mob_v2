@@ -4239,4 +4239,9 @@
     <string name="main_first_step_hint_action">फ़ोल्डर जोड़ें</string>
     <string name="share_to_none_enabled">इस प्रकार के आइटम के लिए कोई “यहां भेजें..” लक्ष्य चालू नहीं है। एक चालू करें: सेटिंग्स - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">स्टेशन “अपने” में जोड़ा गया</string>
+    <string name="about_app_description">अपनी मीडिया फ़ाइलें देखें और कॉपी, मूव व डिलीट की त्वरित क्रियाओं से उन्हें व्यवस्थित करें।</string>
+    <string name="about_version_line">वर्शन %1$s</string>
+    <string name="about_author_line">लेखक: %1$s</string>
+    <string name="about_official_site">आधिकारिक वेबसाइट</string>
+    <string name="about_watch_app_mention">घड़ी वाला वर्शन: FastMedia Wear, Wear OS घड़ियों के लिए एक ऐप।</string>
 </resources>

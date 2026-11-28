@@ -45,6 +45,7 @@ _Generated from the app. Do not edit by hand._
 | Welcome Tutorial | Reopens the welcome tutorial screen shown on first launch. |
 | Permissions & Access | Opens the permissions and access management screen where you can review and adjust what the app can access. |
 | Privacy | Opens the app's privacy policy. |
+| Official website | Opens the official website of this app. |
 | In this build | Lists the tickets included in this debug build, so a tester can see what there is to check. |
 | Reset General section | Restores all General section settings to their factory defaults. |
 | SET default settings | Resets all app settings across every section to factory defaults. |
@@ -532,6 +533,8 @@ _Reached from Wear OS watch app -> Settings._
 | Left inner button | Chooses what the inner button on the left of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
 | Right inner button | Chooses what the inner button on the right of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
 | Right outer button | Chooses what the outer button on the right of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
+| Top left button | Chooses what the top-left button on the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value or action such as the battery, the next alarm or screen off, or nothing (empty by default). Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
+| Top right button | Chooses what the top-right button on the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value or action such as screen off (the default), the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push. |
 | FileDO encryption | Adds Encrypt FileDO and Decrypt FileDO to a file's action menu on the watch, for one file at a time, where the watch can write a container beside it - its own files and the Download and Documents folders; both ask for a password. Off by default. A .fd-sec container opens from the file list with its password whether this is on or off. |
 | Files view | Chooses how file lists on the watch are laid out: a list, or a grid of two or three columns with real thumbnails. |
 | Keep screen on | Keeps the watch screen on across every screen outside the players, the startup splash and the permission screen included; the audio, video and image players hold it on regardless. |

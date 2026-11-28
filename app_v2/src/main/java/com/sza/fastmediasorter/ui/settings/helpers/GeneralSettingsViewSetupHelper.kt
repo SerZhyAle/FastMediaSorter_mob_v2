@@ -14,6 +14,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.capability.InstallSourceProvider
 import com.sza.fastmediasorter.core.capability.RemoteSourceAvailabilityGate
 import com.sza.fastmediasorter.core.logging.DebugLogMirrorPrefs
 import com.sza.fastmediasorter.core.logging.LoggingHelper
@@ -42,6 +43,7 @@ class GeneralSettingsViewSetupHelper(
     private val ensureAllFilesPredefinedResourceUseCase: EnsureAllFilesPredefinedResourceUseCase,
     private val remoteSourceAvailabilityGate: RemoteSourceAvailabilityGate,
     private val languageSplitInstaller: LanguageSplitInstaller,
+    private val installSourceProvider: InstallSourceProvider,
 ) {
     // S1351: delegating properties, not a body-wide holder-prefix rewrite - every setupXxx
     // function below keeps reading the bare short name it always did (binding.xxx, viewModel.xxx,
@@ -73,7 +75,7 @@ class GeneralSettingsViewSetupHelper(
         setupCacheSizeInput()
         syncSetupHelper.setup()
         GeneralSettingsDefaultCredentialsSetupHelper(hostContext).setup()
-        GeneralSettingsLinkButtonsSetupHelper(hostContext).setup()
+        GeneralSettingsLinkButtonsSetupHelper(hostContext, installSourceProvider).setup()
         setupActionButtons()
     }
 

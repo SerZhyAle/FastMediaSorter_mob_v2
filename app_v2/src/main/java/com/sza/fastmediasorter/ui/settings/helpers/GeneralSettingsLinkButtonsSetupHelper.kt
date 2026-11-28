@@ -5,7 +5,9 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.core.view.isVisible
+import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.capability.InstallSourceProvider
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.ui.common.support.MediaExchangePortalLinks
 import com.sza.fastmediasorter.ui.common.support.SupportIntentFactory
@@ -14,7 +16,7 @@ import com.sza.fastmediasorter.ui.welcome.WelcomeActivity
 import timber.log.Timber
 
 /**
- * S2601: the documentation, privacy and licence buttons at the foot of General Settings.
+ * S2601: the About credit and the documentation, privacy and licence buttons at the foot of General Settings.
  *
  * Its own class rather than another `setupXxx` in [GeneralSettingsViewSetupHelper], which stood over
  * detekt's LargeClass threshold. `openUrl` has no caller outside this group, so leaving it behind
@@ -22,12 +24,15 @@ import timber.log.Timber
  */
 class GeneralSettingsLinkButtonsSetupHelper(
     private val hostContext: GeneralSettingsHostContext,
+    private val installSourceProvider: InstallSourceProvider,
 ) {
     private val binding get() = hostContext.binding
     private val viewModel get() = hostContext.viewModel
     private val fragment get() = hostContext.fragment
 
     fun setup() {
+        setupCredit()
+        setupCompanions()
         binding.btnUserGuide.setOnClickListener {
             val url = when (LocaleHelper.getLanguage(fragment.requireContext())) {
                 "ru" -> "$DOCS_ROOT/howto/index-ru.html"
@@ -73,6 +78,34 @@ class GeneralSettingsLinkButtonsSetupHelper(
                 .addToBackStack(null)
                 .commit()
         }
+    }
+
+    /** The version, author and site rows of the About group; nothing here opens a connection by itself. */
+    private fun setupCredit() {
+        Timber.d("S4948: phone About credit bound")
+        binding.tvAboutVersion.text =
+            fragment.getString(R.string.about_version_line, BuildConfig.VERSION_NAME)
+        binding.tvAboutAuthor.text =
+            fragment.getString(R.string.about_author_line, SupportIntentFactory.AUTHOR_NAME)
+        binding.tvAboutAuthorSite.text = SupportIntentFactory.AUTHOR_SITE_URL
+        binding.tvAboutAuthorSite.setOnClickListener { openSite(SupportIntentFactory.AUTHOR_SITE_URL) }
+        binding.btnProductSite.setOnClickListener { openSite(SupportIntentFactory.PRODUCT_SITE_URL) }
+    }
+
+    /** The watch-version and watch-face lines of the About group; each opens a page only on a tap. */
+    private fun setupCompanions() {
+        Timber.d("S4949: phone About companion lines bound")
+        val fromPlay = installSourceProvider.isPlayInstall()
+        binding.tvAboutWatchApp.setOnClickListener {
+            openSite(SupportIntentFactory.watchAppAboutUrl(fragment.requireContext(), fromPlay))
+        }
+        binding.tvAboutWatchFace.setOnClickListener {
+            openSite(SupportIntentFactory.watchFaceAboutUrl(fragment.requireContext(), fromPlay))
+        }
+    }
+
+    private fun openSite(url: String) {
+        openUrl(url, fragment.getString(R.string.settings_no_browser_for_docs))
     }
 
     private fun openUrl(url: String, notFoundMessage: String) {

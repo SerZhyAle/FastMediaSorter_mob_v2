@@ -4242,4 +4242,9 @@
     <string name="main_first_step_hint_action">ফোল্ডার যোগ করুন</string>
     <string name="share_to_none_enabled">এই ধরনের আইটেমের জন্য কোনো “এখানে পাঠান..” গন্তব্য চালু নেই। একটি চালু করুন: সেটিংস - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">স্টেশন “নিজের” তালিকায় যোগ হয়েছে</string>
+    <string name="about_app_description">আপনার মিডিয়া ফাইল ব্রাউজ করুন এবং দ্রুত কপি, সরানো ও মোছার মাধ্যমে সাজিয়ে নিন।</string>
+    <string name="about_version_line">সংস্করণ %1$s</string>
+    <string name="about_author_line">লেখক: %1$s</string>
+    <string name="about_official_site">অফিসিয়াল ওয়েবসাইট</string>
+    <string name="about_watch_app_mention">ঘড়ির সংস্করণ: FastMedia Wear, Wear OS ঘড়ির জন্য একটি অ্যাপ।</string>
 </resources>

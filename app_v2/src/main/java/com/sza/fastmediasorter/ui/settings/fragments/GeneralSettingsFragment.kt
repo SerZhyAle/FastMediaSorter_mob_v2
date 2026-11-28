@@ -118,6 +118,9 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
     // S1190: asks Play for the chosen interface language before the switch is applied.
     @Inject lateinit var languageSplitInstaller: com.sza.fastmediasorter.core.util.LanguageSplitInstaller
 
+    // S4949: the About companion lines link the store this build came from.
+    @Inject lateinit var installSourceProvider: com.sza.fastmediasorter.core.capability.InstallSourceProvider
+
     private val viewModel: SettingsViewModel by activityViewModels()
     private val backupViewModel: BackupRestoreViewModel by viewModels()
 
@@ -308,6 +311,7 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
             ensureAllFilesPredefinedResourceUseCase = ensureAllFilesPredefinedResourceUseCase,
             remoteSourceAvailabilityGate = remoteSourceAvailabilityGate,
             languageSplitInstaller = languageSplitInstaller,
+            installSourceProvider = installSourceProvider,
         )
     }
 

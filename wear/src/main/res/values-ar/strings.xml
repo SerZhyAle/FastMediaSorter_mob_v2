@@ -1116,4 +1116,10 @@
     <string name="wear_broadcast_play">تشغيل</string>
     <string name="wear_tourist_no_fix_approximate">جارٍ البحث عن الموقع..</string>
     <string name="wear_tourist_precise_needed">الموقع الدقيق مطلوب</string>
+    <string name="about_app_description">تصفّح الصور ومقاطع الفيديو والموسيقى وشغّلها على ساعتك.</string>
+    <string name="about_author_line">المؤلف: %1$s</string>
+    <string name="about_official_site">الموقع الرسمي</string>
+    <string name="about_help">المساعدة</string>
+    <string name="about_phone_app_mention">تطبيق الهاتف: Fast Media Sorter &amp; Organizer، لنظام Android.</string>
+    <string name="about_watch_face_mention">وجه الساعة: FastMediaSorter، لنظام Wear OS 6 والإصدارات الأحدث.</string>
 </resources>

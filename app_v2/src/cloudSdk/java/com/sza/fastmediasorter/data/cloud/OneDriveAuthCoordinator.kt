@@ -2,6 +2,11 @@ package com.sza.fastmediasorter.data.cloud
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.util.Base64
 import com.microsoft.identity.client.AuthenticationCallback
 import com.microsoft.identity.client.IAccount
 import com.microsoft.identity.client.IAuthenticationResult
@@ -16,6 +21,8 @@ import com.sza.fastmediasorter.core.network.applyTimeouts
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
+import com.sza.fastmediasorter.util.getPackageInfoCompat
+import com.sza.fastmediasorter.util.queryIntentActivitiesCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -24,9 +31,12 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import timber.log.Timber
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import kotlin.coroutines.resume
 
 /**
@@ -122,23 +132,90 @@ class OneDriveAuthCoordinator(
     private suspend fun obtainMsalApp(): ISingleAccountPublicClientApplication? =
         msalApp ?: msalInitMutex.withLock { msalApp ?: createMsalApp()?.also { msalApp = it } }
 
-    private suspend fun createMsalApp(): ISingleAccountPublicClientApplication? =
-        suspendCancellableCoroutine { continuation ->
-            PublicClientApplication.createSingleAccountPublicClientApplication(
-                context,
-                com.sza.fastmediasorter.R.raw.msal_config,
-                object : IPublicClientApplication.ISingleAccountApplicationCreatedListener {
-                    override fun onCreated(application: ISingleAccountPublicClientApplication) {
-                        Timber.d("MSAL app initialized successfully")
-                        continuation.resume(application)
-                    }
-                    override fun onError(exception: MsalException) {
-                        Timber.e(exception, "MSAL initialization failed")
-                        continuation.resume(null)
-                    }
-                }
-            )
+    private suspend fun createMsalApp(): ISingleAccountPublicClientApplication? {
+        val runtimeConfigFile = withContext(Dispatchers.IO) {
+            resolveRuntimeMsalConfigFile()
         }
+        Timber.d("S4935: createMsalApp runtimeConfig=${runtimeConfigFile?.name ?: "raw"}")
+        return suspendCancellableCoroutine { continuation ->
+            val listener = object : IPublicClientApplication.ISingleAccountApplicationCreatedListener {
+                override fun onCreated(application: ISingleAccountPublicClientApplication) {
+                    Timber.d("MSAL app initialized successfully")
+                    continuation.resume(application)
+                }
+
+                override fun onError(exception: MsalException) {
+                    Timber.e(exception, "MSAL initialization failed")
+                    continuation.resume(null)
+                }
+            }
+            if (runtimeConfigFile != null) {
+                PublicClientApplication.createSingleAccountPublicClientApplication(
+                    context,
+                    runtimeConfigFile,
+                    listener
+                )
+            } else {
+                PublicClientApplication.createSingleAccountPublicClientApplication(
+                    context,
+                    R.raw.msal_config,
+                    listener
+                )
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION", "PackageManagerGetSignatures")
+    private fun resolveRuntimeMsalConfigFile(): File? = runCatching {
+        val pm = context.packageManager
+        val pkg = context.packageName
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            pm.getPackageInfoCompat(pkg, PackageManager.GET_SIGNING_CERTIFICATES)
+                .signingInfo
+                ?.apkContentsSigners
+        } else {
+            pm.getPackageInfoCompat(pkg, PackageManager.GET_SIGNATURES).signatures
+        }
+        val firstCert = signatures?.firstOrNull()
+        val signatureHash = firstCert?.let { cert ->
+            val digest = MessageDigest.getInstance(MSAL_SIGNATURE_DIGEST).digest(cert.toByteArray())
+            Base64.encodeToString(digest, Base64.NO_WRAP)
+        }
+        val candidateUri = signatureHash?.let { hash ->
+            Uri.Builder()
+                .scheme(MSAL_REDIRECT_SCHEME)
+                .authority(MSAL_REDIRECT_HOST)
+                .appendPath(hash)
+                .build()
+        }
+        val hasManifestFilter = candidateUri?.let { uri ->
+            pm.queryIntentActivitiesCompat(
+                Intent(Intent.ACTION_VIEW, uri).apply {
+                    addCategory(Intent.CATEGORY_DEFAULT)
+                    addCategory(Intent.CATEGORY_BROWSABLE)
+                }
+            ).any { it.activityInfo?.packageName == pkg }
+        } == true
+        if (hasManifestFilter && candidateUri != null) {
+            val rawJson = context.resources.openRawResource(R.raw.msal_config)
+                .bufferedReader()
+                .use { it.readText() }
+            val json = JSONObject(rawJson)
+            val targetRedirectUri = candidateUri.toString()
+            if (!json.optString(KEY_REDIRECT_URI).equals(targetRedirectUri, ignoreCase = true)) {
+                json.put(KEY_REDIRECT_URI, targetRedirectUri)
+                File(context.cacheDir, RUNTIME_MSAL_CONFIG_FILE).apply {
+                    writeText(json.toString())
+                }
+            } else {
+                null
+            }
+        } else {
+            null
+        }
+    }.onFailure { error ->
+        Timber.w(error, "Failed to resolve runtime MSAL config; using raw resource")
+    }.getOrNull()
 
     suspend fun authenticate(): AuthResult = withContext(Dispatchers.IO) {
         try {
@@ -535,5 +612,10 @@ class OneDriveAuthCoordinator(
         private const val TOKEN_REFRESH_THRESHOLD_MS = 50 * 60 * 1000L  // 50 minutes
         private const val TOKEN_MAX_RETRY_ATTEMPTS = 3
         private const val TOKEN_RETRY_DELAY_MS = 2000L
+        private const val MSAL_SIGNATURE_DIGEST = "SHA"
+        private const val MSAL_REDIRECT_SCHEME = "msauth"
+        private const val MSAL_REDIRECT_HOST = "com.sza.fastmediasorter"
+        private const val KEY_REDIRECT_URI = "redirect_uri"
+        private const val RUNTIME_MSAL_CONFIG_FILE = "msal_config_runtime.json"
     }
 }

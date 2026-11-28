@@ -10,6 +10,7 @@ import com.google.common.util.concurrent.SettableFuture
 import com.sza.fastmediasorter.wear.domain.model.WearTileContent
 import com.sza.fastmediasorter.wear.domain.model.WearTileKind
 import com.sza.fastmediasorter.wear.domain.usecase.LoadWearTileContentUseCase
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -17,6 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -26,11 +28,12 @@ import javax.inject.Inject
 @AndroidEntryPoint
 abstract class BaseWearTileService : TileService() {
 
+    // S4941: Lazy and built on IO - the main thread otherwise waits on start-up work building the same graph.
     @Inject
-    lateinit var loadWearTileContentUseCase: LoadWearTileContentUseCase
+    lateinit var loadWearTileContentUseCase: Lazy<LoadWearTileContentUseCase>
 
     @Inject
-    lateinit var tileLayoutBuilder: WearTileLayoutBuilder
+    lateinit var tileLayoutBuilder: Lazy<WearTileLayoutBuilder>
 
     protected abstract val kind: WearTileKind
 
@@ -43,8 +46,12 @@ abstract class BaseWearTileService : TileService() {
         val future = SettableFuture.create<TileBuilders.Tile>()
         serviceScope.launch {
             try {
-                val content = loadWearTileContentUseCase(kind)
-                val layout = tileLayoutBuilder.build(content, requestParams.deviceConfiguration)
+                val (load, layouts) = withContext(Dispatchers.IO) {
+                    Timber.d("S4941: $kind tile built on ${Thread.currentThread().name}")
+                    loadWearTileContentUseCase.get() to tileLayoutBuilder.get()
+                }
+                val content = load(kind)
+                val layout = layouts.build(content, requestParams.deviceConfiguration)
                 val rootElement = layout.root
                 if (rootElement == null) {
                     val error = IllegalStateException("Tile $kind has no root layout")
@@ -82,7 +89,8 @@ abstract class BaseWearTileService : TileService() {
         val future = SettableFuture.create<ResourceBuilders.Resources>()
         serviceScope.launch {
             try {
-                val drawableIds = drawableIdsOf(loadWearTileContentUseCase(kind))
+                val load = withContext(Dispatchers.IO) { loadWearTileContentUseCase.get() }
+                val drawableIds = drawableIdsOf(load(kind))
                 val builder = ResourceBuilders.Resources.Builder()
                     .setVersion(versionOf(drawableIds))
                 drawableIds.forEach { drawableId ->

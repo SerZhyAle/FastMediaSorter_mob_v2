@@ -12,6 +12,7 @@ const screenshotDir = process.env.SITE_SCREENSHOT_DIR;
 if (screenshotDir) fs.mkdirSync(screenshotDir, { recursive: true });
 const locales = ['', '-ru', '-uk', '-zh-hans', '-hi', '-es', '-fr', '-ar', '-bn', '-pt', '-ur', '-de', '-it'];
 const pages = locales.map(l => 'index' + l + '.html').concat(['nolegal.html', 'nolegal-ru.html', 'nolegal-uk.html']);
+const manifest = JSON.parse(fs.readFileSync(path.join(root, '_data/downloads.json'), 'utf8')).editions;
 const fixture = '<main class="main-content"><h1>Complete Feature List</h1><h2 id="shell">1. Device shell</h2>' +
     '<ul><li><strong>Launcher &amp; desktop</strong> <code>[Standard / noLegal]</code>: Home screen taskbar gadgets widgets.</li>' +
     '<li><strong>Weather</strong> <code>[Standard / VR]</code>: Clock widgets.</li></ul>' +
@@ -242,7 +243,7 @@ async function test(name, action) {
                 tag_name: '<img src=x onerror=alert(1)>', assets: [{ name: 'FastMediaSorter-standard-test.apk',
                     browser_download_url: 'https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/download/test/standard.apk' },
                     { name: 'FastMediaSorter-vr-test.apk', browser_download_url: 'javascript:alert(1)' }] }]) }));
-            await page.goto(base); await page.locator('#apkDownloads .apk-ver').waitFor();
+            await page.goto(base); await page.locator('#apkDownloads[data-release-checked="true"]').waitFor();
             assert.equal(await page.locator('#apkDownloads img').count(), 0);
             assert.equal(await page.locator('#apkDownloads .apk-btn').count(), 1);
             assert.equal(await page.locator('#apkDownloads .apk-ver').innerText(), '<img src=x onerror=alert(1)>');
@@ -258,10 +259,10 @@ async function test(name, action) {
                 { tag_name: 'new', published_at: '2026-10-05', assets: [asset('standard', 'new')] },
                 { tag_name: 'older', published_at: '2026-10-01', assets: [asset('vr', 'older'), asset('noLegal', 'older')] }
             ]) }));
-            await page.goto(base); await page.locator('#apkDownloads .apk-btn').first().waitFor();
+            await page.goto(base); await page.locator('#apkDownloads[data-release-checked="true"]').waitFor();
             assert.deepEqual(await page.locator('#apkDownloads .apk-ver').allTextContents(), ['new', 'older']);
             assert.equal(await page.locator('#apkDownloads .apk-fallback').count(), 1);
-            await page.goto(base + 'nolegal.html'); await page.locator('#apkDownloads .apk-btn-nolegal').waitFor();
+            await page.goto(base + 'nolegal.html'); await page.locator('#apkDownloads[data-release-checked="true"]').waitFor();
             assert.equal(await page.locator('#apkDownloads .apk-ver').innerText(), 'older');
             await page.unroute(api);
         });
@@ -283,20 +284,49 @@ async function test(name, action) {
             const offline = await browser.newPage({ javaScriptEnabled: false });
             await offline.route(/^https:\/\//, route => route.abort());
             try {
+                const publishedCards = ['noLegal', 'vr', 'wear'].filter(k => manifest[k]);
+                const barFlavors = ['standard', 'vr', 'lite', 'photos', 'legacy', 'wear'].filter(k => manifest[k] && !manifest[k].prerelease);
                 for (const locale of locales) {
                     await offline.goto(base + 'index' + locale + '.html');
                     assert.equal(await offline.locator('[data-download-edition]').count(), 4);
-                    for (const kind of ['vr', 'wear']) {
+                    for (const kind of publishedCards) {
+                        const expected = manifest[kind];
                         const card = offline.locator('[data-download-edition="' + kind + '"]');
                         assert.equal(await card.locator('[data-edition-apk]').isVisible(), true);
-                        assert.match(await card.locator('[data-edition-apk]').getAttribute('href'), /github\.com\/SerZhyAle\/FastMediaSorter_mob_v2\/releases\/download\//);
-                        assert.ok((await card.locator('.edition-build').innerText()).includes('v2.'));
+                        assert.equal(await card.locator('[data-edition-apk]').getAttribute('href'), expected.url);
+                        assert.ok((await card.locator('.edition-build').innerText()).includes(expected.version));
+                        assert.equal(await card.locator('[data-edition-date]').getAttribute('datetime'), expected.date);
+                        assert.equal(await card.locator('[data-edition-date]').innerText(), expected.date);
+                        assert.equal(await card.locator('[data-edition-checksum]').isVisible(), true);
+                        assert.equal(await card.locator('[data-edition-checksum]').getAttribute('href'), expected.checksumUrl);
+                        assert.equal(await card.locator('[data-edition-checksum]').innerText(), 'SHA-256');
                     }
-                    assert.equal(await offline.locator('[data-download-edition="noLegal"] [data-edition-apk]').isVisible(), false);
                     assert.equal(await offline.locator('[data-download-edition="watchface"] [data-edition-apk]').isVisible(), false);
                     assert.equal(await offline.locator('[data-download-edition="watchface"] a[href*="com.sza.fastmediasorter.watchface"]').count(), 1);
+                    assert.equal(await offline.locator('#get a[href$="/releases/latest"]').count(), 1);
+                    assert.equal(await offline.locator('#get a[href*="com.sza.fastmediasorter"]').count(), 2);
+                    assert.equal(await offline.locator('#apkDownloads .apk-btn').count(), barFlavors.length);
+                    assert.equal(await offline.locator('#apkDownloads .apk-fallback[href$="/releases"]').count(), 1);
+                    for (let i = 0; i < barFlavors.length; i++) {
+                        const expected = manifest[barFlavors[i]];
+                        const btn = offline.locator('#apkDownloads .apk-btn').nth(i);
+                        assert.equal(await btn.getAttribute('href'), expected.url);
+                        assert.equal(await btn.getAttribute('data-release-date'), expected.date);
+                        assert.equal(await btn.getAttribute('data-checksum-url'), expected.checksumUrl);
+                        assert.equal(await btn.locator('.apk-ver').innerText(), expected.version);
+                    }
                     const link = offline.locator('[data-download-edition="wear"] [data-edition-apk]');
                     assert.equal(await link.innerText(), await link.getAttribute('data-download-label'));
+                }
+                for (const nolegalFile of ['nolegal.html', 'nolegal-ru.html', 'nolegal-uk.html']) {
+                    await offline.goto(base + nolegalFile);
+                    const btn = offline.locator('#apkDownloads .apk-btn-nolegal');
+                    assert.equal(await btn.count(), 1);
+                    assert.equal(await btn.getAttribute('href'), manifest.noLegal.url);
+                    assert.equal(await btn.getAttribute('data-release-date'), manifest.noLegal.date);
+                    assert.equal(await btn.getAttribute('data-checksum-url'), manifest.noLegal.checksumUrl);
+                    assert.equal(await btn.locator('.apk-ver').innerText(), manifest.noLegal.version);
+                    assert.equal(await offline.locator('#apkDownloads .apk-fallback[href$="/releases"]').count(), 1);
                 }
             } finally { await offline.close(); }
         });
@@ -310,7 +340,7 @@ async function test(name, action) {
                     browser_download_url: 'https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/download/stable/wear.apk' }] }
             ]) }));
             await page.goto(base + 'index-ru.html');
-            await page.locator('[data-download-edition="noLegal"] [data-edition-apk]').waitFor();
+            await page.locator('#apkDownloads[data-release-checked="true"]').waitFor();
             for (const kind of ['noLegal', 'wear', 'watchface']) {
                 const card = page.locator('[data-download-edition="' + kind + '"]');
                 assert.match(await card.locator('[data-edition-apk]').getAttribute('href'), /\/preview\//);

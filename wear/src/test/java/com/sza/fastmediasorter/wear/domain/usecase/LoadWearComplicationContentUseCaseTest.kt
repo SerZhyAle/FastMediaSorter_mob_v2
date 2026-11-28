@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.wear.domain.model.NetworkSource
 import com.sza.fastmediasorter.wear.domain.model.NetworkSourceType
 import com.sza.fastmediasorter.wear.domain.model.WearComplicationContent
 import com.sza.fastmediasorter.wear.domain.model.WearComplicationKind
+import com.sza.fastmediasorter.wear.domain.model.WearDestinationId
 import com.sza.fastmediasorter.wear.domain.model.WearFavoriteRecord
 import com.sza.fastmediasorter.wear.domain.model.WearLaunchTarget
 import com.sza.fastmediasorter.wear.domain.model.WearNowPlaying
@@ -90,7 +91,12 @@ class LoadWearComplicationContentUseCaseTest {
 
         val result = useCase(WearComplicationKind.NOW_PLAYING)
         assertEquals(
-            WearComplicationContent.NowPlaying(title = "Track A", subtitle = "Artist B", isPlaying = false),
+            WearComplicationContent.NowPlaying(
+                title = "Track A",
+                subtitle = "Artist B",
+                isPlaying = false,
+                launchTarget = WearLaunchTarget.Destination(WearDestinationId.HOME)
+            ),
             result
         )
     }

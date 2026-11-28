@@ -9,6 +9,8 @@ private const val SLOT_1 = 1
 private const val SLOT_2 = 2
 private const val SLOT_3 = 3
 private const val SLOT_4 = 4
+private const val SLOT_5 = 5
+private const val SLOT_6 = 6
 
 @AndroidEntryPoint
 class WearFaceSlot1ComplicationService : BaseWearFaceSlotComplicationService() {
@@ -28,4 +30,14 @@ class WearFaceSlot3ComplicationService : BaseWearFaceSlotComplicationService() {
 @AndroidEntryPoint
 class WearFaceSlot4ComplicationService : BaseWearFaceSlotComplicationService() {
     override val slot: Int = SLOT_4
+}
+
+@AndroidEntryPoint
+class WearFaceSlot5ComplicationService : BaseWearFaceSlotComplicationService() {
+    override val slot: Int = SLOT_5
+}
+
+@AndroidEntryPoint
+class WearFaceSlot6ComplicationService : BaseWearFaceSlotComplicationService() {
+    override val slot: Int = SLOT_6
 }

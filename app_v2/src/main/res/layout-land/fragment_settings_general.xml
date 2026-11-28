@@ -1426,8 +1426,79 @@
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
+                    <!-- S4948: description, running version and the one author credit (ABOUT-PAGE rules 2-4), above the
+                         documentation and licence links. The address is plain text, so it reads without a browser. -->
+                    <LinearLayout
+                        android:id="@+id/containerAboutCredit"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginTop="@dimen/margin_tiny">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/about_app_description"
+                            android:textSize="@dimen/text_size_small" />
+
+                        <TextView
+                            android:id="@+id/tvAboutVersion"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="@dimen/text_size_small" />
+
+                        <TextView
+                            android:id="@+id/tvAboutAuthor"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_tiny"
+                            android:textSize="@dimen/text_size_small" />
+
+                        <TextView
+                            android:id="@+id/tvAboutAuthorSite"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:minHeight="@dimen/touch_target_min_height"
+                            android:gravity="center_vertical"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:textColor="?android:attr/textColorLink"
+                            android:textSize="@dimen/text_size_small" />
+
+                        <!-- S4949: the watch version and the watch face, each line a link (ABOUT-PAGE rule 7). -->
+                        <TextView
+                            android:id="@+id/tvAboutWatchApp"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:minHeight="@dimen/touch_target_min_height"
+                            android:gravity="center_vertical"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:text="@string/about_watch_app_mention"
+                            android:textColor="?android:attr/textColorLink"
+                            android:textSize="@dimen/text_size_small" />
+
+                        <TextView
+                            android:id="@+id/tvAboutWatchFace"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:minHeight="@dimen/touch_target_min_height"
+                            android:gravity="center_vertical"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:text="@string/wear_watchface_description"
+                            android:textColor="?android:attr/textColorLink"
+                            android:textSize="@dimen/text_size_small" />
+
+                    </LinearLayout>
+
                     <!-- Documentation Links - wraps to multiple lines on narrow landscape screens (S0609 Phase 02). -->
                     <androidx.constraintlayout.widget.ConstraintLayout android:id="@+id/containerDocLinks" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/margin_tiny">
+
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnProductSite" style="@style/Widget.FastMediaSorter.SettingsButton.TextIcon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/about_official_site" app:icon="@drawable/ic_open_in_browse" app:iconSize="@dimen/settings_icon_size" />
 
                         <com.google.android.material.button.MaterialButton android:id="@+id/btnUserGuide" style="@style/Widget.FastMediaSorter.SettingsButton.TextIcon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/user_guide" app:icon="@drawable/ic_help_outline" app:iconSize="@dimen/settings_icon_size" />
 
@@ -1445,7 +1516,7 @@
                         <com.google.android.material.button.MaterialButton android:id="@+id/btnOpenWelcome" style="@style/Widget.FastMediaSorter.SettingsButton.TextIcon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/open_welcome_tutorial" app:icon="@drawable/ic_image" app:iconSize="@dimen/settings_icon_size" />
 
                         <!-- Flow distributes buttons across lines based on available width -->
-                        <androidx.constraintlayout.helper.widget.Flow android:id="@+id/flowDocLinks" android:layout_width="0dp" android:layout_height="wrap_content" app:flow_wrapMode="chain" app:flow_horizontalStyle="packed" app:flow_horizontalBias="0" app:flow_horizontalGap="@dimen/settings_margin_standard" app:flow_verticalGap="@dimen/margin_tiny" app:constraint_referenced_ids="btnUserGuide,btnHowToGuides,btnMediaExchangePortal,btnCompanionPublishGuide,btnPrivacyPolicy,btnOpenSourceLicenses,btnOpenWelcome" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent" />
+                        <androidx.constraintlayout.helper.widget.Flow android:id="@+id/flowDocLinks" android:layout_width="0dp" android:layout_height="wrap_content" app:flow_wrapMode="chain" app:flow_horizontalStyle="packed" app:flow_horizontalBias="0" app:flow_horizontalGap="@dimen/settings_margin_standard" app:flow_verticalGap="@dimen/margin_tiny" app:constraint_referenced_ids="btnProductSite,btnUserGuide,btnHowToGuides,btnMediaExchangePortal,btnCompanionPublishGuide,btnPrivacyPolicy,btnOpenSourceLicenses,btnOpenWelcome" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 

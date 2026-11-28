@@ -4265,4 +4265,9 @@
     <string name="main_first_step_hint_action">إضافة مجلد</string>
     <string name="share_to_none_enabled">لا توجد وجهة «إرسال إلى..» مفعّلة لهذا النوع من العناصر. فعّل واحدة في الإعدادات - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">تمت إضافة المحطة إلى «خاصة»</string>
+    <string name="about_app_description">تصفّح ملفات الوسائط ورتّبها بإجراءات سريعة للنسخ والنقل والحذف.</string>
+    <string name="about_version_line">الإصدار %1$s</string>
+    <string name="about_author_line">المؤلف: %1$s</string>
+    <string name="about_official_site">الموقع الرسمي</string>
+    <string name="about_watch_app_mention">إصدار الساعة: FastMedia Wear، تطبيق لساعات Wear OS.</string>
 </resources>

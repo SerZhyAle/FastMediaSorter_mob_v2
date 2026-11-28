@@ -1,12 +1,14 @@
 package com.sza.fastmediasorter.wear.ui.apps.waterflashlight
 
+import android.view.KeyEvent
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * S3394: the acceptance of the fix is a swim, so the timing rules that separate the owner's exit from
- * a water-born key press or back gesture are proven here instead of on a wrist.
+ * S3394 / S4930: the acceptance of the fix is a swim, so the timing and origin rules that separate
+ * the owner's exit from a water-born key press, back swipe or screen-off are proven here instead
+ * of on a wrist.
  */
 class WaterFlashlightExitGateTest {
 
@@ -121,6 +123,61 @@ class WaterFlashlightExitGateTest {
         assertFalse(gate.onKeyUp(KEY, 1_250L))
 
         assertFalse(gate.onBack(1_300L))
+    }
+
+    @Test
+    fun `a key from a physical device is identified hardware`() {
+        assertTrue(WaterFlashlightExitGate.isIdentifiedHardwareKey(deviceIsVirtual = false, flags = 0))
+    }
+
+    @Test
+    fun `a key without a device is not identified hardware`() {
+        assertFalse(WaterFlashlightExitGate.isIdentifiedHardwareKey(deviceIsVirtual = null, flags = 0))
+    }
+
+    @Test
+    fun `a key from the virtual keyboard is not identified hardware`() {
+        assertFalse(WaterFlashlightExitGate.isIdentifiedHardwareKey(deviceIsVirtual = true, flags = 0))
+    }
+
+    @Test
+    fun `a key drawn on the glass is not identified hardware`() {
+        assertFalse(
+            WaterFlashlightExitGate.isIdentifiedHardwareKey(
+                deviceIsVirtual = false,
+                flags = KeyEvent.FLAG_VIRTUAL_HARD_KEY,
+            ),
+        )
+    }
+
+    @Test
+    fun `an interactive non-configuration activity stop is a system-button leave`() {
+        assertTrue(
+            WaterFlashlightExitGate.isSystemButtonLeave(
+                isInteractive = true,
+                isChangingConfigurations = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `a non-interactive stop from palm cover or screen-off does not leave`() {
+        assertFalse(
+            WaterFlashlightExitGate.isSystemButtonLeave(
+                isInteractive = false,
+                isChangingConfigurations = false,
+            ),
+        )
+    }
+
+    @Test
+    fun `a configuration-change stop does not leave`() {
+        assertFalse(
+            WaterFlashlightExitGate.isSystemButtonLeave(
+                isInteractive = true,
+                isChangingConfigurations = true,
+            ),
+        )
     }
 
     private companion object {

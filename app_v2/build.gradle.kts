@@ -607,10 +607,11 @@ android {
         
         // Dropbox App Key - User must provide a valid key
         manifestPlaceholders["dropboxAppKey"] = "dpy64e70kqobr6x"
-        // S3519: MSAL BrowserTabActivity paths = the signature hashes this build type can carry
-        // (Play app-signing key, upload key). The debug build type overrides both, so no two
-        // installed packages ever answer the same msauth redirect URI.
-        manifestPlaceholders["msalSignaturePathPrimary"] = "/FYsxzaNPAAPFK3rigkV29z+r0es="
+        // S3519 / S4935: MSAL BrowserTabActivity paths = the signature hashes this build type can carry:
+        // primary = Google Play app-signing key (SHA-1 89:13:1E:FF:B7:E1:51:ED:CF:96:3F:32:DB:3E:4D:20:E3:97:B1:9F),
+        // secondary = upload / release keystore (SHA-1 AE:4F:41:E3:D9:11:31:6A:B9:39:9F:B5:64:5E:FA:30:06:AF:00:88).
+        // The debug build type overrides both, so no two installed packages ever answer the same msauth redirect URI.
+        manifestPlaceholders["msalSignaturePathPrimary"] = "/iRMe/7fhUe3Plj8y2z5NIOOXsZ8="
         manifestPlaceholders["msalSignaturePathSecondary"] = "/rk9B49kRMWq5OZ+1ZF76MAavAIg="
 
         // === STARTUP DEBUG INFO ===
@@ -1676,8 +1677,9 @@ android {
             // Prevents the "Security alert" triggered when debug + release are both installed
             // and both register for the same db-<appKey>:// URI scheme.
             manifestPlaceholders["dropboxAppKey"] = "u43ocp6pqvwaiu1"
-            // S3519: custom debug keystore (debugCustom) and the default Android debug keystore.
-            manifestPlaceholders["msalSignaturePathPrimary"] = "/iRMe/7fhUe3Plj8y2z5NIOOXsZ8="
+            // S3519 / S4935: workstation default Android debug keystore (SHA-1 E8:F8:B9:..:F9:74)
+            // and legacy debug keystore (SHA-1 59:D4:48:..:F5:EB). Disjoint from defaultConfig's release keys.
+            manifestPlaceholders["msalSignaturePathPrimary"] = "/6Pi5ghbtE2pegtMm+rJflIEB+XQ="
             manifestPlaceholders["msalSignaturePathSecondary"] = "/WdRIvjP3wXJ5jte7TPUOqtT59es="
         }
         release {

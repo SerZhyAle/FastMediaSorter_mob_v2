@@ -4235,4 +4235,9 @@
     <string name="main_first_step_hint_action">Ajouter un dossier</string>
     <string name="share_to_none_enabled">Aucune cible « Envoyer vers.. » n’est activée pour ce type d’élément. Activez-en une dans Paramètres - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">Station ajoutée à « Perso »</string>
+    <string name="about_app_description">Parcourez vos fichiers multimédias et triez-les avec les actions rapides copier, déplacer et supprimer.</string>
+    <string name="about_version_line">Version %1$s</string>
+    <string name="about_author_line">Auteur : %1$s</string>
+    <string name="about_official_site">Site officiel</string>
+    <string name="about_watch_app_mention">Version montre : FastMedia Wear, une application pour les montres Wear OS.</string>
 </resources>

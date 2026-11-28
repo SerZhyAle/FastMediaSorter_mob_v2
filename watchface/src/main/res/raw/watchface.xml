@@ -115,133 +115,318 @@
             </Complication>
         </ComplicationSlot>
 
-        <!-- ========== backdrop (S3707) ==========
+        <!-- ========== backdrop (S3707, S4946) ==========
              The face repeats the watch app's backdrop: the code's backdrop field ((code mod 1024) / 256) stops the
              wave lanes at digit 1 and hides waves and particles at digits 2 and 3 (S3708 photo). A code of -1 (no provider)
-             clamps to 0, so a face nobody feeds keeps the S1677 motion. Tilt parallax is left alone:
-             a Gyro expression reading a reference is unmeasured, and a rejected expression would
-             blank the whole face.
+             clamps to 0, so a face nobody feeds keeps the S1677 motion.
              S3764: the style digits every decoder reads are now the mod idiom
              (clamp(code, 0, 262143) - floor(clamp(code, 0, 262143) / 1024) * 1024), so the phone
              battery band riding at x1024 folds out (S4562); the leading clamp guards the -1 no-provider
-             default, whose floor would otherwise fold into a false style of 399 and freeze the sea. -->
+             default, whose floor would otherwise fold into a false style of 399 and freeze the sea.
+             S4946: gated by <Condition> so [SECOND_MILLISECOND] transforms and <Gyro> sensor bindings exist
+             only when backdrop == 0 AND the watch battery is above 25% (or charging). At yellow level
+             (11..25% discharging) or backdrop == 1 (still), a static still frame renders with zero
+             animations and zero gyro; at red level (<= 10% discharging) or backdrop >= 2, nothing draws. -->
         <Group name="backdrop" x="0" y="0" width="480" height="480" alpha="255">
-            <Transform target="alpha" value="255 * (1 - clamp(floor((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) / 512), 0, 1))" />
-
-        <!-- ========== motion direction (S4019) ==========
-             WAVE-PARTICLES rule 5: lanes and particles travel along one session direction d, at any
-             angle. Everything that moves sits in this group and is drawn horizontally in its own
-             frame; the group turns that frame about the face centre. The format has no random
-             source, so the session is the hour: ([DAY_OF_YEAR] * 24 + [HOUR_0_23]) stepped by the
-             golden ratio gives a direction unrelated to the previous hour's. Turning the 480x480
-             frame about its centre keeps the round clip covered at every angle, because a point
-             outside the square is farther than 240 px from the centre and so outside the circle. -->
-        <Group name="motion_dir" x="0" y="0" width="480" height="480" pivotX="0.5" pivotY="0.5" angle="0">
-            <Transform target="angle" value="360 * fract(([DAY_OF_YEAR] * 24 + [HOUR_0_23]) * 0.618034)" />
-
-        <!-- ========== waves, interactive (S3707 redraw, S4019 centred) ==========
-             The lanes follow the WAVE-PARTICLES contract v0.12 the watch app's WaveParticleBackground
-             renders, within the format's vector limits (no polyline primitive, so a sine lane stays
-             an arc chain, one arc per half wave):
-             - 4 lanes (contract rolls 3-6; the style slot carries 4 lane colours) bunched around the
-               field centre as section 4 places them (c = (w/2, h/2)): baselines 213/231/249/267, the
-               contract's 0.038 x 480 spacing, with per-lane phase 0.8 rad = 152 px steps
-               (0/152/305/457) - the offsets are what break the uniform-sea read;
-             - wavelength 1200 px (contract frequency 0.0105 rad per buffer pixel at half resolution);
-             - amplitude fraction 0.38 (contract rolls 0.28-0.48): a crest reaches baseline +/- 182 px,
-               so the lanes sweep the whole face and not only its lower half;
-             - one speed for every lane: 1200 px per 60 s - the app's 22.9 px/s rounded to a cycle
-               that divides the minute, so the fract sawtooth wraps without a seam;
-             - breathing: the app's amplitude envelope 0.40 + 0.60|sin(0.4t + 0.2 lane)| (65.4 s
-               period) drawn as a scaleY about the lane's baseline, 60 s cycle, lanes 0.2 rad apart;
-               the still digit freezes it at full amplitude with the same motion factor as the slide;
-             - stroke 5 px at alpha 0.30 (contract (0.28 + 0.16) x 0.70 = 0.308).
-             The app's accumulating trail wash has no vector equivalent. Each hump is the 125-degree
-             arc of the circle through its two crossings and its peak (radius 338.25 for half-period
-             600, amplitude 182), so neighbouring humps meet at matching tangents. -->
-        <Group name="waves" x="0" y="0" width="480" height="480" alpha="255">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <!-- Lane 1: baseline 213, phase 0 px. Arcs cover the 1680 px the slide can expose. -->
-            <Group name="wave_lane_1" x="0" y="0" width="1680" height="480" tintColor="#ff0b82eb" pivotY="0.44375">
-                <Transform target="tintColor" value="[REFERENCE.fmsLane1]" />
-                <Transform target="x" value="(0 - 1200) * fract([SECOND_MILLISECOND] / 60) * (1 - clamp(floor((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) / 256), 0, 1))" />
-                <Transform target="scaleY" value="1 - 0.6 * (1 - abs(sin(3.14159 * [SECOND_MILLISECOND] / 60))) * (1 - clamp(floor((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) / 256), 0, 1))" />
-                <PartDraw x="0" y="0" width="1680" height="480">
-                    <Gyro x="[ACCELEROMETER_ANGLE_X] * 0.1" y="[ACCELEROMETER_ANGLE_Y] * 0.04" />
-                    <Arc centerX="300" centerY="369.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
-                        <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
-                    </Arc>
-                    <Arc centerX="900" centerY="56.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
-                        <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
-                    </Arc>
-                    <Arc centerX="1500" centerY="369.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
-                        <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
-                    </Arc>
-                </PartDraw>
-            </Group>
-            <!-- Lane 2: baseline 231, phase 152 px. -->
-            <Group name="wave_lane_2" x="0" y="0" width="1680" height="480" tintColor="#ff3d9bef" pivotY="0.48125">
-                <Transform target="tintColor" value="[REFERENCE.fmsLane2]" />
-                <Transform target="x" value="(0 - 1200) * fract([SECOND_MILLISECOND] / 60) * (1 - clamp(floor((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) / 256), 0, 1))" />
-                <Transform target="scaleY" value="1 - 0.6 * (1 - abs(sin(3.14159 * [SECOND_MILLISECOND] / 60 + 0.2))) * (1 - clamp(floor((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) / 256), 0, 1))" />
-                <PartDraw x="0" y="0" width="1680" height="480">
-                    <Gyro x="[ACCELEROMETER_ANGLE_X] * 0.1" y="[ACCELEROMETER_ANGLE_Y] * 0.04" />
-                    <Arc centerX="-148" centerY="74.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
-                        <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
-                    </Arc>
-                    <Arc centerX="452" centerY="387.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
-                        <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
-                    </Arc>
-                    <Arc centerX="1052" centerY="74.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
-                        <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
-                    </Arc>
-                    <Arc centerX="1652" centerY="387.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
-                        <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
-                    </Arc>
-                </PartDraw>
-            </Group>
-            <!-- Lane 3: baseline 249, phase 305 px. -->
-            <Group name="wave_lane_3" x="0" y="0" width="1680" height="480" tintColor="#ff6db4f3" pivotY="0.51875">
-                <Transform target="tintColor" value="[REFERENCE.fmsLane3]" />
-                <Transform target="x" value="(0 - 1200) * fract([SECOND_MILLISECOND] / 60) * (1 - clamp(floor((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) / 256), 0, 1))" />
-                <Transform target="scaleY" value="1 - 0.6 * (1 - abs(sin(3.14159 * [SECOND_MILLISECOND] / 60 + 0.4))) * (1 - clamp(floor((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) / 256), 0, 1))" />
-                <PartDraw x="0" y="0" width="1680" height="480">
-                    <Gyro x="[ACCELEROMETER_ANGLE_X] * 0.1" y="[ACCELEROMETER_ANGLE_Y] * 0.04" />
-                    <Arc centerX="5" centerY="92.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
-                        <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
-                    </Arc>
-                    <Arc centerX="605" centerY="405.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
-                        <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
-                    </Arc>
-                    <Arc centerX="1205" centerY="92.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
-                        <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
-                    </Arc>
-                    <Arc centerX="1805" centerY="405.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
-                        <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
-                    </Arc>
-                </PartDraw>
-            </Group>
-            <!-- Lane 4: baseline 267, phase 457 px. -->
-            <Group name="wave_lane_4" x="0" y="0" width="1680" height="480" tintColor="#ff98cff1" pivotY="0.55625">
-                <Transform target="tintColor" value="[REFERENCE.fmsLane4]" />
-                <Transform target="x" value="(0 - 1200) * fract([SECOND_MILLISECOND] / 60) * (1 - clamp(floor((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) / 256), 0, 1))" />
-                <Transform target="scaleY" value="1 - 0.6 * (1 - abs(sin(3.14159 * [SECOND_MILLISECOND] / 60 + 0.6))) * (1 - clamp(floor((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) / 256), 0, 1))" />
-                <PartDraw x="0" y="0" width="1680" height="480">
-                    <Gyro x="[ACCELEROMETER_ANGLE_X] * 0.1" y="[ACCELEROMETER_ANGLE_Y] * 0.04" />
-                    <Arc centerX="157" centerY="110.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
-                        <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
-                    </Arc>
-                    <Arc centerX="757" centerY="423.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
-                        <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
-                    </Arc>
-                    <Arc centerX="1357" centerY="110.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
-                        <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
-                    </Arc>
-                    <Arc centerX="1957" centerY="423.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
-                        <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
-                    </Arc>
-                </PartDraw>
-            </Group>
+            <Condition>
+                <Expressions>
+                    <Expression name="animate_active"><![CDATA[([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25) && (clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) < 256]]></Expression>
+                    <Expression name="still_active"><![CDATA[([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) && (clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) < 512]]></Expression>
+                </Expressions>
+                <Compare expression="animate_active">
+                    <!-- ========== motion direction (S4019) ==========
+                         WAVE-PARTICLES rule 5: lanes and particles travel along one session direction d, at any
+                         angle. Everything that moves sits in this group and is drawn horizontally in its own
+                         frame; the group turns that frame about the face centre. The format has no random
+                         source, so the session is the hour: ([DAY_OF_YEAR] * 24 + [HOUR_0_23]) stepped by the
+                         golden ratio gives a direction unrelated to the previous hour's. Turning the 480x480
+                         frame about its centre keeps the round clip covered at every angle, because a point
+                         outside the square is farther than 240 px from the centre and so outside the circle. -->
+                    <Group name="motion_dir" x="0" y="0" width="480" height="480" pivotX="0.5" pivotY="0.5" angle="0">
+                        <Transform target="angle" value="360 * fract(([DAY_OF_YEAR] * 24 + [HOUR_0_23]) * 0.618034)" />
+
+                    <!-- ========== waves, interactive (S3707 redraw, S4019 centred) ========== -->
+                    <Group name="waves" x="0" y="0" width="480" height="480" alpha="255">
+                        <!-- Lane 1: baseline 213, phase 0 px. Arcs cover the 1680 px the slide can expose. -->
+                        <Group name="wave_lane_1" x="0" y="0" width="1680" height="480" tintColor="#ff0b82eb" pivotY="0.44375">
+                            <Transform target="tintColor" value="[REFERENCE.fmsLane1]" />
+                            <Transform target="x" value="(0 - 1200) * fract([SECOND_MILLISECOND] / 60)" />
+                            <Transform target="scaleY" value="1 - 0.6 * (1 - abs(sin(3.14159 * [SECOND_MILLISECOND] / 60)))" />
+                            <PartDraw x="0" y="0" width="1680" height="480">
+                                <Gyro x="[ACCELEROMETER_ANGLE_X] * 0.1" y="[ACCELEROMETER_ANGLE_Y] * 0.04" />
+                                <Arc centerX="300" centerY="369.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                                <Arc centerX="900" centerY="56.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                                <Arc centerX="1500" centerY="369.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                            </PartDraw>
+                        </Group>
+                        <!-- Lane 2: baseline 231, phase 152 px. -->
+                        <Group name="wave_lane_2" x="0" y="0" width="1680" height="480" tintColor="#ff3d9bef" pivotY="0.48125">
+                            <Transform target="tintColor" value="[REFERENCE.fmsLane2]" />
+                            <Transform target="x" value="(0 - 1200) * fract([SECOND_MILLISECOND] / 60)" />
+                            <Transform target="scaleY" value="1 - 0.6 * (1 - abs(sin(3.14159 * [SECOND_MILLISECOND] / 60 + 0.2)))" />
+                            <PartDraw x="0" y="0" width="1680" height="480">
+                                <Gyro x="[ACCELEROMETER_ANGLE_X] * 0.1" y="[ACCELEROMETER_ANGLE_Y] * 0.04" />
+                                <Arc centerX="-148" centerY="74.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                                <Arc centerX="452" centerY="387.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                                <Arc centerX="1052" centerY="74.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                                <Arc centerX="1652" centerY="387.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                            </PartDraw>
+                        </Group>
+                        <!-- Lane 3: baseline 249, phase 305 px. -->
+                        <Group name="wave_lane_3" x="0" y="0" width="1680" height="480" tintColor="#ff6db4f3" pivotY="0.51875">
+                            <Transform target="tintColor" value="[REFERENCE.fmsLane3]" />
+                            <Transform target="x" value="(0 - 1200) * fract([SECOND_MILLISECOND] / 60)" />
+                            <Transform target="scaleY" value="1 - 0.6 * (1 - abs(sin(3.14159 * [SECOND_MILLISECOND] / 60 + 0.4)))" />
+                            <PartDraw x="0" y="0" width="1680" height="480">
+                                <Gyro x="[ACCELEROMETER_ANGLE_X] * 0.1" y="[ACCELEROMETER_ANGLE_Y] * 0.04" />
+                                <Arc centerX="5" centerY="92.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                                <Arc centerX="605" centerY="405.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                                <Arc centerX="1205" centerY="92.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                                <Arc centerX="1805" centerY="405.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                            </PartDraw>
+                        </Group>
+                        <!-- Lane 4: baseline 267, phase 457 px. -->
+                        <Group name="wave_lane_4" x="0" y="0" width="1680" height="480" tintColor="#ff98cff1" pivotY="0.55625">
+                            <Transform target="tintColor" value="[REFERENCE.fmsLane4]" />
+                            <Transform target="x" value="(0 - 1200) * fract([SECOND_MILLISECOND] / 60)" />
+                            <Transform target="scaleY" value="1 - 0.6 * (1 - abs(sin(3.14159 * [SECOND_MILLISECOND] / 60 + 0.6)))" />
+                            <PartDraw x="0" y="0" width="1680" height="480">
+                                <Gyro x="[ACCELEROMETER_ANGLE_X] * 0.1" y="[ACCELEROMETER_ANGLE_Y] * 0.04" />
+                                <Arc centerX="157" centerY="110.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                                <Arc centerX="757" centerY="423.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                                <Arc centerX="1357" centerY="110.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                                <Arc centerX="1957" centerY="423.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                            </PartDraw>
+                        </Group>
+                    </Group>
+
+                    <!-- ========== particles (S3707 redraw, S4019 two-axis motion) ========== -->
+                    <Group name="particles" x="0" y="0" width="480" height="480" alpha="255">
+                        <!-- far layer: 12 px/s along d with the waves, sways across d every 30 s -->
+                        <PartDraw name="particles_far" x="0" y="0" width="720" height="544" tintColor="#ffc4e3f7">
+                            <Transform target="tintColor" value="[REFERENCE.fmsParticleFar]" />
+                            <Transform target="x" value="(0 - 240) * fract([SECOND_MILLISECOND] / 20)" />
+                            <Transform target="y" value="(0 - 32) + 32 * sin(6.28318 * [SECOND_MILLISECOND] / 30)" />
+                            <Gyro x="[ACCELEROMETER_ANGLE_X] * 0.25" y="[ACCELEROMETER_ANGLE_Y] * 0.08" />
+                            <Ellipse x="147.8" y="59.5" width="4" height="4">
+                                <Fill color="#52ffffff" />
+                            </Ellipse>
+                            <Ellipse x="30.3" y="195" width="4.5" height="4.5">
+                                <Fill color="#52ffffff" />
+                            </Ellipse>
+                            <Ellipse x="92.7" y="389.2" width="4.6" height="4.6">
+                                <Fill color="#52ffffff" />
+                            </Ellipse>
+                            <Ellipse x="118.5" y="461.2" width="4.8" height="4.8">
+                                <Fill color="#52ffffff" />
+                            </Ellipse>
+                            <Ellipse x="387.8" y="59.5" width="4" height="4">
+                                <Fill color="#52ffffff" />
+                            </Ellipse>
+                            <Ellipse x="270.3" y="195" width="4.5" height="4.5">
+                                <Fill color="#52ffffff" />
+                            </Ellipse>
+                            <Ellipse x="332.7" y="389.2" width="4.6" height="4.6">
+                                <Fill color="#52ffffff" />
+                            </Ellipse>
+                            <Ellipse x="358.5" y="461.2" width="4.8" height="4.8">
+                                <Fill color="#52ffffff" />
+                            </Ellipse>
+                            <Ellipse x="627.8" y="59.5" width="4" height="4">
+                                <Fill color="#52ffffff" />
+                            </Ellipse>
+                            <Ellipse x="510.3" y="195" width="4.5" height="4.5">
+                                <Fill color="#52ffffff" />
+                            </Ellipse>
+                            <Ellipse x="572.7" y="389.2" width="4.6" height="4.6">
+                                <Fill color="#52ffffff" />
+                            </Ellipse>
+                            <Ellipse x="598.5" y="461.2" width="4.8" height="4.8">
+                                <Fill color="#52ffffff" />
+                            </Ellipse>
+                        </PartDraw>
+                        <!-- mid layer: 24 px/s along d with the waves, sways across d every 20 s -->
+                        <PartDraw name="particles_mid" x="0" y="0" width="720" height="544" tintColor="#ffcfe7fb">
+                            <Transform target="tintColor" value="[REFERENCE.fmsParticleMid]" />
+                            <Transform target="x" value="(0 - 240) * fract([SECOND_MILLISECOND] / 10)" />
+                            <Transform target="y" value="(0 - 32) + 32 * sin(6.28318 * [SECOND_MILLISECOND] / 20 + 1)" />
+                            <Gyro x="[ACCELEROMETER_ANGLE_X] * 0.45" y="[ACCELEROMETER_ANGLE_Y] * 0.15" />
+                            <Ellipse x="61.8" y="149.8" width="6.6" height="6.6">
+                                <Fill color="#6bffffff" />
+                            </Ellipse>
+                            <Ellipse x="22.4" y="340.8" width="6.8" height="6.8">
+                                <Fill color="#6bffffff" />
+                            </Ellipse>
+                            <Ellipse x="43.5" y="411.5" width="6.8" height="6.8">
+                                <Fill color="#6bffffff" />
+                            </Ellipse>
+                            <Ellipse x="301.8" y="149.8" width="6.6" height="6.6">
+                                <Fill color="#6bffffff" />
+                            </Ellipse>
+                            <Ellipse x="262.4" y="340.8" width="6.8" height="6.8">
+                                <Fill color="#6bffffff" />
+                            </Ellipse>
+                            <Ellipse x="283.5" y="411.5" width="6.8" height="6.8">
+                                <Fill color="#6bffffff" />
+                            </Ellipse>
+                            <Ellipse x="541.8" y="149.8" width="6.6" height="6.6">
+                                <Fill color="#6bffffff" />
+                            </Ellipse>
+                            <Ellipse x="502.4" y="340.8" width="6.8" height="6.8">
+                                <Fill color="#6bffffff" />
+                            </Ellipse>
+                            <Ellipse x="523.5" y="411.5" width="6.8" height="6.8">
+                                <Fill color="#6bffffff" />
+                            </Ellipse>
+                        </PartDraw>
+                        <!-- near layer: 8 px/s along d against the waves, sways across d every 15 s -->
+                        <PartDraw name="particles_near" x="0" y="0" width="720" height="544" tintColor="#ffe3f2fe">
+                            <Transform target="tintColor" value="[REFERENCE.fmsParticleNear]" />
+                            <Transform target="x" value="(0 - 240) + 240 * fract([SECOND_MILLISECOND] / 30)" />
+                            <Transform target="y" value="(0 - 32) + 32 * sin(6.28318 * [SECOND_MILLISECOND] / 15 + 2)" />
+                            <Gyro x="[ACCELEROMETER_ANGLE_X] * 0.7" y="[ACCELEROMETER_ANGLE_Y] * 0.24" />
+                            <Ellipse x="182.3" y="35.6" width="8.3" height="8.3">
+                                <Fill color="#7dffffff" />
+                            </Ellipse>
+                            <Ellipse x="34.8" y="279.4" width="7.6" height="7.6">
+                                <Fill color="#7dffffff" />
+                            </Ellipse>
+                            <Ellipse x="109.5" y="377.8" width="9.7" height="9.7">
+                                <Fill color="#7dffffff" />
+                            </Ellipse>
+                            <Ellipse x="422.3" y="35.6" width="8.3" height="8.3">
+                                <Fill color="#7dffffff" />
+                            </Ellipse>
+                            <Ellipse x="274.8" y="279.4" width="7.6" height="7.6">
+                                <Fill color="#7dffffff" />
+                            </Ellipse>
+                            <Ellipse x="349.5" y="377.8" width="9.7" height="9.7">
+                                <Fill color="#7dffffff" />
+                            </Ellipse>
+                            <Ellipse x="662.3" y="35.6" width="8.3" height="8.3">
+                                <Fill color="#7dffffff" />
+                            </Ellipse>
+                            <Ellipse x="514.8" y="279.4" width="7.6" height="7.6">
+                                <Fill color="#7dffffff" />
+                            </Ellipse>
+                            <Ellipse x="589.5" y="377.8" width="9.7" height="9.7">
+                                <Fill color="#7dffffff" />
+                            </Ellipse>
+                        </PartDraw>
+                    </Group>
+
+                    </Group>
+                </Compare>
+                <Compare expression="still_active">
+                    <Group name="motion_dir_still" x="0" y="0" width="480" height="480" pivotX="0.5" pivotY="0.5" angle="0">
+                        <Transform target="angle" value="360 * fract(([DAY_OF_YEAR] * 24 + [HOUR_0_23]) * 0.618034)" />
+                        <Group name="waves_still" x="0" y="0" width="480" height="480" alpha="255">
+                            <PartDraw x="0" y="0" width="480" height="480" tintColor="#ff0b82eb">
+                                <Transform target="tintColor" value="[REFERENCE.fmsLane1]" />
+                                <Arc centerX="300" centerY="369.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="480" height="480" tintColor="#ff3d9bef">
+                                <Transform target="tintColor" value="[REFERENCE.fmsLane2]" />
+                                <Arc centerX="-148" centerY="74.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                                <Arc centerX="452" centerY="387.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="480" height="480" tintColor="#ff6db4f3">
+                                <Transform target="tintColor" value="[REFERENCE.fmsLane3]" />
+                                <Arc centerX="5" centerY="92.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                                <Arc centerX="605" centerY="405.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="480" height="480" tintColor="#ff98cff1">
+                                <Transform target="tintColor" value="[REFERENCE.fmsLane4]" />
+                                <Arc centerX="157" centerY="110.75" width="676.5" height="676.5" startAngle="117.5" endAngle="242.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                                <Arc centerX="757" centerY="423.25" width="676.5" height="676.5" startAngle="297.5" endAngle="62.5">
+                                    <Stroke color="#4dffffff" thickness="5" cap="ROUND" />
+                                </Arc>
+                            </PartDraw>
+                        </Group>
+                        <Group name="particles_still" x="0" y="0" width="480" height="480" alpha="255">
+                            <PartDraw x="0" y="0" width="480" height="480" tintColor="#ffc4e3f7">
+                                <Transform target="tintColor" value="[REFERENCE.fmsParticleFar]" />
+                                <Ellipse x="147.8" y="59.5" width="4" height="4"><Fill color="#52ffffff" /></Ellipse>
+                                <Ellipse x="30.3" y="195" width="4.5" height="4.5"><Fill color="#52ffffff" /></Ellipse>
+                                <Ellipse x="92.7" y="389.2" width="4.6" height="4.6"><Fill color="#52ffffff" /></Ellipse>
+                                <Ellipse x="118.5" y="461.2" width="4.8" height="4.8"><Fill color="#52ffffff" /></Ellipse>
+                                <Ellipse x="387.8" y="59.5" width="4" height="4"><Fill color="#52ffffff" /></Ellipse>
+                                <Ellipse x="270.3" y="195" width="4.5" height="4.5"><Fill color="#52ffffff" /></Ellipse>
+                                <Ellipse x="332.7" y="389.2" width="4.6" height="4.6"><Fill color="#52ffffff" /></Ellipse>
+                                <Ellipse x="358.5" y="461.2" width="4.8" height="4.8"><Fill color="#52ffffff" /></Ellipse>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="480" height="480" tintColor="#ffcfe7fb">
+                                <Transform target="tintColor" value="[REFERENCE.fmsParticleMid]" />
+                                <Ellipse x="61.8" y="149.8" width="6.6" height="6.6"><Fill color="#6bffffff" /></Ellipse>
+                                <Ellipse x="22.4" y="340.8" width="6.8" height="6.8"><Fill color="#6bffffff" /></Ellipse>
+                                <Ellipse x="43.5" y="411.5" width="6.8" height="6.8"><Fill color="#6bffffff" /></Ellipse>
+                                <Ellipse x="301.8" y="149.8" width="6.6" height="6.6"><Fill color="#6bffffff" /></Ellipse>
+                                <Ellipse x="262.4" y="340.8" width="6.8" height="6.8"><Fill color="#6bffffff" /></Ellipse>
+                                <Ellipse x="283.5" y="411.5" width="6.8" height="6.8"><Fill color="#6bffffff" /></Ellipse>
+                            </PartDraw>
+                            <PartDraw x="0" y="0" width="480" height="480" tintColor="#ffe3f2fe">
+                                <Transform target="tintColor" value="[REFERENCE.fmsParticleNear]" />
+                                <Ellipse x="182.3" y="35.6" width="8.3" height="8.3"><Fill color="#7dffffff" /></Ellipse>
+                                <Ellipse x="34.8" y="279.4" width="7.6" height="7.6"><Fill color="#7dffffff" /></Ellipse>
+                                <Ellipse x="109.5" y="377.8" width="9.7" height="9.7"><Fill color="#7dffffff" /></Ellipse>
+                                <Ellipse x="422.3" y="35.6" width="8.3" height="8.3"><Fill color="#7dffffff" /></Ellipse>
+                                <Ellipse x="274.8" y="279.4" width="7.6" height="7.6"><Fill color="#7dffffff" /></Ellipse>
+                                <Ellipse x="349.5" y="377.8" width="9.7" height="9.7"><Fill color="#7dffffff" /></Ellipse>
+                            </PartDraw>
+                        </Group>
+                    </Group>
+                </Compare>
+                <Default>
+                    <PartDraw x="0" y="0" width="1" height="1">
+                        <Rectangle x="0" y="0" width="1" height="1">
+                            <Fill color="#00000000" />
+                        </Rectangle>
+                    </PartDraw>
+                </Default>
+            </Condition>
         </Group>
 
         <!-- ========== waves, ambient ========== -->
@@ -261,145 +446,6 @@
                     <Stroke color="#ff5c6b7d" thickness="2" cap="ROUND" />
                 </Arc>
             </PartDraw>
-        </Group>
-
-        <!-- ========== particles (S3707 redraw, S4019 two-axis motion) ==========
-             Section 3.2 moves a particle along d with a jitter on both axes; the dots here drift
-             along d with the frame above and sway across it, so no layer travels on one straight
-             line. Far drifts 12 px/s and mid 24 px/s with the waves, near 8 px/s against them - the
-             contract's counter-drift, whose -0.35 factor makes it the slowest. Each layer also sways
-             +/-32 px across d on its own sine, with a period that divides the minute so the
-             SECOND_MILLISECOND wrap is seamless. A dot field cannot drift in a sawtooth without a
-             jump at the wrap, so every layer is a dot tile one 240 px drift period wide, copied at
-             +240 and +480, and 480 + 2 x the sway tall: the canvas covers the field in both axes
-             wherever the slide and the sway stand. Counts are the reduced profile's (rule 13: at
-             most 20 on screen - 10 per tile, two tiles across the face) and no dot is brighter
-             than the contract's settled particle opacity 0.49 (rule 16). Hidden entirely in
-             ambient: motion on an always-on screen costs power and reads as nothing, and every lit
-             particle spends part of the 15% budget. -->
-        <Group name="particles" x="0" y="0" width="480" height="480" alpha="255">
-            <Variant mode="AMBIENT" target="alpha" value="0" />
-            <!-- far layer: 12 px/s along d with the waves, sways across d every 30 s;
-                 each layer carries its own Gyro coefficient on purpose - one shared value would
-                 move the whole field as a single rigid sheet instead of a scatter with depth. -->
-            <PartDraw name="particles_far" x="0" y="0" width="720" height="544" tintColor="#ffc4e3f7">
-                <Transform target="tintColor" value="[REFERENCE.fmsParticleFar]" />
-                <Transform target="x" value="(0 - 240) * fract([SECOND_MILLISECOND] / 20) * (1 - clamp(floor((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) / 256), 0, 1))" />
-                <Transform target="y" value="(0 - 32) + 32 * sin(6.28318 * [SECOND_MILLISECOND] / 30) * (1 - clamp(floor((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) / 256), 0, 1))" />
-                <Gyro x="[ACCELEROMETER_ANGLE_X] * 0.25" y="[ACCELEROMETER_ANGLE_Y] * 0.08" />
-                <Ellipse x="147.8" y="59.5" width="4" height="4">
-                    <Fill color="#52ffffff" />
-                </Ellipse>
-                <Ellipse x="30.3" y="195" width="4.5" height="4.5">
-                    <Fill color="#52ffffff" />
-                </Ellipse>
-                <Ellipse x="92.7" y="389.2" width="4.6" height="4.6">
-                    <Fill color="#52ffffff" />
-                </Ellipse>
-                <Ellipse x="118.5" y="461.2" width="4.8" height="4.8">
-                    <Fill color="#52ffffff" />
-                </Ellipse>
-                <Ellipse x="387.8" y="59.5" width="4" height="4">
-                    <Fill color="#52ffffff" />
-                </Ellipse>
-                <Ellipse x="270.3" y="195" width="4.5" height="4.5">
-                    <Fill color="#52ffffff" />
-                </Ellipse>
-                <Ellipse x="332.7" y="389.2" width="4.6" height="4.6">
-                    <Fill color="#52ffffff" />
-                </Ellipse>
-                <Ellipse x="358.5" y="461.2" width="4.8" height="4.8">
-                    <Fill color="#52ffffff" />
-                </Ellipse>
-                <Ellipse x="627.8" y="59.5" width="4" height="4">
-                    <Fill color="#52ffffff" />
-                </Ellipse>
-                <Ellipse x="510.3" y="195" width="4.5" height="4.5">
-                    <Fill color="#52ffffff" />
-                </Ellipse>
-                <Ellipse x="572.7" y="389.2" width="4.6" height="4.6">
-                    <Fill color="#52ffffff" />
-                </Ellipse>
-                <Ellipse x="598.5" y="461.2" width="4.8" height="4.8">
-                    <Fill color="#52ffffff" />
-                </Ellipse>
-            </PartDraw>
-            <!-- mid layer: 24 px/s along d with the waves, sways across d every 20 s;
-                 each layer carries its own Gyro coefficient on purpose - one shared value would
-                 move the whole field as a single rigid sheet instead of a scatter with depth. -->
-            <PartDraw name="particles_mid" x="0" y="0" width="720" height="544" tintColor="#ffcfe7fb">
-                <Transform target="tintColor" value="[REFERENCE.fmsParticleMid]" />
-                <Transform target="x" value="(0 - 240) * fract([SECOND_MILLISECOND] / 10) * (1 - clamp(floor((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) / 256), 0, 1))" />
-                <Transform target="y" value="(0 - 32) + 32 * sin(6.28318 * [SECOND_MILLISECOND] / 20 + 1) * (1 - clamp(floor((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) / 256), 0, 1))" />
-                <Gyro x="[ACCELEROMETER_ANGLE_X] * 0.45" y="[ACCELEROMETER_ANGLE_Y] * 0.15" />
-                <Ellipse x="61.8" y="149.8" width="6.6" height="6.6">
-                    <Fill color="#6bffffff" />
-                </Ellipse>
-                <Ellipse x="22.4" y="340.8" width="6.8" height="6.8">
-                    <Fill color="#6bffffff" />
-                </Ellipse>
-                <Ellipse x="43.5" y="411.5" width="6.8" height="6.8">
-                    <Fill color="#6bffffff" />
-                </Ellipse>
-                <Ellipse x="301.8" y="149.8" width="6.6" height="6.6">
-                    <Fill color="#6bffffff" />
-                </Ellipse>
-                <Ellipse x="262.4" y="340.8" width="6.8" height="6.8">
-                    <Fill color="#6bffffff" />
-                </Ellipse>
-                <Ellipse x="283.5" y="411.5" width="6.8" height="6.8">
-                    <Fill color="#6bffffff" />
-                </Ellipse>
-                <Ellipse x="541.8" y="149.8" width="6.6" height="6.6">
-                    <Fill color="#6bffffff" />
-                </Ellipse>
-                <Ellipse x="502.4" y="340.8" width="6.8" height="6.8">
-                    <Fill color="#6bffffff" />
-                </Ellipse>
-                <Ellipse x="523.5" y="411.5" width="6.8" height="6.8">
-                    <Fill color="#6bffffff" />
-                </Ellipse>
-            </PartDraw>
-            <!-- near layer: 8 px/s along d against the waves, sways across d every 15 s;
-                 each layer carries its own Gyro coefficient on purpose - one shared value would
-                 move the whole field as a single rigid sheet instead of a scatter with depth. -->
-            <PartDraw name="particles_near" x="0" y="0" width="720" height="544" tintColor="#ffe3f2fe">
-                <Transform target="tintColor" value="[REFERENCE.fmsParticleNear]" />
-                <Transform target="x" value="(0 - 240) + 240 * fract([SECOND_MILLISECOND] / 30) * (1 - clamp(floor((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) / 256), 0, 1))" />
-                <Transform target="y" value="(0 - 32) + 32 * sin(6.28318 * [SECOND_MILLISECOND] / 15 + 2) * (1 - clamp(floor((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) / 256), 0, 1))" />
-                <Gyro x="[ACCELEROMETER_ANGLE_X] * 0.7" y="[ACCELEROMETER_ANGLE_Y] * 0.24" />
-                <Ellipse x="182.3" y="35.6" width="8.3" height="8.3">
-                    <Fill color="#7dffffff" />
-                </Ellipse>
-                <Ellipse x="34.8" y="279.4" width="7.6" height="7.6">
-                    <Fill color="#7dffffff" />
-                </Ellipse>
-                <Ellipse x="109.5" y="377.8" width="9.7" height="9.7">
-                    <Fill color="#7dffffff" />
-                </Ellipse>
-                <Ellipse x="422.3" y="35.6" width="8.3" height="8.3">
-                    <Fill color="#7dffffff" />
-                </Ellipse>
-                <Ellipse x="274.8" y="279.4" width="7.6" height="7.6">
-                    <Fill color="#7dffffff" />
-                </Ellipse>
-                <Ellipse x="349.5" y="377.8" width="9.7" height="9.7">
-                    <Fill color="#7dffffff" />
-                </Ellipse>
-                <Ellipse x="662.3" y="35.6" width="8.3" height="8.3">
-                    <Fill color="#7dffffff" />
-                </Ellipse>
-                <Ellipse x="514.8" y="279.4" width="7.6" height="7.6">
-                    <Fill color="#7dffffff" />
-                </Ellipse>
-                <Ellipse x="589.5" y="377.8" width="9.7" height="9.7">
-                    <Fill color="#7dffffff" />
-                </Ellipse>
-            </PartDraw>
-        </Group>
-
-        </Group>
-
         </Group>
 
         <!-- ========== watch battery bar (S3764) ==========
@@ -497,6 +543,67 @@
                             <Fill color="#00000000" />
                         </Rectangle>
                     </PartDraw>
+                </Default>
+            </Condition>
+        </Group>
+        <!-- S4946: tiny right-aligned percentage (0-19) to the left of watch_battery_bar when < 20%,
+             keeping the bar itself centred at x=195. Positioned at (177, 9) so its top-left corner
+             remains inside the 240 px circle clip and 2 px clear of the bar and top-left slot. -->
+        <Group name="watch_battery_label" x="177" y="9" width="16" height="12" alpha="255">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Condition>
+                <Expressions>
+                    <Expression name="charging_lt20"><![CDATA[[BATTERY_CHARGING_STATUS] && [BATTERY_PERCENT] < 20]]></Expression>
+                    <Expression name="charging"><![CDATA[[BATTERY_CHARGING_STATUS]]]></Expression>
+                </Expressions>
+                <Compare expression="charging_lt20">
+                    <PartText x="0" y="0" width="16" height="12">
+                        <Text align="RIGHT">
+                            <Font family="SYNC_TO_DEVICE" size="10" weight="MEDIUM" slant="NORMAL" color="#FF4CAF50">
+                                <Template><![CDATA[%d]]><Parameter expression="[BATTERY_PERCENT]" /></Template>
+                            </Font>
+                        </Text>
+                    </PartText>
+                </Compare>
+                <Compare expression="charging">
+                    <PartDraw x="0" y="0" width="1" height="1">
+                        <Rectangle x="0" y="0" width="1" height="1">
+                            <Fill color="#00000000" />
+                        </Rectangle>
+                    </PartDraw>
+                </Compare>
+                <Default>
+                    <Condition>
+                        <Expressions>
+                            <Expression name="low"><![CDATA[[BATTERY_PERCENT] <= 10]]></Expression>
+                            <Expression name="mid_lt20"><![CDATA[[BATTERY_PERCENT] > 10 && [BATTERY_PERCENT] < 20]]></Expression>
+                        </Expressions>
+                        <Compare expression="low">
+                            <PartText x="0" y="0" width="16" height="12">
+                                <Text align="RIGHT">
+                                    <Font family="SYNC_TO_DEVICE" size="10" weight="MEDIUM" slant="NORMAL" color="#FFF44336">
+                                        <Template><![CDATA[%d]]><Parameter expression="[BATTERY_PERCENT]" /></Template>
+                                    </Font>
+                                </Text>
+                            </PartText>
+                        </Compare>
+                        <Compare expression="mid_lt20">
+                            <PartText x="0" y="0" width="16" height="12">
+                                <Text align="RIGHT">
+                                    <Font family="SYNC_TO_DEVICE" size="10" weight="MEDIUM" slant="NORMAL" color="#FFFFC107">
+                                        <Template><![CDATA[%d]]><Parameter expression="[BATTERY_PERCENT]" /></Template>
+                                    </Font>
+                                </Text>
+                            </PartText>
+                        </Compare>
+                        <Default>
+                            <PartDraw x="0" y="0" width="1" height="1">
+                                <Rectangle x="0" y="0" width="1" height="1">
+                                    <Fill color="#00000000" />
+                                </Rectangle>
+                            </PartDraw>
+                        </Default>
+                    </Condition>
                 </Default>
             </Condition>
         </Group>
@@ -883,17 +990,24 @@
              floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024): 0..100 is a discharging percent,
              101..201 a charging one (S4039, percent = band - 101), 202..254 is reserved and 255 is the
              stale sentinel. The fill's scaleX folds every band above 201 back to zero, so a stale,
-             reserved or never-received report renders the bare track (strategic §3.3's recorded
-             default) with no contour; the color Condition never shows, then, because the fill has
+             reserved or never-received report renders an empty track with no charging contour;
+             the color Condition never shows, then, because the fill has
              no width. Threshold colors
              follow the reference bar (ADR-2) and the 140x10 track fits the clip circle (farthest
-             corner 227.1 px against the 240 px radius). Hidden in ambient like the watch bar above. -->
+             corner 227.1 px against the 240 px radius). Hidden in ambient like the watch bar above.
+             S4943: both bars read alike, so this one carries the watch bar's permanent 1 px frame
+             (70% white, drawn before the fill); it stays on an empty track too. -->
         <Group name="phone_battery_bar" x="170" y="446" width="140" height="10" alpha="255">
             <ScreenReader stringId="phone_battery_bar_reader"><Parameter expression="(floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) - 101 * clamp(floor(floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) / 101), 0, 1)) * (1 - clamp(floor(floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) / 202), 0, 1)) + 255 * clamp(floor(floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) / 202), 0, 1)" /></ScreenReader>
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <PartDraw x="0" y="0" width="140" height="10">
                 <Rectangle x="0" y="0" width="140" height="10">
                     <Fill color="#66000000" />
+                </Rectangle>
+            </PartDraw>
+            <PartDraw x="0" y="0" width="140" height="10">
+                <Rectangle x="0.5" y="0.5" width="139" height="9">
+                    <Stroke color="#B3FFFFFF" thickness="1" />
                 </Rectangle>
             </PartDraw>
             <Group name="phone_battery_fill" x="0" y="0" width="140" height="10" pivotX="0">
@@ -941,7 +1055,7 @@
                 </Condition>
             </Group>
             <!-- S4039: contour of a fresh charging report, outside the scaled fill; stale and reserved
-                 bands (above 201) never match, so they keep the bare track. -->
+                 bands (above 201) never match, so they keep the plain frame. -->
             <Condition>
                 <Expressions>
                     <Expression name="charging"><![CDATA[floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) >= 101 && floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) <= 201]]></Expression>
@@ -952,6 +1066,53 @@
                             <Stroke color="#FFFFFFFF" thickness="2" />
                         </Rectangle>
                     </PartDraw>
+                </Compare>
+                <Default>
+                    <PartDraw x="0" y="0" width="1" height="1">
+                        <Rectangle x="0" y="0" width="1" height="1">
+                            <Fill color="#00000000" />
+                        </Rectangle>
+                    </PartDraw>
+                </Default>
+            </Condition>
+        </Group>
+        <!-- S4946: tiny right-aligned percentage (0-19) to the left of phone_battery_bar when fresh
+             level < 20%, keeping the bar centred at x=170. Guarded by fmsStyleCode >= 0 so an unbound
+             slot (-1 clamped to 0) never paints a false 0. -->
+        <Group name="phone_battery_label" x="152" y="445" width="16" height="12" alpha="255">
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+            <Condition>
+                <Expressions>
+                    <Expression name="charging_lt20"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) >= 101 && floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) < 120]]></Expression>
+                    <Expression name="low"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) <= 10]]></Expression>
+                    <Expression name="mid_lt20"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) > 10 && floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) < 20]]></Expression>
+                </Expressions>
+                <Compare expression="charging_lt20">
+                    <PartText x="0" y="0" width="16" height="12">
+                        <Text align="RIGHT">
+                            <Font family="SYNC_TO_DEVICE" size="10" weight="MEDIUM" slant="NORMAL" color="#FF4CAF50">
+                                <Template><![CDATA[%d]]><Parameter expression="floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) - 101" /></Template>
+                            </Font>
+                        </Text>
+                    </PartText>
+                </Compare>
+                <Compare expression="low">
+                    <PartText x="0" y="0" width="16" height="12">
+                        <Text align="RIGHT">
+                            <Font family="SYNC_TO_DEVICE" size="10" weight="MEDIUM" slant="NORMAL" color="#FFF44336">
+                                <Template><![CDATA[%d]]><Parameter expression="floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024)" /></Template>
+                            </Font>
+                        </Text>
+                    </PartText>
+                </Compare>
+                <Compare expression="mid_lt20">
+                    <PartText x="0" y="0" width="16" height="12">
+                        <Text align="RIGHT">
+                            <Font family="SYNC_TO_DEVICE" size="10" weight="MEDIUM" slant="NORMAL" color="#FFFFC107">
+                                <Template><![CDATA[%d]]><Parameter expression="floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024)" /></Template>
+                            </Font>
+                        </Text>
+                    </PartText>
                 </Compare>
                 <Default>
                     <PartDraw x="0" y="0" width="1" height="1">
@@ -1023,6 +1184,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
+                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
                     <PartImage x="25" y="13" width="37" height="37">
                         <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -1044,6 +1206,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
+                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
                     <PartImage x="22" y="22" width="43" height="43">
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                     </PartImage>
@@ -1063,6 +1226,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
+                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
                     <PartImage x="25" y="13" width="37" height="37">
                         <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -1090,6 +1254,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
+                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
                     <PartImage x="25" y="13" width="37" height="37">
                         <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -1127,6 +1292,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
+                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
                     <PartImage x="22" y="22" width="43" height="43">
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                     </PartImage>
@@ -1140,6 +1306,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
+                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
                     <PartImage x="25" y="13" width="37" height="37">
                         <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -1155,13 +1322,14 @@
             </Complication>
         </ComplicationSlot>
 
-        <!-- S3763: the top pair. Same 87 px button, mirrored about the dial's vertical centre, kept
+        <!-- S3763 / S4944: the top pair. Same 87 px button, mirrored about the dial's vertical centre, kept
              two pixels clear of the dial's Launch group (bottom edge y=110 against the group's
              y=112) and fully inside the 480x480 clip circle (farthest point 237 px from the face
-             centre against the 240 px radius). -->
+             centre against the 240 px radius). Bound to WearFaceSlot5 and WearFaceSlot6 so all six
+             visible watch-face buttons are configurable from the phone companion. -->
         <ComplicationSlot x="111" y="23" width="87" height="87" slotId="7" displayName="slot_top_left_label" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
+            <DefaultProviderPolicy primaryProvider="com.sza.fastmediasorter.debug/com.sza.fastmediasorter.wear.complication.WearFaceSlot5ComplicationService" primaryProviderType="SHORT_TEXT" secondaryProvider="com.sza.fastmediasorter/com.sza.fastmediasorter.wear.complication.WearFaceSlot5ComplicationService" secondaryProviderType="SHORT_TEXT" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
             <BoundingOval x="0" y="0" width="87" height="87" outlinePadding="2.0" />
             <Complication type="SHORT_TEXT">
                 <PartDraw x="0" y="0" width="87" height="87">
@@ -1171,6 +1339,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
+                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
                     <PartImage x="25" y="13" width="37" height="37">
                         <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -1192,6 +1361,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
+                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
                     <PartImage x="22" y="22" width="43" height="43">
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                     </PartImage>
@@ -1199,14 +1369,12 @@
             </Complication>
         </ComplicationSlot>
 
-        <!-- S4018: the top-right button defaults to the watch app's screen-off provider, a glyph whose
-             tap opens the app under its dark sheet. Release component, as for the bottom four; both watch
-             flavors ship the provider since S4029. The policy type stays MONOCHROMATIC_IMAGE, the WFF
-             name; the provider's manifest must list it under its legacy tag ICON, or the platform
-             rejects the policy and the slot stays empty (S4018 sweep, 2026-10-03). -->
+        <!-- S4018 / S4944: the top-right button binds to WearFaceSlot6ComplicationService, whose default
+             option in both watch flavors is sys:SCREEN_OFF (a glyph whose tap opens the app under its dark
+             sheet) and which the wearer can reassign from the phone companion like the other five slots. -->
         <ComplicationSlot x="282" y="23" width="87" height="87" slotId="8" displayName="slot_top_right_label" supportedTypes="SHORT_TEXT MONOCHROMATIC_IMAGE EMPTY">
             <Variant mode="AMBIENT" target="alpha" value="0" />
-            <DefaultProviderPolicy primaryProvider="com.sza.fastmediasorter.debug/com.sza.fastmediasorter.wear.complication.WearScreenOffComplicationService" primaryProviderType="MONOCHROMATIC_IMAGE" secondaryProvider="com.sza.fastmediasorter/com.sza.fastmediasorter.wear.complication.WearScreenOffComplicationService" secondaryProviderType="MONOCHROMATIC_IMAGE" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
+            <DefaultProviderPolicy primaryProvider="com.sza.fastmediasorter.debug/com.sza.fastmediasorter.wear.complication.WearFaceSlot6ComplicationService" primaryProviderType="SHORT_TEXT" secondaryProvider="com.sza.fastmediasorter/com.sza.fastmediasorter.wear.complication.WearFaceSlot6ComplicationService" secondaryProviderType="SHORT_TEXT" defaultSystemProvider="EMPTY" defaultSystemProviderType="EMPTY" />
             <BoundingOval x="0" y="0" width="87" height="87" outlinePadding="2.0" />
             <Complication type="SHORT_TEXT">
                 <PartDraw x="0" y="0" width="87" height="87">
@@ -1216,6 +1384,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
+                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
                     <PartImage x="25" y="13" width="37" height="37">
                         <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -1237,6 +1406,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
+                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
                     <PartImage x="22" y="22" width="43" height="43">
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                     </PartImage>

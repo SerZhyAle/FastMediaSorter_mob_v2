@@ -1105,4 +1105,10 @@
     <string name="wear_broadcast_play">Abspielen</string>
     <string name="wear_tourist_no_fix_approximate">Standort wird gesucht..</string>
     <string name="wear_tourist_precise_needed">Genauer Standort nötig</string>
+    <string name="about_app_description">Fotos, Videos und Musik auf der Uhr durchsuchen und abspielen.</string>
+    <string name="about_author_line">Autor: %1$s</string>
+    <string name="about_official_site">Offizielle Website</string>
+    <string name="about_help">Hilfe</string>
+    <string name="about_phone_app_mention">Handy-App: Fast Media Sorter &amp; Organizer für Android.</string>
+    <string name="about_watch_face_mention">Zifferblatt: FastMediaSorter für Wear OS 6 und neuer.</string>
 </resources>

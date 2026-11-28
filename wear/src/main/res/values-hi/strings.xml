@@ -1112,4 +1112,10 @@
     <string name="wear_broadcast_play">चलाएं</string>
     <string name="wear_tourist_no_fix_approximate">स्थान खोजा जा रहा है..</string>
     <string name="wear_tourist_precise_needed">सटीक स्थान चाहिए</string>
+    <string name="about_app_description">अपनी घड़ी पर फ़ोटो, वीडियो और संगीत देखें और चलाएँ।</string>
+    <string name="about_author_line">लेखक: %1$s</string>
+    <string name="about_official_site">आधिकारिक वेबसाइट</string>
+    <string name="about_help">सहायता</string>
+    <string name="about_phone_app_mention">फ़ोन ऐप: Fast Media Sorter &amp; Organizer, Android के लिए।</string>
+    <string name="about_watch_face_mention">वॉच फ़ेस: FastMediaSorter, Wear OS 6 और उसके बाद के संस्करणों के लिए।</string>
 </resources>

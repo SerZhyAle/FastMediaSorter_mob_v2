@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.26 20:35</sub>
+<sub class="doc-stamp">26.11.27 21:08</sub>
 
 # Play publishing state
 
@@ -727,11 +727,16 @@ guarded commit, and the face right after (`/skill-release` Step 12a). A watch re
 releases is its own submission and waits for any active same-app review to clear. Check Publishing
 overview immediately before each commit.
 
-When changes are already held, the owner checks the unsent list and uses **Save for later** on an
-artifact group outside the authorized review. Run `pwsh -NoProfile -File scripts/release/assert-play-review-batches.ps1 -Send phone -Hold watch -PhoneCode <vc> -WearCode <vc>`
-after the publishing edit ends. A result of 1 means the stated plan shares a batch. The script reads
-the track configuration. Confirm the app-wide batch in Publishing overview before each authorized
-send, then record the disposition in the review batch log.
+When changes land held in `Publishing overview`, verify the batch plan against the live tracks after
+the publishing edit ends. For the standing one-salvo release (`GOOGLE-PLAY` section 10, CLAUDE.md
+Rule 38), run `pwsh -NoProfile -File scripts/release/assert-play-review-batches.ps1 -Send phone,watch -PhoneCode <vc> -WearCode <vc>`
+(or `-Send phone` when the watch is unchanged and left out): a result of 1 means a group was held
+back or left off `-Send` while its session artifact sits on the track. When an unauthorized or
+rejected group is already held and must be kept out of a single-track submission with **Save for
+later** (`GOOGLE-PLAY` rules 16-17), pass `-SplitBatch`:
+`pwsh -NoProfile -File scripts/release/assert-play-review-batches.ps1 -SplitBatch -Send phone -Hold watch -PhoneCode <vc> -WearCode <vc>`.
+The script reads the track configuration. Confirm the app-wide batch in Publishing overview before
+each authorized send, then record the disposition in the review batch log.
 
 ---
 

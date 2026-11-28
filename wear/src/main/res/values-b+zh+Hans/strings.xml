@@ -1112,4 +1112,10 @@
     <string name="wear_broadcast_play">播放</string>
     <string name="wear_tourist_no_fix_approximate">正在搜索位置..</string>
     <string name="wear_tourist_precise_needed">需要精确位置</string>
+    <string name="about_app_description">在手表上浏览并播放照片、视频和音乐。</string>
+    <string name="about_author_line">作者：%1$s</string>
+    <string name="about_official_site">官方网站</string>
+    <string name="about_help">帮助</string>
+    <string name="about_phone_app_mention">手机应用：Fast Media Sorter &amp; Organizer，适用于 Android。</string>
+    <string name="about_watch_face_mention">表盘：FastMediaSorter，适用于 Wear OS 6 及更高版本。</string>
 </resources>

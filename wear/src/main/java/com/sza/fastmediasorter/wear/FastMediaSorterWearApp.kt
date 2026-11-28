@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -112,7 +113,13 @@ class FastMediaSorterWearApp : Application() {
                     WearLocaleManager.applyLocale(this@FastMediaSorterWearApp, lang)
                     // S2626: repairs titles a build that predates the refresh pass left in an
                     // abandoned language. Exits without touching the note index once they match.
-                    refreshVoiceNoteTitlesUseCase.get().invoke(lang)
+                    // S4941: built off the main thread - the drain below builds the same note store
+                    // there, and the main thread otherwise waits on its lock.
+                    val refreshTitles = withContext(Dispatchers.IO) {
+                        Timber.d("S4941: title refresh built on ${Thread.currentThread().name}")
+                        refreshVoiceNoteTitlesUseCase.get()
+                    }
+                    refreshTitles.invoke(lang)
                 }
             } catch (e: CancellationException) {
                 throw e

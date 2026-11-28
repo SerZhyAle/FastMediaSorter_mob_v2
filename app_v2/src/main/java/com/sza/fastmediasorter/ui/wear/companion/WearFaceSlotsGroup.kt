@@ -47,6 +47,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.WearFaceSlot
+import com.sza.fastmediasorter.domain.model.WearFaceSlotAssignment
 import com.sza.fastmediasorter.domain.model.WearFaceSlotOption
 import com.sza.fastmediasorter.domain.model.WearFaceSlotOptionGroup
 
@@ -72,13 +73,22 @@ fun WearFaceSlotsGroup(viewModel: WearFaceSlotsViewModel) {
 
     WearCompanionGroup(
         title = stringResource(R.string.wear_face_slot_group_title),
-        summary = null,
+        summary = faceSlotsSummaryLine(assignment),
         expanded = expanded,
         tag = "wearGroupFaceSlots",
         onExpandedChange = { expanded = it }
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            WearFaceSlot.entries.forEach { slot ->
+            Text(
+                text = stringResource(R.string.wear_face_slot_group_overview),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = SPACING_SMALL)
+                    .testTag("wearFaceSlotsOverview")
+            )
+            WearFaceSlot.DISPLAY_ORDER.forEach { slot ->
                 FaceSlotRow(
                     slot = slot,
                     option = assignment.optionFor(slot),
@@ -98,6 +108,18 @@ fun WearFaceSlotsGroup(viewModel: WearFaceSlotsViewModel) {
             },
             onDismiss = { pickingSlot = null }
         )
+    }
+}
+
+@Composable
+private fun faceSlotsSummaryLine(assignment: WearFaceSlotAssignment): String {
+    val active = WearFaceSlot.DISPLAY_ORDER
+        .map { assignment.optionFor(it) }
+        .filter { it != WearFaceSlotOption.NONE }
+    return if (active.isEmpty()) {
+        stringResource(R.string.wear_companion_summary_none)
+    } else {
+        active.map { stringResource(it.labelRes()) }.joinToString(", ")
     }
 }
 
@@ -124,6 +146,12 @@ private fun FaceSlotRow(slot: WearFaceSlot, option: WearFaceSlotOption, onClick:
             Text(text = stringResource(slot.labelRes()), style = MaterialTheme.typography.bodyMedium)
             Text(
                 text = stringResource(option.labelRes()),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(option.behaviorRes()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -231,13 +259,19 @@ private fun FaceSlotPickerHeader(slot: WearFaceSlot, selected: WearFaceSlotOptio
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
             )
-            Text(
-                text = stringResource(selected.labelRes()),
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = SPACING_TINY)
-            )
+            Column(modifier = Modifier.padding(start = SPACING_TINY)) {
+                Text(
+                    text = stringResource(selected.labelRes()),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = stringResource(selected.behaviorRes()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
@@ -318,15 +352,23 @@ private fun FaceSlotOptionRow(
             tint = iconTint,
             modifier = Modifier.size(24.dp)
         )
-        Text(
-            text = stringResource(option.labelRes()),
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = contentColor,
+        Column(
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = SPACING_SMALL)
-        )
+        ) {
+            Text(
+                text = stringResource(option.labelRes()),
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                color = contentColor
+            )
+            Text(
+                text = stringResource(option.behaviorRes()),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (selected) contentColor else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         if (selected) {
             Icon(
                 painter = painterResource(R.drawable.ic_check),
@@ -344,6 +386,8 @@ private fun WearFaceSlot.labelRes(): Int = when (this) {
     WearFaceSlot.INNER_LEFT -> R.string.wear_face_slot_inner_left
     WearFaceSlot.INNER_RIGHT -> R.string.wear_face_slot_inner_right
     WearFaceSlot.OUTER_RIGHT -> R.string.wear_face_slot_outer_right
+    WearFaceSlot.TOP_LEFT -> R.string.wear_face_slot_top_left
+    WearFaceSlot.TOP_RIGHT -> R.string.wear_face_slot_top_right
 }
 
 @StringRes
@@ -388,6 +432,7 @@ private fun WearFaceSlotOption.iconRes(): Int = when (this) {
     WearFaceSlotOption.SYS_NEXT_ALARM -> R.drawable.ic_gesture_action_alarm
     WearFaceSlotOption.SYS_ALARMS -> R.drawable.ic_gesture_action_alarm
     WearFaceSlotOption.SYS_TIMER -> R.drawable.ic_schedule
+    WearFaceSlotOption.SYS_SCREEN_OFF -> R.drawable.ic_night_mode
     WearFaceSlotOption.NONE -> R.drawable.ic_gesture_action_none
 }
 
@@ -426,5 +471,22 @@ private fun WearFaceSlotOption.labelRes(): Int = when (this) {
     WearFaceSlotOption.SYS_NEXT_ALARM -> R.string.wear_face_slot_opt_next_alarm
     WearFaceSlotOption.SYS_ALARMS -> R.string.wear_face_slot_opt_alarms
     WearFaceSlotOption.SYS_TIMER -> R.string.wear_face_slot_opt_timer
+    WearFaceSlotOption.SYS_SCREEN_OFF -> R.string.wear_face_slot_opt_screen_off
     WearFaceSlotOption.NONE -> R.string.wear_face_slot_opt_none
+}
+
+/** S4944: explains what this option draws in the watch-face zone and what tapping it does. */
+@StringRes
+private fun WearFaceSlotOption.behaviorRes(): Int = when (this) {
+    WearFaceSlotOption.DATA_FAVOURITES_COUNT -> R.string.wear_face_slot_behavior_favourites_count
+    WearFaceSlotOption.DATA_LAST_RESOURCE -> R.string.wear_face_slot_behavior_last_resource
+    WearFaceSlotOption.DATA_NOW_PLAYING -> R.string.wear_face_slot_behavior_now_playing
+    WearFaceSlotOption.SYS_BATTERY,
+    WearFaceSlotOption.SYS_DATE -> R.string.wear_face_slot_behavior_system_readout
+    WearFaceSlotOption.SYS_NEXT_ALARM -> R.string.wear_face_slot_behavior_next_alarm
+    WearFaceSlotOption.SYS_ALARMS,
+    WearFaceSlotOption.SYS_TIMER -> R.string.wear_face_slot_behavior_system_screen
+    WearFaceSlotOption.SYS_SCREEN_OFF -> R.string.wear_face_slot_behavior_screen_off
+    WearFaceSlotOption.NONE -> R.string.wear_face_slot_behavior_none
+    else -> R.string.wear_face_slot_behavior_shortcut
 }

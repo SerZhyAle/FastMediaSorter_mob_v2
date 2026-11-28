@@ -4242,4 +4242,9 @@
     <string name="main_first_step_hint_action">Adicionar pasta</string>
     <string name="share_to_none_enabled">Nenhum destino de «Enviar para..» está ativado para este tipo de item. Ative um em Configurações - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">Estação adicionada a «Próprios»</string>
+    <string name="about_app_description">Navegue pelos seus arquivos de mídia e organize-os com ações rápidas de copiar, mover e excluir.</string>
+    <string name="about_version_line">Versão %1$s</string>
+    <string name="about_author_line">Autor: %1$s</string>
+    <string name="about_official_site">Site oficial</string>
+    <string name="about_watch_app_mention">Versão para relógio: FastMedia Wear, uma aplicação para relógios Wear OS.</string>
 </resources>

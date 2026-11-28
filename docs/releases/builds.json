@@ -23,10 +23,19 @@
       "package": "watchface",
       "flavor": "standard",
       "kind": "debug",
-      "version": "2.61.1242.117-DEBUG",
-      "builtAt": "2026-11-24T21:17:44+01:00",
+      "version": "2.61.1280.225-DEBUG",
+      "builtAt": "2026-11-28T02:26:06+01:00",
       "artifact": "watchface/build/outputs/apk/debug/watchface-debug.apk",
-      "sha256": "651a13189eb7d882951ff023635c916c0828f51838d18e58999dc0aac51279da"
+      "sha256": "1ff0436572a3009fbb3d031675cc9d95f04c693ab83c4045aba93460bf94678a"
+    },
+    {
+      "package": "wear",
+      "flavor": "nolegal",
+      "kind": "debug",
+      "version": "2.61.1280.221",
+      "builtAt": "2026-11-28T02:24:48+01:00",
+      "artifact": "DOWNLOADS/FastMediaSorter_wear_debug.apk",
+      "sha256": "5c9ea6fa83069408f2ff4c3a393aea6ccc9e94f8f2ce28924eee7d163ca193c5"
     },
     {
       "package": "wear",

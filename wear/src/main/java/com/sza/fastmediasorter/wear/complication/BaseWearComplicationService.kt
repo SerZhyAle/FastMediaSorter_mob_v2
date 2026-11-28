@@ -17,7 +17,11 @@ import com.sza.fastmediasorter.wear.domain.model.WearComplicationKind
 import com.sza.fastmediasorter.wear.domain.model.WearLaunchTarget
 import com.sza.fastmediasorter.wear.domain.model.writeTo
 import com.sza.fastmediasorter.wear.domain.usecase.LoadWearComplicationContentUseCase
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -27,12 +31,17 @@ import javax.inject.Inject
 abstract class BaseWearComplicationService : SuspendingComplicationDataSourceService() {
 
     @Inject
-    lateinit var loadContent: LoadWearComplicationContentUseCase
+    lateinit var loadContent: Lazy<LoadWearComplicationContentUseCase>
 
     protected abstract val kind: WearComplicationKind
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
-        val text = WearComplicationTextFormatter(resources).format(loadContent(kind)) ?: return null
+        // S4941: built off the main thread, which otherwise waits on start-up work building the same graph.
+        val load = withContext(Dispatchers.IO) {
+            Timber.d("S4941: ${kind.name} complication built on ${Thread.currentThread().name}")
+            loadContent.get()
+        }
+        val text = WearComplicationTextFormatter(resources).format(load(kind)) ?: return null
         return mapTextToData(request.complicationType, text)
     }
 

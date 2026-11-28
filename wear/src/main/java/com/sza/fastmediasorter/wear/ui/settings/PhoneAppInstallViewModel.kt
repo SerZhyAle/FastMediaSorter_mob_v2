@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.wear.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sza.fastmediasorter.wear.data.onboarding.WearInstallInfoReader
 import com.sza.fastmediasorter.wear.domain.model.PhoneCompanionState
 import com.sza.fastmediasorter.wear.domain.model.WearOpenUrlOnPhoneOutcome
 import com.sza.fastmediasorter.wear.domain.model.WearPortalLinks
@@ -28,12 +29,16 @@ private const val SUBSCRIPTION_TIMEOUT_MS = 5_000L
 @HiltViewModel
 class PhoneAppInstallViewModel @Inject constructor(
     private val companionRepository: PhoneCompanionRepository,
-    private val openUrlOnPhoneRepository: WearOpenUrlOnPhoneRepository
+    private val openUrlOnPhoneRepository: WearOpenUrlOnPhoneRepository,
+    installInfo: WearInstallInfoReader
 ) : ViewModel() {
 
     init {
         companionRepository.refresh()
     }
+
+    /** S4949: picks the address of the About companion mentions - the store listing or an own page. */
+    val isPlayInstall: Boolean = installInfo.isPlayInstall
 
     /** Shown only while a phone is connected without the app - elsewhere the link has nowhere to land. */
     val isOfferAvailable: StateFlow<Boolean> = companionRepository.state

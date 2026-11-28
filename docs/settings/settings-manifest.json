@@ -1561,6 +1561,16 @@
       "titleUk": "Конфіденційність"
     },
     {
+      "key": "btnProductSite",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "fragment_settings_general",
+      "kind": "BUTTON",
+      "titleEn": "Official website",
+      "titleRu": "Официальный сайт",
+      "titleUk": "Офіційний сайт"
+    },
+    {
       "key": "btnReleasedTickets",
       "sectionId": "general",
       "destination": "GENERAL",
@@ -4329,6 +4339,26 @@
       "titleEn": "Right outer button",
       "titleRu": "Правая внешняя кнопка",
       "titleUk": "Права зовнішня кнопка"
+    },
+    {
+      "key": "wearFaceSlot5",
+      "sectionId": "wear",
+      "destination": "MEDIA",
+      "layout": "wear_face_slots_settings",
+      "kind": "RADIO_GROUP",
+      "titleEn": "Top left button",
+      "titleRu": "Верхняя левая кнопка",
+      "titleUk": "Верхня ліва кнопка"
+    },
+    {
+      "key": "wearFaceSlot6",
+      "sectionId": "wear",
+      "destination": "MEDIA",
+      "layout": "wear_face_slots_settings",
+      "kind": "RADIO_GROUP",
+      "titleEn": "Top right button",
+      "titleRu": "Верхняя правая кнопка",
+      "titleUk": "Верхня права кнопка"
     },
     {
       "key": "wearFileDoOperations",

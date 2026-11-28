@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.24 12:37</sub>
+<sub class="doc-stamp">26.11.27 18:46</sub>
 
 # Contract pointers
 
@@ -48,6 +48,7 @@ catalog registry to one set of ids and versions.
 | [`PAGE-CONTENT.md`](PAGE-CONTENT.md) | `PAGE-CONTENT` | consumer - the product site |
 | [`PAGE-STYLE.md`](PAGE-STYLE.md) | `PAGE-STYLE` | consumer - the product site |
 | [`SITE-FAMILY-MAP.md`](SITE-FAMILY-MAP.md) | `SITE-FAMILY-MAP` | consumer - the product site's footer |
+| [`ABOUT-PAGE.md`](ABOUT-PAGE.md) | `ABOUT-PAGE` | consumer - the phone About group and the watch About screen |
 | [`MEDIA-CLASSIFICATION.md`](MEDIA-CLASSIFICATION.md) | `MEDIA-CLASSIFICATION` | owner; producer and consumer (file and stream media category classifier) |
 | [`CAPTURE-OUTPUT.md`](CAPTURE-OUTPUT.md) | `CAPTURE-OUTPUT` | owner; producer (screenshots, recordings, photos, frames, text and translation files) |
 | [`PACKAGE-VERSIONING.md`](PACKAGE-VERSIONING.md) | `PACKAGE-VERSIONING` | owner and reference implementation (the version stamps of the phone app, the watch app and the watch face) |

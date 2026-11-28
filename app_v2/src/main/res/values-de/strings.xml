@@ -4225,4 +4225,9 @@
     <string name="main_first_step_hint_action">Ordner hinzufügen</string>
     <string name="share_to_none_enabled">Für diese Art von Element ist kein Ziel von „Senden an..“ aktiviert. Aktiviere eines unter Einstellungen - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">Sender zu „Eigene“ hinzugefügt</string>
+    <string name="about_app_description">Medien durchsuchen und mit schnellen Aktionen zum Kopieren, Verschieben und Löschen sortieren.</string>
+    <string name="about_version_line">Version %1$s</string>
+    <string name="about_author_line">Autor: %1$s</string>
+    <string name="about_official_site">Offizielle Website</string>
+    <string name="about_watch_app_mention">Version für die Uhr: FastMedia Wear, eine App für Wear OS-Uhren.</string>
 </resources>

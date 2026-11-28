@@ -7,6 +7,8 @@ import com.sza.fastmediasorter.wear.complication.WearFaceSlot1ComplicationServic
 import com.sza.fastmediasorter.wear.complication.WearFaceSlot2ComplicationService
 import com.sza.fastmediasorter.wear.complication.WearFaceSlot3ComplicationService
 import com.sza.fastmediasorter.wear.complication.WearFaceSlot4ComplicationService
+import com.sza.fastmediasorter.wear.complication.WearFaceSlot5ComplicationService
+import com.sza.fastmediasorter.wear.complication.WearFaceSlot6ComplicationService
 import com.sza.fastmediasorter.wear.domain.repository.WearFaceSlotsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
@@ -50,7 +52,9 @@ class WearFaceSlotsReceiver @Inject constructor(
             WearFaceSlot1ComplicationService::class.java,
             WearFaceSlot2ComplicationService::class.java,
             WearFaceSlot3ComplicationService::class.java,
-            WearFaceSlot4ComplicationService::class.java
+            WearFaceSlot4ComplicationService::class.java,
+            WearFaceSlot5ComplicationService::class.java,
+            WearFaceSlot6ComplicationService::class.java
         )
     }
 }

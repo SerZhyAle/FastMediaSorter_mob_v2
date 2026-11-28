@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.10.30 11:35</sub>
+<sub class="doc-stamp">26.11.27 15:13</sub>
 
 # Standard Production Release Readiness Gate
 
@@ -74,7 +74,7 @@ Manual spot-checks on the release artifact for seams the launch smoke does not r
 
 ### Release signing / auth / manifest seams
 
-`standard-release-smoke.ps1 -CheckSeams` statically asserts (no device): production Dropbox app key resolves for release, no debug `applicationIdSuffix` leaks into release (package stays `com.sza.fastmediasorter` so it matches production OAuth registrations), the debug Dropbox key never appears in release, and the MSAL (OneDrive) dependency is present. Manual operator check: release signing fingerprint matches the production OAuth / MSAL / Dropbox / AppAuth registrations and the Play upload key.
+`standard-release-smoke.ps1 -CheckSeams` statically asserts (no device): production Dropbox app key resolves for release, no debug `applicationIdSuffix` leaks into release (package stays `com.sza.fastmediasorter` so it matches production OAuth registrations), the debug Dropbox key never appears in release, the MSAL (OneDrive) dependency is present, and `defaultConfig` declares both release MSAL signature paths (Play app signing key `/iRMe/7fhUe3Plj8y2z5NIOOXsZ8=` and upload key `/rk9B49kRMWq5OZ+1ZF76MAavAIg=`) disjoint from `debug`. Manual operator check: locally built release artifact matches the Play upload key, while production OAuth / MSAL / Dropbox / AppAuth registrations cover both the Play app signing key (what a Play install carries) and the upload key (what a sideload release carries).
 
 ### targetSdk 37 behavior checks
 
@@ -185,7 +185,7 @@ Required artifacts and where they live:
 - Screenshots of key screens - under `temp/` for the run.
 - Play Console Pre-launch report link.
 - Data Safety review note (reviewed for this release).
-- Signing fingerprint confirmation - release upload key matches the production registration; the fingerprints are recorded in `docs/PLAY_PUBLISHING_STATE.md` "Signing keys" and the release is compared against that table.
+- Signing fingerprint confirmation - locally built release artifact matches the upload key and production OAuth / MSAL registrations cover both the Play app signing key (what a Play install carries) and the upload key (what a sideload release carries); both fingerprints are recorded in `docs/PLAY_PUBLISHING_STATE.md` "Signing keys" and the release is compared against that table.
 - Deobfuscation: `mapping.txt` + native symbols, keyed by `versionCode`, uploaded to Play Console / archived (research/02). Produced without operator action by the release build and proven by `/spec-prerelease` step 0.6; the evidence is that gate's PASS line, not a manual copy.
 - Waiver file - `store_assets/release_waivers/<versionName>.md` for any waiver-eligible gap.
 

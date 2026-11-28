@@ -951,7 +951,7 @@
     <string name="wear_filedo_result_not_viewable">Часы не открывают файлы такого типа.</string>
     <string name="wear_filedo_remember">Запомнить пароль</string>
     <string name="wear_filedo_remembered_forgotten">Сохранённый пароль не подошёл и забыт. Введите пароль.</string>
-    <string name="wear_water_flashlight_exit_hint">Заблокировано. Для выхода 3 раза быстро смахните назад</string>
+    <string name="wear_water_flashlight_exit_hint">Заблокировано. Для выхода удерживайте или нажмите кнопку часов</string>
     <string name="wear_complication_last_resource_a11y">Последний ресурс: %1$s</string>
     <string name="wear_complication_now_playing_a11y">Играет: %1$s</string>
     <string name="wear_complication_last_played_a11y">Играло: %1$s</string>
@@ -1162,11 +1162,19 @@
     <string name="wear_scheduled_message_channel_name">Сообщения по расписанию</string>
     <string name="wear_audio_fetching">Загрузка трека..</string>
     <string name="wear_stream_ended">Эта трансляция больше не в эфире. Повторите, когда она снова начнётся.</string>
-    <string name="wear_tourist_lock_exit_hint">Заблокировано. Для разблокировки 3 раза быстро смахните назад</string>
+    <string name="wear_tourist_lock_exit_hint">Заблокировано. Для разблокировки удерживайте или нажмите кнопку часов</string>
     <string name="wear_broadcast_waiting_until">Трансляция ещё не началась. Ссылка действует до %1$s</string>
     <string name="wear_broadcast_started">Трансляция началась</string>
     <string name="wear_broadcast_expired">Эта ссылка больше не действует</string>
     <string name="wear_broadcast_play">Воспроизвести</string>
     <string name="wear_tourist_no_fix_approximate">Поиск местоположения..</string>
     <string name="wear_tourist_precise_needed">Нужна точная геолокация</string>
+    <string name="wear_complication_face_slot_5_label">Кнопка циферблата 5</string>
+    <string name="wear_complication_face_slot_6_label">Кнопка циферблата 6</string>
+    <string name="about_app_description">Просмотр фото, видео и музыки на часах.</string>
+    <string name="about_author_line">Автор: %1$s</string>
+    <string name="about_official_site">Официальный сайт</string>
+    <string name="about_help">Справка</string>
+    <string name="about_phone_app_mention">Приложение для телефона: Fast Media Sorter &amp; Organizer, для Android.</string>
+    <string name="about_watch_face_mention">Циферблат: FastMediaSorter, для Wear OS 6 и новее.</string>
 </resources>

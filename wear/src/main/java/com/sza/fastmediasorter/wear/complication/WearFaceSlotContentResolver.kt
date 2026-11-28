@@ -37,6 +37,9 @@ sealed interface WearFaceSlotPlan {
         val tapAction: String?,
         val needsHandler: Boolean
     ) : WearFaceSlotPlan
+
+    /** S4944: a glyph-only button whose tap raises the watch app's dark screen-off overlay. */
+    data class ScreenOff(@DrawableRes val icon: Int = R.drawable.ic_night_mode) : WearFaceSlotPlan
 }
 
 /**
@@ -62,7 +65,7 @@ object WearFaceSlotContentResolver {
 
     // NEXT_ALARM keeps its value when no alarm screen answers - only the tap goes, while the two
     // screen-only items have nothing left to draw without one (strategic section 7).
-    private fun systemPlanFor(item: WearFaceSystemItem): WearFaceSlotPlan.System = when (item) {
+    private fun systemPlanFor(item: WearFaceSystemItem): WearFaceSlotPlan = when (item) {
         WearFaceSystemItem.BATTERY ->
             WearFaceSlotPlan.System(R.drawable.ic_complication_battery, item, tapAction = null, needsHandler = false)
         WearFaceSystemItem.DATE ->
@@ -85,6 +88,7 @@ object WearFaceSlotContentResolver {
             tapAction = AlarmClock.ACTION_SHOW_TIMERS,
             needsHandler = true
         )
+        WearFaceSystemItem.SCREEN_OFF -> WearFaceSlotPlan.ScreenOff(R.drawable.ic_night_mode)
     }
 
     /**

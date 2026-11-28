@@ -3,7 +3,7 @@ layout: doc
 title: "FastMedia Wear - Smartwatch Media Companion & Standalone App"
 permalink: /docs/wear/
 ---
-<sub class="doc-stamp">26.11.14 03:11</sub>
+<sub class="doc-stamp">26.11.27 19:14</sub>
 
 # <img src="../icons/doc/ic_watch.png" alt="" width="24" height="24" style="vertical-align:text-bottom"> FastMedia Wear OS Portal
 
@@ -96,6 +96,8 @@ A part marked **"Full version only"** is not in the version distributed through 
 - **Shortcut Grids:** The Programs tile opens the mini-programs of the Apps section in one tap; the Sections tile does the same for the app's own sections. Neither needs assigning - adding it to the carousel is all there is to it. A grid holds seven cells: when there is more to show than that, the last cell opens the app itself, where the rest are listed.
 - **Quick Assignment:** Point an unassigned Resource or Stream tile to your target directly from the watch.
 - **Standalone & Offline:** Launch assigned network shares, streams, or favourites list instantly from your watch face, completely independent of the phone or network state.
+
+<a id="watch-face"></a>
 
 ### ⌚ Watch Face
 

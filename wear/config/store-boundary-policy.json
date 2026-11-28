@@ -49,6 +49,8 @@
       ".complication.WearFaceSlot2ComplicationService",
       ".complication.WearFaceSlot3ComplicationService",
       ".complication.WearFaceSlot4ComplicationService",
+      ".complication.WearFaceSlot5ComplicationService",
+      ".complication.WearFaceSlot6ComplicationService",
       ".service.WearPlaybackService",
       ".complication.WearLastResourceComplicationService",
       ".complication.WearFavouritesComplicationService",

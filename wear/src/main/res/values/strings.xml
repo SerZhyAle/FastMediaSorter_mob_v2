@@ -951,7 +951,7 @@
     <string name="wear_filedo_result_not_viewable">The watch does not open this kind of file.</string>
     <string name="wear_filedo_remember">Remember password</string>
     <string name="wear_filedo_remembered_forgotten">The saved password did not fit and was forgotten. Enter the password.</string>
-    <string name="wear_water_flashlight_exit_hint">Locked. Swipe back 3 times fast to exit</string>
+    <string name="wear_water_flashlight_exit_hint">Locked. Hold or press a watch button to exit</string>
     <string name="wear_complication_last_resource_a11y">Last resource: %1$s</string>
     <string name="wear_complication_now_playing_a11y">Playing: %1$s</string>
     <string name="wear_complication_last_played_a11y">Last played: %1$s</string>
@@ -1160,11 +1160,19 @@
     <string name="wear_scheduled_message_channel_name">Scheduled messages</string>
     <string name="wear_audio_fetching">Loading the track..</string>
     <string name="wear_stream_ended">This stream is no longer on air. Retry when it starts again.</string>
-    <string name="wear_tourist_lock_exit_hint">Locked. Swipe back 3 times fast to unlock</string>
+    <string name="wear_tourist_lock_exit_hint">Locked. Hold or press a watch button to unlock</string>
     <string name="wear_broadcast_waiting_until">The broadcast hasn\'t started yet. The link works until %1$s</string>
     <string name="wear_broadcast_started">The broadcast has started</string>
     <string name="wear_broadcast_expired">This link no longer works</string>
     <string name="wear_broadcast_play">Play</string>
     <string name="wear_tourist_no_fix_approximate">Searching location..</string>
     <string name="wear_tourist_precise_needed">Precise location needed</string>
+    <string name="wear_complication_face_slot_5_label">Watch face button 5</string>
+    <string name="wear_complication_face_slot_6_label">Watch face button 6</string>
+    <string name="about_app_description">Browse and play photos, videos and music on your watch.</string>
+    <string name="about_author_line">Author: %1$s</string>
+    <string name="about_official_site">Official website</string>
+    <string name="about_help">Help</string>
+    <string name="about_phone_app_mention">Phone app: Fast Media Sorter &amp; Organizer, for Android.</string>
+    <string name="about_watch_face_mention">Watch face: FastMediaSorter, for Wear OS 6 and newer.</string>
 </resources>

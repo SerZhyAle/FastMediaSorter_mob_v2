@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.26 11:11</sub>
+<sub class="doc-stamp">26.11.27 13:28</sub>
 
 # Pointer - `INPUT-PARITY`
 
@@ -28,13 +28,18 @@
   the six hardware exit keys held 1500 ms, or three presses of them with the third at most 2000 ms after the first,
   read against item K.3 from the code and not run. A `Back` gesture or on-screen Back is swallowed (under gesture
   navigation it arrives from a swipe across the glass, which K.2 forbids from ending the screen), and `Back` counts
-  only from an identified hardware key (0.9 K.3). The watch Tourist lock and watch water flashlight still count a
-  generic Back: open registry exception, carrier S4930. Item K.4 (help and listing wording, `ask: off`) is a separate read.
+  only from an identified hardware key (0.9 K.3). On the watch water flashlight (`WaterFlashlightScreen`) and watch
+  Tourist lock (`TouristLockOverlay`), `BackHandler` swallows generic Back callbacks, `WaterFlashlightExitGate` counts
+  Back only when identified as a physical hardware key, and `TouchLockSystemExitEffect` ends the lock when the user
+  leaves the activity by a system button while the display is interactive without a palm cover, screen-off or
+  configuration change ending it (S4930, in the working tree awaiting watch verification). Item K.4 (help and listing
+  wording, `ask: off`) is a separate read.
 - The watch Tourist lock (`TouristLockOverlay`, the dashboard touch lock) is this product's second touch-locked screen
   and a permanent supported variant: it keeps the telemetry readable while swimming or running, and no touch or crown
-  turn reaches the dashboard under it. Its exit is the watch `WaterFlashlightExitGate`, shared with the watch water
-  flashlight: a key held 1500 ms, or three backs or key releases with the third at most 2000 ms after the first; one
-  key release or one back does not leave. Read from the code, not run on a watch.
+  turn reaches the dashboard under it. Its exit is the watch `WaterFlashlightExitGate` and `TouchLockSystemExitEffect`,
+  shared with the watch water flashlight: a hardware key held 1500 ms, or three identified hardware events with the
+  third at most 2000 ms after the first, or leaving the activity via a system button while the display is interactive;
+  one key release or a generic Back gesture does not leave (S4930).
 - 0.8 (items M and N): "applicable" is the scope of sections 3 and 4 as a whole (section 3.2 rule 6): a product with no
   search function writes `search` as not applicable and a product that has one binds `Ctrl+F`. This product has one,
   and `system.search` is bound to `Ctrl+F` in `default_bindings.json`; no filled cell and no canonical spelling changes.

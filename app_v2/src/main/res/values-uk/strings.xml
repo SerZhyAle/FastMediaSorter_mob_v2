@@ -4695,4 +4695,22 @@
     <string name="share_to_none_enabled">Для цього типу даних не ввімкнено жодної цілі «Надіслати до..». Увімкніть її: Налаштування - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">Станцію додано до «Власні»</string>
     <string name="companion_import_fingerprint_error">У цій конфігурації немає правильного відбитка ключа сервера. Експортуйте її знову на пристрої, що ділиться доступом, та імпортуйте нову копію.</string>
+    <string name="wear_face_slot_top_left">Верхня ліва кнопка</string>
+    <string name="wear_face_slot_top_right">Верхня права кнопка</string>
+    <string name="wear_face_slot_opt_screen_off">Вимкнути екран</string>
+    <string name="wear_face_slot_group_overview">6 налаштовуваних кнопкових зон навколо циферблата. Натискання на час і дату в центрі відкриває застосунок на годиннику; верхня смуга заряду годинника, нижня смуга заряду телефону та фонові хвилі або фото працюють лише на відображення.</string>
+    <string name="wear_face_slot_behavior_shortcut">Показує значок - натискання відкриває цей екран на годиннику</string>
+    <string name="wear_face_slot_behavior_favourites_count">Показує значок і кількість - натискання відкриває «Обране»</string>
+    <string name="wear_face_slot_behavior_last_resource">Показує значок і назву - натискання відкриває останній ресурс або канал</string>
+    <string name="wear_face_slot_behavior_now_playing">Показує значок і назву треку - натискання відкриває головний екран годинника</string>
+    <string name="wear_face_slot_behavior_system_readout">Показує значок і поточне значення - без дії під час натискання</string>
+    <string name="wear_face_slot_behavior_next_alarm">Показує значок і час будильника - натискання відкриває системні будильники</string>
+    <string name="wear_face_slot_behavior_system_screen">Показує значок - натискання відкриває системний екран годинника</string>
+    <string name="wear_face_slot_behavior_screen_off">Показує значок - натискання закриває екран годинника темною шторкою</string>
+    <string name="wear_face_slot_behavior_none">Прихована на циферблаті - без дії під час натискання</string>
+    <string name="about_app_description">Перегляд медіафайлів і швидке сортування: копіювання, переміщення та видалення.</string>
+    <string name="about_version_line">Версія %1$s</string>
+    <string name="about_author_line">Автор: %1$s</string>
+    <string name="about_official_site">Офіційний сайт</string>
+    <string name="about_watch_app_mention">Версія для годинника: FastMedia Wear, застосунок для годинників на Wear OS.</string>
 </resources>

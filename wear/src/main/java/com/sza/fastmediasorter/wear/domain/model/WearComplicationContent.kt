@@ -21,7 +21,8 @@ sealed interface WearComplicationContent {
     data class NowPlaying(
         val title: String,
         val subtitle: String?,
-        val isPlaying: Boolean
+        val isPlaying: Boolean,
+        val launchTarget: WearLaunchTarget = WearLaunchTarget.Destination(WearDestinationId.HOME)
     ) : WearComplicationContent
 
     /**

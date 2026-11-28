@@ -4240,4 +4240,9 @@
     <string name="main_first_step_hint_action">Aggiungi cartella</string>
     <string name="share_to_none_enabled">Nessuna destinazione di «Invia a..» è attiva per questo tipo di elemento. Attivane una in Impostazioni - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">Stazione aggiunta a «Propri»</string>
+    <string name="about_app_description">Sfoglia i file multimediali e ordinali con azioni rapide per copiare, spostare ed eliminare.</string>
+    <string name="about_version_line">Versione %1$s</string>
+    <string name="about_author_line">Autore: %1$s</string>
+    <string name="about_official_site">Sito ufficiale</string>
+    <string name="about_watch_app_mention">Versione per orologio: FastMedia Wear, un’app per orologi Wear OS.</string>
 </resources>

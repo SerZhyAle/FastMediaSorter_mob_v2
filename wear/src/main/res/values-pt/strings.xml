@@ -1108,4 +1108,10 @@
     <string name="wear_broadcast_play">Reproduzir</string>
     <string name="wear_tourist_no_fix_approximate">A procurar localização..</string>
     <string name="wear_tourist_precise_needed">É necessária localização precisa</string>
+    <string name="about_app_description">Navegue e reproduza fotos, vídeos e música no relógio.</string>
+    <string name="about_author_line">Autor: %1$s</string>
+    <string name="about_official_site">Site oficial</string>
+    <string name="about_help">Ajuda</string>
+    <string name="about_phone_app_mention">Aplicação para telemóvel: Fast Media Sorter &amp; Organizer, para Android.</string>
+    <string name="about_watch_face_mention">Mostrador: FastMediaSorter, para Wear OS 6 e superior.</string>
 </resources>

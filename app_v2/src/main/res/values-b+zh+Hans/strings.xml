@@ -4240,4 +4240,9 @@
     <string name="main_first_step_hint_action">添加文件夹</string>
     <string name="share_to_none_enabled">此类项目没有启用任何“发送到..”目标。请开启一个：设置 - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">电台已添加到“自有”</string>
+    <string name="about_app_description">浏览媒体文件，并通过快速复制、移动和删除来整理它们。</string>
+    <string name="about_version_line">版本 %1$s</string>
+    <string name="about_author_line">作者：%1$s</string>
+    <string name="about_official_site">官方网站</string>
+    <string name="about_watch_app_mention">手表版本：FastMedia Wear，适用于 Wear OS 手表的应用。</string>
 </resources>

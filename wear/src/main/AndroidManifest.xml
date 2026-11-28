@@ -294,6 +294,40 @@
                 android:value="600" />
         </service>
 
+        <service
+            android:name=".complication.WearFaceSlot5ComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_product_mark_mono"
+            android:label="@string/wear_complication_face_slot_5_label"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="SHORT_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="600" />
+        </service>
+
+        <service
+            android:name=".complication.WearFaceSlot6ComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_product_mark_mono"
+            android:label="@string/wear_complication_face_slot_6_label"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="SHORT_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="600" />
+        </service>
+
         <!-- S2550 ADR-6 / S2941: the window the listening-request notification opens, also
              automatically via setFullScreenIntent in the sideload build (S4029). Not exported - only this process may raise it, and
              only the notification (full-screen intent or tap) reaches it. Starting the microphone

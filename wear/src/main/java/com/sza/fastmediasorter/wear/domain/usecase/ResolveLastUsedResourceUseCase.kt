@@ -8,8 +8,11 @@ import com.sza.fastmediasorter.wear.domain.model.normalizeWearStreamUrl
 import com.sza.fastmediasorter.wear.domain.repository.NetworkSourceRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearStreamChannelRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -37,14 +40,16 @@ class ResolveLastUsedResourceUseCase @Inject constructor(
         networkSourceRepository.observeSources(),
         streamChannelRepository.observeChannels()
     ) { remembered, sources, channels ->
-        val resolved = remembered.mapNotNull { target ->
+        val wanted = remembered.filter { it.kind == LastUsedKind.STREAM }.mapTo(HashSet()) { it.id }
+        val streams = findByAddress(channels, wanted)
+        Timber.d("S4942: ${wanted.size} remembered streams matched on ${Thread.currentThread().name}")
+        remembered.mapNotNull { target ->
             when (target.kind) {
                 LastUsedKind.RESOURCE -> target.resolveAgainstSources(sources)
-                LastUsedKind.STREAM -> target.resolveAgainstChannels(channels)
+                LastUsedKind.STREAM -> streams[target.id]?.let { target.resolveAgainstChannel(it) }
             }
         }
-        resolved
-    }
+    }.flowOn(Dispatchers.Default)
 
     /**
      * S2129: the same lookup that proves the source still exists also carries its icon across.
@@ -55,11 +60,28 @@ class ResolveLastUsedResourceUseCase @Inject constructor(
         sources.firstOrNull { it.id == id }?.let { copy(iconId = it.iconId) }
 
     /**
+     * S4942: one pass over the catalog for all the remembered addresses, stopping once each is found.
+     * The catalog holds thousands of rows and every row's address has to be parsed to be compared, so
+     * a pass per remembered stream froze the home screen. The first matching row wins.
+     */
+    private fun findByAddress(
+        channels: List<WearStreamChannel>,
+        wanted: Set<String>
+    ): Map<String, WearStreamChannel> {
+        val found = HashMap<String, WearStreamChannel>()
+        val rows = channels.iterator()
+        while (found.size < wanted.size && rows.hasNext()) {
+            val channel = rows.next()
+            val address = normalizeWearStreamUrl(channel.url)
+            if (address in wanted && address !in found) found[address] = channel
+        }
+        return found
+    }
+
+    /**
      * S2499: the caption and favicon index are taken from the live catalog row, which keeps a renamed
      * or re-indexed channel current on the home screen.
      */
-    private fun LastUsedResource.resolveAgainstChannels(channels: List<WearStreamChannel>): LastUsedResource? =
-        channels.firstOrNull { normalizeWearStreamUrl(it.url) == id }?.let {
-            copy(name = it.name, faviconIndex = it.faviconIndex)
-        }
+    private fun LastUsedResource.resolveAgainstChannel(channel: WearStreamChannel): LastUsedResource =
+        copy(name = channel.name, faviconIndex = channel.faviconIndex)
 }

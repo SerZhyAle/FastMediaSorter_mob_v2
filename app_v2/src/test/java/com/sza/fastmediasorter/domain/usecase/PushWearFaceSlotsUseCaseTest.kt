@@ -50,6 +50,8 @@ class PushWearFaceSlotsUseCaseTest {
             WearFaceSlot.INNER_LEFT to WearFaceSlotOption.SYS_BATTERY,
             WearFaceSlot.INNER_RIGHT to WearFaceSlotOption.DATA_NOW_PLAYING,
             WearFaceSlot.OUTER_RIGHT to WearFaceSlotOption.NONE,
+            WearFaceSlot.TOP_LEFT to WearFaceSlotOption.DEST_TOURIST,
+            WearFaceSlot.TOP_RIGHT to WearFaceSlotOption.SYS_SCREEN_OFF,
         )
     )
 
@@ -78,6 +80,8 @@ class PushWearFaceSlotsUseCaseTest {
         assertEquals("sys:BATTERY", json["slot2"].asString)
         assertEquals("data:NOW_PLAYING", json["slot3"].asString)
         assertEquals("none", json["slot4"].asString)
+        assertEquals("dest:TOURIST", json["slot5"].asString)
+        assertEquals("sys:SCREEN_OFF", json["slot6"].asString)
     }
 
     @Test
@@ -111,7 +115,14 @@ class PushWearFaceSlotsUseCaseTest {
     @Test
     fun `the defaults and the option ids match the watch contract`() {
         assertEquals(
-            listOf("data:FAVOURITES_COUNT", "data:LAST_RESOURCE", "data:NOW_PLAYING", "none"),
+            listOf(
+                "data:FAVOURITES_COUNT",
+                "data:LAST_RESOURCE",
+                "data:NOW_PLAYING",
+                "none",
+                "none",
+                "sys:SCREEN_OFF",
+            ),
             WearFaceSlot.entries.map { WearFaceSlotAssignment.DEFAULT.optionFor(it).wireId },
         )
         assertEquals(CONTRACT_IDS, WearFaceSlotOption.entries.map { it.wireId }.toSet())
@@ -119,7 +130,7 @@ class PushWearFaceSlotsUseCaseTest {
 
     private companion object {
         // Mirrored by the watch module; renaming one here without the watch breaks the face silently.
-        val WIRE_KEYS = setOf("slot1", "slot2", "slot3", "slot4", "sentAt")
+        val WIRE_KEYS = setOf("slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "sentAt")
 
         val CONTRACT_IDS = setOf(
             "dest:RESOURCES", "dest:PHONE", "dest:LOCAL", "dest:STREAMS", "dest:APPS", "dest:FAVOURITES",
@@ -127,7 +138,7 @@ class PushWearFaceSlotsUseCaseTest {
             "dest:VOICE_RECORDER", "dest:SYSTEM_INFO", "dest:WATER_FLASHLIGHT", "dest:MOTION_MONITOR",
             "dest:BODY_SENSOR", "dest:BLOOD_PRESSURE", "dest:BROADCAST", "dest:STOPWATCH", "dest:TOURIST",
             "dest:CLIPBOARD", "dest:SOS", "data:FAVOURITES_COUNT", "data:LAST_RESOURCE", "data:NOW_PLAYING",
-            "sys:BATTERY", "sys:DATE", "sys:NEXT_ALARM", "sys:ALARMS", "sys:TIMER", "none",
+            "sys:BATTERY", "sys:DATE", "sys:NEXT_ALARM", "sys:ALARMS", "sys:TIMER", "sys:SCREEN_OFF", "none",
         )
 
         // Past the publisher's debounce, so the second emission is judged by dedup and not swallowed.

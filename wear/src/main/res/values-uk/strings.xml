@@ -951,7 +951,7 @@
     <string name="wear_filedo_result_not_viewable">Годинник не відкриває файли такого типу.</string>
     <string name="wear_filedo_remember">Запам\'ятати пароль</string>
     <string name="wear_filedo_remembered_forgotten">Збережений пароль не підійшов і забутий. Введіть пароль.</string>
-    <string name="wear_water_flashlight_exit_hint">Заблоковано. Для виходу 3 рази швидко змахніть назад</string>
+    <string name="wear_water_flashlight_exit_hint">Заблоковано. Для виходу утримуйте або натисніть кнопку годинника</string>
     <string name="wear_complication_last_resource_a11y">Останній ресурс: %1$s</string>
     <string name="wear_complication_now_playing_a11y">Грає: %1$s</string>
     <string name="wear_complication_last_played_a11y">Грало: %1$s</string>
@@ -1162,11 +1162,19 @@
     <string name="wear_scheduled_message_channel_name">Повідомлення за розкладом</string>
     <string name="wear_audio_fetching">Завантаження треку..</string>
     <string name="wear_stream_ended">Ця трансляція більше не в ефірі. Повторіть, коли вона знову почнеться.</string>
-    <string name="wear_tourist_lock_exit_hint">Заблоковано. Для розблокування 3 рази швидко змахніть назад</string>
+    <string name="wear_tourist_lock_exit_hint">Заблоковано. Для розблокування утримуйте або натисніть кнопку годинника</string>
     <string name="wear_broadcast_waiting_until">Трансляція ще не почалася. Посилання діє до %1$s</string>
     <string name="wear_broadcast_started">Трансляція почалася</string>
     <string name="wear_broadcast_expired">Це посилання більше не діє</string>
     <string name="wear_broadcast_play">Відтворити</string>
     <string name="wear_tourist_no_fix_approximate">Пошук місцезнаходження..</string>
     <string name="wear_tourist_precise_needed">Потрібна точна геолокація</string>
+    <string name="wear_complication_face_slot_5_label">Кнопка циферблата 5</string>
+    <string name="wear_complication_face_slot_6_label">Кнопка циферблата 6</string>
+    <string name="about_app_description">Перегляд фото, відео та музики на годиннику.</string>
+    <string name="about_author_line">Автор: %1$s</string>
+    <string name="about_official_site">Офіційний сайт</string>
+    <string name="about_help">Довідка</string>
+    <string name="about_phone_app_mention">Застосунок для телефону: Fast Media Sorter &amp; Organizer, для Android.</string>
+    <string name="about_watch_face_mention">Циферблат: FastMediaSorter, для Wear OS 6 і новіших.</string>
 </resources>

@@ -1108,4 +1108,10 @@
     <string name="wear_broadcast_play">Lire</string>
     <string name="wear_tourist_no_fix_approximate">Recherche de la position..</string>
     <string name="wear_tourist_precise_needed">Position précise requise</string>
+    <string name="about_app_description">Parcourez et lisez photos, vidéos et musique sur votre montre.</string>
+    <string name="about_author_line">Auteur : %1$s</string>
+    <string name="about_official_site">Site officiel</string>
+    <string name="about_help">Aide</string>
+    <string name="about_phone_app_mention">Application pour téléphone : Fast Media Sorter &amp; Organizer, pour Android.</string>
+    <string name="about_watch_face_mention">Cadran : FastMediaSorter, pour Wear OS 6 et versions ultérieures.</string>
 </resources>

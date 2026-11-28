@@ -1112,4 +1112,10 @@
     <string name="wear_broadcast_play">چلائیں</string>
     <string name="wear_tourist_no_fix_approximate">لوکیشن تلاش کی جا رہی ہے..</string>
     <string name="wear_tourist_precise_needed">درست لوکیشن درکار ہے</string>
+    <string name="about_app_description">اپنی گھڑی پر تصاویر، ویڈیوز اور موسیقی دیکھیں اور چلائیں۔</string>
+    <string name="about_author_line">مصنف: %1$s</string>
+    <string name="about_official_site">سرکاری ویب سائٹ</string>
+    <string name="about_help">مدد</string>
+    <string name="about_phone_app_mention">فون ایپ: Fast Media Sorter &amp; Organizer، Android کے لیے۔</string>
+    <string name="about_watch_face_mention">واچ فیس: FastMediaSorter، Wear OS 6 اور اس کے بعد کے ورژنز کے لیے۔</string>
 </resources>

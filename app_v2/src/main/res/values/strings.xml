@@ -4771,4 +4771,22 @@
     <string name="share_to_none_enabled">No Send to.. target is turned on for this kind of item. Turn one on in Settings - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">Station added to Own</string>
     <string name="companion_import_fingerprint_error">This config has no valid server key fingerprint. Export it again on the device that shares it, then import the new copy.</string>
+    <string name="wear_face_slot_top_left">Top left button</string>
+    <string name="wear_face_slot_top_right">Top right button</string>
+    <string name="wear_face_slot_opt_screen_off">Screen off</string>
+    <string name="wear_face_slot_group_overview">6 configurable button zones around the dial. Tapping the center time and date opens the watch app; the top watch battery bar, bottom phone battery bar, and background waves or photo are display-only.</string>
+    <string name="wear_face_slot_behavior_shortcut">Shows icon - tap opens this screen on the watch</string>
+    <string name="wear_face_slot_behavior_favourites_count">Shows icon and count - tap opens Favorites</string>
+    <string name="wear_face_slot_behavior_last_resource">Shows icon and name - tap opens the last resource or stream</string>
+    <string name="wear_face_slot_behavior_now_playing">Shows icon and track title - tap opens the watch app home screen</string>
+    <string name="wear_face_slot_behavior_system_readout">Shows icon and live value - no tap action</string>
+    <string name="wear_face_slot_behavior_next_alarm">Shows icon and alarm time - tap opens system Alarms</string>
+    <string name="wear_face_slot_behavior_system_screen">Shows icon - tap opens the system clock screen</string>
+    <string name="wear_face_slot_behavior_screen_off">Shows icon - tap covers the watch screen with a dark overlay</string>
+    <string name="wear_face_slot_behavior_none">Hidden on the watch face - no tap action</string>
+    <string name="about_app_description">Browse your media files and sort them with quick copy, move and delete actions.</string>
+    <string name="about_version_line">Version %1$s</string>
+    <string name="about_author_line">Author: %1$s</string>
+    <string name="about_official_site">Official website</string>
+    <string name="about_watch_app_mention">Watch version: FastMedia Wear, an app for Wear OS watches.</string>
 </resources>

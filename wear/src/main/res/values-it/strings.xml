@@ -1106,4 +1106,10 @@
     <string name="wear_broadcast_play">Riproduci</string>
     <string name="wear_tourist_no_fix_approximate">Ricerca della posizione..</string>
     <string name="wear_tourist_precise_needed">Serve la posizione precisa</string>
+    <string name="about_app_description">Sfoglia e riproduci foto, video e musica al polso.</string>
+    <string name="about_author_line">Autore: %1$s</string>
+    <string name="about_official_site">Sito ufficiale</string>
+    <string name="about_help">Guida</string>
+    <string name="about_phone_app_mention">App per telefono: Fast Media Sorter &amp; Organizer, per Android.</string>
+    <string name="about_watch_face_mention">Quadrante: FastMediaSorter, per Wear OS 6 e versioni successive.</string>
 </resources>

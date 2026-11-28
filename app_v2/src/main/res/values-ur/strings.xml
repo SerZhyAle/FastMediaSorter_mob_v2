@@ -4244,4 +4244,9 @@
     <string name="main_first_step_hint_action">فولڈر شامل کریں</string>
     <string name="share_to_none_enabled">اس قسم کے آئٹم کے لیے کوئی “بھیجیں..” ہدف آن نہیں ہے۔ ایک آن کریں: سیٹنگز - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">اسٹیشن “اپنے” میں شامل کر دیا گیا</string>
+    <string name="about_app_description">اپنی میڈیا فائلیں دیکھیں اور کاپی، منتقل اور حذف کے فوری اعمال سے انہیں ترتیب دیں۔</string>
+    <string name="about_version_line">ورژن %1$s</string>
+    <string name="about_author_line">مصنف: %1$s</string>
+    <string name="about_official_site">سرکاری ویب سائٹ</string>
+    <string name="about_watch_app_mention">گھڑی کا ورژن: FastMedia Wear، Wear OS گھڑیوں کے لیے ایک ایپ۔</string>
 </resources>
