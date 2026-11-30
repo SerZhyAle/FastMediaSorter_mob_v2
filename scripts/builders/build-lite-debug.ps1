@@ -3,8 +3,8 @@
 #
 # Exit codes:
 #   0 - the APK was built and located
-#   1 - gradle failed (its own non-zero code is passed through), the APK was not found, or the build lock was refused
-#   2 - the wait for the build lock timed out
+#   1 - gradle failed, the APK was not found, or the build lock was refused
+#   2 - the wait for the build lock timed out, or gradle ended with a code other than 0 or 1 (no verdict)
 #   3 - no usable JDK, so gradle was never started
 
 . "$PSScriptRoot\..\utils\agent-lock.ps1"
@@ -34,7 +34,9 @@ $gradlew = "$projectRoot\gradlew.bat"
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "`nBuild Failed! Exiting..." -ForegroundColor Red
-    exit $LASTEXITCODE
+    # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+    if ($LASTEXITCODE -eq 1) { exit 1 }
+    exit 2
 }
 
 Write-Host "`nBuild Successful!" -ForegroundColor Green

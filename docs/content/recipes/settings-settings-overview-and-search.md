@@ -92,7 +92,7 @@ steps:
       shot_id: settings.overview-typed-field-commit
       device_profile: phone
       screen_state: settings-general-typed-numeric-fields
-      alt: The Icon size for grid and Sync interval fields in General settings with a typed value about to commit
+      alt: The Sync interval field in General settings with a typed value and the numeric keyboard open
       caption: "Typed values are kept, snapped to a valid step."
       title: "Screenshot: Typed numeric fields"
       desc: Settings, General group, Icon size for grid and Sync interval rows with the keyboard open over one of them.
@@ -105,7 +105,7 @@ steps:
       shot_id: settings.overview-destination-rows-and-licences
       device_profile: phone
       screen_state: settings-destination-select-resource-row
-      alt: A destination settings row with its label, current value and Select button, matching the camera and video folder picker pattern
+      alt: A destination settings row with its label, a round picker button and the current value
       caption: "One picker pattern for every write destination."
       title: "Screenshot: Destination picker row"
       desc: Settings, Destinations group, a download or screenshot destination row with the label, value and Select button visible.
@@ -146,6 +146,6 @@ next_recipes:
     description: PIN-protected resources, encryption and keeping remote sources safe.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.11.30 14:34</sub>
 
 [Settings](term:settings) is where you shape how Fast Media Sorter & Organizer looks and behaves, and it has grown into a lot of ground to cover - which is why it is organized into collapsible groups, searchable by keyword, and built from one consistent row pattern instead of a different one per screen. This page walks through finding your way around it and searching it; the individual settings themselves are covered on the pages that follow.

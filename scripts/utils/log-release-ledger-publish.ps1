@@ -11,6 +11,10 @@
     build wrapper resolves it: $env:SZA_HARNESS_ROOT, the plugin cache's newest version that ships
     the script, then the canon checkout.
 
+    S4959: the event goes to the ledger of the main worktree, also when the publisher runs in the
+    release worktree or another linked worktree - the ledger folder is gitignored, so a row written
+    there never reaches the development checkout. The redirect is printed.
+
     Exit codes: 0 always - a ledger write never fails the release; every failure is reported.
 #>
 param(
@@ -36,7 +40,14 @@ if (@('pending', 'submitted', 'live', 'blocked', 'rejected', 'withdrawn', 'n/a')
 }
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$env:SZA_PROJECT_ROOT = $repoRoot
+$ledgerRoot = $repoRoot
+try { . (Join-Path $PSScriptRoot 'project-paths.ps1'); $ledgerRoot = Get-MainWorktreeRoot -From $repoRoot } catch {
+    Write-Warning "release ledger: the main worktree was not resolved ($($_.Exception.Message)); writing the ledger of $repoRoot."
+}
+if ($ledgerRoot -ne $repoRoot) {
+    Write-Host "release ledger: $repoRoot is a linked worktree; writing the ledger of the main worktree $ledgerRoot"
+}
+$env:SZA_PROJECT_ROOT = $ledgerRoot
 
 $candidates = @()
 if ($env:SZA_HARNESS_ROOT) { $candidates += $env:SZA_HARNESS_ROOT }

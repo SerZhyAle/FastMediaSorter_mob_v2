@@ -165,6 +165,17 @@ try {
     $r = Invoke-Gate $removed 'retirement'
     Assert-That ($r.Exit -eq 1 -and $r.Output -match 'documents only removed capabilities') 'gate refuses a published page whose coverage rows are all removed'
 
+    Write-Host 'case: no local registry'
+    $bare = New-Site; $sites.Add($bare)
+    Remove-Item -LiteralPath (Join-Path $bare 'docs/DOCUMENT_REGISTRY.jsonl')
+    $r = Invoke-Gate $bare 'redirects'
+    Assert-That ($r.Exit -eq 2 -and $r.Output -match 'COULD NOT VERIFY.*DOCUMENT_REGISTRY') 'gate cannot verify without the registry'
+    $r = Invoke-Generator $bare -Check
+    Assert-That ($r.Exit -eq 2 -and $r.Output -match 'COULD NOT VERIFY') '-Check cannot verify without the registry'
+    Assert-That ((Invoke-Gate $bare 'retirement').Exit -eq 0) 'a dimension that reads no registry still passes'
+    Add-Record $bare 'documentation/demo/old-feature.html' 'documentation/demo/new-feature.html'
+    Assert-That ((Invoke-Gate $bare 'redirects').Exit -eq 1) 'a finding wins over the missing registry'
+
     Write-Host 'case: help pages'
     $help = New-Site; $sites.Add($help)
     Write-Text $help 'documentation/help/demo.html' "<html><body>help</body></html>`n"

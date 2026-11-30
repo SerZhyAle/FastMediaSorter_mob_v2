@@ -32,7 +32,7 @@ steps:
       shot_id: wear.tile-picker-carousel
       device_profile: watch
       screen_state: wear-system-add-tile-list
-      alt: Список добавления плиток Wear OS с плитками Fast Media Sorter & Organizer Программы, Разделы, Плитка ресурса, Плитка потока и Плитка Избранное
+      alt: Список добавления плиток Wear OS с плитками Fast Media Sorter & Organizer Программы, Плитка ресурса, Плитка потока и Плитка Избранное
       caption: "Плитки Fast Media Sorter & Organizer в списке добавления плиток часов."
       title: "Скриншот: Добавление плитки"
       desc: Круглые часы, системный список добавления плиток, прокрученный к пунктам Fast Media Sorter & Organizer.
@@ -122,6 +122,6 @@ next_recipes:
     description: Настройка сетевых ресурсов, к которым привязываются плитки.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.11.30 13:45</sub>
 
 Добавляйте [плитки](term:tile) Fast Media Sorter & Organizer в карусель часов, привязывайте плитки к нужным сетевым папкам и интернет-станциям, а также выносите [усложнения](term:complication) «Последний ресурс», «Избранное» и «Сейчас играет» прямо на свой циферблат.

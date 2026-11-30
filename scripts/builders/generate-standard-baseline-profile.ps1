@@ -32,7 +32,12 @@ if ($DryRun) {
 }
 
 & "$projectRoot\gradlew.bat" @gradleCommand
-exit $LASTEXITCODE
+$gradleExit = $LASTEXITCODE
+if ($gradleExit -eq 0) { exit 0 }
+Write-Host "generate-standard-baseline-profile: gradle exited $gradleExit." -ForegroundColor Red
+# CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+if ($gradleExit -eq 1) { exit 1 }
+exit 2
 
 }
 finally {

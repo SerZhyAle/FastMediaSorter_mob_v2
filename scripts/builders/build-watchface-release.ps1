@@ -8,6 +8,9 @@
     omitted, the invocation clock applies through Get-BuildVersionStamp and the face takes the
     watch-derived code, as scripts/builders/build-wear-release.PS1 does for the watch.
 
+    Before gradle, scripts/quality/assert-watchface-xsd.ps1 must pass res/raw/watchface.xml (S4953):
+    neither AGP nor the signature check reads the markup.
+
     After gradle the bundle is proven signed (jarsigner -verify) with the pinned upload key
     (scripts/release/expected-signing-fingerprint.txt), its packaged version is read back from the
     bundle manifest, and it is copied to DOWNLOADS/FastMediaSorter_watchface_release.aab - the path
@@ -16,12 +19,13 @@
 
     Exit codes:
       0 - signed bundle built, fingerprint matches the pin, bundle copied (or kept, -NoDistribute)
-      1 - an argument is unusable, the keystore properties file is absent, the bundle is missing
+      1 - the Gradle build failed, an argument is unusable, the keystore properties file is absent, the bundle is missing
           after a successful gradle run, the bundle is unsigned, the fingerprint differs from the
-          pin, the packaged version differs from the requested one, or no JDK signing tool exists
-      2 - the build lock wait ran out of time (Enter-BuildLockOrExit)
+          pin, the packaged version differs from the requested one, no JDK signing tool exists, or
+          the format validator rejected watchface.xml
+      2 - the build lock wait ran out of time (Enter-BuildLockOrExit), Gradle ended with a code
+          other than 0 or 1, or the format validator gave no verdict
       3 - the launcher or toolchain JVM cannot start (Enter-BuildLockOrExit)
-      <gradle exit> - the Gradle build itself failed
 
 .PARAMETER VersionName
     Shared versionName of the Wear release. Supply together with -VersionCode or not at all.
@@ -92,6 +96,15 @@ if (-not $jarsigner -or -not $keytool) {
     exit 1
 }
 
+# S4953: AGP packs the face markup unread, so the format validator judges it before any gradle work.
+& pwsh -NoProfile -File (Join-Path $PSScriptRoot '..\quality\assert-watchface-xsd.ps1')
+if ($LASTEXITCODE -ne 0) {
+    $xsdExit = $LASTEXITCODE
+    Write-Host "Error: no PASS for watchface.xml from assert-watchface-xsd.ps1 (exit $xsdExit) - the bundle is not built." -ForegroundColor Red
+    if ($xsdExit -eq 1) { exit 1 }
+    exit 2
+}
+
 . "$PSScriptRoot\..\utils\build-version-stamp.ps1"
 if ([string]::IsNullOrWhiteSpace($VersionName)) {
     $stamp = Get-BuildVersionStamp
@@ -112,7 +125,9 @@ try {
     if ($LASTEXITCODE -ne 0) {
         $gradleExit = $LASTEXITCODE
         Write-Host "`nError: watch face bundle build failed (gradle exit $gradleExit)." -ForegroundColor Red
-        exit $gradleExit
+        # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+        if ($gradleExit -eq 1) { exit 1 }
+        exit 2
     }
 
     $aabDir = Join-Path $projectRoot 'watchface\build\outputs\bundle\release'

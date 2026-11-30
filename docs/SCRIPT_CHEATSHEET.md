@@ -546,7 +546,7 @@ scripts/builders/build-debug-device.ps1
   Params:
     -AutoVersion         [SwitchParameter]
     -DeviceId            [String] = $env:ANDROID_SERIAL
-  Exit: 0 - built, installed and launched on the resolved device.; 1 - APK not found after a successful build, or no unambiguous target device.
+  Exit: 0 - built, installed and launched on the resolved device.; 1 - gradle, adb install or adb launch failed, APK not found after a successful build, or no
 ```
 
 ### build-debug.PS1
@@ -595,7 +595,7 @@ PowerShell launcher for the WSL2 FFmpeg DTS build (NDK r27c, 16 KB compliant).
 scripts/builders/build-ffmpeg-dts-wsl.ps1
   PowerShell launcher for the WSL2 FFmpeg DTS build (NDK r27c, 16 KB compliant).
   (no param block)
-  Exit: 0 the AAR was built, or the build script succeeded.; 1 WSL2 is unavailable, or Phase 1 setup has not been run.
+  Exit: 0 the AAR was built, or the build script succeeded.; 1 WSL2 is unavailable, Phase 1 setup has not been run, or the WSL build script failed with 1.; 2 could not verify: wsl or the build script ended with any other non-zero code.
 ```
 
 ### build-legacy-debug.ps1
@@ -605,7 +605,7 @@ Build Legacy Debug APK
 scripts/builders/build-legacy-debug.ps1
   Build Legacy Debug APK
   (no param block)
-  Exit: 0 - the APK was built and located; 1 - gradle failed (its own non-zero code is passed through), the APK was not found, or the build lock was refused; 2 - the wait for the build lock timed out; 3 - no usable JDK, so gradle was never started
+  Exit: 0 - the APK was built and located; 1 - gradle failed, the APK was not found, or the build lock was refused; 2 - the wait for the build lock timed out, or gradle ended with a code other than 0 or 1 (no verdict); 3 - no usable JDK, so gradle was never started
 ```
 
 ### build-legacy-device.ps1
@@ -616,7 +616,7 @@ scripts/builders/build-legacy-device.ps1
   Build Legacy Debug APK and Install on Device
   Params:
     -DeviceId         [String] = $env:ANDROID_SERIAL
-  Exit: 0 - built, installed and launched on the resolved device.; 1 - APK not found after a successful build, or no unambiguous target device.
+  Exit: 0 - built, installed and launched on the resolved device.; 1 - gradle, adb install or adb launch failed, APK not found after a successful build, or no
 ```
 
 ### build-legacy-release.ps1
@@ -626,7 +626,7 @@ Build Legacy Release APK
 scripts/builders/build-legacy-release.ps1
   Build Legacy Release APK
   (no param block)
-  Exit: 0 - the APK was built and located; 1 - gradle failed (its own non-zero code is passed through), the APK was not found, or the build lock was refused; 2 - the wait for the build lock timed out; 3 - no usable JDK, so gradle was never started
+  Exit: 0 - the APK was built and located; 1 - gradle failed, the APK was not found, or the build lock was refused; 2 - the wait for the build lock timed out, or gradle ended with a code other than 0 or 1 (no verdict); 3 - no usable JDK, so gradle was never started
 ```
 
 ### build-lite-debug.ps1
@@ -636,7 +636,7 @@ Build Lite Debug APK
 scripts/builders/build-lite-debug.ps1
   Build Lite Debug APK
   (no param block)
-  Exit: 0 - the APK was built and located; 1 - gradle failed (its own non-zero code is passed through), the APK was not found, or the build lock was refused; 2 - the wait for the build lock timed out; 3 - no usable JDK, so gradle was never started
+  Exit: 0 - the APK was built and located; 1 - gradle failed, the APK was not found, or the build lock was refused; 2 - the wait for the build lock timed out, or gradle ended with a code other than 0 or 1 (no verdict); 3 - no usable JDK, so gradle was never started
 ```
 
 ### build-lite-device.ps1
@@ -647,7 +647,7 @@ scripts/builders/build-lite-device.ps1
   Build Lite Debug APK and Install on Device
   Params:
     -DeviceId         [String] = $env:ANDROID_SERIAL
-  Exit: 0 - built, installed and launched on the resolved device.; 1 - APK not found after a successful build, or no unambiguous target device.
+  Exit: 0 - built, installed and launched on the resolved device.; 1 - gradle, adb install or adb launch failed, APK not found after a successful build, or no
 ```
 
 ### build-lite-release.ps1
@@ -657,7 +657,7 @@ Build Lite Release APK
 scripts/builders/build-lite-release.ps1
   Build Lite Release APK
   (no param block)
-  Exit: 0 - the APK was built and located; 1 - gradle failed (its own non-zero code is passed through), the APK was not found, or the build lock was refused; 2 - the wait for the build lock timed out; 3 - no usable JDK, so gradle was never started
+  Exit: 0 - the APK was built and located; 1 - gradle failed, the APK was not found, or the build lock was refused; 2 - the wait for the build lock timed out, or gradle ended with a code other than 0 or 1 (no verdict); 3 - no usable JDK, so gradle was never started
 ```
 
 ### build-nolegal-debug.ps1
@@ -679,7 +679,7 @@ scripts/builders/build-nolegal-device.ps1
   Build NoLegal Debug APK and Install on Device (phone or Quest via ADB)
   Params:
     -DeviceId         [String] = $env:ANDROID_SERIAL
-  Exit: 0 - built, installed and launched on the resolved device.; 1 - APK not found after a successful build, or no unambiguous target device.
+  Exit: 0 - built, installed and launched on the resolved device.; 1 - gradle, adb install or adb launch failed, APK not found after a successful build, or no
 ```
 
 ### build-nolegal-release.ps1
@@ -707,7 +707,7 @@ Build Photos Debug APK
 scripts/builders/build-photos-debug.ps1
   Build Photos Debug APK
   (no param block)
-  Exit: 0 - the APK was built and located; 1 - gradle failed (its own non-zero code is passed through), the APK was not found, or the build lock was refused; 2 - the wait for the build lock timed out; 3 - no usable JDK, so gradle was never started
+  Exit: 0 - the APK was built and located; 1 - gradle failed, the APK was not found, or the build lock was refused; 2 - the wait for the build lock timed out, or gradle ended with a code other than 0 or 1 (no verdict); 3 - no usable JDK, so gradle was never started
 ```
 
 ### build-photos-device.ps1
@@ -718,7 +718,7 @@ scripts/builders/build-photos-device.ps1
   Build Photos Debug APK and Install on Device
   Params:
     -DeviceId         [String] = $env:ANDROID_SERIAL
-  Exit: 0 - built, installed and launched on the resolved device.; 1 - APK not found after a successful build, or no unambiguous target device.
+  Exit: 0 - built, installed and launched on the resolved device.; 1 - gradle, adb install or adb launch failed, APK not found after a successful build, or no
 ```
 
 ### build-photos-release.ps1
@@ -728,7 +728,7 @@ Build Photos Release APK
 scripts/builders/build-photos-release.ps1
   Build Photos Release APK
   (no param block)
-  Exit: 0 - the APK was built and located; 1 - gradle failed (its own non-zero code is passed through), the APK was not found, or the build lock was refused; 2 - the wait for the build lock timed out; 3 - no usable JDK, so gradle was never started
+  Exit: 0 - the APK was built and located; 1 - gradle failed, the APK was not found, or the build lock was refused; 2 - the wait for the build lock timed out, or gradle ended with a code other than 0 or 1 (no verdict); 3 - no usable JDK, so gradle was never started
 ```
 
 ### build-queue-refusal.ps1
@@ -780,7 +780,7 @@ scripts/builders/build-standard-device.ps1
     -DeviceId            [String] = $env:ANDROID_SERIAL
     -Full                [SwitchParameter]
     -AutoVersion         [SwitchParameter]
-  Exit: 0 - built, installed and launched on the resolved device.; 1 - APK not found after a successful build, or no unambiguous target device.; 3 - the app crashed at launch with the stale-Hilt ClassCastException even after a full rebuild; 124 - the build passed its wall-clock ceiling and was stopped (S3290).
+  Exit: 0 - built, installed and launched on the resolved device.; 1 - gradle, adb install or adb launch failed, APK not found after a successful build, or no
 ```
 
 ### build-standard-release.ps1
@@ -826,7 +826,7 @@ scripts/builders/build-watchface-debug.ps1
     -Install          [SwitchParameter]
     -DeviceId         [String]
     -NoBuild          [SwitchParameter]
-  Exit: 0 - build and verification succeeded (and install succeeded if requested); 1 - verification failed, artifact missing, or invalid parameters; 2 - build lock wait timed out; 3 - JVM / toolchain start failure
+  Exit: 0 - build and verification succeeded (and install succeeded if requested); 1 - Gradle or adb failed, verification failed, artifact missing, or invalid parameters; 2 - build lock wait timed out, or Gradle or adb ended with a code other than 0 or 1; 3 - JVM / toolchain start failure
 ```
 
 ### build-watchface-release.ps1
@@ -839,7 +839,7 @@ scripts/builders/build-watchface-release.ps1
     -VersionName          [String]
     -VersionCode          [Int32]
     -NoDistribute         [SwitchParameter]
-  Exit: 0 - signed bundle built, fingerprint matches the pin, bundle copied (or kept, -NoDistribute); 1 - an argument is unusable, the keystore properties file is absent, the bundle is missing
+  Exit: 0 - signed bundle built, fingerprint matches the pin, bundle copied (or kept, -NoDistribute); 1 - the Gradle build failed, an argument is unusable, the keystore properties file is absent, the bundle is missing
 ```
 
 ### build-wear-debug.PS1
@@ -868,7 +868,7 @@ scripts/builders/build-wear-release.PS1
     -VersionName          [String]
     -VersionCode          [Int32]
     -Flavor               [String] = 'standard'  {standard|noLegal}
-  Exit: 0 - requested artifacts built and copied; 1 - artifact missing after a successful Gradle run, or an argument is unusable
+  Exit: 0 - requested artifacts built and copied; 1 - the Gradle build failed, an artifact is missing after a successful run, or an argument is unusable; 2 - could not verify: Gradle ended with a code other than 0 or 1
 ```
 
 ### build-xr-release.ps1
@@ -881,7 +881,7 @@ scripts/builders/build-xr-release.ps1
     -DryRun              [SwitchParameter]
     -VersionName         [String]
     -VersionCode         [Int32]
-  Exit: 0 bundle built, both post-build gates passed, copy written; 1 bundle missing after a green gradle run, or a post-build gate failed; 2 -VersionName and -VersionCode were not passed together; 4 the Build.Phone domain is held by another session (queued - rerun after the turn)
+  Exit: 0 bundle built, both post-build gates passed, copy written; 1 gradle failed, the bundle is missing after a green gradle run, or a post-build gate failed; 2 -VersionName and -VersionCode were not passed together, or gradle ended with a code other; 4 the Build.Phone domain is held by another session (queued - rerun after the turn)
 ```
 
 ### check-lint-rules.ps1
@@ -929,7 +929,6 @@ scripts/builders/check-standard-fast.ps1
     -BlockThrough            [SwitchParameter]
     -AlsoAssemble            [SwitchParameter]
     -Quiet                   [SwitchParameter]
-  Exit: 120 s foreground timeout, which would have killed it with no verdict at all. The place
 ```
 
 ### check-unattended-compile.ps1
@@ -975,7 +974,7 @@ scripts/builders/compile-benchmark-module.ps1
     -Variant            [String] = "BenchmarkRelease"
     -DryRun             [SwitchParameter]
     -GradleArgs         [String[]]
-  Exit: 0 - the module's Kotlin compiled; 1 - gradle failed (compile error, or the variant does not exist - gradle names the candidates); 2 - refused: the Build.Phone domain is held by another session (Enter-BuildLockOrExit exits on its own)
+  Exit: 0 - the module's Kotlin compiled; 1 - gradle failed (compile error, or the variant does not exist - gradle names the candidates); 2 - refused: the Build.Phone domain is held by another session (Enter-BuildLockOrExit exits on its
 ```
 
 ### compile-vp9-classes.ps1
@@ -1104,12 +1103,15 @@ scripts/builders/publish-prebuilt-native-aar.ps1
 ```
 
 ### run-standard-macrobenchmark.ps1
+Runs the :benchmark module's connected macrobenchmarks on the attached device.
 
 ```
 scripts/builders/run-standard-macrobenchmark.ps1
+  Runs the :benchmark module's connected macrobenchmarks on the attached device.
   Params:
     -DryRun             [SwitchParameter]
     -GradleArgs         [String[]]
+  Exit: 0 - every macrobenchmark ran and passed, or -DryRun listed the command; 1 - gradle failed (a compile error, a red benchmark, or no usable device); 2 - could not verify: gradle ended with any other code, this run wrote no report, executed no
 ```
 
 ## scripts\builders\build-failure-digest.contract.tests
@@ -2153,6 +2155,24 @@ scripts/devtest/lib/adb-log-filter.ps1
   (no param block)
 ```
 
+### android-cli-layout.ps1
+Android CLI tree source for adb.ps1's tree verbs (S4901), dot-sourced by adb.ps1.
+
+```
+scripts/devtest/lib/android-cli-layout.ps1
+  Android CLI tree source for adb.ps1's tree verbs (S4901), dot-sourced by adb.ps1.
+  (no param block)
+```
+
+### animation-scales.ps1
+The animation scales `adb.ps1 animations-off` writes, and the hint an idle-state refusal ends with (S4922).
+
+```
+scripts/devtest/lib/animation-scales.ps1
+  The animation scales `adb.ps1 animations-off` writes, and the hint an idle-state refusal ends with (S4922).
+  (no param block)
+```
+
 ### clip-shape-outcome.ps1
 S2782 - classifies one `adb.ps1 clip-check` exit code for the watch pre-release sweep.
 
@@ -2926,7 +2946,7 @@ scripts/docs/generate-site-redirects.ps1
     -Check                [SwitchParameter]
     -ManifestPath         [String]
     -SiteRoot             [String]
-  Exit: 0 every forwarder was written, or -Check found them all current; 1 -Check found a missing or outdated forwarder; 2 could not verify: a record is malformed, or two records share a from_path
+  Exit: 0 every forwarder was written, or -Check found them all and the registry rows current; 1 -Check found a missing or outdated forwarder or registry row; 2 could not verify: a malformed or duplicate record, or -Check without docs/DOCUMENT_REGISTRY.jsonl
 ```
 
 ### generate-subject-index.ps1
@@ -3237,6 +3257,15 @@ scripts/docs/lib/held-addresses.ps1
   (no param block)
 ```
 
+### help-glyphs.ps1
+S4925 - which drawables the in-app help pages draw as element glyphs.
+
+```
+scripts/docs/lib/help-glyphs.ps1
+  S4925 - which drawables the in-app help pages draw as element glyphs.
+  (no param block)
+```
+
 ### icon-contract-looks.ps1
 The palette and the decorated look of ICON-RENDER 0.10 section 10 items B, D and E, for the icon contract exporter.
 
@@ -3429,13 +3458,14 @@ scripts/document_registry/suggest_localized_urls.ps1
 ```
 
 ### validate.ps1
-Validate docs/DOCUMENT_REGISTRY.jsonl and its registered files.
+Validate the document registry - the tracked one and, where the profile declares it, the local one - and the files they register.
 
 ```
 scripts/document_registry/validate.ps1
-  Validate docs/DOCUMENT_REGISTRY.jsonl and its registered files.
+  Validate the document registry - the tracked one and, where the profile declares it, the local one - and the files they register.
   Params:
     -RepoRoot         [String] = ''
+    -Strict           [SwitchParameter]
 ```
 
 ## scripts\githooks
@@ -3592,12 +3622,13 @@ scripts/metrics/ticket-cost.ps1
   Params:
     -Verb        (req)  [String]  {Record|Map|Summary}
     -Id                 [String]
+    -Strict             [SwitchParameter]
     -Transcript         [String]
     -Since              [String]
     -Until              [String]
     -Top                [Int32] = 10
     -Json               [SwitchParameter]
-  Exit: 0 - Record wrote a row, Map printed the map, Summary printed.; 1 - the extractor failed.; 2 - bad invocation, or python not found.; 3 - Map: no context map recorded for the ticket.
+  Exit: 0 - Record wrote a row, Map printed the map or its no-context-map-yet notice, Summary printed.; 1 - the extractor failed.; 2 - bad invocation, python not found, or the extractor ended with an undocumented code.; 3 - Map with -Strict: no context map recorded for the ticket.
 ```
 
 ## scripts\metrics\measure-pipeline-load.tests
@@ -3924,10 +3955,11 @@ Contract gate: the contract pointer files, their index, the summary table and th
 scripts/quality/assert-contract-pointers.ps1
   Contract gate: the contract pointer files, their index, the summary table and the catalog registry must name one set of ids and versions.
   Params:
-    -Quiet                  [SwitchParameter]
-    -AllowNoCatalog         [SwitchParameter]
-    -RepoRoot               [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-    -CatalogRoot            [String] = $env:FMS_CONTRACTS_ROOT
+    -Quiet                    [SwitchParameter]
+    -AllowNoCatalog           [SwitchParameter]
+    -AllowAbsentInput         [SwitchParameter]
+    -RepoRoot                 [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    -CatalogRoot              [String] = $env:FMS_CONTRACTS_ROOT
   Exit: 0 pointers, index, summary and registry agree on every id and version; or, with -AllowNoCatalog
 ```
 
@@ -4336,6 +4368,17 @@ scripts/quality/assert-enum-persistence-contract.ps1
   Exit: 0 - every durable enum-name path has a matching base rule (and, with -Mapping, kept its name).; 1 - a durable enum-name path is unpinned, a base rule names no declared class, or the mapping
 ```
 
+### assert-exchange-mark-pages.ps1
+S4896 release-scope gate for contract EXCHANGE-MARK conformance rung 4: the help pages of rules 10 and 11 show the mark.
+
+```
+scripts/quality/assert-exchange-mark-pages.ps1
+  S4896 release-scope gate for contract EXCHANGE-MARK conformance rung 4: the help pages of rules 10 and 11 show the mark.
+  Params:
+    -Quiet         [SwitchParameter]
+  Exit: 0 PASS - every named page shows the mark in its form.; 1 FAIL - a finding above; each is listed.; 2 COULD NOT VERIFY - the help folder or its locale folders are absent.
+```
+
 ### assert-exit-contract.ps1
 Gate: a documented exit code must actually be reachable (S1070).
 
@@ -4596,6 +4639,17 @@ scripts/quality/assert-harness-drift.ps1
   Exit: 0 - looked, and the running harness matches the canon checkout.; 2 - could not look: no resolvable harness, or no canon checkout on this machine. Distinct from 3
 ```
 
+### assert-help-identity.ps1
+Release-scope gate for PRODUCT-IDENTITY rule 8, rule 28, conformance rung 6 and CONTEXT-HELP 0.6 item Q on the help pages.
+
+```
+scripts/quality/assert-help-identity.ps1
+  Release-scope gate for PRODUCT-IDENTITY rule 8, rule 28, conformance rung 6 and CONTEXT-HELP 0.6 item Q on the help pages.
+  Params:
+    -Quiet         [SwitchParameter]
+  Exit: 0 PASS - every page carries the head on the title line, its dark source and, where applicable, the favicon.; 1 FAIL - at least one page lacks one of them; each is listed.; 2 COULD NOT VERIFY - no help page found.
+```
+
 ### assert-help-map.ps1
 S4288 gate for contract CONTEXT-HELP rule 19: every phone surface has a help-map row, and every page row has its pages.
 
@@ -4670,7 +4724,7 @@ scripts/quality/assert-icon-inventory-sync.ps1
     -RegenerateInventory         [SwitchParameter]
     -RepoRoot                    [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
     -TimeoutSeconds              [Int32] = 600
-  Exit: 0 - every enforced check passed, or the inventory was regenerated.; 1 - a check failed.; 2 - regeneration could not run (gradle returned non-zero).; 4 - Code.Scripts is held by another session: nothing was written, the place in
+  Exit: 0 - every enforced check passed, or the inventory was regenerated.; 1 - a check failed.; 2 - regeneration could not run (gradle returned non-zero); or (S4934, CHECK-VERDICT rule 13)
 ```
 
 ### assert-icon-style.ps1
@@ -4943,9 +4997,10 @@ The `wear` module's checked-in version must follow the same system as `app_v2`: 
 scripts/quality/assert-module-version-parity.ps1
   The `wear` module's checked-in version must follow the same system as `app_v2`: one identical versionName, and a versionCode derived from the app's by the documented rule.
   Params:
-    -Gate          [SwitchParameter]
-    -Quiet         [SwitchParameter]
-  Exit: 0 - clean, both modules state one version under the documented derivation; 1 - versionName differs, or the versionCode derivation is broken; 2 - cannot verify: a build file is missing or states no version constants
+    -WatchFaceGradle         [String] = ''
+    -Gate                    [SwitchParameter]
+    -Quiet                   [SwitchParameter]
+  Exit: 0 - clean, both modules state one version under the documented derivation; 1 - versionName differs, the versionCode derivation is broken, or the watch face left the stamp; 2 - cannot verify: a build file is missing or states no version constants
 ```
 
 ### assert-mutation-producer-registration.ps1
@@ -5285,6 +5340,18 @@ scripts/quality/assert-prerelease-content-gates.ps1
   Exit: 0 every gating gate passed for every requested module; an advisory finding still exits 0; 1 at least one gating gate found a defect, and no gate was unable to verify; 2 at least one gate could not verify - its own exit 2, or the gate script is missing
 ```
 
+### assert-product-identity.ps1
+S4896 release-scope gate for contract PRODUCT-IDENTITY conformance rungs 2, 3 and 8.
+
+```
+scripts/quality/assert-product-identity.ps1
+  S4896 release-scope gate for contract PRODUCT-IDENTITY conformance rungs 2, 3 and 8.
+  Params:
+    -Release         [SwitchParameter]
+    -Quiet           [SwitchParameter]
+  Exit: 0 PASS - both checks passed.; 1 FAIL - a rendition drifted, the family copy disagrees, or the reference checker found a row at fault.; 2 COULD NOT VERIFY - no catalog root, no Python with the generator's modules, or a check could not run.
+```
+
 ### assert-qualified-gradle-tasks.ps1
 Rejects a Gradle variant task name written without its module segment in a repository script or a GitHub Actions workflow.
 
@@ -5609,7 +5676,7 @@ scripts/quality/assert-site-addresses.ps1
   Params:
     -Dimension         [String] = 'all'  {not-found|redirects|retirement|held-addresses|locale-scheme|all}
     -RepoRoot          [String] = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
-  Exit: 0 every requested dimension passed; 1 at least one finding; 2 could not verify: an input file is missing or unreadable, or an unknown dimension was named
+  Exit: 0 every requested dimension passed; 1 at least one finding; 2 could not verify: an input (the document registry included) is missing or unreadable, or an unknown dimension
 ```
 
 ### assert-site-facts.ps1
@@ -5862,7 +5929,8 @@ scripts/quality/assert-ui-sweep-catalog.ps1
     -SettingsManifest         [String]
     -ResRoot                  [String]
     -SourceRoot               [String]
-  Exit: 0 - no divergence, or reporting mode, or advisory downgrade under -ChangedFiles.; 1 - divergence found and -Gate was passed.; 2 - cannot verify: a declared input file is missing or does not parse.; 3 - advisory: -ChangedFiles was given and named none of this gate's inputs.
+    -AllowAbsentInput         [SwitchParameter]
+  Exit: 0 - no divergence, or reporting mode, or advisory downgrade under -ChangedFiles, or NOT APPLICABLE under -AllowAbsentInput.; 1 - divergence found and -Gate was passed.; 2 - cannot verify: a declared input file is missing (unless -AllowAbsentInput for the gitignored activity catalog) or does not parse.; 3 - advisory: -ChangedFiles was given and named none of this gate's inputs.
 ```
 
 ### assert-uniform-glyph-sets.ps1
@@ -7915,6 +7983,15 @@ scripts/quality/lib/room-databases.ps1
   Exit: 0 dot-sourced successfully (this file has no command-line interface and returns nothing else).; 2 invoked as a script instead of being dot-sourced - see the guard below.
 ```
 
+### runner-wrapper-contract.ps1
+S4923: the detectors behind rules J and K of assert-exit-contract.ps1 (CHECK-VERDICT 2.13, 2.15).
+
+```
+scripts/quality/lib/runner-wrapper-contract.ps1
+  S4923: the detectors behind rules J and K of assert-exit-contract.ps1 (CHECK-VERDICT 2.13, 2.15).
+  (no param block)
+```
+
 ### script-reference-resolution.ps1
 Resolve a .ps1 token found in a file into the script path(s) it actually names (S2124).
 
@@ -8165,18 +8242,19 @@ scripts/release/assert-fgs-types-vs-previous.ps1
 ```
 
 ### assert-play-review-batches.ps1
-Read-only pre-send check for Play review batches: refuses a plan in which the phone and the watch would travel in one batch, or in which one rides out beside a held artifact of the other.
+Read-only pre-send check for Play review batches: enforces the one-salvo batch shape by default (GOOGLE-PLAY 0.6, CLAUDE.md Rule 38), or the held-fallback separate-batch split under -SplitBatch.
 
 ```
 scripts/release/assert-play-review-batches.ps1
-  Read-only pre-send check for Play review batches: refuses a plan in which the phone and the watch would travel in one batch, or in which one rides out beside a held artifact of the other.
+  Read-only pre-send check for Play review batches: enforces the one-salvo batch shape by default (GOOGLE-PLAY 0.6, CLAUDE.md Rule 38), or the held-fallback separate-batch split under -SplitBatch.
   Params:
-    -Send              [String[]] = @()
-    -Hold              [String[]] = @()
-    -PhoneCode         [Int64]
-    -WearCode          [Int64]
-    -StateFile         [String]
-  Exit: 0 - the plan keeps the phone and the watch in separate batches; 1 - the plan lets the watch and the phone share a batch (reasons printed); 2 - could not verify: bad arguments or the track state could not be read
+    -Send               [String[]] = @()
+    -Hold               [String[]] = @()
+    -PhoneCode          [Int64]
+    -WearCode           [Int64]
+    -StateFile          [String]
+    -SplitBatch         [SwitchParameter]
+  Exit: 0 - the plan matches the selected batch shape (one-salvo by default, or separate batches under -SplitBatch); 1 - the plan violates the selected batch shape (reasons printed); 2 - could not verify: bad arguments or the track state could not be read
 ```
 
 ### assert-play-target-api-floor.ps1
@@ -8208,9 +8286,10 @@ scripts/release/assert-required-features-vs-previous.ps1
     -Aapt2                       [String]
     -BadgingFile                 [String]
     -PreviousBadgingFile         [String]
+    -SnapshotTo                  [String]
     -WorkDir                     [String]
     -Help                        [SwitchParameter]
-  Exit: 0 - pass: the new bundle requires no feature the previous release did not; both sets printed.; 1 - fail: the new bundle requires a feature the previous release did not - it removes devices.
+  Exit: 0 - pass: the new bundle requires no feature the previous release did not; both sets printed.
 ```
 
 ### assert-sweep-verdicts.ps1
@@ -8258,33 +8337,35 @@ scripts/release/capture-play-screenshots.ps1
 ```
 
 ### clear-play-listing-images.ps1
-Delete one image type from the Play store listing - a one-way write, gated by -Confirm.
+Delete one image type from the Play store listing - a one-way write, gated by -Confirm and -Go.
 
 ```
 scripts/release/clear-play-listing-images.ps1
-  Delete one image type from the Play store listing - a one-way write, gated by -Confirm.
+  Delete one image type from the Play store listing - a one-way write, gated by -Confirm and -Go.
   Params:
     -ImageType  (req)  [String]
     -Locales           [String] = ''
     -Confirm           [SwitchParameter]
     -Package           [String] = 'com.sza.fastmediasorter'
     -Preflight         [String]
-  Exit: 0 - the images were deleted (or, without -Confirm, the dry run reported what it would delete); 2 - could not verify: no virtual environment, no service-account key, or the API call failed; 3 - nothing to do: no image of that type exists in any requested locale
+    -Go                [String]
+  Exit: 0 - the images were deleted (or, without -Confirm, the dry run reported what it would delete); 2 - could not verify: no virtual environment, no service-account key, the API call failed,
 ```
 
 ### clear-play-track-release.ps1
-Remove the draft release records from one Google Play track - a one-way write, gated by -Confirm.
+Remove the draft release records from one Google Play track - a one-way write, gated by -Confirm and -Go.
 
 ```
 scripts/release/clear-play-track-release.ps1
-  Remove the draft release records from one Google Play track - a one-way write, gated by -Confirm.
+  Remove the draft release records from one Google Play track - a one-way write, gated by -Confirm and -Go.
   Params:
     -Track          (req)  [String]
     -Confirm               [SwitchParameter]
     -AllowNonDraft         [SwitchParameter]
     -Package               [String] = 'com.sza.fastmediasorter'
     -Preflight             [String]
-  Exit: 0 - the track was cleared (or, without -Confirm, the dry run reported what it would clear); 1 - refused: the track carries a release that is not a draft, and Play removes drafts only; 2 - could not verify: no virtual environment, no service-account key, or the API call failed; 3 - nothing to do: the track already holds no release records
+    -Go                    [String]
+  Exit: 0 - the track was cleared (or, without -Confirm, the dry run reported what it would clear); 1 - refused: the track carries a release that is not a draft, and Play removes drafts only; 2 - could not verify: no virtual environment, no service-account key, the API call failed,
 ```
 
 ### cluster-registry.ps1
@@ -8401,6 +8482,7 @@ scripts/release/publish-play-listing.ps1
     -Package             [String]
     -ListingRoot         [String]
     -Preflight           [String]
+    -Go                  [String]
   Exit: 0 - the listing was validated, or committed in commit mode.; 1 - the listing is at fault: a missing text file, a text over its Play limit, a listing root
 ```
 
@@ -8422,6 +8504,7 @@ scripts/release/publish-play-release.ps1
     -ListingRoot              [String]
     -Batch                    [String]
     -Preflight                [String]
+    -Go                       [String]
 ```
 
 ### read-play-public-serve.ps1
@@ -8645,6 +8728,18 @@ scripts/release/assert-fgs-types-vs-previous.tests/Run-Tests.ps1
   Exit: 0 - every case passed.; 1 - at least one case failed.
 ```
 
+## scripts\release\assert-play-review-batches.tests
+
+### Run-Tests.ps1
+Contract tests for scripts/release/assert-play-review-batches.ps1 (S4933).
+
+```
+scripts/release/assert-play-review-batches.tests/Run-Tests.ps1
+  Contract tests for scripts/release/assert-play-review-batches.ps1 (S4933).
+  (no param block)
+  Exit: 0 - every case passed.; 1 - at least one case failed.
+```
+
 ## scripts\release\assert-play-target-api-floor.tests
 
 ### Run-Tests.ps1
@@ -8863,11 +8958,11 @@ scripts/release/watch-play-vitals.tests/Run-Tests.ps1
 ## scripts\site
 
 ### DownloadBindings.ps1
-Bind verified APK URLs after translation while keeping translation keys version-independent.
+Bind verified APK URLs, versions, release dates and checksum links after translation while keeping translation keys version-independent.
 
 ```
 scripts/site/DownloadBindings.ps1
-  Bind verified APK URLs after translation while keeping translation keys version-independent.
+  Bind verified APK URLs, versions, release dates and checksum links after translation while keeping translation keys version-independent.
   (no param block)
 ```
 
@@ -8912,11 +9007,11 @@ scripts/site/render-family-footer.ps1
 ```
 
 ### update-download-manifest.ps1
-Refresh verified public APK fallbacks for the product's edition cards.
+Refresh verified public APK fallbacks for the product's edition cards and download bar.
 
 ```
 scripts/site/update-download-manifest.ps1
-  Refresh verified public APK fallbacks for the product's edition cards.
+  Refresh verified public APK fallbacks for the product's edition cards and download bar.
   Params:
     -ReleasesFile         [String]
     -Root                 [String] = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
@@ -11170,6 +11265,15 @@ scripts/utils/setup-avd-for-tests.ps1
     -SkipPermissions         [SwitchParameter]
 ```
 
+### spawn-handle-isolation.ps1
+Start a child process that inherits none of the pipes this process happens to hold (S4900).
+
+```
+scripts/utils/spawn-handle-isolation.ps1
+  Start a child process that inherits none of the pipes this process happens to hold (S4900).
+  (no param block)
+```
+
 ### spec-do-marker.ps1
 Arm or disarm the endless marker that stops a /spec-do session from ending its own turn.
 
@@ -11629,6 +11733,18 @@ scripts/utils/script-help-text.tests/Run-Tests.ps1
   S2335: regression suite for scripts/utils/script-help-text.ps1, the header reader.
   (no param block)
   Exit: 0 all cases pass.; 1 at least one case failed.; 2 cannot verify - the module under test is missing.
+```
+
+## scripts\utils\spawn-handle-isolation.tests
+
+### Run-Tests.ps1
+S4900 - contract suite for the handle isolation of the two Gradle spawn helpers.
+
+```
+scripts/utils/spawn-handle-isolation.tests/Run-Tests.ps1
+  S4900 - contract suite for the handle isolation of the two Gradle spawn helpers.
+  (no param block)
+  Exit: 0 - every case passed.; 1 - at least one case failed.; 2 - could not verify - not Windows, or a subject script is missing.
 ```
 
 ## scripts\utils\start-detached.tests

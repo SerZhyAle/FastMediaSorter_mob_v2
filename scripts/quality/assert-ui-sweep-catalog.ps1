@@ -51,14 +51,20 @@
     Path overrides. Default to the real tree; a regression suite points them at fixtures, which is the
     only way to prove the gate catches a rename without renaming a shipped string to find out.
 
+.PARAMETER AllowAbsentInput
+    The caller declaring a checkout without the gitignored dev/ root acceptable for this run.
+    assert-fast-gates.ps1 passes it, because the GitHub Static Gates job runs on a clone that does
+    not carry dev/. With it an absent default ActivityCatalog ends `NOT APPLICABLE` with exit 0;
+    without it the same absence is exit 2 (lib/absent-input.ps1).
+
 .EXAMPLE
     pwsh -NoProfile -File scripts/quality/assert-ui-sweep-catalog.ps1 -Gate
 
 .NOTES
     Exit codes:
-      0 - no divergence, or reporting mode, or advisory downgrade under -ChangedFiles.
+      0 - no divergence, or reporting mode, or advisory downgrade under -ChangedFiles, or NOT APPLICABLE under -AllowAbsentInput.
       1 - divergence found and -Gate was passed.
-      2 - cannot verify: a declared input file is missing or does not parse.
+      2 - cannot verify: a declared input file is missing (unless -AllowAbsentInput for the gitignored activity catalog) or does not parse.
       3 - advisory: -ChangedFiles was given and named none of this gate's inputs.
 #>
 
@@ -70,10 +76,12 @@ param(
     [string]$ActivityCatalog,
     [string]$SettingsManifest,
     [string]$ResRoot,
-    [string]$SourceRoot
+    [string]$SourceRoot,
+    [switch]$AllowAbsentInput
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'lib/absent-input.ps1')
 
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot '..' '..')
 function Resolve-Default([string]$value, [string]$relative) {
@@ -86,6 +94,11 @@ $ActivityCatalog  = Resolve-Default $ActivityCatalog  'dev/ACTIVITY_CATALOG/app_
 $SettingsManifest = Resolve-Default $SettingsManifest 'docs/settings/settings-manifest.json'
 $ResRoot          = Resolve-Default $ResRoot          'app_v2/src/main/res'
 $SourceRoot       = Resolve-Default $SourceRoot       'app_v2/src/main'
+
+if (-not $PSBoundParameters.ContainsKey('ActivityCatalog') -and -not (Test-Path -LiteralPath $ActivityCatalog)) {
+    Exit-InputAbsent -Gate 'assert-ui-sweep-catalog' -Path 'dev/ACTIVITY_CATALOG/app_v2.jsonl' `
+        -Reason 'gitignored - present only on a workstation checkout' -Allow:$AllowAbsentInput
+}
 
 # S2824 fixed-input scoping: the subject is these three files, not whatever the closure happened to
 # touch, so a set naming none of them gets an advisory rather than a refusal it cannot act on.

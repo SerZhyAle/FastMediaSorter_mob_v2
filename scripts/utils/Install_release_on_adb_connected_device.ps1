@@ -112,7 +112,9 @@ try {
     
     if ($LASTEXITCODE -ne 0) {
         Write-Host "`nERROR: Installation failed (exit code: $LASTEXITCODE)" -ForegroundColor Red
-        exit $LASTEXITCODE
+        # CHECK-VERDICT 2.15: adb 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+        if ($LASTEXITCODE -eq 1) { exit 1 }
+        exit 2
     }
     
     if ($output -match "Success") {

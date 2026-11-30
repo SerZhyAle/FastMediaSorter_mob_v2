@@ -39,9 +39,9 @@
     Exit codes:
     0 - lint ran and found no error above the baseline; or, under -Regenerate, the baseline was
         written (which gradle itself reports as a failure, on purpose - see the branch below).
-    1 - the build domain is held by a live build, or lint failed (gradle's own exit code is
-        propagated verbatim; gradle reports 1 when lint aborts on errors).
-    2 - lint reported success but produced no XML report, so nothing was actually verified; or
+    1 - the build domain is held by a live build, or lint failed (gradle reports 1 when lint aborts
+        on errors).
+    2 - gradle ended with a code other than 0 or 1; lint reported success but produced no XML report, so nothing was actually verified; or
         -Regenerate wrote no baseline, ran without -Reason, or could not re-seed the identifier
         snapshot. Distinguished from a real failure because the fix is
         different: a silently absent artifact is a harness defect, not a source defect.
@@ -149,7 +149,9 @@ try {
         if (Test-Path -LiteralPath $xmlReport) {
             Write-Host "Report: $Module\build\reports\lint-results.xml" -ForegroundColor Gray
         }
-        exit $gradleExit
+        # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+        if ($gradleExit -eq 1) { exit 1 }
+        exit 2
     }
 
     if (-not (Test-Path -LiteralPath $xmlReport)) {

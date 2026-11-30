@@ -3,7 +3,7 @@ layout: doc
 title: "Wear OS Development Status"
 permalink: /docs/WEAR_OS_STATUS.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.11.29 12:32</sub>
 
 # Wear OS Development Status
 
@@ -90,7 +90,7 @@ through a ticket that edits that file, never through a manifest edit alone.
   - Hilt Navigation Compose (for hiltViewModel)
   - Accompanist Permissions (for runtime permissions)
 - ✅ Configured `AndroidManifest.xml` (Standalone app + Media permissions)
-- ✅ Startup splash (S1706, corrected by S2274): the module owns `values/themes.xml` and a `values-v31` redefinition carrying `windowSplashScreenBackground` only, so a cold start opens on the **launcher icon** over black instead of a bare system background. Android 12 and newer only, matching the phone. `windowSplashScreenAnimatedIcon` is deliberately unset - the platform then draws the launcher icon itself, which is what Wear App Quality rule WO-V15 requires ("the splash screen icon must match the app launcher icon"). S1706 had pointed it at the generated brand glyph, and Play rejected the watch on 2026-08-31 with `Missing app icon in splash screen`; setting it again re-opens that rejection. The brand mark now lives only in `BrandFrameScreen`, which runs after the splash.
+- ✅ Startup splash (S1706, corrected by S2274 and S4950): a cold start shows the **whole launcher icon** over black on every supported API, which is what Wear App Quality rule WO-V15 requires ("the splash screen icon must match the app launcher icon"). One drawable, `wear_splash_icon` (the launcher icon at 48 dp), serves both mechanisms. API 31+: `values-v31` points `windowSplashScreenAnimatedIcon` at it, as the official Wear splash guide does; left unset, the platform drew the arrows without the dark plate, because a flat plate with little contrast against the splash background is dropped. API 28-30: the launcher activity uses `Theme.FastMediaSorterWear.Launch`, whose `windowBackground` is `wear_splash_window` (black plus that icon), and `MainActivity` replaces the theme before `super.onCreate`. The attribute may only ever resolve to the launcher icon: S1706 had pointed it at a generated brand glyph, and Play rejected the watch on 2026-08-31 with `Missing app icon in splash screen`. The brand mark lives only in `BrandFrameScreen`, which runs after the splash.
 
 ### 2. Architecture
 

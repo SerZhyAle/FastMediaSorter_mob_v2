@@ -65,7 +65,9 @@ Write-Host "Running: gradlew bundleStandardRelease" -ForegroundColor Yellow
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "`nAAB Build Failed! Exiting..." -ForegroundColor Red
-    exit $LASTEXITCODE
+    # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+    if ($LASTEXITCODE -eq 1) { exit 1 }
+    exit 2
 }
 
 Write-Host "`nAAB Build Successful!" -ForegroundColor Green
@@ -76,7 +78,9 @@ Write-Host "Running: gradlew assembleStandardRelease" -ForegroundColor Yellow
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "`nAPK Build Failed! Exiting..." -ForegroundColor Red
-    exit $LASTEXITCODE
+    # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+    if ($LASTEXITCODE -eq 1) { exit 1 }
+    exit 2
 }
 
 Write-Host "`nAPK Build Successful!" -ForegroundColor Green

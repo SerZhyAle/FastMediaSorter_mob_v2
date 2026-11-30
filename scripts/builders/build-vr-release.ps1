@@ -74,7 +74,9 @@ finally {
 
 if ($buildExit -ne 0) {
     Write-Host "`nVR APK Build Failed! Exiting..." -ForegroundColor Red
-    exit $buildExit
+    # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+    if ($buildExit -eq 1) { exit 1 }
+    exit 2
 }
 
 Write-Host "`nVR APK Build Successful!" -ForegroundColor Green

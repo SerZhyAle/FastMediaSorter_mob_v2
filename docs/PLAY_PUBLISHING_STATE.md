@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.27 21:08</sub>
+<sub class="doc-stamp">26.11.29 23:43</sub>
 
 # Play publishing state
 
@@ -779,7 +779,8 @@ compares a release against this table. Rung 1 of `GOOGLE-PLAY` asks for more tha
 Read 2026-11-26. Device counts, ABIs and API levels from the Console's App bundle explorer. Required features
 from `aapt2 dump badging` of each shipped bundle's base module (`aapt2 convert --output-format binary`; each
 bundle holds the base module only). The Console's `Features` list mixes required and optional features, so it
-does not answer rule 9 by itself.
+does not answer rule 9 by itself. Since S4957 `scripts/release/assert-required-features-vs-previous.ps1` also
+judges minSdk and ABIs from the same dump, so this table is a record, not the check.
 
 | Artifact | versionCode | Supported devices | Required features | ABIs | minSdk / target |
 |----------|-------------|-------------------|-------------------|------|-----------------|

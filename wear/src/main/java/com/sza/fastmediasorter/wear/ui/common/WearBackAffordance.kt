@@ -107,20 +107,29 @@ enum class WearBackAffordanceRole {
  *
  * The tint uses the shared secondary accent so the navigation mark stays recognisable at a glance
  * without becoming a filled primary action.
+ *
+ * @param yieldsToContent true where the mark stands over rows or chips that must keep their own taps
+ * (S4737). S4960: a surface whose gesture detector covers the side band, such as the game board,
+ * passes false - that detector consumes every down and up it is handed, so a mark sharing the pointer
+ * with it would read each tap as taken and never fire.
  */
 @Composable
 fun WearBackAffordance(
     role: WearBackAffordanceRole,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    yieldsToContent: Boolean = true
 ) {
+    val clickModifier = if (yieldsToContent) {
+        Modifier.rimClickable(onClick = onClick)
+    } else {
+        Modifier.nonSwallowingClickable(onClick = onClick)
+    }
     Box(
         contentAlignment = Alignment.CenterStart,
         modifier = modifier
             .size(WearBackAffordanceSize)
-            .rimClickable(onClick = {
-                onClick()
-            })
+            .then(clickModifier)
     ) {
         when (role) {
             WearBackAffordanceRole.Back -> VectorGlyph(

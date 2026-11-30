@@ -24,7 +24,7 @@ steps:
     text: |
       Touch and hold any square on the desktop and a menu opens that matches what you're holding.
 
-      A [resource](term:resource) or [channel](term:channel) square opens the same menu the main app offers for that item: for a resource, open it, play it, add another [shortcut](term:shortcut), edit it, copy it, export it, share access to it, rescan it or delete it; for a channel, pin it, add a shortcut, share its link, or remove it. Both menus come from one shared list the app keeps for each kind of item, so the desktop and the main window never drift apart, and the same confirmation guards a destructive action either way.
+      A [resource](term:resource) or [channel](term:channel) square opens the same menu the main app offers for that item: for a resource, open it, play it, add another [shortcut](term:shortcut), edit it, copy it, export it, share access to it, refresh it or delete it; for a channel, pin it, add a shortcut, share its link, or remove it. Both menus come from one shared list the app keeps for each kind of item, so the desktop and the main window never drift apart, and the same confirmation guards a destructive action either way.
 
       An App functions square - Streams, Quick Camera, Network Monitor and the rest - opens a shorter menu: **Open**, **Settings** where the feature has one, **Pin to taskbar**, and **Remove from desktop**.
 
@@ -33,7 +33,7 @@ steps:
       shot_id: launcher.cell-action-menu
       device_profile: phone
       screen_state: launcher-cell-action-menu
-      alt: A long-press menu open on a resource square on the launcher desktop, listing Open, Edit, Copy, Export, Rescan and Delete
+      alt: A long-press menu open on a resource square on the launcher desktop, listing Open, Add to Home Screen, Edit, Copy resource settings, Export, Refresh and Delete
       caption: "The same menu the main window offers, opened from the desktop."
       title: "Screenshot: Cell action menu"
       desc: Launcher desktop, long press on a resource square, the full action menu open, portrait.
@@ -155,6 +155,6 @@ next_recipes:
     description: The Start button, recent and pinned apps and the status tray.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.11.30 13:45</sub>
 
 A long press on the [launcher](term:launcher) [desktop](term:desktop) is rarely just one thing. This page walks through what each long press opens - on a resource, a channel, an app function - and through the squares that build or update themselves on their own: new resources, app shortcuts, contacts, a shared place, live channel windows and a few small helpers.

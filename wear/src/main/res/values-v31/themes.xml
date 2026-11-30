@@ -5,16 +5,19 @@
         a newer qualifier - S0655 recorded that a later-qualifier redefinition silently drops these
         attributes.
 
-        S2274: `windowSplashScreenAnimatedIcon` is deliberately ABSENT, and that absence is the fix.
-        Left unset, the platform draws the launcher icon itself, which is what Wear App Quality
-        requirement WO-V15 asks for - "the splash screen icon must match the app launcher icon".
-        S1706 had pointed the attribute at the brand glyph `ic_splash_animated`, so the one mechanism
-        that guaranteed the match by construction was traded for a mark that does not match, and Play
-        rejected the watch on 2026-08-31 with `Missing app icon in splash screen`. Setting this
-        attribute again re-opens that rejection; a brand mark belongs in `BrandFrameScreen`, which
-        runs after the splash and is not what the requirement judges.
+        Wear quality rule WO-V15: "the splash screen icon must match the app launcher icon".
+        `windowSplashScreenAnimatedIcon` may only ever resolve to the launcher icon itself. S1706 had
+        pointed it at a brand glyph and Play rejected the watch on 2026-08-31 with
+        `Missing app icon in splash screen`; a brand mark belongs in `BrandFrameScreen`, which runs
+        after the splash and is not what the requirement judges.
+
+        S4950: S2274 then left the attribute unset, expecting the platform to draw the launcher icon.
+        For an adaptive icon whose flat plate has little contrast with the splash background the
+        platform draws the foreground alone, so our dark plate was dropped. The attribute therefore
+        names a layer-list of the launcher icon, as the official Wear splash guide does.
     -->
     <style name="Theme.FastMediaSorterWear" parent="@android:style/Theme.DeviceDefault.NoActionBar">
         <item name="android:windowSplashScreenBackground">@android:color/black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/wear_splash_icon</item>
     </style>
 </resources>

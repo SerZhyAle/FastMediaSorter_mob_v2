@@ -16,6 +16,15 @@
     -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
 
+    <!--
+        S4936: the two legacy Bluetooth permissions below imply a REQUIRED Bluetooth feature, and Play
+        then hides the app from every device without a radio. The Bluetooth section is one part of the
+        Monitor and reads the adapter null-safely, so the feature is optional.
+    -->
+    <uses-feature
+        android:name="android.hardware.bluetooth"
+        android:required="false" />
+
     <!-- Bluetooth section on API 30 and below; API 31+ routes through BLUETOOTH_CONNECT instead. -->
     <uses-permission
         android:name="android.permission.BLUETOOTH_ADMIN"

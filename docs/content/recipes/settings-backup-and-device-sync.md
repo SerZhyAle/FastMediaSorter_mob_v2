@@ -71,7 +71,7 @@ steps:
       shot_id: settings.import-export-data-menu
       device_profile: phone
       screen_state: settings-general-import-export-data-menu
-      alt: The Import and export data menu with the data kind, direction and medium choices for settings, favorites, pinned streams and resources
+      alt: The Import and export data menu for Settings, with Export and Import buttons for a device file or Google Drive
       caption: "One kind of data at a time, either direction."
       title: "Screenshot: Import and export data"
       desc: Import and export data menu open, data kind, direction and medium pickers visible.
@@ -126,6 +126,6 @@ next_recipes:
     description: Every backup and export option of the app on one page.
 ---
 
-<sub class="doc-stamp">26.10.15 07:52</sub>
+<sub class="doc-stamp">26.11.30 14:34</sub>
 
 Pack every setting into a file or a Google Drive backup, export and import just your Favorites, move exactly one kind of data with the unified menu, and keep a paired [watch](term:watch)'s settings and resources in step with the phone - synced both ways, with only the resources you chose along for the ride.

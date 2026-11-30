@@ -56,7 +56,7 @@ steps:
       shot_id: settings.show-detailed-errors-toggle
       device_profile: phone
       screen_state: settings-general-show-detailed-errors
-      alt: The Show detailed errors toggle in General settings with its description text
+      alt: The Show detailed errors toggle with its description in Management settings, under App behavior and operating rules
       caption: "Show detailed errors, for the full picture."
       title: "Screenshot: Show detailed errors"
       desc: Settings, General tab, Show detailed errors row, toggle highlighted.
@@ -125,6 +125,6 @@ next_recipes:
     description: Remapping keys, D-pad and gamepad navigation, and the travelling focus frame.
 ---
 
-<sub class="doc-stamp">26.10.07 03:43</sub>
+<sub class="doc-stamp">26.11.30 14:34</sub>
 
 Review and clear saved sign-ins and unused network credentials, keep password screens out of the Recents preview, read a masked diagnostic report before you ask for help, and send a crash report - automatically after a restart, by hand from any error dialog, or one that arrived from your [watch](term:watch). This page covers all of it, from [Settings](term:settings), **General**.

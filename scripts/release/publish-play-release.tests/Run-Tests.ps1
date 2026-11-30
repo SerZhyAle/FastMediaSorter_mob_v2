@@ -354,9 +354,24 @@ Assert-That 'the record is printed for another package too, naming that package'
     ($packageOut -match '(?m)^PLAY-COMMITTED versionCode=5 versionName=offline-build package=probe\.other\.app track=internal status=completed held=0\s*$') `
     'the wrapper must be able to tell a face release from the phone release by the record'
 
-Assert-That 'the wrapper confirms the FGS snapshot only for a completed, not held, default-package production commit' `
-    (($ps1Code -match 'confirm-fgs-snapshot\.ps1') -and ($ps1Code -match '\$commit\.Package -eq \$phonePackage') -and ($ps1Code -match '\$commit\.Track -eq ''production''') -and ($ps1Code -match '\$commit\.Status -eq ''completed''') -and ($ps1Code -match 'if \(\$commit\.Held\)')) `
+Assert-That 'the wrapper confirms a snapshot only for a completed, not held, production commit' `
+    (($ps1Code -match 'confirm-fgs-snapshot\.ps1') -and ($ps1Code -match '\$snapshotArtifact -and \$commit\.Status -eq ''completed''') -and ($ps1Code -match 'if \(\$commit\.Held\)')) `
     'a snapshot confirmed on any other commit makes a bundle Play does not serve the next baseline - the defect this guard removes'
+
+# The map itself is run, so a track or a package that stops matching is caught, not only its text.
+$mapText = [regex]::Match($ps1Code, '(?s)\$snapshotArtifact = switch \(.*?\r?\n    \}').Value
+$artifactOf = [scriptblock]::Create('param($commit) $phonePackage = ''com.sza.fastmediasorter''; ' + $mapText + '; "$snapshotArtifact"')
+$mapped = foreach ($key in 'com.sza.fastmediasorter/production', 'com.sza.fastmediasorter/wear:production', 'com.sza.fastmediasorter.watchface/wear:production', 'com.sza.fastmediasorter/internal', 'com.sza.fastmediasorter/wear:internal', 'probe.other.app/production') {
+    $package, $track = $key -split '/', 2
+    "$(& $artifactOf ([pscustomobject]@{ Package = $package; Track = $track }))"
+}
+Assert-That 'each production commit maps to its own artifact and no other track maps at all' `
+    ($mapText -and (($mapped -join ',') -eq 'phone,wear,watchface,,,')) `
+    "expected: phone,wear,watchface,,, | actual: $($mapped -join ',')"
+
+Assert-That 'the confirmation names the committed artifact' `
+    ($ps1Code -match '& \$confirmScript -VersionCode \$commit\.VersionCode -Artifact \$snapshotArtifact') `
+    'a watch commit confirmed without -Artifact would promote the phone files of its versionCode'
 
 Assert-That 'a confirmation failure never changes the publication exit code' `
     ($ps1Code -notmatch '(?s)confirm-fgs-snapshot\.ps1.{0,400}exit [12]\b') `

@@ -26,7 +26,7 @@
     Exit codes:
       0 - Record wrote a row, Map printed the map or its no-context-map-yet notice, Summary printed.
       1 - the extractor failed.
-      2 - bad invocation, or python not found.
+      2 - bad invocation, python not found, or the extractor ended with an undocumented code.
       3 - Map with -Strict: no context map recorded for the ticket.
 
 .EXAMPLE
@@ -91,4 +91,10 @@ switch ($Verb) {
 }
 
 & $pythonPath @pyArgs
-exit $LASTEXITCODE
+$pyExit = $LASTEXITCODE
+if ($pyExit -eq 0) { exit 0 }
+Write-Host "ticket-cost: ticket_cost.py exited $pyExit." -ForegroundColor Red
+# CHECK-VERDICT 2.15: the extractor's documented codes, each on purpose; anything else is no verdict.
+if ($pyExit -eq 1) { exit 1 }
+if ($pyExit -eq 3) { exit 3 }
+exit 2

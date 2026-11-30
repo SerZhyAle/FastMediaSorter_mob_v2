@@ -3,6 +3,26 @@
     <uses-feature android:name="android.hardware.type.watch" />
 
     <!--
+        S4936: the network, location and microphone permissions below each imply a REQUIRED hardware
+        feature, and Play then hides the app from every watch without it. Each serves one section
+        only (network monitor, voice recorder), and that section copes with missing hardware, so the
+        watch itself is the single real requirement. A new permission that implies a feature needs
+        its line here.
+    -->
+    <uses-feature
+        android:name="android.hardware.bluetooth"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.location"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.wifi"
+        android:required="false" />
+
+    <!--
         S3178 / S4029: this file is the whole permission surface of the Google Play variant.
 
         Only the health, body-sensor and automatic-listening permissions live in
@@ -194,7 +214,7 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
-            android:theme="@style/Theme.FastMediaSorterWear">
+            android:theme="@style/Theme.FastMediaSorterWear.Launch">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

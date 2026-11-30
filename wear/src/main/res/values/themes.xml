@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-        S1706: the wear module's first theme. Below Android 12 there is no splash mechanism, so
-        this base carries no splash attributes and keeps the module's current system appearance.
-        The splash attributes live in values-v31.
+        S1706: the wear module's first theme. The system splash attributes live in values-v31.
     -->
     <style name="Theme.FastMediaSorterWear" parent="@android:style/Theme.DeviceDefault.NoActionBar" />
+
+    <!--
+        S4950: the launcher activity's theme. API 28-30 have no system splash screen and draw
+        windowBackground in the starting window, which without this item is black with no icon (WO-V15).
+        MainActivity replaces this theme before its own window is created, so the picture does not stay
+        behind the app UI. Not folded into the base theme: ListenRequestActivity uses that one and
+        replaces nothing.
+    -->
+    <style name="Theme.FastMediaSorterWear.Launch" parent="Theme.FastMediaSorterWear">
+        <item name="android:windowBackground">@drawable/wear_splash_window</item>
+    </style>
 </resources>

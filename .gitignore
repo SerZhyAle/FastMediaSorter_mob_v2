@@ -234,10 +234,23 @@ proguard/
 # Version control
 vcs.xml
 
-# Agents documentation (internal AI instructions)
+# Agents documentation, local engineering and portfolio/harness glue (REPO-LAYOUT 0.12 rule 8, RELEASE-LEDGER 0.3 rule 1)
+CLAUDE.md
 AGENTS.md
 GEMINI.md
-!AGENTS.md
+.agents/
+.codex/
+.gemini/
+memory/
+dev/
+.sza-canon.json
+.sza-profile.json
+docs/contracts/
+docs/DOCUMENT_REGISTRY.jsonl
+docs/releases/
+tools/harness.ps1
+r[0-3smw].ps1
+r[0-3smw].cmd
 
 # Google site verification
 google*.html

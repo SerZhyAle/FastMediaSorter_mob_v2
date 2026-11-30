@@ -84,7 +84,7 @@ steps:
       shot_id: launcher.all-apps-swipe-settings
       device_profile: phone
       screen_state: launcher-settings-all-apps-swipe-picker
-      alt: The All apps swipe action picker in launcher settings with Back to desktop, Expand all apps, Launch a chosen app and Lock screen
+      alt: The All apps swipe action picker in launcher settings with Back to desktop, Expand all apps, Launch a chosen app and Do not use
       caption: "One of four swipes, each with its own action."
       title: "Screenshot: All apps swipe actions"
       desc: Launcher settings, All apps swipe action picker open, action list visible.
@@ -125,6 +125,6 @@ next_recipes:
     description: The starter layout the Start menu and All apps sit alongside.
 ---
 
-<sub class="doc-stamp">26.11.24 23:47</sub>
+<sub class="doc-stamp">26.11.30 13:45</sub>
 
 Start is the short list, [All apps](term:all-apps) is the long one. This page covers sizing the Start panel, opening the full app list, searching and sorting it, an app's own shortcuts from a long press, and the four swipes that move through the list without a single tap.

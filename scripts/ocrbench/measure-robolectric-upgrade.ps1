@@ -43,7 +43,9 @@
       1 - the measurement could not complete: no worktree, no Gradle run, or no JUnit XML at all.
           Nothing about the upgrade's price is known in this case.
       2 - bad invocation: malformed -Version, missing probe template, or the worktree path is
-          already occupied.
+          already occupied; or could not verify (S4934, CHECK-VERDICT rule 13): the report was
+          written but the native-graphics probe, the go/no-go signal, never ran or was skipped.
+    The closing line is `measure-robolectric-upgrade: <verdict> (run=N skipped=M ..)`.
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
@@ -110,6 +112,7 @@ function Read-JUnitResults([string] $ResultsDir) {
         $results[$simpleName] = [pscustomobject]@{
             FullName = $suite.name
             Tests    = [int] $suite.tests
+            Skipped  = [int] $suite.skipped
             Failures = [int] $suite.failures + [int] $suite.errors
             FirstProblem = $failureText
         }
@@ -156,6 +159,8 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 $suiteRan = $false
+$probeRan = $false
+$countText = 'run=0 skipped=0'
 try {
     # A fresh worktree holds tracked files only, and several build inputs are gitignored: local.properties
     # carries sdk.dir, and GenerateReleasedTicketsTask declares the two release-plan files as required
@@ -224,7 +229,12 @@ try {
 
     $probeSimple = ($probeClass -split '\.')[-1]
     $probeResult = $observed[$probeSimple]
+    $probeRan = $probeResult -and ($probeResult.Tests - $probeResult.Skipped) -gt 0 -and $probeResult.Skipped -eq 0
+    $skippedTotal = [int] ($observed.Values | Measure-Object -Property Skipped -Sum).Sum
+    $testTotal = [int] ($observed.Values | Measure-Object -Property Tests -Sum).Sum
+    $countText = "run=$($testTotal - $skippedTotal) skipped=$skippedTotal"
     $probeVerdict = if (-not $probeResult) { 'NOT RUN - the probe class never reported' }
+        elseif (-not $probeRan) { "NOT RUN - $($probeResult.Skipped) probe test(s) skipped" }
         elseif ($probeResult.Failures -eq 0) { 'PASS - native graphics rasterises on this host' }
         else { "FAIL - $($probeResult.FirstProblem)" }
 
@@ -241,6 +251,7 @@ try {
     $lines.Add("")
     $lines.Add("- Gradle exit: $gradleExit")
     $lines.Add("- Native-graphics probe: $probeVerdict")
+    $lines.Add("- Tests: $countText")
     $lines.Add("- Classes expected (Robolectric runner or @Config in the main checkout): $($expected.Count)")
     $lines.Add("- Classes that reported: $($observed.Count)")
     $lines.Add("- Classes with failures: $(@($failed).Count)")
@@ -290,4 +301,9 @@ if (-not $suiteRan) {
     Write-Error "The suite never ran - no measurement was taken." -ErrorAction Continue
     exit 1
 }
+if (-not $probeRan) {
+    Write-Host "measure-robolectric-upgrade: COULD NOT VERIFY ($countText - the native-graphics probe did not run)" -ForegroundColor Yellow
+    exit 2
+}
+Write-Host "measure-robolectric-upgrade: PASS ($countText - measurement taken; the suite's own result is in the report)" -ForegroundColor Green
 exit 0

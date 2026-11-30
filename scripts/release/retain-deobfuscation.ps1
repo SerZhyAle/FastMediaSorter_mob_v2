@@ -17,6 +17,7 @@
         <ArchiveRoot>\<versionCode>\<variant>-deobfuscation.zip
         <ArchiveRoot>\<versionCode>\manifest.json
         <ArchiveRoot>\<versionCode>\fgs-types.pending.json   (standard only)
+        <ArchiveRoot>\<versionCode>\required-features.pending.txt   (standard from a bundle)
 
     The payload zip holds mapping.txt at its root and symbols/<abi>/<lib>.so.dbg
     beneath it, whichever source produced them.
@@ -31,6 +32,11 @@
     file behind. When fgs-types.json already exists for the versionCode nothing is
     written. A missing or unreadable merged manifest only warns - the comparison then
     falls back to the registry - and never fails the retention.
+
+    required-features.pending.txt (S4937) is the `aapt2 dump badging` text of the shipped
+    standard bundle, written through assert-required-features-vs-previous.ps1 -SnapshotTo.
+    confirm-fgs-snapshot.ps1 turns it into required-features.txt, the next release's baseline.
+    A mapping-only source writes none; a failure only warns.
 
     Exit codes:
       0 - payload stored, or already present with an identical mapping.
@@ -272,6 +278,26 @@ function Write-FgsTypeSnapshot {
     }
 }
 
+# S4937: the badging of the shipped bundle is the next release's required-features baseline. Pending
+# until Play production carries the versionCode, like the FGS snapshot, and like it warn-only.
+function Write-RequiredFeaturesSnapshot {
+    if ($Variant -ne 'standard' -or -not $Bundle) { return }
+    if (Test-Path -LiteralPath (Join-Path $releaseDir 'required-features.txt') -PathType Leaf) { return }
+    $gate = Join-Path $PSScriptRoot 'assert-required-features-vs-previous.ps1'
+    $snapshotPath = Join-Path $releaseDir 'required-features.pending.txt'
+    $failure = ''
+    try {
+        & $gate -Bundle $Bundle -SnapshotTo $snapshotPath
+        if ($LASTEXITCODE -ne 0) { $failure = "exit $LASTEXITCODE" }
+    }
+    catch {
+        $failure = $_.Exception.Message
+    }
+    if ($failure) {
+        Write-Warning "retain-deobfuscation: required-features.pending.txt not written ($failure); write it with assert-required-features-vs-previous.ps1 -Bundle <aab> -SnapshotTo $snapshotPath"
+    }
+}
+
 # Commits the staged payload, or refuses to. A stored payload is never silently
 # replaced: overwriting it would reintroduce exactly the loss this ticket exists
 # to end, only inside the archive that was supposed to prevent it.
@@ -291,6 +317,7 @@ function Complete-Retention {
         Remove-Item -LiteralPath $StagingPath -Force
         Write-Host "Already retained: $Variant at versionCode $VersionCode is identical, nothing rewritten." -ForegroundColor Green
         Write-FgsTypeSnapshot
+        Write-RequiredFeaturesSnapshot
         exit 0
     }
 
@@ -335,6 +362,7 @@ function Complete-Retention {
     Write-Host "Payload:      $([math]::Round($record.payloadBytes / 1MB, 2)) MB" -ForegroundColor Green
     Write-Host "Manifest:     $manifestPath" -ForegroundColor Green
     Write-FgsTypeSnapshot
+    Write-RequiredFeaturesSnapshot
 }
 
 # ----------------------------------------------------------------------

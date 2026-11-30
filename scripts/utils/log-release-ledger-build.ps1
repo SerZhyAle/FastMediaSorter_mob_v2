@@ -14,6 +14,10 @@
     (`defaultAppVersionName` in app_v2/build.gradle.kts) - that is the versionName a
     -Pfms.stableVersion=true device build actually packaged (S3513).
 
+    S4959: the row goes to the ledger of the main worktree, also when the build runs in the
+    release worktree or another linked worktree; a relative -Artifact is then anchored to the tree
+    that built it, so its hash is read from the right file. The redirect is printed.
+
     Exit codes: 0 always - a ledger write never fails the build; every failure is reported.
 #>
 param(
@@ -35,10 +39,21 @@ if ([string]::IsNullOrWhiteSpace($Package)) { Stop-RlLog '-Package is empty.' }
 if (@('release', 'test', 'debug') -cnotcontains $Kind) { Stop-RlLog "-Kind '$Kind' is not one of release, test, debug." }
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$ledgerRoot = $repoRoot
+try { . (Join-Path $PSScriptRoot 'project-paths.ps1'); $ledgerRoot = Get-MainWorktreeRoot -From $repoRoot } catch {
+    Write-Warning "release ledger: the main worktree was not resolved ($($_.Exception.Message)); writing the ledger of $repoRoot."
+}
+if ($ledgerRoot -ne $repoRoot) {
+    Write-Host "release ledger: $repoRoot is a linked worktree; writing the ledger of the main worktree $ledgerRoot"
+    # The writer resolves a relative artifact against the ledger root; anchor it to the tree that built it.
+    if (-not [string]::IsNullOrWhiteSpace($Artifact) -and -not [IO.Path]::IsPathRooted($Artifact)) {
+        $Artifact = Join-Path $repoRoot $Artifact
+    }
+}
 
 # The writer's own _profile.ps1 resolves the project from this variable, the same way the
 # harness forwarders set it before invoking (S2402).
-$env:SZA_PROJECT_ROOT = $repoRoot
+$env:SZA_PROJECT_ROOT = $ledgerRoot
 
 $candidates = @()
 if ($env:SZA_HARNESS_ROOT) { $candidates += $env:SZA_HARNESS_ROOT }

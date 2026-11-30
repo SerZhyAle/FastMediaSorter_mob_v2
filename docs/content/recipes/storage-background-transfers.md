@@ -61,7 +61,7 @@ steps:
       shot_id: storage.share-in-destination
       device_profile: phone
       screen_state: receive-share-destination-dialog
-      alt: The Fast Media Sorter & Organizer copy window opened over a messenger after sharing a photo, with destination buttons and Select Folder
+      alt: The Fast Media Sorter & Organizer copy window opened over a gallery app after sharing a photo, with a destination button, Select Folder and Cancel
       caption: "Photos shared from another app, ready to be filed."
       title: "Screenshot: Receiving a shared photo"
       desc: A photo shared from the gallery app, destination dialog over it.
@@ -104,6 +104,6 @@ next_recipes:
     description: The other direction - send files from the app to others.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.11.30 13:45</sub>
 
 What happens while a big copy or move runs in the background - the notification, the thin progress line at the bottom of every screen, files shared into the app, unreachable servers, expired cloud sign-ins, and new files saved on the phone when their destination is out of reach.

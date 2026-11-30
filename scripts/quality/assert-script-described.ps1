@@ -64,6 +64,7 @@ $files = New-Object System.Collections.Generic.List[System.IO.FileInfo]
 foreach ($root in $scriptRoots) {
     $full = Join-Path $RepoRoot ($root -replace '/', [IO.Path]::DirectorySeparatorChar)
     if (-not (Test-Path -LiteralPath $full)) {
+        if ($root.StartsWith('dev/', [StringComparison]::OrdinalIgnoreCase)) { continue }
         Write-Host "assert-script-described: COULD NOT VERIFY - script root missing: $root" -ForegroundColor Yellow
         exit 2
     }

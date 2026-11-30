@@ -26,7 +26,7 @@ steps:
       shot_id: settings.playback-screen-and-rotation
       device_profile: phone
       screen_state: settings-general-prevent-sleep-and-rotate
-      alt: The Prevent sleep and auto-rotate toggles in Settings, with the player-only keep-screen-on and follow-rotate rows shown below them
+      alt: The Prevent sleep, Keep screen on while player is active and app-wide auto-rotate toggles under Operating system interaction
       caption: "Prevent sleep and auto-rotate, program-wide and player-only."
       title: "Screenshot: Screen and rotation settings"
       desc: Settings screen with Prevent sleep, program-wide auto-rotate and the player-only screen and rotation toggles visible.
@@ -54,8 +54,8 @@ steps:
       shot_id: settings.playback-pip-and-default-apps
       device_profile: phone
       screen_state: settings-destinations-default-app-dialog
-      alt: The Enable Picture-in-Picture toggle in the Streams settings group and the Default app dialog with its per-capability buttons
-      caption: "Picture-in-Picture, and setting default apps."
+      alt: The Default app dialog with one button for each kind of file and the shared-file switches
+      caption: "Setting default apps."
       title: "Screenshot: PiP and default apps"
       desc: Settings, Streams group, Enable Picture-in-Picture row, with the Destinations group's Default app dialog shown alongside.
   - number: 4
@@ -95,8 +95,8 @@ steps:
       shot_id: settings.playback-remote-source-and-send-to
       device_profile: phone
       screen_state: settings-general-remote-source-toggles
-      alt: The SMB, FTP/SFTP and cloud source toggles in General settings, with the Send file to.. per-target toggles shown below
-      caption: "Remote source groups and Send-to targets, each its own switch."
+      alt: The SMB, FTP/SFTP and cloud source toggles in General settings, under Remote resources
+      caption: "Remote source groups, each with its own switch."
       title: "Screenshot: Remote sources and Send-to"
       desc: Settings, General group, the three remote-source toggles, with the Destinations group's Send file to.. toggles shown alongside.
   - number: 7
@@ -108,7 +108,7 @@ steps:
       shot_id: settings.playback-widget-and-quick-launch
       device_profile: phone
       screen_state: main-window-menu-quick-access-panel-entry
-      alt: The programs three-dots menu on the main window with an entry that opens the quick-access panel, and the Add widget picker in Destinations settings
+      alt: The programs three-dots menu on the main window with the Quick launch entry that opens the quick-access panel
       caption: "The quick-access panel, reachable from the main menu."
       title: "Screenshot: Quick-access panel entry point"
       desc: Main window programs menu open with a quick-access panel entry, Destinations settings Add widget row shown alongside.
@@ -134,7 +134,7 @@ steps:
       shot_id: settings.playback-one-program-registry
       device_profile: phone
       screen_state: launcher-app-icon-long-press-shortcuts
-      alt: The long-press shortcut menu on the Fast Media Sorter & Organizer app icon showing recently used programs and resources ranked by recency
+      alt: The long-press menu on the Fast Media Sorter & Organizer app icon with Open Favorites, Start Slideshow and program and resource shortcuts
       caption: "One program list, reflected everywhere it appears."
       title: "Screenshot: App-icon shortcuts"
       desc: Android home screen, long-press menu on the Fast Media Sorter & Organizer icon, recent programs and resources listed as dynamic shortcuts.
@@ -162,6 +162,6 @@ next_recipes:
     description: Exporting and restoring settings, resources and favorites, and keeping devices in step.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.11.30 14:34</sub>
 
 Beyond how [Settings](term:settings) looks lies how the app actually behaves day to day - whether the screen stays on, whether it plays nicely with the battery, whether it answers when another app hands it a file, and how quickly your [programs](term:program) and resources are within reach. This page covers that everyday behavior, from screen and power to the [launcher](term:launcher) and the programs panel.

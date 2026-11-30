@@ -294,6 +294,64 @@ function Get-JUnitSuiteOutcome {
     return $outcome
 }
 
+function Get-JUnitRunCount {
+    <#
+    .SYNOPSIS
+        Sums the executed and skipped tests of a set of JUnit XML reports (CHECK-VERDICT 2.13).
+
+    .DESCRIPTION
+        S4934: Gradle ends green over skipped tests, so a wrapper of a test task reads the counters
+        itself. The caller passes only the reports its own run wrote and decides which skip covers a
+        declared input.
+
+    .OUTPUTS
+        Reports      - number of report files read.
+        Run          - executed tests (tests minus skipped), failures included.
+        Skipped      - skipped tests.
+        SkippedNames - "Class.method" of every skipped test case the reports name.
+        Unreadable   - paths of reports that are missing or are not XML.
+    #>
+    param(
+        [AllowNull()][AllowEmptyCollection()][string[]]$ReportPath
+    )
+
+    $reports = 0
+    $tests = 0
+    $skippedTotal = 0
+    $names = [System.Collections.Generic.List[string]]::new()
+    $unreadable = [System.Collections.Generic.List[string]]::new()
+
+    foreach ($path in @($ReportPath | Where-Object { $_ })) {
+        try {
+            $xml = [System.Xml.XmlDocument]::new()
+            $xml.LoadXml([System.IO.File]::ReadAllText($path))
+        } catch {
+            $unreadable.Add($path)
+            continue
+        }
+        $reports++
+        # Only suites without a child suite are summed, so a <testsuites> or nested wrapper that
+        # repeats its children's totals is not counted twice.
+        foreach ($suite in $xml.SelectNodes('//testsuite[not(testsuite)]')) {
+            $rawTests = $suite.GetAttribute('tests')
+            $rawSkipped = $suite.GetAttribute('skipped')
+            if ($rawTests) { $tests += [int]$rawTests }
+            if ($rawSkipped) { $skippedTotal += [int]$rawSkipped }
+        }
+        foreach ($case in $xml.SelectNodes('//testcase[skipped]')) {
+            $names.Add("$($case.GetAttribute('classname')).$($case.GetAttribute('name'))")
+        }
+    }
+
+    return [pscustomobject]@{
+        Reports      = $reports
+        Run          = $tests - $skippedTotal
+        Skipped      = $skippedTotal
+        SkippedNames = @($names)
+        Unreadable   = @($unreadable)
+    }
+}
+
 function Invoke-GradleRunWithRetry {
     <#
     .SYNOPSIS

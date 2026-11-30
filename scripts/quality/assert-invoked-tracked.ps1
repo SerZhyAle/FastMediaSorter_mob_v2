@@ -86,7 +86,7 @@ catch {
 $workTreeFull = (Resolve-Path -LiteralPath $workTree).Path
 $workTreePrefix = ($workTreeFull -replace '\\', '/').TrimEnd('/').ToLowerInvariant() + '/'
 
-$script:ExcludedFirstSegments = @('temp', 'V1', 'v2_6', 'spec_v2', '.git', '.gradle', 'node_modules', '.claude')
+$script:ExcludedFirstSegments = @('temp', 'V1', 'v2_6', 'spec_v2', '.git', '.gradle', 'node_modules', '.claude', '.agents')
 $script:ExcludedPrefixes = @('dev/archive/', 'PLAN/')
 
 function Test-PathExcluded([string]$RelativeForward) {
@@ -148,8 +148,14 @@ catch {
 
 $treeCandidates = @(Get-CandidateScript -RootPath $workTreeFull)
 $treeRelativePaths = @($treeCandidates | ForEach-Object { $_.FullName.Substring($workTreeFull.Length).TrimStart('\', '/') -replace '\\', '/' })
-$candidateRelativePaths = @($candidates | ForEach-Object { $_.FullName.Substring($discoveryRoot.Length).TrimStart('\', '/') -replace '\\', '/' })
-$scriptIndex = New-ScriptPathIndex -RelativePaths $candidateRelativePaths -TreePaths $treeRelativePaths
+if (-not $PSBoundParameters.ContainsKey('Root') -and $changedKeys.Count -eq 0) {
+    $candidates = @($candidates | Where-Object {
+        $rel = $_.FullName.Substring($discoveryRoot.Length).TrimStart('\', '/') -replace '\\', '/'
+        -not $rel.StartsWith('dev/', [StringComparison]::OrdinalIgnoreCase)
+    })
+}
+$judgedRelativePaths = @($treeRelativePaths | Where-Object { -not $_.StartsWith('dev/', [StringComparison]::OrdinalIgnoreCase) })
+$scriptIndex = New-ScriptPathIndex -RelativePaths $judgedRelativePaths -TreePaths $treeRelativePaths
 
 $sitesSeen = 0
 $unresolved = 0

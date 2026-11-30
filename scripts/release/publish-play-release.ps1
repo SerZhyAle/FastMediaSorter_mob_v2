@@ -152,14 +152,22 @@ foreach ($commit in $commits) {
         Write-Warning "Release ledger: no versionName in the committed record for $($commit.Track)."
     }
 
-    if ($commit.Package -eq $phonePackage -and $commit.Track -eq 'production' -and $commit.Status -eq 'completed') {
+    # S4952: only a production commit makes its snapshot the next release's baseline.
+    $snapshotArtifact = switch ("$($commit.Package)/$($commit.Track)") {
+        "$phonePackage/production" { 'phone' }
+        "${phonePackage}/wear:production" { 'wear' }
+        "${phonePackage}.watchface/wear:production" { 'watchface' }
+        "${phonePackage}.watchface/production" { 'watchface' }
+    }
+    if ($snapshotArtifact -and $commit.Status -eq 'completed') {
+        $byHand = "confirm-fgs-snapshot.ps1 -VersionCode $($commit.VersionCode) -Artifact $snapshotArtifact"
         if ($commit.Held) {
-            Write-Host "Confirm the FGS snapshot after sending the held release (versionCode $($commit.VersionCode))."
+            Write-Host "After sending the held release, confirm its snapshot: $byHand"
         } else {
             $confirmScript = Join-Path $PSScriptRoot 'confirm-fgs-snapshot.ps1'
-            & $confirmScript -VersionCode $commit.VersionCode
+            & $confirmScript -VersionCode $commit.VersionCode -Artifact $snapshotArtifact
             if ($LASTEXITCODE -ne 0) {
-                Write-Warning "FGS snapshot needs confirmation. Run confirm-fgs-snapshot.ps1 -VersionCode $($commit.VersionCode)."
+                Write-Warning "The release snapshot needs confirmation. Run $byHand."
             }
         }
     }

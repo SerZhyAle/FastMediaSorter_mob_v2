@@ -33,10 +33,10 @@
 .NOTES
     Exit codes:
       0  bundle built, both post-build gates passed, copy written
-      1  bundle missing after a green gradle run, or a post-build gate failed
-      2  -VersionName and -VersionCode were not passed together
+      1  gradle failed, the bundle is missing after a green gradle run, or a post-build gate failed
+      2  -VersionName and -VersionCode were not passed together, or gradle ended with a code other
+         than 0 or 1 (no verdict)
       4  the Build.Phone domain is held by another session (queued - rerun after the turn)
-      any other non-zero value is gradle's own exit code
 #>
 
 [CmdletBinding()]
@@ -89,7 +89,9 @@ try {
     }
     if ($buildExit -ne 0) {
         Write-Host "`nAndroid XR bundle build failed." -ForegroundColor Red
-        exit $buildExit
+        # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+        if ($buildExit -eq 1) { exit 1 }
+        exit 2
     }
 
     $bundleDir = Join-Path $projectRoot 'app_v2\build\outputs\bundle\xrRelease'

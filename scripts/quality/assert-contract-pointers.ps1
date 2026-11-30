@@ -31,12 +31,19 @@
     -AllowNoCatalog)` with exit 0: the in-repo half is real work that passed, so the word is PASS and
     the parenthesis names the half the caller declared optional. Without it the same situation is exit 2.
 
+.PARAMETER AllowAbsentInput
+    The caller declaring a checkout without the gitignored docs/contracts/ root acceptable for this run.
+    `assert-fast-gates.ps1` passes it, because the GitHub Static Gates job runs on a clone that does
+    not carry docs/contracts/ (REPO-LAYOUT 0.12 rule 8). With it an absent docs/contracts/ ends
+    `assert-contract-pointers: NOT APPLICABLE (..)` with exit 0; without it the same absence is exit 2.
+
 .NOTES
     Exit codes:
       0  pointers, index, summary and registry agree on every id and version; or, with -AllowNoCatalog
-         and an unreachable catalog, the in-repo half agrees and the registry half was not compared.
+         and an unreachable catalog, the in-repo half agrees and the registry half was not compared;
+         or NOT APPLICABLE when docs/contracts/ is absent under -AllowAbsentInput.
       1  a pointer, the index, the summary or the registry disagrees - each finding is printed.
-      2  could not verify: docs/contracts/, its README.md or the summary file is missing, no pointer
+      2  could not verify: docs/contracts/ (unless -AllowAbsentInput), its README.md or the summary file is missing, no pointer
          file or summary row parsed at all, or the in-repo half passed but the shared contracts catalog
          is not reachable from this machine (unless -AllowNoCatalog).
 
@@ -46,6 +53,7 @@ param(
     # Accepted for the fast-gate batch's uniform call shape; the gate prints one verdict line either way.
     [switch] $Quiet,
     [switch] $AllowNoCatalog,
+    [switch] $AllowAbsentInput,
     [string] $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path,
     # Never defaulted to a literal path - CLAUDE.md is the one tracked file allowed to name it.
     [string] $CatalogRoot = $env:FMS_CONTRACTS_ROOT
@@ -53,6 +61,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
+. (Join-Path $PSScriptRoot 'lib/absent-input.ps1')
 
 $name = 'assert-contract-pointers'
 $pointerDir = Join-Path $RepoRoot 'docs/contracts'
@@ -60,6 +69,11 @@ $indexPath = Join-Path $pointerDir 'README.md'
 $summaryPath = Join-Path $RepoRoot 'docs/CROSS_PROJECT_CONTRACTS.md'
 
 Write-CheckSubject -Axes ([ordered]@{ module = 'docs'; scope = 'contract-pointers'; files = 'docs/contracts,docs/CROSS_PROJECT_CONTRACTS.md' })
+
+if (-not (Test-Path -LiteralPath $pointerDir)) {
+    Exit-InputAbsent -Gate 'assert-contract-pointers' -Path 'docs/contracts/' `
+        -Reason 'gitignored - present only on a workstation checkout' -Allow:$AllowAbsentInput
+}
 
 function Deny([string] $message) {
     Write-Error "assert-contract-pointers: COULD NOT VERIFY - $message" -ErrorAction Continue

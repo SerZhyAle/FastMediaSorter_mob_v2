@@ -20,7 +20,7 @@
     <string name="nolegal_diag_section_permissions">Спеціальні дозволи</string>
     <string name="nolegal_diag_section_installer">Інсталятор та підпис</string>
     <string name="nolegal_diag_section_runtimes">Вбудовані середовища</string>
-    <string name="nolegal_diag_section_mounts">Монтування та сховище</string>
+    <string name="nolegal_diag_section_mounts">Розділи й томи</string>
     <string name="nolegal_diag_section_network">Мережева діагностика</string>
     <string name="nolegal_diag_section_process">Ресурси процесу</string>
 </resources>

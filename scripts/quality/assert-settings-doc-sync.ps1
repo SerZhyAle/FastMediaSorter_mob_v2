@@ -36,7 +36,10 @@
           build failed before it (compile/kapt), so "did not look" is reported as
           such instead of as drift (S1338 step 04.5); or stage 2 waited out
           -WaitTimeoutSeconds for a sibling BUILD.LOCK holder and gave up without
-          building at all (S1349) - same "did not look" contract, different cause.
+          building at all (S1349) - same "did not look" contract, different cause; or
+          (S4934) the gradle run ended green while the manifest test wrote no fresh report,
+          executed nothing or was skipped. A stage 2 run puts `run=N skipped=M` on the
+          verdict line.
       3 - every stage passed except one or more whose finding this changed set cannot
           own, and the advisory block names them. Returned only when -ChangedFiles was
           supplied, i.e. on a scoped per-ticket closure. Three stages carry that fork:
@@ -142,6 +145,7 @@ if ($manifestDeferred) {
     Write-Host ("settings-doc-sync: manifest stage is release tier - not run until the release. " +
         "RELEASE: pwsh -NoProfile -File scripts/quality/assert-settings-doc-sync.ps1 -Gate -Tier Release") -ForegroundColor Yellow
 }
+$manifestCounts = ''
 if (-not $SkipManifestTest -and $manifestAffected -and -not $manifestDeferred) {
     $reportFileFiltered = Join-Path $RepoRoot 'app_v2/build/test-results/testStandardDebugUnitTest-filtered/TEST-com.sza.fastmediasorter.ui.settings.search.SettingsManifestExportTest.xml'
     $reportFileStandard = Join-Path $RepoRoot 'app_v2/build/test-results/testStandardDebugUnitTest/TEST-com.sza.fastmediasorter.ui.settings.search.SettingsManifestExportTest.xml'
@@ -163,7 +167,7 @@ if (-not $SkipManifestTest -and $manifestAffected -and -not $manifestDeferred) {
         $gradleScript = if ($IsWindows -ne $false) { 'gradlew.bat' } else { 'gradlew' }
         $gradlew = Join-Path $RepoRoot $gradleScript
         $run = Invoke-ProcessWithTimeout -FilePath $gradlew -WorkingDirectory $RepoRoot `
-            -ArgumentList @(':app_v2:testStandardDebugUnitTest', '--tests', '*SettingsManifestExportTest') `
+            -ArgumentList @(':app_v2:testStandardDebugUnitTest', '--tests', '*SettingsManifestExportTest', '--rerun') `
             -TimeoutSeconds $TimeoutSeconds
         $manifestOutput = $run.Output
         $manifestExit = if ($run.TimedOut) { 2 } else { $run.ExitCode }
@@ -199,6 +203,15 @@ if (-not $SkipManifestTest -and $manifestAffected -and -not $manifestDeferred) {
             CannotVerify 'manifest-fresh' "the SettingsManifestExportTest failed on $($outcome.FailureTypes -join ', ') before any assertion ran - an environment failure, not manifest drift. No claim is made about settings-manifest.json freshness."
         }
         Fail 'manifest-fresh' 'committed settings-manifest.json differs from the live scan - regenerate with -Dsettings.manifest.generate=true'
+    }
+    # CHECK-VERDICT rule 13: a green task proves freshness only if this run executed the test. The
+    # filtered run's report directory is not fixed (S1946), so the one this run wrote is the one read.
+    $freshReports = @(@($reportFileFiltered, $reportFileStandard) |
+            Where-Object { (Test-Path -LiteralPath $_) -and (Get-Item -LiteralPath $_).LastWriteTime -ge $runStart })
+    $counts = Get-JUnitRunCount -ReportPath $freshReports
+    $manifestCounts = " run=$($counts.Run) skipped=$($counts.Skipped)"
+    if ($counts.Run -lt 1 -or $counts.Skipped -gt 0) {
+        CannotVerify 'manifest-fresh' "the gradle run ended green but SettingsManifestExportTest did not run ($($manifestCounts.Trim())). No claim is made about settings-manifest.json freshness."
     }
 } elseif ($SkipManifestTest) {
     Write-Host "settings-doc-sync: manifest test skipped (-SkipManifestTest)" -ForegroundColor Yellow
@@ -256,7 +269,7 @@ if (-not $SkipHowToStage) {
 # Name what was actually judged: a verdict that claims "manifest fresh" after skipping the
 # manifest stage is the same false certification the closure facade was fixed for in phase 02.
 $manifestVerdict = if ($manifestDeferred) { 'manifest stage NOT run (release tier)' }
-elseif (-not $SkipManifestTest -and $manifestAffected) { 'manifest fresh' } else { 'manifest stage NOT run' }
+elseif (-not $SkipManifestTest -and $manifestAffected) { "manifest fresh$manifestCounts" } else { 'manifest stage NOT run' }
 $howToVerdict = if ($SkipHowToStage) { 'HOW_TO recipes judged by the caller' } else { 'HOW_TO recipes in sync' }
 
 # S2604, widened by S2831: every other stage passed, and one or more stages found a divergence this

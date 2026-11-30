@@ -102,4 +102,9 @@ finally {
     Pop-Location
 }
 
-exit $pyExit
+if ($pyExit -eq 0) { exit 0 }
+Write-Host "clear-play-track-release: the worker exited $pyExit." -ForegroundColor Yellow
+# CHECK-VERDICT 2.15: 1 is the worker's refusal and 3 its "nothing to do"; anything else is no verdict.
+if ($pyExit -eq 1) { exit 1 }
+if ($pyExit -eq 3) { exit 3 }
+exit 2

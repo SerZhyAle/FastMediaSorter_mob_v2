@@ -345,6 +345,57 @@ try {
         ($w3.Text -match 'guard-echo sees runner guard \[1\]' -and $w1.Text -match 'guard-echo sees runner guard \[1\]' -and
         [string]::IsNullOrEmpty($guardAfterPool) -and [string]::IsNullOrEmpty($guardAfterInline)) `
         "after pool: '$guardAfterPool'; after inline: '$guardAfterInline'; w3 text: $($w3.Text)"
+
+    # Created after every counting case above, so none of their discovered-suite counts move.
+    # The shape is the one S4958 reported: an aggregate suite sitting BESIDE a busy directory
+    # (slowdir.tests beside slowdir/), selected by the sibling-directory rule for any change
+    # inside it - quality.tests measured 146.2 s that way during the S4953 close. The suite
+    # declares '# Tier: release' in its own header and stamps a canary file when it executes,
+    # so a skipped run is proved by the canary's absence, not by an output guess. Every case
+    # pins -Tier: a hermetic case must not depend on the tier of the shell that launched it.
+    Write-Host 'Tier-aware neighbour selection (S4958)' -ForegroundColor Yellow
+
+    New-Item -ItemType Directory -Path (Join-Path $fixtureRoot 'slowdir') -Force | Out-Null
+    Set-Content -LiteralPath (Join-Path $fixtureRoot 'slowdir/script.ps1') -Value '# fixture subject of the aggregate beside it' -Encoding utf8NoBOM
+    New-Item -ItemType Directory -Path (Join-Path $fixtureRoot 'slowdir.tests') -Force | Out-Null
+    $tierDeclaration = '# Tier:' + ' release'
+    $slowCanary = Join-Path $fixtureRoot 'slowdir-canary.log'
+    Set-Content -LiteralPath (Join-Path $fixtureRoot 'slowdir.tests/Run-Tests.ps1') -Encoding utf8NoBOM -Value @(
+        $tierDeclaration,
+        "Add-Content -LiteralPath '$slowCanary' -Value 'slowdir executed'",
+        "Write-Host 'fixture suite slowdir reporting'",
+        'exit 0'
+    )
+
+    Remove-Item -LiteralPath $slowCanary -Force -ErrorAction SilentlyContinue
+    $t1 = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/slowdir/script.ps1", '-Tier', 'Fast')
+    Assert-That 'T1 a fast-tier neighbour run skips a suite declaring Tier: release and says so' `
+        ($t1.Code -eq 0 -and $t1.Text -match 'SKIPPED' -and $t1.Text -match 'slowdir\.tests' -and
+        $t1.Text -match 'skipped - declared ''# Tier: release''' -and
+        $t1.Text -match 'every selected suite declared' -and -not (Test-Path -LiteralPath $slowCanary)) `
+        "exit $($t1.Code); canary present: $(Test-Path -LiteralPath $slowCanary); text: $($t1.Text)"
+
+    Remove-Item -LiteralPath $slowCanary -Force -ErrorAction SilentlyContinue
+    $t2 = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/slowdir/script.ps1", '-Tier', 'Release')
+    Assert-That 'T2 the same neighbour run at the release tier executes the declared suite' `
+        ($t2.Code -eq 0 -and $t2.Text -match 'fixture suite slowdir reporting' -and (Test-Path -LiteralPath $slowCanary)) `
+        "exit $($t2.Code); canary present: $(Test-Path -LiteralPath $slowCanary); text: $($t2.Text)"
+
+    Remove-Item -LiteralPath $slowCanary -Force -ErrorAction SilentlyContinue
+    $t3 = Invoke-Runner @('-Root', $fixtureRoot, '-Tier', 'Fast')
+    Assert-That 'T3 a full sweep never skips a declared suite whatever the tier' `
+        ($t3.Code -eq 1 -and $t3.Text -match 'fixture suite slowdir reporting' -and (Test-Path -LiteralPath $slowCanary)) `
+        "exit $($t3.Code); canary present: $(Test-Path -LiteralPath $slowCanary); text: $($t3.Text)"
+
+    $t4 = Invoke-Runner @('-Root', $fixtureRoot, '-ListOnly', '-ChangedFiles', "$fixtureRel/slowdir/script.ps1", '-Tier', 'Fast')
+    Assert-That 'T4 -ListOnly stays tier-blind in the listing and names the declarations' `
+        ($t4.Code -eq 0 -and $t4.Text -match 'slowdir\.tests' -and $t4.Text -match "1 of 1 selected suite\(s\) declare '# Tier: release'") `
+        "exit $($t4.Code); text: $($t4.Text)"
+
+    $t5 = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/alpha.ps1", '-Tier', 'Fast')
+    Assert-That 'T5 a suite without the declaration still executes under the fast tier' `
+        ($t5.Code -eq 0 -and $t5.Text -match 'fixture suite alpha reporting') `
+        "exit $($t5.Code); text: $($t5.Text)"
 }
 finally {
     $env:FMS_SCRIPT_SUITE_RUNNER = $inheritedGuard

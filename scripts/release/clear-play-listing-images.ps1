@@ -88,7 +88,13 @@ if (-not $Confirm) {
 Push-Location $repoRoot
 try {
     & $venvPython @pyArgs
-    exit $LASTEXITCODE
+    $pyExit = $LASTEXITCODE
+    if ($pyExit -eq 0) { exit 0 }
+    Write-Host "clear-play-listing-images: the worker exited $pyExit." -ForegroundColor Yellow
+    # CHECK-VERDICT 2.15: 3 is the worker's "nothing to do"; every other non-zero code, an uncaught
+    # Python 1 included, means nothing was verified.
+    if ($pyExit -eq 3) { exit 3 }
+    exit 2
 }
 finally {
     Pop-Location

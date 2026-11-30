@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.25 02:21</sub>
+<sub class="doc-stamp">26.11.29 22:50</sub>
 
 # FastMediaSorter v2: OPS & Guidelines
 
@@ -2330,8 +2330,8 @@ Most of a full run's wall clock is silence, and the silence is not a symptom:
 So the wait now reports itself. `scripts/builders/gradle-progress-watch.ps1` streams Gradle's output
 live and, after 60 seconds with no new line, prints one heartbeat naming the running task, how long
 it has been silent, the elapsed build time and the CPU-second delta of every JVM over 500 MB. A run
-that passes the 45-minute ceiling is stopped and the script exits **124**, the code `timeout(1)`
-uses. Rule 35 bounds what the ceiling may kill: the Gradle **client** this call started, never the
+that passes the 45-minute ceiling is stopped; the watcher returns **124**, the code `timeout(1)`
+uses, and the device builder answers `2`, a run without a verdict (CHECK-VERDICT 2.15, S4934). Rule 35 bounds what the ceiling may kill: the Gradle **client** this call started, never the
 daemon, which is shared with every other session and cancels the build itself once the client
 disconnects. Contract suite: `scripts/builders/gradle-progress-watch.tests/Run-Tests.ps1`.
 
@@ -2696,10 +2696,13 @@ since S2788 it stamps its own name from its own instant, so it occupies a direct
 after the build its crash reports came from.
 
 **It happens by itself.** `a.ps1 r` retains `standard` from the bundle it just built;
-`build-release-spectrum.ps1` retains every other published flavor from `build/outputs`. Do not add a
-manual step - a step that can be forgotten is indistinguishable from having no retention. A retention
-warning never fails the release build, because the bundle is already good at that point; the gate
-below is what refuses to let it slide.
+`build-release-spectrum.ps1` retains every other published flavor from `build/outputs`;
+`build-wear-release.PS1` retains the watch-only release from its bundle (S4956). Do not add a
+manual step - a step that can be forgotten is indistinguishable from having no retention. On the two
+phone-release paths a retention warning never fails the build, because the bundle is already good at
+that point; the gate below is what refuses to let it slide. The watch builder does fail: its campaign
+publishes in the next step, so stopping there costs one repeated command, while publishing would ship
+a release nobody can decode.
 
 **Decoding a crash from a shipped release:**
 
@@ -2723,7 +2726,8 @@ code's directory alone and its PASS naming `standard` read as "looked and found 
 "did not look". A judged release with no wear payload now says so in the verdict (`wearRetained` in
 `-Json`) instead of passing over it - the archive cannot distinguish a release that published no watch
 artifact from one whose watch retention was lost, so it is stated, not failed. `/skill-release-wear`
-creates no `release/v*` tag, so a watch-only release is reached only by `-VersionName <version>`.
+creates no `release/v*` tag, so since S4956 step 0.2 of `/spec-prerelease-wear` runs the gate with
+`-Watch`, which takes the published watch release from the `wear:production` track instead of a tag.
 
 **It is deliberately not in `assert-fast-gates.ps1` / `.\a.ps1 fg`.** The check depends on a cloud
 folder that is not mounted on every machine, and a gate that fails for environmental reasons on a

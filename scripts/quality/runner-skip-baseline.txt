@@ -1,7 +1,2 @@
 # S4923 rule J (CHECK-VERDICT 2.13): runner wrappers that read or print no skip count.
 # Shrink-only: read the counter and print skipped=, then delete its line. Paydown ticket: S4934.
-scripts/builders/run-standard-macrobenchmark.ps1 | gradle-test
-scripts/ocrbench/measure-robolectric-upgrade.ps1 | gradle-test
-scripts/quality/assert-icon-inventory-sync.ps1 | gradle-test
-scripts/quality/assert-settings-doc-sync.ps1 | gradle-test
-scripts/quality/reindex-settings.ps1 | gradle-test

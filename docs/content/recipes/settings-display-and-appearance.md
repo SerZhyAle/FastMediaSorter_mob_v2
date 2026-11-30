@@ -51,8 +51,8 @@ steps:
       shot_id: settings.appearance-big-buttons-and-compact
       device_profile: phone
       screen_state: settings-playback-big-buttons-toggle
-      alt: The Big Buttons Mode toggle in Player settings and the Compact elements toggle in General settings
-      caption: "Big Buttons Mode and Compact elements, opposite ends of the same idea."
+      alt: The Big Buttons Mode toggle in Player settings, under Player interface and commands
+      caption: "Big Buttons Mode, in the Player settings."
       title: "Screenshot: Big Buttons and Compact elements"
       desc: Settings, Player group, Big Buttons Mode row, with the General group's Compact elements row shown alongside.
   - number: 4
@@ -64,7 +64,7 @@ steps:
       shot_id: settings.appearance-disable-animations
       device_profile: phone
       screen_state: settings-general-disable-animations-toggle
-      alt: The Disable animations toggle in General settings, with the brand backdrop showing a still frame behind it
+      alt: The Disable animations toggle switched on in General settings, with its description
       caption: "Disable animations, and what keeps moving anyway."
       title: "Screenshot: Disable animations"
       desc: Settings, General group, Disable animations row, brand backdrop visible behind it as a still frame.
@@ -144,6 +144,6 @@ next_recipes:
     description: Keyboard, D-pad and remote-control navigation across the app.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.11.30 14:34</sub>
 
 A theme, a language and a size that fit you make every other screen easier to use, and Fast Media Sorter & Organizer keeps all three in [Settings](term:settings), **General**, together with the icon and unit choices that follow from them. This page covers picking a [color theme](term:color-theme) or an accent, reading the app in your own language, switching button size, turning decorative motion off, themed icons, the app-wide unit system, color-coded panels and how the same look carries over to the [watch](term:watch).

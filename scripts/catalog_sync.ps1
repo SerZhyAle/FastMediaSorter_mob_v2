@@ -1,4 +1,4 @@
-# One-shot Catalogue sync: scan + render in a single PowerShell process.
+﻿# One-shot Catalogue sync: scan + render in a single PowerShell process.
 #
 # Replaces the two separate invocations:
 #   pwsh -NoProfile -File dev/CATALOG/scripts/scan.ps1   -Module app_v2
@@ -25,6 +25,11 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = Resolve-Path (Join-Path $PSScriptRoot '..')
 $scanScript   = Join-Path $repoRoot 'dev\CATALOG\scripts\scan.ps1'
 $renderScript = Join-Path $repoRoot 'dev\CATALOG\scripts\render.ps1'
+
+if (-not (Test-Path -LiteralPath $scanScript) -or -not (Test-Path -LiteralPath $renderScript)) {
+    Write-Host "[catalog_sync] skipped ($Module) - dev/CATALOG/scripts/ is gitignored and absent in this checkout." -ForegroundColor DarkGray
+    exit 0
+}
 
 # S1184/S1338: `pwsh -File` binds `-ChangedFiles a,b` as ONE element and refuses separate
 # elements outright, so every caller crossing a process boundary has to send a CSV. Expand it

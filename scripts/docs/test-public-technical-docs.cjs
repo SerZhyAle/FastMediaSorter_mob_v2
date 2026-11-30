@@ -5,10 +5,24 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const registry = read('docs/DOCUMENT_REGISTRY.jsonl').split(/\r?\n/).filter(s => s.trim()).map(s => JSON.parse(s));
-const group = registry.find(r => r.id === 'public-technical-reference');
-assert.ok(group && group.published && group.indexable, 'Technical references must have public publication metadata');
-const files = group.paths.concat(['', '-ru', '-uk'].flatMap(s => ['docs/V2_TERMS' + s + '.md', 'docs/TODO_V2' + s + '.md']));
+const registryFile = path.join(root, 'docs/DOCUMENT_REGISTRY.jsonl');
+const defaultGroupPaths = [
+    'docs/TECH_STACK.md',
+    'docs/BUILD_AND_VERIFICATION.md',
+    ...['', '-ru', '-uk'].flatMap(s => [
+        'docs/V2_Specification' + s + '.md',
+        'docs/V2_architecture_overview' + s + '.md',
+        'docs/TECHNICAL_REQUIREMENTS' + s + '.md'
+    ])
+];
+let groupPaths = defaultGroupPaths;
+if (fs.existsSync(registryFile)) {
+    const registry = read('docs/DOCUMENT_REGISTRY.jsonl').split(/\r?\n/).filter(s => s.trim()).map(s => JSON.parse(s));
+    const group = registry.find(r => r.id === 'public-technical-reference');
+    assert.ok(group && group.published && group.indexable, 'Technical references must have public publication metadata');
+    groupPaths = group.paths;
+}
+const files = groupPaths.concat(['', '-ru', '-uk'].flatMap(s => ['docs/V2_TERMS' + s + '.md', 'docs/TODO_V2' + s + '.md']));
 function frontmatter(text) {
     const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
     assert.ok(match, 'Missing front matter');

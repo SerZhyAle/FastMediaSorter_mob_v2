@@ -9,8 +9,9 @@
   (scripts/devtest/wear-shape-profiles.json) - and runs, in this order:
 
     1. assert-prerelease-content-gates.ps1 -Modules wear (the phone sweep judges app_v2 itself, so a
-       phone lexeme gap does not stop the watch half), then assert-no-release-probes.ps1 -Module wear.
-       Either one failing ends the run before a device is touched.
+       phone lexeme gap does not stop the watch half), assert-no-release-probes.ps1 -Module wear and
+       assert-deobfuscation-retained.ps1 -Watch (the published watch release's mapping, S4956; reads
+       the Play track). Any one failing ends the run before a device is touched.
     2. Two concurrent lanes (lib/device-half-lanes.ps1):
        - small: wear-prerelease-prepare.ps1 WITH the build, then the shape tail;
        - large: .\a.ps1 fwm, then wear-prerelease-prepare.ps1 -SkipBuild once the small lane's build
@@ -148,11 +149,12 @@ if ($SmallDeviceId -eq $LargeDeviceId) {
 # ---------- 1. device-free gates ----------
 $gateCodes = Invoke-HalfLanes -Lanes @(, @(
         [pscustomobject]@{ Name = 'content-gates'; Device = 'host'; Arguments = (Get-PwshArgs 'scripts/quality/assert-prerelease-content-gates.ps1' @('-Modules', 'wear')) },
-        [pscustomobject]@{ Name = 'release-probes'; Device = 'host'; Arguments = (Get-PwshArgs 'scripts/quality/assert-no-release-probes.ps1' @('-Module', 'wear')) }
+        [pscustomobject]@{ Name = 'release-probes'; Device = 'host'; Arguments = (Get-PwshArgs 'scripts/quality/assert-no-release-probes.ps1' @('-Module', 'wear')) },
+        [pscustomobject]@{ Name = 'wear-retention'; Device = 'host'; Arguments = (Get-PwshArgs 'scripts/quality/assert-deobfuscation-retained.ps1' @('-Watch')) }
     ))
-Add-Result -Kind 'gate' -Exit $gateCodes['content-gates']
-Add-Result -Kind 'gate' -Exit $gateCodes['release-probes']
-if ($gateCodes['content-gates'] -ne 0 -or $gateCodes['release-probes'] -ne 0) {
+$gateNames = 'content-gates', 'release-probes', 'wear-retention'
+foreach ($name in $gateNames) { Add-Result -Kind 'gate' -Exit $gateCodes[$name] }
+if (@($gateNames | Where-Object { $gateCodes[$_] -ne 0 }).Count -gt 0) {
     Complete-WearHalf -Early -Reason 'a device-free gate did not pass - nothing was installed'
 }
 

@@ -287,7 +287,10 @@ if ($buildResult.ExitCode -ne 0) {
         Write-Host "`n--- Build Failure Digest ---" -ForegroundColor Yellow
         & $bfdScript -LogPath $buildLogPath
     }
-    exit $buildResult.ExitCode
+    Write-Host "Build failed (gradle exit $($buildResult.ExitCode))." -ForegroundColor Red
+    # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+    if ($buildResult.ExitCode -eq 1) { exit 1 }
+    exit 2
 }
 
 Save-BuildLog -OutputText $buildResult.Output

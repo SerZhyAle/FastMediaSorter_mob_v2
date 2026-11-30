@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.10.14 16:17</sub>
+<sub class="doc-stamp">26.11.29 22:46</sub>
 
 # Wear OS Release Readiness Gate
 
@@ -30,6 +30,7 @@ Owner policy, inherited from the phone standard and narrowed here:
 7. **The walk states its own coverage.** Every screen in the module is either walked or listed with a recorded reason it is not, and the verdict prints both counts, plus the number of declared entries the installed flavor withholds and the number recorded `phoneBound` because no phone was paired. The walk is not a complete tour of the application and never claimed to be; what it must not do is leave the size of the gap unstated, because `clip-check` - which decides WO-V16 - runs only on a screen the walk actually opened.
 8. **The process log carries no crash, ANR or app error** for the watch process across the walk, judged from a buffer cleared immediately before launch.
 9. **No DECLARED screen is left undecided.** A screen the run could not decide - a dump that failed, or a state-dependent screen absent on a clean install - blocks the pass until a human clears it. A screen excluded under criterion 7 is out of scope by decision and does not block, and neither does an `outOfFlavor` or `phoneBound` one - a `phoneBound` screen is decided by the owner's 2026-10-14 ruling that the verdict rests on the unpaired emulators, so a PASS needs no paired run. A `manual` or `unreachable` screen still refuses the PASS exactly as before; a screen the walk could not observe because the display was asleep is not a verdict at all, and the walk returns 2 rather than reporting screens it never saw.
+10. **The published watch release is still decodable.** The R8 mapping of the release `wear:production` carries is stored and reads back intact before the next one is judged: `scripts/quality/assert-deobfuscation-retained.ps1 -Watch` (S4956). An unread track or archive is not a pass.
 
 ## The watch face bundle (S4009)
 
@@ -42,13 +43,16 @@ A Wear release also ships the watch face, a separate Play app (`com.sza.fastmedi
 
 ## Deobfuscation retention for the watch (S2722)
 
-The watch's R8 `mapping.txt` is archived by the same scheme as the phone's, described in `docs/RELEASE_READINESS_STANDARD.md`: `scripts/release/build-release-spectrum.ps1` calls `scripts/release/retain-deobfuscation.ps1 -Variant wear` after a spectrum build that includes the watch, and the payload lands under the `Deobfuscation` sink at `<sink>\<wear versionCode>\wear-deobfuscation.zip`.
+The watch's R8 `mapping.txt` is archived by the same scheme as the phone's, described in `docs/RELEASE_READINESS_STANDARD.md`. Both watch release paths call `scripts/release/retain-deobfuscation.ps1 -Variant wear`, and the payload lands under the `Deobfuscation` sink at `<sink>\<wear versionCode>\wear-deobfuscation.zip`:
+
+- **Joint release:** `scripts/release/build-release-spectrum.ps1`, after a spectrum build that includes the watch.
+- **Watch-only release:** `scripts/builders/build-wear-release.PS1`, from the distributed `standard` bundle (S4956). A failed retention ends the builder non-zero, so the campaign publishes nothing undecodable.
 
 - **The directory is keyed by the WATCH's versionCode**, not the phone's. Since S2721 the two codes are unrelated (`yyMMddHH * 10 + 6 + floor(minute / 15)` for the watch), and a watch-only release published through `/skill-release-wear` has no phone code to file under at all - which is why the archive is not re-keyed to one code per release.
 - **Both modules stamp the same `versionName` in a joint release**, so that is what ties the two directories together. `scripts/quality/assert-deobfuscation-retained.ps1` resolves a release by name and judges every payload found under it, the watch's included. A judged release with no wear payload is reported as such in the verdict rather than passed over in silence.
 - **A watch-only release carries its own name** (S2788): `/skill-release-wear` stamps the versionName from its own run instant instead of copying the phone's published one, so such a release occupies a directory no phone release shares. That is the name its crash reports carry, so `fetch-deobfuscation.ps1 -VersionName <version> -Variant wear` still resolves it - what changed is the address, not the reachability.
 - **Recovery from a watch crash report:** `pwsh -NoProfile -File scripts/release/fetch-deobfuscation.ps1 -VersionName <version> -Variant wear`. The version string off the crash report is enough; the variant is what selects the watch's directory when the phone shipped the same version.
-- **`/skill-release-wear` creates no `release/v*` tag**, so the retention gate's tag-driven path never judges a watch-only release on its own. Ask about one explicitly with `-VersionName <version>`.
+- **`/skill-release-wear` creates no `release/v*` tag**, so the retention gate's tag-driven path never judges a watch-only release. The watch sweep judges the published one with `-Watch` (criterion 10); an older one is asked about with `-VersionName <version>`.
 
 ## What this gate deliberately does not cover
 

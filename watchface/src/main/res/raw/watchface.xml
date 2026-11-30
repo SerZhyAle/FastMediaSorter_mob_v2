@@ -41,6 +41,8 @@
             <BoundingBox x="239" y="476" width="2" height="2" />
             <Complication type="PHOTO_IMAGE">
                 <PartImage x="0" y="0" width="480" height="480">
+                    <!-- S4946: no photo at 10% and below while discharging, like the waves and particles. -->
+                    <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 0" />
                     <Image resource="[COMPLICATION.PHOTO_IMAGE]" />
                 </PartImage>
                 <!-- Dial legibility over an arbitrary photo, the role the app's own scrim plays. -->
@@ -558,7 +560,7 @@
                 </Expressions>
                 <Compare expression="charging_lt20">
                     <PartText x="0" y="0" width="16" height="12">
-                        <Text align="RIGHT">
+                        <Text align="END">
                             <Font family="SYNC_TO_DEVICE" size="10" weight="MEDIUM" slant="NORMAL" color="#FF4CAF50">
                                 <Template><![CDATA[%d]]><Parameter expression="[BATTERY_PERCENT]" /></Template>
                             </Font>
@@ -580,7 +582,7 @@
                         </Expressions>
                         <Compare expression="low">
                             <PartText x="0" y="0" width="16" height="12">
-                                <Text align="RIGHT">
+                                <Text align="END">
                                     <Font family="SYNC_TO_DEVICE" size="10" weight="MEDIUM" slant="NORMAL" color="#FFF44336">
                                         <Template><![CDATA[%d]]><Parameter expression="[BATTERY_PERCENT]" /></Template>
                                     </Font>
@@ -589,7 +591,7 @@
                         </Compare>
                         <Compare expression="mid_lt20">
                             <PartText x="0" y="0" width="16" height="12">
-                                <Text align="RIGHT">
+                                <Text align="END">
                                     <Font family="SYNC_TO_DEVICE" size="10" weight="MEDIUM" slant="NORMAL" color="#FFFFC107">
                                         <Template><![CDATA[%d]]><Parameter expression="[BATTERY_PERCENT]" /></Template>
                                     </Font>
@@ -630,337 +632,343 @@
             <Group name="dial_style" x="0" y="0" width="440" height="154" alpha="255" tintColor="#ffffffff">
                 <Variant mode="AMBIENT" target="alpha" value="0" />
                 <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
-                <Condition>
-                    <Expressions>
-                        <Expression name="style0"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 0]]></Expression>
-                        <Expression name="style1"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 1]]></Expression>
-                        <Expression name="style2"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 2]]></Expression>
-                        <Expression name="style3"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 3]]></Expression>
-                        <Expression name="style4"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 4]]></Expression>
-                        <Expression name="style5"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 5]]></Expression>
-                        <Expression name="style6"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 6]]></Expression>
-                        <Expression name="style7"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 7]]></Expression>
-                        <Expression name="style8"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 8]]></Expression>
-                        <Expression name="style9"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 9]]></Expression>
-                        <Expression name="style10"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 10]]></Expression>
-                        <Expression name="style11"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 11]]></Expression>
-                        <Expression name="style12"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 12]]></Expression>
-                        <Expression name="style13"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 13]]></Expression>
-                        <Expression name="style14"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 14]]></Expression>
-                        <Expression name="style15"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 15]]></Expression>
-                        <Expression name="style16"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 16]]></Expression>
-                        <Expression name="style17"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 17]]></Expression>
-                        <Expression name="style18"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 18]]></Expression>
-                        <Expression name="style19"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 19]]></Expression>
-                        <Expression name="style20"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 20]]></Expression>
-                        <Expression name="style21"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 21]]></Expression>
-                        <Expression name="style22"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 22]]></Expression>
-                        <Expression name="style23"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 23]]></Expression>
-                        <Expression name="style24"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 24]]></Expression>
-                        <Expression name="style25"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 25]]></Expression>
-                        <Expression name="style26"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 26]]></Expression>
-                        <Expression name="style27"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 27]]></Expression>
-                        <Expression name="style28"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 28]]></Expression>
-                        <Expression name="style29"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 29]]></Expression>
-                        <Expression name="style30"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 30]]></Expression>
-                        <Expression name="style31"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 31]]></Expression>
-                        <Expression name="style32"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 32]]></Expression>
-                        <Expression name="style33"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 33]]></Expression>
-                        <Expression name="style34"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 34]]></Expression>
-                        <Expression name="style35"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 35]]></Expression>
-                        <Expression name="style36"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 36]]></Expression>
-                        <Expression name="style37"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 37]]></Expression>
-                        <Expression name="style38"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 38]]></Expression>
-                        <Expression name="style39"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 39]]></Expression>
-                    </Expressions>
-                    <Compare expression="style0">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="SYNC_TO_DEVICE" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style1">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="SYNC_TO_DEVICE" size="101" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style2">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_condensed" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style3">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_condensed" size="115" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style4">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_serif" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style5">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_serif" size="101" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style6">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_mono" size="134" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style7">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_mono" size="91" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style8">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_casual" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style9">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_casual" size="101" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style10">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_bebas" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style11">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_bebas" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style12">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_audiowide" size="110" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style13">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_audiowide" size="72" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style14">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_lobster" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style15">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_lobster" size="114" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style16">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_pacifico" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style17">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_pacifico" size="109" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style18">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_abril" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style19">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_abril" size="96" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style20">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_righteous" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style21">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_righteous" size="99" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style22">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_pixel" size="87" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style23">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_pixel" size="54" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style24">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_sharetech" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style25">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_sharetech" size="101" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style26">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_stencil" size="129" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style27">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_stencil" size="83" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style28">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_monoton" size="120" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style29">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_monoton" size="78" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style30">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_bungee" size="132" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style31">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_bungee" size="85" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style32">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_terminal" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style33">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_terminal" size="136" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style34">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_blackletter" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style35">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_blackletter" size="135" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style36">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_bangers" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style37">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_bangers" size="124" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style38">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_rubikmono" size="102" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Compare expression="style39">
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="fms_clock_rubikmono" size="64" weight="BOLD" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Compare>
-                    <Default>
-                        <DigitalClock x="0" y="0" width="440" height="154">
-                            <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
-                                <Font family="SYNC_TO_DEVICE" size="142" weight="MEDIUM" slant="NORMAL" color="#ffffffff" />
-                            </TimeText>
-                        </DigitalClock>
-                    </Default>
-                </Condition>
+                <!-- S4946: at 25% and below while discharging the even branch also serves its seconds
+                     twin, so the dial stops redrawing every second; at 10% and below this group dims
+                     the digits. -->
+                <Group name="dial_dimmer" x="0" y="0" width="440" height="154" alpha="255">
+                    <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
+                    <Condition>
+                        <Expressions>
+                            <Expression name="style0"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 0 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 1 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style1"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 1]]></Expression>
+                            <Expression name="style2"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 2 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 3 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style3"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 3]]></Expression>
+                            <Expression name="style4"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 4 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 5 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style5"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 5]]></Expression>
+                            <Expression name="style6"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 6 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 7 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style7"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 7]]></Expression>
+                            <Expression name="style8"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 8 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 9 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style9"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 9]]></Expression>
+                            <Expression name="style10"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 10 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 11 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style11"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 11]]></Expression>
+                            <Expression name="style12"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 12 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 13 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style13"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 13]]></Expression>
+                            <Expression name="style14"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 14 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 15 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style15"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 15]]></Expression>
+                            <Expression name="style16"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 16 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 17 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style17"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 17]]></Expression>
+                            <Expression name="style18"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 18 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 19 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style19"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 19]]></Expression>
+                            <Expression name="style20"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 20 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 21 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style21"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 21]]></Expression>
+                            <Expression name="style22"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 22 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 23 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style23"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 23]]></Expression>
+                            <Expression name="style24"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 24 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 25 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style25"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 25]]></Expression>
+                            <Expression name="style26"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 26 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 27 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style27"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 27]]></Expression>
+                            <Expression name="style28"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 28 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 29 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style29"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 29]]></Expression>
+                            <Expression name="style30"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 30 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 31 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style31"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 31]]></Expression>
+                            <Expression name="style32"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 32 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 33 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style33"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 33]]></Expression>
+                            <Expression name="style34"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 34 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 35 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style35"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 35]]></Expression>
+                            <Expression name="style36"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 36 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 37 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style37"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 37]]></Expression>
+                            <Expression name="style38"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 38 || ([REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 39 && !([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25)))]]></Expression>
+                            <Expression name="style39"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && [REFERENCE.fmsStyleCode] - floor([REFERENCE.fmsStyleCode] / 64) * 64 == 39]]></Expression>
+                        </Expressions>
+                        <Compare expression="style0">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="SYNC_TO_DEVICE" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style1">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="SYNC_TO_DEVICE" size="101" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style2">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_condensed" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style3">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_condensed" size="115" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style4">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_serif" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style5">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_serif" size="101" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style6">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_mono" size="134" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style7">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_mono" size="91" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style8">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_casual" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style9">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_casual" size="101" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style10">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_bebas" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style11">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_bebas" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style12">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_audiowide" size="110" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style13">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_audiowide" size="72" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style14">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_lobster" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style15">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_lobster" size="114" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style16">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_pacifico" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style17">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_pacifico" size="109" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style18">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_abril" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style19">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_abril" size="96" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style20">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_righteous" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style21">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_righteous" size="99" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style22">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_pixel" size="87" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style23">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_pixel" size="54" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style24">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_sharetech" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style25">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_sharetech" size="101" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style26">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_stencil" size="129" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style27">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_stencil" size="83" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style28">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_monoton" size="120" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style29">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_monoton" size="78" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style30">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_bungee" size="132" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style31">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_bungee" size="85" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style32">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_terminal" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style33">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_terminal" size="136" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style34">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_blackletter" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style35">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_blackletter" size="135" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style36">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_bangers" size="142" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style37">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_bangers" size="124" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style38">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_rubikmono" size="102" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Compare expression="style39">
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm:ss" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="fms_clock_rubikmono" size="64" weight="BOLD" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Compare>
+                        <Default>
+                            <DigitalClock x="0" y="0" width="440" height="154">
+                                <TimeText format="hh:mm" hourFormat="SYNC_TO_DEVICE" align="CENTER" x="0" y="0" width="440" height="154">
+                                    <Font family="SYNC_TO_DEVICE" size="142" weight="MEDIUM" slant="NORMAL" color="#ffffffff" />
+                                </TimeText>
+                            </DigitalClock>
+                        </Default>
+                    </Condition>
+                </Group>
             </Group>
 
             <DigitalClock x="0" y="0" width="440" height="154">
@@ -1083,13 +1091,13 @@
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Condition>
                 <Expressions>
-                    <Expression name="charging_lt20"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) >= 101 && floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) < 120]]></Expression>
+                    <Expression name="charging_lt20"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) >= 101 && floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) < 121]]></Expression>
                     <Expression name="low"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) <= 10]]></Expression>
                     <Expression name="mid_lt20"><![CDATA[[REFERENCE.fmsStyleCode] >= 0 && floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) > 10 && floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) < 20]]></Expression>
                 </Expressions>
                 <Compare expression="charging_lt20">
                     <PartText x="0" y="0" width="16" height="12">
-                        <Text align="RIGHT">
+                        <Text align="END">
                             <Font family="SYNC_TO_DEVICE" size="10" weight="MEDIUM" slant="NORMAL" color="#FF4CAF50">
                                 <Template><![CDATA[%d]]><Parameter expression="floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) - 101" /></Template>
                             </Font>
@@ -1098,7 +1106,7 @@
                 </Compare>
                 <Compare expression="low">
                     <PartText x="0" y="0" width="16" height="12">
-                        <Text align="RIGHT">
+                        <Text align="END">
                             <Font family="SYNC_TO_DEVICE" size="10" weight="MEDIUM" slant="NORMAL" color="#FFF44336">
                                 <Template><![CDATA[%d]]><Parameter expression="floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024)" /></Template>
                             </Font>
@@ -1107,7 +1115,7 @@
                 </Compare>
                 <Compare expression="mid_lt20">
                     <PartText x="0" y="0" width="16" height="12">
-                        <Text align="RIGHT">
+                        <Text align="END">
                             <Font family="SYNC_TO_DEVICE" size="10" weight="MEDIUM" slant="NORMAL" color="#FFFFC107">
                                 <Template><![CDATA[%d]]><Parameter expression="floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024)" /></Template>
                             </Font>
@@ -1184,7 +1192,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
-                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
+                    <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
                     <PartImage x="25" y="13" width="37" height="37">
                         <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -1206,7 +1214,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
-                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
+                    <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
                     <PartImage x="22" y="22" width="43" height="43">
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                     </PartImage>
@@ -1226,7 +1234,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
-                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
+                    <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
                     <PartImage x="25" y="13" width="37" height="37">
                         <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -1254,7 +1262,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
-                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
+                    <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
                     <PartImage x="25" y="13" width="37" height="37">
                         <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -1292,7 +1300,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
-                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
+                    <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
                     <PartImage x="22" y="22" width="43" height="43">
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                     </PartImage>
@@ -1306,7 +1314,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
-                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
+                    <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
                     <PartImage x="25" y="13" width="37" height="37">
                         <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -1339,7 +1347,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
-                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
+                    <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
                     <PartImage x="25" y="13" width="37" height="37">
                         <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -1361,7 +1369,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
-                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
+                    <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
                     <PartImage x="22" y="22" width="43" height="43">
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                     </PartImage>
@@ -1384,7 +1392,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
-                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
+                    <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
                     <PartImage x="25" y="13" width="37" height="37">
                         <Transform target="y" value="13 + 12 * (1 - clamp(textLength([COMPLICATION.TEXT]), 0, 1))" />
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
@@ -1406,7 +1414,7 @@
                 </PartDraw>
                 <Group name="slot_content_tint" x="0" y="0" width="87" height="87" tintColor="#ffffffff">
                     <Transform target="tintColor" value="[REFERENCE.fmsDialColor]" />
-                    <Transform target="alpha" value="140 + 115 * clamp([BATTERY_CHARGING_STATUS] + clamp([BATTERY_PERCENT] - 10, 0, 1), 0, 1)" />
+                    <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) ? 255 : 140" />
                     <PartImage x="22" y="22" width="43" height="43">
                         <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
                     </PartImage>
