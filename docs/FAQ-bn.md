@@ -1,17 +1,20 @@
 ---
 layout: doc
-title: "❓ সচরাচর জিজ্ঞাসিত প্রশ্নাবলি (FAQ)"
+title: "সচরাচর জিজ্ঞাসিত প্রশ্নাবলি (FAQ)"
+description: "Fast Media Sorter & Organizer নিয়ে সাধারণ প্রশ্নের উত্তর: ফাইল অপারেশন, নেটওয়ার্ক ও ক্লাউড, প্লেব্যাক, ক্যাপচার, গোপনীয়তা, স্ট্রিম এবং Wear OS।"
 permalink: /docs/FAQ-bn.html
 lang: bn
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="bn" markdown="1">
 
 <div lang="bn" dir="ltr" markdown="1">
 
-# ❓ সচরাচর জিজ্ঞাসিত প্রশ্নাবলি (FAQ)
+<a id="-সচরাচর-জিজ্ঞাসিত-প্রশ্নাবলি-faq"></a>
+
+# সচরাচর জিজ্ঞাসিত প্রশ্নাবলি (FAQ)
 
 ---
 
@@ -46,12 +49,12 @@ Fast Media Sorter & Organizer মিডিয়া চালানো ও স�
 ### অ্যাপ কি আমার হোম স্ক্রিন প্রতিস্থাপন করতে পারে?
 **Standard/noLegal**-এ **সেটিংস → সাধারণ → প্রধান সূচনা উইন্ডো → ডিভাইসের হোম স্ক্রিন**, তারপর Android-এ Fast Media Sorter & Organizer-কে Home করুন। **প্রধান উইন্ডো হিসেবে ডেস্কটপ** সিস্টেম লঞ্চার বদলায় না।
 
-[সংস্করণ সুবিধা তালিকা (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[সংস্করণ সুবিধা তালিকা (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### অ্যাপকে আমার হোম স্ক্রিন হওয়া থেকে কীভাবে থামাব?
 Start-এ **লঞ্চার মোড থেকে বের হন**, অন্য প্রারম্ভিক উইন্ডো বা Android ডিফল্ট অ্যাপে অন্য Home বাছুন। বিন্যাস থাকে; সিস্টেম সেটিংসের পথ ডিভাইসভেদে।
 
-[সংস্করণ সুবিধা তালিকা (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[সংস্করণ সুবিধা তালিকা (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### রিস্টার্টের পর আমার ট্যাবলেট কেন তার পুরনো হোম স্ক্রিনে ফিরে গেল?
 Android ডিফল্ট Home ও প্রারম্ভিক উইন্ডো দেখুন। থাকলে **সবসময়** বাছুন। ফার্মওয়্যার, আপডেট বা ডিফল্ট রিসেট নির্বাচন বদলাতে পারে; শুধু রিস্টার্ট কারণ প্রমাণ করে না। রিপোর্টে মডেল ও Android দিন।
@@ -122,7 +125,7 @@ Android ডিফল্ট Home ও প্রারম্ভিক উইন্�
 ### আমি কি পিসি ফোল্ডার অ্যাপের সাথে শেয়ার করতে পারি?
 **হ্যাঁ** - Fast Media Sorter & Sharing for Windows বেছে নেওয়া পিসি ফোল্ডার SFTP-এর মাধ্যমে প্রকাশ করে এবং একটি QR কোড / `.fmscfg` কনফিগ দেখায়। ফোনে, Add Resource স্ক্রিনে **Import from companion** বা **Scan QR code** ব্যবহার করুন। পিসি-সাইড গাইড দেখুন: [How to publish PC folders to Android](https://serzhyale.github.io/FastMediaSorter_Lite/publish-folders-android.html)। Standard, Photos, Legacy, XR/noLegal-এ উপলব্ধ।
 
-[সংস্করণ সুবিধা তালিকা (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[সংস্করণ সুবিধা তালিকা (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### নেটওয়ার্ক ফাইলের থাম্বনেইল কেন লোড হচ্ছে না?
 ব্যান্ডউইথ বাঁচাতে নেটওয়ার্ক থাম্বনেইল **চাহিদা অনুযায়ী** তৈরি হয়। ধীরে স্ক্রল করুন বা সেগুলো দেখা যাওয়া পর্যন্ত কয়েক সেকেন্ড অপেক্ষা করুন।
@@ -289,7 +292,7 @@ Main menu → **"Favorites"** ট্যাব
 ### এটা কি সব ফ্লেভারে কাজ করে?
 Standard, noLegal, Legacy, VR, XR, FOSS-এ স্থায়ী ব্যাকগ্রাউন্ড অডিও আছে। Lite স্থানীয় অডিও, স্থায়ী সেবা নেই; Photos-এ অডিও নেই। নেটওয়ার্ক/ক্লাউডও সংস্করণভেদে।
 
-[সংস্করণ সুবিধা তালিকা (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[সংস্করণ সুবিধা তালিকা (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ---
 
@@ -300,7 +303,7 @@ Standard, noLegal, Legacy, VR, XR, FOSS-এ স্থায়ী ব্যা�
 ### Fast Media Sorter & Organizer কি ইন্টারনেট রেডিও চালায়?
 **স্ট্রিম** HTTP(S)/ICY রেডিও, HLS/DASH, RTSP উৎস/কোডেক অনুযায়ী চালায়। **Standard, noLegal, Legacy, VR, XR**-এ আছে, **Lite, Photos, FOSS**-এ নেই। URL অসমর্থিত সেবা বা DRM সরায় না।
 
-[সংস্করণ সুবিধা তালিকা (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[সংস্করণ সুবিধা তালিকা (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### আমি কীভাবে Streams স্ক্রিন খুলব?
 মূল উইন্ডো ড্রপডাউনে **Streams** ট্যাপ করুন (Streams চালু থাকলে দৃশ্যমান)। আপনি **Settings > Media > Streams**-এর মাধ্যমেও এটিতে পৌঁছাতে পারেন যেখানে মাস্টার টগল থাকে।
@@ -332,7 +335,7 @@ Streams টুলবার টগলকে **Grid** ভিউতে পরিব
 ### Fast Media Sorter & Organizer কি Wear OS স্মার্টওয়াচে কাজ করে?
 আলাদা **Wear OS অ্যাপ** অন্তত API 28; APK ঘড়িতে দিন। ফোন সংযোগে **Standard/noLegal** ও সামঞ্জস্যপূর্ণ প্যাকেজ/স্বাক্ষর দরকার। আলাদা **WFF v4 ঘড়ির মুখ**-এ Wear OS 6 / API 36 দরকার।
 
-[সংস্করণ সুবিধা তালিকা (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[সংস্করণ সুবিধা তালিকা (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### ওয়াচে আমি কী করতে পারি?
 বর্তমান Wear কোডে স্থানীয়/নেটওয়ার্ক মিডিয়া, ফোন স্থানান্তর, স্ট্রিম, রেকর্ডিং, সরঞ্জাম আছে। সমর্থিত সেটিং/রিসোর্স সিঙ্ক হয়, সব ফোন সেটিং নয়; নিজস্ব ক্লাউড ক্লায়েন্ট নেই। **প্রকাশিত বিল্ডে কোডের চেয়ে কম সুবিধা থাকতে পারে**; ডাউনলোড/রিলিজ বিবরণ দেখুন।

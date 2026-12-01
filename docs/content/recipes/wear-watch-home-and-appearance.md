@@ -33,7 +33,7 @@ steps:
       shot_id: wear.home-sections-grid
       device_profile: watch
       screen_state: wear-home-sections-two-column-grid
-      alt: The watch app home screen in Grid 2 view mode, showing the Resources, Phone, Local, Streams, Programs and Favorites sections as a two-column icon grid
+      alt: The watch app home screen in Grid 2 view mode, with the Local and Streams sections as large icon cells and the next row below them
       caption: "The home screen, sorted into sections."
       title: "Screenshot: Watch home screen"
       desc: Round watch, home screen, Grid 2 view mode, six sections visible with rectangular cells.
@@ -63,8 +63,8 @@ steps:
       shot_id: wear.favourites-home-section
       device_profile: watch
       screen_state: wear-home-favourites-section-list
-      alt: The Favorites section of the watch app listing marked files and channels with heart icons
-      caption: "Everything you marked with the heart, in one list."
+      alt: The Favorites section of the watch app listing a stream and a track, each with a Remove from favorites button
+      caption: "Everything you marked as a favorite, in one list."
       title: "Screenshot: Favorites on the watch"
       desc: Round watch, Favorites section, three marked files listed with remove-from-favorites action.
   - number: 4
@@ -107,12 +107,12 @@ steps:
     text: |
       The very first moment the watch app starts, before even the system splash finishes, a full-screen frame shows the real "Fast Media Sorter" wordmark under the app icon and the tagline "All mine, here!" - the system's own splash can only show a picture, never real text, so this frame carries the words. The icon on both surfaces is the same one you tapped to launch the app.
 
-      On a brand-new install, the next thing is a welcome page: the app icon, a short "Welcome" greeting, and the tagline "Your media companion on the wrist". From there, a build that has anything to ask for shows one page per group of access it needs - media files, microphone, notifications, heart rate, physical activity, nearby devices - each with its own reason and its own system prompt, and a "Step N of M" line above every one of them. **Skip all** ends the walk in one tap at any point; skip one group instead, and the feature it covers simply asks again the first time you open it. The Google Play version, which asks for none of this, shows only the welcome page.
+      On a brand-new install, the next thing is a welcome page: the app icon, a short "Welcome" greeting, and the tagline "Your media companion on the wrist". From there, a build that has anything to ask for shows one page per group of access it needs - media files, microphone, notifications, heart rate, physical activity, nearby devices - each with its own reason and its own system prompt, and a "Step N of M" line above every one of them. **Skip all** ends the walk in one tap at any point; skip one group instead, and the feature it covers simply asks again the first time you open it. The Google Play version does not ask for heart rate or physical activity, so its walk has fewer steps.
     image_bookmark:
       shot_id: wear.onboarding-permission-step
       device_profile: watch
       screen_state: wear-onboarding-permission-step-media
-      alt: A first-run permission page on the watch app asking to access media files, with a Step 1 of 6 indicator, an icon, the reason, and Allow and Skip buttons
+      alt: A first-run permission page on the watch app asking to access media files, with a Step 1 of 4 indicator, an icon, the reason and the Allow button
       caption: "One reason, one request, one page at a time."
       title: "Screenshot: First-run permission page"
       desc: Round watch, onboarding walk, Media files step, Step indicator, Allow and Skip chips, Skip all below.
@@ -128,12 +128,12 @@ steps:
 
       Each row is marked **Granted**, or offered with a **Grant** button. Refused it for good already? The row opens the system's own **App Info** page instead, since the watch app can no longer ask directly.
 
-      The entry only appears in a build that actually declares one of these permissions - so on the Google Play version, which asks for none of them, Settings has no Permissions row at all, rather than an empty one.
+      Each row appears only in a build that actually declares its permission - so the Google Play version lists Media & Files and Microphone and has no Sensors & Activity row.
     image_bookmark:
       shot_id: wear.permissions-screen-list
       device_profile: watch
       screen_state: wear-settings-permissions-list
-      alt: The Permissions screen in watch Settings listing Media & Files, Microphone and Sensors & Activity, each with a reason and a Granted or Grant state
+      alt: The Permissions screen in watch Settings listing Media and Files and Microphone, each with its reason and a Granted state
       caption: "Every permission this build can ask for, in one place."
       title: "Screenshot: Permissions screen"
       desc: Round watch, Settings, Permissions entry, three rows with reasons and grant states.
@@ -171,7 +171,7 @@ steps:
       shot_id: wear.watch-color-scheme-picker
       device_profile: watch
       screen_state: wear-settings-screen-color-scheme-list
-      alt: The Color scheme picker in watch Settings listing Dark, Light and six accent variants
+      alt: The Color scheme picker in watch Settings with Dark selected, and Light and the accent variants below it
       caption: "Eight color families, the same ones the phone offers."
       title: "Screenshot: Watch color scheme picker"
       desc: Round watch, Settings, Screen group, Color scheme list, eight options.
@@ -199,7 +199,7 @@ steps:
       shot_id: wear.about-web-portal-links
       device_profile: watch
       screen_state: wear-about-section-web-portal-links
-      alt: The About section of the watch app showing the version, build number and two Web Portal links, one to open on the watch and one to open on phone
+      alt: The About section of the watch app with the Watch face link, the Media exchange portal link and its Open on phone entry
       caption: "The web portal, from the watch or handed off to the phone."
       title: "Screenshot: About and Web Portal"
       desc: Round watch, About section, version and build lines, Web Portal and Open on phone entries.
@@ -236,6 +236,6 @@ next_recipes:
     description: Set the watch's colors, background and more from the phone.
 ---
 
-<sub class="doc-stamp">26.10.26 10:12</sub>
+<sub class="doc-stamp">26.12.01 13:05</sub>
 
 A tour of the watch app's home screen - its sections, its recent and now-playing rows, [Favorites](term:favorites) - along with the clock, the back button, the first-run walk, and the Settings behind how it all looks.

@@ -3,7 +3,6 @@ package com.sza.fastmediasorter.ui.systeminfo.helpers
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import androidx.appcompat.app.AlertDialog
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -12,7 +11,6 @@ import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
 import com.sza.fastmediasorter.core.systeminfo.SystemInfoReport
 import com.sza.fastmediasorter.domain.usecase.GatherSystemInfoUseCase
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraLensSelectionReporter
-import com.sza.fastmediasorter.ui.dialog.ScrollableTextDialog
 import com.sza.fastmediasorter.util.showBoundToHost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -24,13 +22,8 @@ import javax.inject.Inject
 private const val CAMERA_APP_VIEW_TIMEOUT_SECONDS = 3L
 
 /**
- * The one place that turns a [Context] into a shown system-information report.
- *
- * S1733 moved this out of the settings fragment's log helper, where it was a private method reachable
- * only from that one screen. System information is now a program with several entrances - the programs
- * menu, the programs panel, a launcher or quick-access tile - and each of them has to show the same
- * report. Two copies of the gather-and-show sequence would be two places deciding what the report
- * contains, and they would drift.
+ * Coordinates gathering the system-information report off the main thread and confirming the
+ * unmasked full-report copy when sensitive extended-diagnostics fields are present.
  */
 class SystemInfoDialogManager @Inject constructor(
     private val gatherSystemInfoUseCase: GatherSystemInfoUseCase
@@ -44,30 +37,8 @@ class SystemInfoDialogManager @Inject constructor(
         }
     }
 
-    /**
-     * Shows [report] and returns the dialog, so a caller whose whole reason for existing is this dialog
-     * can finish itself when the user closes it.
-     *
-     * The copy, share and save actions stay on the masked text; the full report keeps its own confirmed
-     * action, and only when there is anything sensitive to reveal.
-     */
-    fun show(context: Context, report: SystemInfoReport): AlertDialog? = ScrollableTextDialog.show(
-        context = context,
-        title = context.getString(R.string.settings_system_info_title),
-        message = report.maskedText,
-        inlineActionButtonText = if (report.hasSensitive) {
-            context.getString(R.string.system_info_copy_full_report)
-        } else {
-            null
-        },
-        onInlineActionClick = if (report.hasSensitive) {
-            { confirmAndCopyFullReport(context, report.fullText) }
-        } else {
-            null
-        }
-    )
-
-    private fun confirmAndCopyFullReport(context: Context, fullText: String) {
+    /** Confirms with the user before copying unmasked sensitive fields to the clipboard. */
+    fun confirmAndCopyFullReport(context: Context, fullText: String) {
         MaterialAlertDialogBuilder(context)
             .setTitle(R.string.system_info_reveal_confirm_title)
             .setMessage(R.string.system_info_reveal_confirm_message)

@@ -1,11 +1,12 @@
 ---
 layout: doc
 title: "Техническая спецификация"
+description: "Техническая спецификация Fast Media Sorter: входная точка к описанию архитектуры, стеку технологий, требованиям, матрице редакций и сборке."
 permalink: /docs/V2_Specification-ru.html
 lang: ru
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="ru" markdown="1">
 
@@ -21,7 +22,7 @@ Fast Media Sorter объединяет оболочку Android-устройст
 - [Технологический стек, EN](TECH_STACK.html): инструменты сборки, источники зависимостей и идентификаторы пакетов.
 - [Технические требования](TECHNICAL_REQUIREMENTS-ru.html): SDK, возможности устройства и ограничения редакций.
 - [Сборка и проверки, EN](BUILD_AND_VERIFICATION.html): публичный CI, SBOM и отличие сборки от выпуска.
-- [Сгенерированная матрица редакций](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md): возможности из конфигурации сборки, просмотр на GitHub.
+- [Сгенерированная матрица редакций](../documentation/flavors/overview-and-comparison-ru.html): возможности из конфигурации сборки, на сайте документации.
 
 ## Что покрывается
 

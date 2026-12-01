@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "📖 হাউ-টু নির্দেশিকা"
+title: "হাউ-টু নির্দেশিকা"
+description: "Fast Media Sorter & Organizer-এ দৈনন্দিন কাজের ধাপে ধাপে নির্দেশিকা: প্রথমে বাস্তব পরিস্থিতি, তারপর প্রতিটি ফিচারের আলাদা রেসিপি।"
 permalink: /docs/HOW_TO-bn.html
 ---
-<sub class="doc-stamp">26.10.21 16:00</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="bn" dir="ltr" markdown="1">
 
-# 📖 হাউ-টু নির্দেশিকা
+<a id="-হাউ-টু-নির্দেশিকা"></a>
+
+# হাউ-টু নির্দেশিকা
 
 সাধারণ কাজগুলোর জন্য ধাপে ধাপে নির্দেশনা।
 

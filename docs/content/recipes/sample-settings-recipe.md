@@ -8,6 +8,7 @@ ticket: S2962
 availability: all
 recipe_number: "02"
 canonical_url: documentation/sample-settings-recipe.html
+noindex: true
 ingredients:
   - Fast Media Sorter & Organizer installed on phone, tablet, or Android TV.
   - Access to the Settings screen via the gear icon.
@@ -37,6 +38,6 @@ next_recipes:
     description: Export configuration and bookmarks to JSON archive.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.01 11:54</sub>
 
 Fine-tune Fast Media Sorter & Organizer to match your exact media sorting style. Learn how to configure default sorting orders, grid thumbnail densities, and background audio behaviors.

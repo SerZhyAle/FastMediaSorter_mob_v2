@@ -1921,16 +1921,16 @@ if ($Target -match '^S\d{4}$' -and -not $GatesOnly) {
     # Silent by contract: the ledger is read later through the recorder's Summary verb, and printing
     # it here would add to the agent context it measures. A recorder failure never changes the verdict.
     #
-    # S3219: and neither may a recorder that never finishes. On 2026-09-17 a closure reached
-    # "[dev-log] PASS (991 ms)" and stopped there for ~20 minutes on 5.22 CPU-seconds - every gate
-    # green, every mutating step already done, two live pwsh processes on near-zero CPU. This call is
-    # the only thing that runs between that line and the verdict, and it was awaited with no bound, so
-    # a stall inside it (or inside the python extractor it launches over the runtime transcript tree)
-    # cost the whole session its result. Bounded now: -NonInteractive turns an unexpected mandatory-
-    # parameter prompt into a failure instead of a blocking read (S2610's failure mode), the streams go
-    # to the run's protocol directory instead of being discarded, and the child is killed at the cap.
+    # S3219, S4927: nor may a recorder that never finishes - unbounded, it held all-green closures 20 min
+    # (2026-09-17) and 10 min (2026-11-26, stalled before python started, so only an outside cap helps).
+    # -NonInteractive turns a parameter prompt into a failure (S2610); the cap kills the child's tree.
     try {
-        & $pwsh -NoProfile -NonInteractive -File (Join-Path $root "scripts/metrics/ticket-cost.ps1") -Verb Record -Id $Target 2>&1 | Out-Null
+        . (Join-Path $root 'scripts/utils/process-timeout.ps1')
+        $recorder = Invoke-ProcessWithTimeout -FilePath $pwsh -WorkingDirectory $root -TimeoutSeconds 120 -ArgumentList @(
+            '-NoProfile', '-NonInteractive', '-File', 'scripts/metrics/ticket-cost.ps1', '-Verb', 'Record', '-Id', $Target)
+        Write-ProtocolLine ("  [ticket-cost] exit=$($recorder.ExitCode) timedOut=$($recorder.TimedOut) " +
+            "($($recorder.ElapsedMs) ms)`n$($recorder.Output)").TrimEnd()
+        if ($recorder.TimedOut) { throw "killed at the 120 s cap" }
     }
     catch {
         Write-Host "post-change: ticket-cost record could not run for $Target - $($_.Exception.Message) (verdict unaffected)" -ForegroundColor Yellow

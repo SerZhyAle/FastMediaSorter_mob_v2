@@ -1,14 +1,15 @@
 ---
 layout: doc
 title: "Fast Media Sorter & Organizer"
+description: "Fast Media Sorter & Organizer для Android: лаунчер домашнього екрана, медіаплеєр і файловий менеджер для пам'яті пристрою, SMB, SFTP, FTP і хмар."
 permalink: /docs/README-uk.html
 ---
 
-<sub class="doc-stamp">26.11.26 07:50</sub>
+<sub class="doc-stamp">26.12.01 18:01</sub>
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
-# Fast Media Sorter & Organizer 🚀 {#fastmediasorter-v2-}
+# Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
@@ -224,9 +225,9 @@ Fast Media Sorter & Organizer виходить у **семи редакціях*
 |:--------------:|:----------:|:--------------:|
 | <a href="../assets/landing/uk/home-screen.webp"><img src="../assets/landing/uk/home-screen.webp" width="200"></a> | <a href="../assets/landing/uk/apps.webp"><img src="../assets/landing/uk/apps.webp" width="200"></a> | <a href="../assets/landing/uk/monitor.webp"><img src="../assets/landing/uk/monitor.webp" width="200"></a> |
 | **Resource List** | **File Actions** | **Settings** |
-| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200"></a> |
+| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200" alt="Привітальна сторінка першого запуску зі списком можливостей програми"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200" alt="Сторінка першого запуску про жести керування в плеєрі"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200" alt="Сторінка першого запуску про джерела та теки швидкого призначення"></a> |
 | **Player View** | | |
-| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200"></a> | | |
+| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200" alt="Сторінка огляду на планшеті з дев'ятьма сенсорними зонами плеєра"></a> | | |
 
 Зображення у повному розмірі:
 

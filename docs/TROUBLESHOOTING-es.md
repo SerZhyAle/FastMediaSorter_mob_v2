@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "🔧 Guía de solución de problemas"
+title: "Guía de solución de problemas"
+description: "Soluciones a problemas comunes en Fast Media Sorter & Organizer: conexiones de red, carpetas lentas, errores de archivos, cierres, traducción y streams."
 permalink: /docs/TROUBLESHOOTING-es.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="es" dir="ltr" markdown="1">
 
-# 🔧 Guía de solución de problemas
+<a id="-guía-de-solución-de-problemas"></a>
+
+# Guía de solución de problemas
 
 Guía de solución de problemas actual para Fast Media Sorter & Organizer. Usa la cuadrícula canónica de variantes en [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) cuando el problema dependa de la ruta de compilación elegida (Standard, Lite, Photos, Legacy o XR / noLegal).
 

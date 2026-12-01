@@ -82,13 +82,13 @@ class GatherSystemInfoUseCase @Inject constructor(
             Timber.w(e, "System info: failed to collect extended diagnostics")
             emptyList()
         }
-        val sections = base + extended.toSystemInfoSections(reveal = true)
-        val maskedText = (base + extended.toSystemInfoSections(reveal = false)).renderSystemInfo()
+        val maskedSections = base + extended.toSystemInfoSections(reveal = false)
+        val fullSections = base + extended.toSystemInfoSections(reveal = true)
         val hasSensitive = extended.any { section -> section.fields.any { it.sensitive } }
         return SystemInfoReport(
-            sections = sections,
-            maskedText = maskedText,
-            fullText = sections.renderSystemInfo(),
+            sections = maskedSections,
+            maskedText = maskedSections.renderSystemInfo(),
+            fullText = fullSections.renderSystemInfo(),
             hasSensitive = hasSensitive,
         )
     }

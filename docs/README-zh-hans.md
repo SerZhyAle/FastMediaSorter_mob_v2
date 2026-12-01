@@ -1,15 +1,16 @@
 ---
 layout: doc
 title: "Fast Media Sorter & Organizer"
+description: "适用于 Android 的 Fast Media Sorter & Organizer：主屏幕启动器、媒体播放器，以及管理本地存储、SMB、SFTP、FTP 和云端的文件管理器。"
 permalink: /docs/README-zh-hans.html
 ---
-<sub class="doc-stamp">26.11.26 07:50</sub>
+<sub class="doc-stamp">26.12.01 18:01</sub>
 
 <div lang="zh-Hans" dir="ltr" markdown="1">
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
-# Fast Media Sorter & Organizer 🚀 {#fastmediasorter-v2-}
+# Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
@@ -119,9 +120,9 @@ Fast Media Sorter & Organizer 提供**七个版本** - 面向日常手机和平�
 
 | Main Screen | File Actions | Settings |
 |:-----------:|:------------:|:--------:|
-| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200"></a> |
+| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200" alt="首次启动导览的欢迎页，列出应用的功能"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200" alt="首次启动导览中介绍播放器手势操作的页面"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200" alt="首次启动导览中介绍来源和快速目标文件夹的页面"></a> |
 | **播放器界面** | | |
-| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200"></a> | | |
+| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200" alt="平板上的导览页面，展示播放器的九个触控区域"></a> | | |
 
 完整尺寸图片：
 

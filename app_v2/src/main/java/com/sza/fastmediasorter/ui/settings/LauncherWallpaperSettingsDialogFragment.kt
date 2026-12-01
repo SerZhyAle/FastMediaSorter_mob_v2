@@ -20,6 +20,7 @@ import com.sza.fastmediasorter.ui.settings.helpers.LauncherWallpaperScreenCallba
 import com.sza.fastmediasorter.ui.settings.helpers.LauncherWallpaperScreenManager
 import com.sza.fastmediasorter.ui.settings.helpers.LauncherWallpaperSettingsManager
 import com.sza.fastmediasorter.utils.collectOnLifecycle
+import com.sza.fastmediasorter.utils.matchSystemBarIconsToBackground
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -194,7 +195,11 @@ class LauncherWallpaperSettingsDialogFragment : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        dialog?.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        dialog?.window?.apply {
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            // Full-screen dialog windows do not inherit the host activity's system-bar icon shade (S4962).
+            matchSystemBarIconsToBackground(com.google.android.material.R.attr.colorSurface)
+        }
         // The close button only dismisses, so Enter on an unfocused surface dismisses too; focused
         // controls consume Enter before the delegate sees it.
         DialogKeyboardDelegate.applyToDialogFragment(dialog, onConfirm = { dismiss() })

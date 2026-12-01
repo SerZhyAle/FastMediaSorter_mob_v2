@@ -7,8 +7,9 @@
     var activeIndex = -1;
     var previousOverflow = '';
     var inertState = [];
-    var lang = document.documentElement.lang === 'ua' ? 'uk' : document.documentElement.lang;
-    if (['en', 'ru', 'uk'].indexOf(lang) < 0) lang = 'en';
+    // pageLang names the page (label, current mark); lang only picks the UI strings, which exist in en/ru/uk.
+    var pageLang = document.documentElement.lang === 'ua' ? 'uk' : (document.documentElement.lang || 'en');
+    var lang = ['en', 'ru', 'uk'].indexOf(pageLang) < 0 ? 'en' : pageLang;
     var messages = {
         en: { title: 'Search documentation', placeholder: 'Search guides, controls, and features...',
             prompt: 'Enter a feature, control, or question.', loading: 'Loading documentation...',
@@ -241,7 +242,7 @@
         if (drawerOpener) drawerOpener.focus();
     }
     function setupNavigation() {
-        document.documentElement.setAttribute('data-lang', lang === 'uk' ? 'ua' : lang);
+        document.documentElement.setAttribute('data-lang', pageLang === 'uk' ? 'ua' : pageLang);
         var languageButton = document.getElementById('langBtn');
         var languageMenu = document.getElementById('langMenu');
         if (languageButton && languageMenu) {
@@ -271,7 +272,7 @@
             languageButton.setAttribute('aria-expanded', 'false');
             languageButton.setAttribute('aria-controls', 'langMenu');
             languageButton.setAttribute('aria-label', text.language);
-            languageButton.textContent = lang.toUpperCase();
+            languageButton.textContent = pageLang.split('-')[0].toUpperCase();
             languageMenu.removeAttribute('role');
             languageButton.addEventListener('click', function (e) {
                 e.stopImmediatePropagation();
@@ -280,12 +281,15 @@
                 if (show) languageMenu.querySelector('a[href]').focus();
             }, true);
             languageMenu.querySelectorAll('a[data-lang]').forEach(function (link) {
-                link.classList.toggle('active', link.dataset.lang === lang);
-                if (link.dataset.lang === lang) link.setAttribute('aria-current', 'page');
+                var code = link.dataset.lang === 'ua' ? 'uk' : link.dataset.lang;
+                link.classList.toggle('active', code === pageLang);
+                if (code === pageLang) link.setAttribute('aria-current', 'page');
                 else link.removeAttribute('aria-current');
                 link.addEventListener('click', function (e) {
                     e.stopImmediatePropagation();
-                    try { localStorage.setItem('sza-lang', link.dataset.lang === 'uk' ? 'ua' : link.dataset.lang); }
+                    // PAGE-STYLE 4.2: only RU / EN / UA are remembered; a further locale is never stored.
+                    if (['en', 'ru', 'uk'].indexOf(code) < 0) return;
+                    try { localStorage.setItem('sza-lang', code === 'uk' ? 'ua' : code); }
                     catch (ignore) { /* Navigation works when storage is unavailable. */ }
                 }, true);
             });

@@ -1,9 +1,10 @@
 ---
 layout: doc
 title: "Terms of Service"
+description: "Terms of Service for Fast Media Sorter & Organizer: acceptance, your responsibilities, network and cloud services, warranty and liability limits, contact."
 permalink: /docs/TERMS_OF_SERVICE.html
 ---
-<sub class="doc-stamp">26.10.07 02:56</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 # Terms of Service
 

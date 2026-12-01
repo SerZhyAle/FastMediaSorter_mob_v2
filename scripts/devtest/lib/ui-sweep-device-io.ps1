@@ -144,15 +144,53 @@ function Read-UiDumpFast {
     catch { return $null }
 }
 
+function Set-SweepDevicePrep {
+    # Suppress Android's "Viewing full screen" immersive-mode confirmation cling (which blocked
+    # water-flashlight and cascaded across game/stopwatch/mirror in Run 6) and allow draw-over-apps
+    # so rowGestureOverlayEnabled can toggle without launching a system permission screen.
+    param([Parameter(Mandatory)][string]$Package)
+    Invoke-Shell 'settings put secure immersive_mode_confirmations confirmed' | Out-Null
+    Invoke-Shell "appops set $Package SYSTEM_ALERT_WINDOW allow" | Out-Null
+}
+
+function Dismiss-ImmersiveClingIfPresent {
+    # If Android's ImmersiveModeConfirmation dialog ("Viewing full screen" / "Got it") is on top,
+    # tap its android:id/ok button so the app underneath is readable again. Returns $true when dismissed.
+    param([string]$DumpFile)
+    if (-not $DumpFile -or -not (Test-Path -LiteralPath $DumpFile)) { return $false }
+    $raw = Get-Content -LiteralPath $DumpFile -Raw -Encoding UTF8
+    if ($raw -notmatch 'immersive_cling_title') { return $false }
+    foreach ($m in [regex]::Matches($raw, '<node [^>]*>')) {
+        $tag = $m.Value
+        if ($tag -notmatch 'resource-id="android:id/ok"') { continue }
+        $b = [regex]::Match($tag, 'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
+        if (-not $b.Success) { continue }
+        $x = [int](([int]$b.Groups[1].Value + [int]$b.Groups[3].Value) / 2)
+        $y = [int](([int]$b.Groups[2].Value + [int]$b.Groups[4].Value) / 2)
+        Invoke-Shell "input tap $x $y" | Out-Null
+        Write-Timeline -Kind 'dismiss-cling' -Detail 'immersive_cling_title' -Extra @{ x = $x; y = $y; device = $script:dev }
+        Start-Sleep -Milliseconds 600
+        return $true
+    }
+    return $false
+}
+
 function Read-UiDump {
     # One tree dump. Returns the parsed verb payload (nodes + the saved XML file) or $null.
+    param([switch]$NoDismissCling)
     $fast = Read-UiDumpFast
     if ($fast) {
+        if (-not $NoDismissCling -and $fast.file -and (Dismiss-ImmersiveClingIfPresent -DumpFile $fast.file)) {
+            return (Read-UiDump -NoDismissCling)
+        }
         Write-Timeline -Kind 'dump' -Detail 'fast' -Extra @{ nodes = @($fast.nodes).Count; device = $script:dev }
         return $fast
     }
     $dump = Invoke-AdbJson -Arguments @('uidump', '-Json')
     if (-not $dump -or -not $dump.nodes -or @($dump.nodes).Count -eq 0) { return $null }
+    if (-not $NoDismissCling -and $dump.file -and (Dismiss-ImmersiveClingIfPresent -DumpFile $dump.file)) {
+        return (Read-UiDump -NoDismissCling)
+    }
     return $dump
 }
 

@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "📖 操作指南"
+title: "操作指南"
+description: "Fast Media Sorter & Organizer 日常任务的分步指南：先是真实使用场景，再是逐项功能的操作说明。"
 permalink: /docs/HOW_TO-zh-hans.html
 ---
-<sub class="doc-stamp">26.10.21 16:00</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="zh-Hans" dir="ltr" markdown="1">
 
-# 📖 操作指南
+<a id="-操作指南"></a>
+
+# 操作指南
 
 常见任务的分步说明。
 

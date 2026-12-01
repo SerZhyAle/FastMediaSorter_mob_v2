@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "📖 कैसे-करें गाइड"
+title: "कैसे-करें गाइड"
+description: "Fast Media Sorter & Organizer में रोज़मर्रा के कामों के लिए चरण-दर-चरण गाइड: पहले असल ज़िंदगी के परिदृश्य, फिर हर फ़ीचर की अलग विधि।"
 permalink: /docs/HOW_TO-hi.html
 ---
-<sub class="doc-stamp">26.10.21 16:00</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="hi" dir="ltr" markdown="1">
 
-# 📖 कैसे-करें गाइड
+<a id="-कैसे-करें-गाइड"></a>
+
+# कैसे-करें गाइड
 
 सामान्य कार्यों के लिए चरण-दर-चरण निर्देश.
 

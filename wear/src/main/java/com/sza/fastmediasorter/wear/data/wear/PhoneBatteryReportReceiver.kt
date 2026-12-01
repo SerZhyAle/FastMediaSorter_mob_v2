@@ -43,7 +43,6 @@ class PhoneBatteryReportReceiver @Inject constructor(
         // S4940: the phone's heartbeat mostly repeats the band already drawn, and asking again only
         // wakes the app.
         val changed = changesFaceBand(previous, report, System.currentTimeMillis())
-        Timber.d("S4940: phone battery report applied, face band changed=$changed")
         if (changed) requestComplicationRefresh.refreshPhoneBatteryBand()
     }
 

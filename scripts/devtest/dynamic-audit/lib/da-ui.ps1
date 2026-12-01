@@ -679,7 +679,9 @@ function Register-DaSafResources {
         if (-not $tap.Ok) { return (& $fail "$id not tappable: $($tap.Reason)") }
         Start-Sleep -Milliseconds 1500
     }
-    foreach ($leaf in 'src', 'dst') {
+    # dst is picked first so its row is the first of the list: since the media-type chips joined the row
+    # (2026-12-01, 2.61.1301) the second row's destination checkbox sits below the fold and is not in the dump.
+    foreach ($leaf in 'dst', 'src') {
         if (-not (Wait-DaUiNode -Serial $Serial -Id 'btnAddManually' -TimeoutMs 10000)) { return (& $fail 'Add Manually not shown') }
         foreach ($id in 'btnAddManually', 'btnDownload') {
             if ($id -eq 'btnDownload') {
@@ -722,10 +724,12 @@ function Register-DaSafResources {
     # scrambled the characters (run 261011-231041-cc50: '<runId>-src' read back as 'ccc5-261-21').
     $paths = @(Get-DaUiLabels -Tree $t -Id 'tvPath')
     $names = @(Get-DaUiLabels -Tree $t -Id 'etName')
+    # The row path is shown either as the encoded tree URI ('%2Fsrc', builds up to 2026-10) or as the decoded
+    # storage path ('/src', seen 2026-12-01 on 2.60.9012 and 2.61.1301), so both separators are accepted.
     $srcName = $null; $dstName = $null; $dstIndex = 0
     for ($k = 1; $k -le [math]::Min($paths.Count, $names.Count); $k++) {
-        if ($paths[$k - 1] -match "$([regex]::Escape($RunId))%2Fsrc$") { $srcName = $names[$k - 1] }
-        elseif ($paths[$k - 1] -match "$([regex]::Escape($RunId))%2Fdst$") { $dstName = $names[$k - 1]; $dstIndex = $k }
+        if ($paths[$k - 1] -match "$([regex]::Escape($RunId))(%2F|/)src$") { $srcName = $names[$k - 1] }
+        elseif ($paths[$k - 1] -match "$([regex]::Escape($RunId))(%2F|/)dst$") { $dstName = $names[$k - 1]; $dstIndex = $k }
     }
     if (-not $srcName -or -not $dstName -or $srcName -eq $dstName) { return (& $fail "resource rows not recognised: names $($names -join ', '); paths $($paths -join ', ')") }
     $steps.Add("rows: src as '$srcName', dst as '$dstName' (row $dstIndex)")
@@ -738,8 +742,14 @@ function Register-DaSafResources {
     }
     $add = Invoke-DaUiTap -Serial $Serial -Id 'btnAddToResources'
     $steps.Add("$($add.How) ok $($add.Ok)")
-    Start-Sleep -Milliseconds 2500
-    $ok = (Get-DaForeground -Serial $Serial -Package $Package) -match 'MainActivity'
+    # Polled, not one fixed wait: on the swiftshader Pixel_9 the screen closed 2.9 s after the click
+    # (run 261201-124926-px9nwc05), past the earlier 2.5 s wait.
+    $ok = $false
+    $deadline = (Get-Date).AddSeconds(12)
+    do {
+        Start-Sleep -Milliseconds 1000
+        $ok = (Get-DaForeground -Serial $Serial -Package $Package) -match 'MainActivity'
+    } while (-not $ok -and (Get-Date) -lt $deadline)
     return [pscustomobject]@{ Ok = [bool]$ok; Reason = if ($ok) { 'registered' } else { 'main screen not back after adding' }; Src = $srcName; Dst = $dstName; Steps = $steps.ToArray() }
 }
 

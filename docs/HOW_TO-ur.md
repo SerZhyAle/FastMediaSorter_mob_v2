@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "📖 استعمال کے رہنما"
+title: "استعمال کے رہنما"
+description: "Fast Media Sorter & Organizer میں روزمرہ کاموں کے لیے مرحلہ وار رہنما: پہلے حقیقی زندگی کے منظرنامے، پھر ہر فیچر کی الگ ترکیب۔"
 permalink: /docs/HOW_TO-ur.html
 ---
-<sub class="doc-stamp">26.10.21 16:00</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="ur" dir="rtl" markdown="1">
 
-# 📖 استعمال کے رہنما
+<a id="-استعمال-کے-رہنما"></a>
+
+# استعمال کے رہنما
 
 عام کاموں کے لیے قدم بہ قدم ہدایات۔
 

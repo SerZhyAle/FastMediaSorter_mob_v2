@@ -867,12 +867,15 @@ when it refused. Three pieces close that, and each has one job.
   the journal it sits beside reached 30 MB unattended, and a record nobody prunes is a cost rather
   than an answer. The `temp/metrics/` root is already declared in the inventory above.
 - **The moment: `.claude/hooks/refuse-unexplained-red-verdict.ps1`**, a `Stop` hook. It refuses to let
-  a turn end that left a red `.ps1` verdict nobody looked at. Red is exit **1** (failed) or **2**
-  (could not verify) from a command whose head is a `.ps1` or `a.ps1`, and nothing else: it is silent
-  on exit 3 and 4 - an advisory verdict and a lock queue position, 137 call sites between them and both
-  normal flow - silent on a failing `grep`, whose 1 means "no match", and silent about the explainer
-  itself, or it would demand an explanation of the explanation. A hook that cries wolf teaches the
-  agent to skip its line, which is the failure this whole mechanism exists to end.
+  a turn end that left an unresolved red gate verdict nobody looked at. Red is exit **1** (failed) or **2**
+  (could not verify) from an invoked gate, check, test-suite or build-verification script (`a.ps1`
+  excluding `adb`/`help`, `post-change.ps1`, `preflight-checks.ps1`, `run-fast-tier.ps1`,
+  `run-script-suites.ps1`, `assert-*`, `check-*`/`check_*`, `detekt-*`, test suites, builders and
+  `all_features/validate.ps1`). It ignores exit 3 and 4 - an advisory verdict and a lock queue position,
+  both normal flow - non-gate utility scripts, `-Help`/`-?` probes, non-invoked `.ps1` arguments,
+  trailing `grep`/`rg` searches, and the explainer itself. Re-running the same check to exit 0 or
+  running `explain-last-failure.ps1` releases the turn. A hook that cries wolf teaches the agent to
+  dismiss its line, which is the failure this whole mechanism exists to end.
 - **The answer: `pwsh -NoProfile -File scripts/quality/explain-last-failure.ps1`**, the one command the
   refusal names, and the only way out of it. It prints what the failing invocation was and what it
   printed last, says `REPEAT: n earlier failure(s)` when the same command head already failed in this

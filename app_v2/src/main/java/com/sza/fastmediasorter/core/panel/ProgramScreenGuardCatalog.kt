@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.core.panel
 
 import android.app.Activity
+import android.content.Intent
 import com.sza.fastmediasorter.ui.broadcast.BroadcastEntryActivity
 import com.sza.fastmediasorter.ui.broadcast.BroadcastShareActivity
 import com.sza.fastmediasorter.ui.cameraocr.CameraOcrTranslateActivity
@@ -83,4 +84,21 @@ object ProgramScreenGuardCatalog {
     )
 
     fun screenRouteKeyFor(activityClass: Class<out Activity>): String? = screens[activityClass]
+
+    /**
+     * Resolves the guarded route key for a live [activity] instance.
+     *
+     * [SystemInfoActivity] is also the built-in Settings diagnostics screen ("About system"), while
+     * `enableSystemInfo` only adds it to program menus and launcher surfaces; launches carrying
+     * [SystemInfoActivity.EXTRA_OPENED_FROM_SETTINGS] bypass the guard, while shortcuts and launcher
+     * cells omit the extra and stay guarded.
+     */
+    fun screenRouteKeyFor(activity: Activity): String? =
+        screenRouteKeyFor(activity.javaClass, activity.intent)
+
+    internal fun screenRouteKeyFor(activityClass: Class<out Activity>, intent: Intent?): String? {
+        val openedFromSettings = activityClass == SystemInfoActivity::class.java &&
+            intent?.getBooleanExtra(SystemInfoActivity.EXTRA_OPENED_FROM_SETTINGS, false) == true
+        return if (openedFromSettings) null else screenRouteKeyFor(activityClass)
+    }
 }

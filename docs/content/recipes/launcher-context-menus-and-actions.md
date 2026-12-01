@@ -47,7 +47,7 @@ steps:
 
       Every resource you create this way, or from the main window, lands in the desktop's **Resources** [section](term:section) automatically, and that section keeps its own **Add resource** square at the end, so you're never short of an empty one to start the next.
 
-      A resource's square shows its real face on the desktop and the [taskbar](term:taskbar): the icon you picked for it, or its virtual-folder or cloud-provider glyph, layered with a small badge for how it connects - cloud, network or local - instead of one generic icon per resource type. Turn on a media type later, say [All Images](term:all-images), and its own aggregate square appears in Resources by itself, without touching anything else you've arranged.
+      A resource's square shows its real face on the desktop and the [taskbar](term:taskbar): the icon you picked for it, or its virtual-folder or cloud-provider glyph, instead of one generic icon per resource type; a cloud or network resource also carries a small badge for how it connects. Turn on a media type later, say [All Images](term:all-images), and its own aggregate square appears in Resources by itself, without touching anything else you've arranged.
 
       The App functions squares keep themselves current too: switching a feature on adds its square there at once, in both the upright and sideways layout, and switching it off removes that square again - one you removed by hand stays gone either way. Installing a real app adds one automatic square of its own to the desktop; uninstalling it removes only that automatic square, never one you placed yourself.
     image_bookmark:

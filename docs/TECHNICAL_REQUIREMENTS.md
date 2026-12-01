@@ -1,11 +1,12 @@
 ---
 layout: doc
 title: "Technical Requirements"
+description: "Declared SDK levels of every Fast Media Sorter module and edition, and the runtime conditions some features need, such as permissions and hardware."
 permalink: /docs/TECHNICAL_REQUIREMENTS.html
 lang: en
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 # Technical Requirements
 

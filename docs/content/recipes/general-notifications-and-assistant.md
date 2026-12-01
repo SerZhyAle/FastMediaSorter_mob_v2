@@ -21,15 +21,15 @@ steps:
     id: splash
     title: Meet the startup splash
     text: |
-      For the moment the app takes to start, the [startup splash](term:startup-splash) shows the Fast Media Sorter & Organizer logo and the name **Fast Media Sorter** fading in at the center, with a small author logo at the bottom center and a clock ticking below the logo - in the 24-hour or 12-hour style you chose for units. It disappears by itself as soon as the app is ready; tapping it does nothing, so a stray tap does not press anything behind it.
+      For the moment the app takes to start, the [startup splash](term:startup-splash) shows the Fast Media Sorter & Organizer logo and the name **Fast Media Sorter** at the center. On Android 12 and newer the phone's own opening screen comes first, fading in with a small author logo at the bottom; the app's start screen then keeps the logo in view with a clock ticking below it - in the 24-hour or 12-hour style you chose for units. It disappears by itself as soon as the app is ready; tapping it does nothing, so a stray tap does not press anything behind it.
     image_bookmark:
       shot_id: general.startup-splash
       device_profile: phone
       screen_state: cold-start-splash
-      alt: The Fast Media Sorter & Organizer startup splash with the app logo and name at the center, a clock below and the small author logo at the bottom
+      alt: The Fast Media Sorter & Organizer startup screen with the app logo and name at the center and a clock below
       caption: "The startup splash."
       title: "Screenshot: Startup splash"
-      desc: Phone, cold start of the app, the startup splash with the logo, the name, the ticking clock and the author logo.
+      desc: Phone, cold start of the app, the startup screen with the logo, the name and the ticking clock.
   - number: 2
     id: notifications
     title: Read the notifications - and silence the ones you do not need

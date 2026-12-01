@@ -161,6 +161,20 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             }
         }
 
+        internal fun resolveTopInset(statusBarTop: Int, systemAndCutoutTop: Int): Int =
+            max(statusBarTop, systemAndCutoutTop)
+
+        internal fun resolveBottomInset(
+            sdkInt: Int,
+            navBarBottom: Int,
+            systemAndCutoutBottom: Int,
+            imeBottom: Int,
+        ): Int {
+            val baseBottom = max(navBarBottom, systemAndCutoutBottom)
+            val effectiveImeBottom = if (sdkInt >= android.os.Build.VERSION_CODES.R) imeBottom else 0
+            return max(baseBottom, effectiveImeBottom)
+        }
+
         /** S0780: open Settings on the Media tab and expand the Streams group (streams-panel "Configure"). */
         fun openStreamsSectionIntent(context: Context): Intent =
             Intent(context, SettingsActivity::class.java).apply {
@@ -499,7 +513,6 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
     }
 
     private fun applyWindowInsets(insets: androidx.core.view.WindowInsetsCompat) {
-        statusBarInsetPx = insets.getStatusBarHeightSafe(resources)
         val navBar = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
         // S1619: in landscape the navigation bar - and on some devices the cutout - sits on a SIDE.
         // The toolbar spans the full width with the search button flush against the trailing edge, so
@@ -509,8 +522,23 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             androidx.core.view.WindowInsetsCompat.Type.systemBars() or
                 androidx.core.view.WindowInsetsCompat.Type.displayCutout()
         )
+        statusBarInsetPx = resolveTopInset(
+            statusBarTop = insets.getStatusBarHeightSafe(resources),
+            systemAndCutoutTop = sideBars.top,
+        )
+        val imeBottom = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
+        } else {
+            0
+        }
+        val bottomInset = resolveBottomInset(
+            sdkInt = android.os.Build.VERSION.SDK_INT,
+            navBarBottom = navBar.bottom,
+            systemAndCutoutBottom = sideBars.bottom,
+            imeBottom = imeBottom,
+        )
 
-        // Toolbar container below status bar, clear of the side bars
+        // Toolbar container below status bar and display cutout, clear of the side bars
         binding.toolbarContainer.setPadding(
             sideBars.left,
             statusBarInsetPx,
@@ -518,13 +546,15 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             binding.toolbarContainer.paddingBottom
         )
 
-        // ViewPager above nav bar only; adjustPan handles keyboard avoidance via window panning.
-        // IME insets are unreliable on API<30 and cause content clipping when keyboard is hidden.
+        // With adjustResize on edge-to-edge (API 35+), reserve the IME band on the scrollable
+        // containers instead of panning the window, so toolbarContainer never slides under the
+        // status bar. Below API 30 the platform resizes the window itself (resolveBottomInset).
+        val previousPagerBottom = binding.viewPager.paddingBottom
         binding.viewPager.setPadding(
             sideBars.left,
             binding.viewPager.paddingTop,
             sideBars.right,
-            navBar.bottom
+            bottomInset
         )
 
         // The search overlay covers the pager, so it needs the same clearance - its own XML padding
@@ -534,12 +564,30 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             overlayPadding + sideBars.left,
             overlayPadding,
             overlayPadding + sideBars.right,
-            overlayPadding + navBar.bottom
+            overlayPadding + bottomInset
         )
+
+        if (imeBottom > 0 && bottomInset > previousPagerBottom && !binding.searchOverlay.isVisible) {
+            revealFocusedPagerInput()
+        }
 
         // Re-apply compact toolbar height now that the inset is known
         if (resources.configuration.isWideLayout()) {
             updateLandscapeToolbarHeight()
+        }
+    }
+
+    /**
+     * Keeps the focused field above the IME after edge-to-edge padding shrinks the pager, in case
+     * the enclosing scroll container kept its pre-IME scroll offset.
+     */
+    private fun revealFocusedPagerInput() {
+        val focused = currentFocus ?: return
+        focused.post {
+            if (isFinishing || isDestroyed || !focused.isAttachedToWindow) return@post
+            val rect = Rect()
+            focused.getDrawingRect(rect)
+            focused.requestRectangleOnScreen(rect, false)
         }
     }
 
@@ -642,7 +690,7 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             searchDebounceJob?.cancel()
             searchDebounceJob = lifecycleScope.launch {
                 delay(250)
-                updateSearchResults(settingsSearchRegistry.search(query))
+                updateSearchResults(settingsSearchRegistry.search(query, viewModel.settings.value))
             }
         }
 
@@ -682,7 +730,7 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         if (binding.searchInput.text?.isNotEmpty() == true) {
             binding.searchInput.setText("")
         }
-        updateSearchResults(settingsSearchRegistry.entries)
+        updateSearchResults(settingsSearchRegistry.search("", viewModel.settings.value))
         binding.searchInput.requestFocus()
     }
 

@@ -53,3 +53,8 @@
 {"from_path":"docs/WHATS_NEW_RU.html","to_path":"docs/WHATS_NEW-ru.html","reason":"Locale suffix unified to the hyphen form (SITE-STRUCTURE rule 8)","ticket":"S4101","date":"2026-10-06"}
 {"from_path":"docs/WHATS_NEW_UK.html","to_path":"docs/WHATS_NEW-uk.html","reason":"Locale suffix unified to the hyphen form (SITE-STRUCTURE rule 8)","ticket":"S4101","date":"2026-10-06"}
 {"from_path":"docs/index.html","to_path":"documentation/index.html","reason":"Legacy documentation address forwarded to current documentation portal","ticket":"S4535","date":"2026-11-10"}
+{"from_path":"PRIVACY_POLICY.html","to_path":"docs/PRIVACY_POLICY.html","reason":"Root privacy page opened by app builds before 2026-03-14, now under docs/ (SITE-STRUCTURE rule 8)","ticket":"S1268","date":"2026-12-01"}
+{"from_path":"PRIVACY_POLICY.ru.html","to_path":"docs/PRIVACY_POLICY-ru.html","reason":"Root privacy page opened by app builds before 2026-03-14, now under docs/ (SITE-STRUCTURE rule 8)","ticket":"S1268","date":"2026-12-01"}
+{"from_path":"PRIVACY_POLICY.uk.html","to_path":"docs/PRIVACY_POLICY-uk.html","reason":"Root privacy page opened by app builds before 2026-03-14, now under docs/ (SITE-STRUCTURE rule 8)","ticket":"S1268","date":"2026-12-01"}
+{"from_path":"TERMS_OF_SERVICE.html","to_path":"docs/TERMS_OF_SERVICE.html","reason":"Root terms page moved under docs/ on 2026-02-20 (SITE-STRUCTURE rule 8)","ticket":"S1268","date":"2026-12-01"}
+{"from_path":"docs/DOWLOADS_EN.html","to_path":"docs/DOWNLOADS.html","reason":"Misspelt downloads address renamed on 2026-03-10 (SITE-STRUCTURE rule 8)","ticket":"S1268","date":"2026-12-01"}

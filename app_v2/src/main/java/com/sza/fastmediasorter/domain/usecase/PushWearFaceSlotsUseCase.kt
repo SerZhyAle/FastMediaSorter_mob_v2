@@ -68,7 +68,6 @@ class PushWearFaceSlotsUseCase @Inject constructor(
 
     private suspend fun push(slots: WearFaceSlotsPayload): Result<Unit> = runCatching {
         val sentAt = System.currentTimeMillis()
-        Timber.d("S4944: push face slots slot5=${slots.slot5} slot6=${slots.slot6}")
         val payloadBytes = gson.toJson(slots.copy(sentAt = sentAt)).toByteArray(Charsets.UTF_8)
         val envelope = WearEventEnvelope(
             eventType = WearDataLayerPaths.EVENT_FACE_SLOTS,

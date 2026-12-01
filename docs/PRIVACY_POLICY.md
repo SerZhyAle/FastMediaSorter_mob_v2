@@ -1,9 +1,10 @@
 ---
 layout: doc
 title: "Privacy Policy for Fast Media Sorter & Organizer"
+description: "How Fast Media Sorter & Organizer handles your data: what it reads on the device, network and cloud access, the permissions it asks for and this website."
 permalink: /docs/PRIVACY_POLICY.html
 ---
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.12.01 18:20</sub>
 
 # Privacy Policy for Fast Media Sorter & Organizer {#privacy-policy-for-fastmediasorter}
 
@@ -11,7 +12,7 @@ permalink: /docs/PRIVACY_POLICY.html
 
 ## Overview
 
-Fast Media Sorter & Organizer is a media manager and slideshow application for local, network, and cloud storage. We are committed to protecting your privacy and operating transparently.
+Fast Media Sorter & Organizer is an Android launcher, media player and file manager for local, network and cloud storage. We are committed to protecting your privacy and operating transparently.
 
 ## Data Collection and Storage
 
@@ -280,6 +281,12 @@ Your build may show fewer of these than the list: a permission appears only when
 ### Notifications
 
 - `POST_NOTIFICATIONS`: Optional. Show playback, transfer, recording and live broadcast progress, and the notification that carries their stop control (Android 13+). On the watch it also keeps a running stopwatch visible on the watch face and in recent apps; the watch asks for it when you first start the stopwatch, and denying it leaves the stopwatch working without that indicator
+
+### Watch and VR headset
+
+- `BODY_SENSORS` / `health.READ_HEART_RATE`: Optional. Present only in the sideload watch build. Measure your heart rate on the watch while the heart-rate screen is open - never in the background. Readings are kept on the watch only, in the app's own storage, capped at the 500 newest; they are not sent to the phone or anywhere else, and uninstalling the app deletes them
+- `USE_FULL_SCREEN_INTENT`: Present only in the sideload watch build. Lets a listening request you sent from your phone open its screen on the watch by itself, so the microphone can start without a tap; the store build waits for you to press Allow instead
+- `HAND_TRACKING`: Optional. Present only in the VR edition. Lets you point and pinch with your hands instead of the controllers inside the headset view; the headset turns your hands into pointer input, and the app uses it only for that - nothing is stored or sent
 
 ### System
 

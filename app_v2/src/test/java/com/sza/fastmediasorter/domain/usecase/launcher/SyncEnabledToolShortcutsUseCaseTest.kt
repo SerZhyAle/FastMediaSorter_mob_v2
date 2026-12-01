@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.usecase.launcher
 
+import com.sza.fastmediasorter.core.panel.InternalRouteCatalog
 import com.sza.fastmediasorter.core.panel.SubProgramCatalog
 import com.sza.fastmediasorter.core.panel.SubProgramSurface
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCell
@@ -459,6 +460,34 @@ class SyncEnabledToolShortcutsUseCaseTest {
         useCaseWith(desktopRepo, setOf(CALCULATOR_KEY), baseline)()
         assertEquals(2, desktopRepo.addedCells.count { it.first.target == CALCULATOR_TARGET })
     }
+
+    @Test
+    fun `ticket composer is placed in app functions on upgrade and removed when unavailable`() =
+        runBlocking {
+            val desktopRepo = FakeLauncherDesktopRepository()
+            val baseline = FakeLauncherShortcutSyncRepository(setOf(CALCULATOR_KEY))
+            val ticketKey = InternalRouteCatalog.KEY_TICKET_COMPOSER
+            val ticketTarget = LauncherCellCommand.Feature(ticketKey).encode()
+
+            useCaseWith(desktopRepo, setOf(CALCULATOR_KEY, ticketKey), baseline)()
+
+            val placedOrientations = desktopRepo.addedCells
+                .filter { it.first.target == ticketTarget }
+                .map { it.first.orientation }
+                .toSet()
+            assertEquals(setOf(LauncherOrientation.PORTRAIT, LauncherOrientation.LANDSCAPE), placedOrientations)
+            val placedSections = desktopRepo.sectionPlacements
+                .filter { it.first.target == ticketTarget }
+                .map { it.second }
+                .toSet()
+            assertEquals(setOf(LauncherCellCommand.SECTION_APP_FUNCTIONS), placedSections)
+            assertTrue(ticketKey in baseline.routes.orEmpty())
+
+            useCaseWith(desktopRepo, setOf(CALCULATOR_KEY), baseline)()
+
+            assertEquals(2, desktopRepo.removedIds.size)
+            assertTrue(ticketKey !in baseline.routes.orEmpty())
+        }
 
     private companion object {
         const val CALCULATOR_KEY = "calculator"

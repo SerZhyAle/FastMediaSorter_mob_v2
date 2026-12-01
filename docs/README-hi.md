@@ -1,15 +1,16 @@
 ---
 layout: doc
 title: "Fast Media Sorter & Organizer"
+description: "Android के लिए Fast Media Sorter & Organizer: होम स्क्रीन लॉन्चर, मीडिया प्लेयर और लोकल स्टोरेज, SMB, SFTP, FTP व क्लाउड के लिए फ़ाइल मैनेजर।"
 permalink: /docs/README-hi.html
 ---
-<sub class="doc-stamp">26.11.26 07:50</sub>
+<sub class="doc-stamp">26.12.01 18:01</sub>
 
 <div lang="hi" dir="ltr" markdown="1">
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
-# Fast Media Sorter & Organizer 🚀 {#fastmediasorter-v2-}
+# Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
@@ -119,9 +120,9 @@ Fast Media Sorter & Organizer **सात संस्करण** देता �
 
 | मुख्य स्क्रीन | फ़ाइल कार्य | सेटिंग्स |
 |:-----------:|:------------:|:--------:|
-| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200"></a> |
+| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200" alt="पहली बार चलाने के परिचय का स्वागत पेज, ऐप क्या करता है उसकी सूची के साथ"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200" alt="पहली बार चलाने के परिचय का पेज, प्लेयर के जेस्चर नियंत्रण के बारे में"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200" alt="पहली बार चलाने के परिचय का पेज, स्रोत और त्वरित गंतव्य फ़ोल्डर के बारे में"></a> |
 | **प्लेयर व्यू** | | |
-| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200"></a> | | |
+| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200" alt="टैबलेट पर परिचय पेज, प्लेयर के नौ टच ज़ोन दिखाता है"></a> | | |
 
 पूर्ण आकार की इमेज:
 

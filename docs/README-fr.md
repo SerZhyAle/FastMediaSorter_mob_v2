@@ -1,15 +1,16 @@
 ---
 layout: doc
 title: "Fast Media Sorter & Organizer"
+description: "Fast Media Sorter & Organizer pour Android : lanceur d'accueil, lecteur multimédia et gestionnaire de fichiers pour stockage local, SMB, SFTP, FTP et cloud."
 permalink: /docs/README-fr.html
 ---
-<sub class="doc-stamp">26.11.26 07:50</sub>
+<sub class="doc-stamp">26.12.01 18:01</sub>
 
 <div lang="fr" dir="ltr" markdown="1">
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
-# Fast Media Sorter & Organizer 🚀 {#fastmediasorter-v2-}
+# Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
@@ -119,9 +120,9 @@ Pour la disponibilité exacte des fonctionnalités par édition, utilisez la doc
 
 | Écran principal | Actions sur les fichiers | Paramètres |
 |:-----------:|:------------:|:--------:|
-| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200"></a> |
+| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200" alt="Page d'accueil de la visite du premier lancement, avec ce que fait l'application"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200" alt="Page de la visite du premier lancement sur les gestes du lecteur"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200" alt="Page de la visite du premier lancement sur les sources et les dossiers de destination rapide"></a> |
 | **Vue du lecteur** | | |
-| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200"></a> | | |
+| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200" alt="Page de la visite sur tablette montrant les neuf zones tactiles du lecteur"></a> | | |
 
 Images en pleine taille :
 

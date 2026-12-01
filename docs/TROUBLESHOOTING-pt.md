@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "🔧 Guia de Solução de Problemas"
+title: "Guia de Solução de Problemas"
+description: "Soluções para problemas comuns no Fast Media Sorter & Organizer: conexões de rede, pastas lentas, erros de arquivos, travamentos, tela, tradução e streams."
 permalink: /docs/TROUBLESHOOTING-pt.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="pt" dir="ltr" markdown="1">
 
-# 🔧 Guia de Solução de Problemas
+<a id="-guia-de-solução-de-problemas"></a>
+
+# Guia de Solução de Problemas
 
 Guia atual de solução de problemas do Fast Media Sorter & Organizer. Use a grade canônica de versões em [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) quando o problema depender do caminho de build selecionado (Standard, Lite, Photos, Legacy ou XR / noLegal).
 

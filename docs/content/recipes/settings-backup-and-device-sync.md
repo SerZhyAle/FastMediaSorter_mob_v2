@@ -13,7 +13,7 @@ canonical_url: documentation/settings/backup-and-device-sync.html
 why: |
   Setting everything up the way you like it - sources, [Favorites](term:favorites), every toggle - takes a while, and you don't want to do it twice. Fast Media Sorter & Organizer can pack the whole thing into a file or a Google Drive backup, move just one kind of data on its own, and keep a paired [watch](term:watch) matching the phone without you tapping the same setting twice.
 ingredients:
-  - "Fast Media Sorter & Organizer, any edition, with **Settings**, the **General** group, open. See [Finding your way around Settings](page:settings.settings-overview-and-search) if this is your first visit."
+  - "Fast Media Sorter & Organizer, any edition, with **Settings**, the **General** tab, open (and the **Management** tab for **Wear Companion**). See [Finding your way around Settings](page:settings.settings-overview-and-search) if this is your first visit."
   - "For the Google Drive backup: a Google account connected in the app."
   - "For the watch steps: a paired watch with [Wear Companion](term:wear-companion) turned on."
 steps:
@@ -66,7 +66,7 @@ steps:
     id: import-export-data
     title: Move exactly one kind of data, to a file or to Drive
     text: |
-      For anything more selective, tap **Import and export data** - "*Settings, favorites, pinned streams and resources - to a file or to Google Drive*." Choose what (**Settings**, **Favorites**, **Pinned streams** or **Resources**), which way (**Export** or **Import**), and where (**Device file** or **Google Drive**). A file that holds another kind of data, or comes from a newer app version, is refused cleanly and nothing changes. The Google Drive half needs a connected account; the pinned-stream option only appears where streams are supported and switched on. The full backup and export picture, in one place, is in [Backing up and restoring settings](page:general.backup-and-restore).
+      For anything more selective, tap **Import and export data** - "*Settings, favorites, pinned streams and resources - to a file or to Google Drive*." First pick the data kind (**Settings**, **Favorites**, **Pinned streams** or **Resources**), then pick one of the four combined actions on the next level (**Export - Device file**, **Export - Google Drive**, **Import - Device file** or **Import - Google Drive**). A file that holds another kind of data, or comes from a newer app version, is refused cleanly and nothing changes. The Google Drive half needs a connected account; the pinned-stream option only appears where streams are supported and switched on. The full backup and export picture, in one place, is in [Backing up and restoring settings](page:general.backup-and-restore).
     image_bookmark:
       shot_id: settings.import-export-data-menu
       device_profile: phone
@@ -74,12 +74,12 @@ steps:
       alt: The Import and export data menu for Settings, with Export and Import buttons for a device file or Google Drive
       caption: "One kind of data at a time, either direction."
       title: "Screenshot: Import and export data"
-      desc: Import and export data menu open, data kind, direction and medium pickers visible.
+      desc: Import and export data menu open on the Settings level, showing the four combined Export and Import buttons for Device file and Google Drive.
   - number: 5
     id: wear-sync
     title: Keep watch settings in step with the phone
     text: |
-      *Standard and noLegal editions, with Wear Companion.* Open **Wear Companion** and tap **Sync settings**. Every watch setting can also be changed directly on the watch, and either side's **Sync settings** button brings both to the same state, keeping whichever side changed a given field most recently. Two settings always stay watch-only by design - auto rotation and voice note delivery - and the background picture always stays a phone choice. Both sides show when they last agreed, or "Never synced" if they haven't yet.
+      *Standard and noLegal editions, with Wear Companion.* On the **Management** tab, expand **Wear Companion**, open **Wear Companion** and tap **Sync settings**. Every watch setting can also be changed directly on the watch, and either side's **Sync settings** button brings both to the same state, keeping whichever side changed a given field most recently. Two settings always stay watch-only by design - auto rotation and voice note delivery - and the background picture always stays a phone choice. Both sides show when they last agreed, or "Never synced" if they haven't yet.
     image_bookmark:
       shot_id: settings.wear-companion-sync-settings
       device_profile: phone
@@ -126,6 +126,6 @@ next_recipes:
     description: Every backup and export option of the app on one page.
 ---
 
-<sub class="doc-stamp">26.11.30 14:34</sub>
+<sub class="doc-stamp">26.11.30 20:45</sub>
 
 Pack every setting into a file or a Google Drive backup, export and import just your Favorites, move exactly one kind of data with the unified menu, and keep a paired [watch](term:watch)'s settings and resources in step with the phone - synced both ways, with only the resources you chose along for the ride.

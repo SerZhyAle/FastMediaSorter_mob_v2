@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "📖 Anleitungen"
+title: "Anleitungen"
+description: "Schritt-für-Schritt-Anleitungen für alltägliche Aufgaben in Fast Media Sorter & Organizer: zuerst Alltagsszenarien, dann Rezepte für einzelne Funktionen."
 permalink: /docs/HOW_TO-de.html
 ---
-<sub class="doc-stamp">26.10.21 16:00</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="de" dir="ltr" markdown="1">
 
-# 📖 Anleitungen
+<a id="-anleitungen"></a>
+
+# Anleitungen
 
 Schritt-für-Schritt-Anleitungen für häufige Aufgaben.
 

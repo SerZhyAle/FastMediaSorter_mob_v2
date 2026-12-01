@@ -1,11 +1,12 @@
 ---
 layout: doc
 title: "Technology Stack"
+description: "The technology stack behind Fast Media Sorter: where dependency versions are declared, the build system, modules, key libraries and package identities."
 permalink: /docs/TECH_STACK.html
 lang: en
 ---
 
-<sub class="doc-stamp">26.10.30 11:37</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 # Technology Stack
 

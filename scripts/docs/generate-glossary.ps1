@@ -216,13 +216,16 @@ layout: null
     <meta property="og:url" content="$siteBase/documentation/general/glossary.html">
     <meta property="og:title" content="Glossary of Terms - Fast Media Sorter Documentation">
     <meta property="og:description" content="Authoritative glossary of terms, UI concepts, navigation surfaces, and feature definitions for Fast Media Sorter across all $siteEditionCount Android editions.">
-    <meta property="og:image" content="$siteBase/apple-touch-icon.png">
+    <meta property="og:image" content="$siteBase/assets/og/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Fast Media Sorter">
     <meta property="og:locale" content="en_US">
     <meta property="og:site_name" content="Fast Media Sorter &amp; Organizer">
-    <meta name="twitter:card" content="summary">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Glossary of Terms - Fast Media Sorter Documentation">
     <meta name="twitter:description" content="Authoritative glossary of terms, UI concepts, navigation surfaces, and feature definitions for Fast Media Sorter across all $siteEditionCount Android editions.">
-    <meta name="twitter:image" content="$siteBase/apple-touch-icon.png">
+    <meta name="twitter:image" content="$siteBase/assets/og/og-image.png">
 
     <script type="application/ld+json">
 {
@@ -258,11 +261,16 @@ layout: null
       ]
     },
     {
-      "@type": "DefinedTermSet",
-      "name": "Fast Media Sorter Terminology Glossary",
-      "description": "Canonical definitions of media management, sorting, navigation, and playback concepts in Fast Media Sorter.",
-      "inLanguage": "en",
-      "url": "$siteBase/documentation/general/glossary.html"
+      "@type": "WebPage",
+      "url": "$siteBase$pagePermalink",
+      "isPartOf": { "@type": "WebSite", "@id": "$siteBase/", "url": "$siteBase/", "name": "Fast Media Sorter & Organizer" },
+      "mainEntity": {
+        "@type": "DefinedTermSet",
+        "name": "Fast Media Sorter Terminology Glossary",
+        "description": "Canonical definitions of media management, sorting, navigation, and playback concepts in Fast Media Sorter.",
+        "inLanguage": "en",
+        "url": "$siteBase/documentation/general/glossary.html"
+      }
     }
   ]
 }

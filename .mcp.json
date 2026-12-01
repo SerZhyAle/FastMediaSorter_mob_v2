@@ -10,6 +10,14 @@
         "--no-viewer"
       ],
       "env": {}
+    },
+    "mobile-mcp": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${APPDATA}/npm/node_modules/@mobilenext/mobile-mcp/lib/index.js"
+      ],
+      "env": {}
     }
   }
 }

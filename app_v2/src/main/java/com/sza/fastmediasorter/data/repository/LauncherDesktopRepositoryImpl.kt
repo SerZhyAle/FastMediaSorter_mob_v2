@@ -65,24 +65,25 @@ class LauncherDesktopRepositoryImpl @Inject constructor(
         }
 
     /**
-     * S1772: clears the candidate's footprint by pushing the desktop's tail down, then writes it.
+     * S1772 / S4973: clears the candidate's footprint by pushing the desktop's tail down, then writes it.
      *
-     * A section header never pushes: a second header on an occupied row is a duplicate, not a widget
-     * needing room, and moving the first one aside would leave the desktop with two of them.
+     * Only an exact duplicate section header (same [LauncherCell.target] already seated on that row) is
+     * refused - a new user section or a distinct section tapped on a row occupied by shortcuts, a gadget,
+     * or another header pushes the tail down so the new header lands at the tapped row.
      */
     private suspend fun seat(candidate: LauncherCell): LauncherCellPlacement {
-        val blocked = isBlocked(candidate)
-        if (blocked && candidate.kind == LauncherCellKind.SECTION) {
-            Timber.i("Launcher desktop: not adding a header at %d - that row already carries one", candidate.rowIndex)
+        val blocker = findOverlappingBlocker(candidate)
+        if (candidate.kind == LauncherCellKind.SECTION &&
+            blocker?.kind == SECTION_KIND &&
+            blocker.target == candidate.target
+        ) {
+            Timber.i(
+                "Launcher desktop: not adding duplicate header %s at %d",
+                candidate.target,
+                candidate.rowIndex,
+            )
             return LauncherCellPlacement.Refused
         }
-        if (blocked) {
-            pushTailDown(candidate)
-        }
-        return LauncherCellPlacement.Placed(cellDao.upsert(candidate.toEntity()))
-    }
-
-    private suspend fun isBlocked(candidate: LauncherCell): Boolean {
         val straddlesHeader = coversHeaderRow(
             kindName = candidate.kind.name,
             rowIndex = candidate.rowIndex,
@@ -90,7 +91,14 @@ class LauncherDesktopRepositoryImpl @Inject constructor(
             orientationName = candidate.orientation.name,
             screenIndex = candidate.screenIndex,
         )
-        val blocker = cellDao.findOverlapping(
+        if (blocker != null || straddlesHeader) {
+            pushTailDown(candidate)
+        }
+        return LauncherCellPlacement.Placed(cellDao.upsert(candidate.toEntity()))
+    }
+
+    private suspend fun findOverlappingBlocker(candidate: LauncherCell): LauncherCellEntity? =
+        cellDao.findOverlapping(
             orientation = candidate.orientation.name,
             screenIndex = candidate.screenIndex,
             rowIndex = candidate.rowIndex,
@@ -99,8 +107,6 @@ class LauncherDesktopRepositoryImpl @Inject constructor(
             spanH = candidate.spanH,
             excludeId = candidate.id,
         )
-        return straddlesHeader || blocker != null
-    }
 
     /**
      * Shifts every row from the first one in the way down far enough to clear the whole footprint.

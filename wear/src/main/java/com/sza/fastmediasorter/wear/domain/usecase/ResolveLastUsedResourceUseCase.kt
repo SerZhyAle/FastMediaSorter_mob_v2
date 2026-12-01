@@ -12,7 +12,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -42,7 +41,6 @@ class ResolveLastUsedResourceUseCase @Inject constructor(
     ) { remembered, sources, channels ->
         val wanted = remembered.filter { it.kind == LastUsedKind.STREAM }.mapTo(HashSet()) { it.id }
         val streams = findByAddress(channels, wanted)
-        Timber.d("S4942: ${wanted.size} remembered streams matched on ${Thread.currentThread().name}")
         remembered.mapNotNull { target ->
             when (target.kind) {
                 LastUsedKind.RESOURCE -> target.resolveAgainstSources(sources)

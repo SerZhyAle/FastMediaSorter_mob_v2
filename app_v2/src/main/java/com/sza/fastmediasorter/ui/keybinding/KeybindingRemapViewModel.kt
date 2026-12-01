@@ -79,8 +79,9 @@ class KeybindingRemapViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             repo.observeResolvedBindings().collect { bindings ->
-                val conflictMap = detectConflicts(bindings)
-                allRows.value = buildRows(bindings, conflictMap)
+                val visibleBindings = filterForBuild(bindings)
+                val conflictMap = detectConflicts(visibleBindings)
+                allRows.value = buildRows(visibleBindings, conflictMap)
                 _state.update { it.copy(conflicts = conflictMap) }
                 refreshState()
             }
@@ -172,6 +173,15 @@ class KeybindingRemapViewModel @Inject constructor(
                 }
         }
     }
+
+    // Drop VR triggers on flavors without a VR runtime so cross-device commands (e.g. Pause / Play)
+    // do not display unusable VR bindings or offer a VR remap slot.
+    private fun filterForBuild(bindings: List<InputBinding>): List<InputBinding> =
+        if (vrMediaSection.isAvailable) {
+            bindings
+        } else {
+            bindings.filterNot { it.trigger is InputTrigger.VrEvent }
+        }
 
     private fun buildRows(bindings: List<InputBinding>, conflictMap: Map<InputTrigger, List<String>>): List<KeybindingRow> {
         val byCommand = bindings.groupBy { it.commandId }

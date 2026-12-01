@@ -27,13 +27,4 @@
         android:textColor="?attr/colorPrimary"
         android:textSize="@dimen/resource_text_13sp" />
 
-    <TextView
-        android:id="@+id/descriptionText"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/margin_tiny"
-        android:maxLines="2"
-        android:textColor="?attr/colorOnSurface"
-        android:textSize="@dimen/resource_text_13sp" />
-
 </LinearLayout>

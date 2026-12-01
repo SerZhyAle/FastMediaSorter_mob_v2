@@ -147,7 +147,6 @@ class PlayerUiStateCoordinator(
             return
         }
 
-
         if (state.files.isEmpty()) {
             Timber.d("PlayerUiStateCoordinator.updateUI: Files not loaded yet, skipping")
             return
@@ -168,10 +167,10 @@ class PlayerUiStateCoordinator(
                     callback.startSlideshow(intervalSeconds)
                     callback.showSlideshowEnabledMessage()
                     callback.updateSlideShowButton()
-                    
+
                     // Check if we need to enter audio slideshow photo mode
                     callback.enterAudioSlideshowPhotoModeIfNeeded()
-                    
+
                     Timber.d("PlayerUiStateCoordinator: Slideshow auto-start COMPLETE")
                 } else {
                     Timber.d("PlayerUiStateCoordinator: Slideshow already active, skipping auto-start")
@@ -180,7 +179,6 @@ class PlayerUiStateCoordinator(
         } else {
             Timber.d("PlayerUiStateCoordinator.updateUI: Slideshow auto-start NOT triggered")
         }
-
 
         // Show context-aware touch zone hint if enabled and not shown yet for this mode.
         // S0620: the hint type depends on the nine-zone-grid flag, so resolve it after reading
@@ -244,7 +242,7 @@ class PlayerUiStateCoordinator(
             val isImageType = file.type == MediaType.IMAGE || file.type == MediaType.GIF
             val imageVisible = callback.isImageVisible()
             val hasDrawable = callback.hasImageDrawable()
-            
+
             if (currentFilePath != file.path) {
                 Timber.d("updateUI[$updateId]: 📂 FILE CHANGED - reloading media")
                 callback.setCurrentFilePath(file.path)
@@ -323,7 +321,6 @@ class PlayerUiStateCoordinator(
             }
         }
 
-        Timber.d("S4910: imageViewCount=$imageViewCount")
         val showTouchZonesHelpButton = isFullscreenTouchZone && isImageGif &&
             imageViewCount <= touchZonesHelpMaxViews
         callback.updateTouchZonesHelpButtonVisibility(showTouchZonesHelpButton)
@@ -354,7 +351,6 @@ class PlayerUiStateCoordinator(
             settings.alwaysShowTouchZonesOverlay &&
             currentFile != null &&
             (currentFile.type == MediaType.IMAGE || currentFile.type == MediaType.GIF)
-        Timber.d("S4907: overlay show=$shouldShow 9z=${settings?.nineZoneGridEnabled} photoSlideshow=$photoSlideshow")
         safeViews.touchZonesOverlayNew.isVisible = shouldShow
         if (shouldShow) {
             (safeViews.touchZonesOverlayNew as? TouchZoneOverlayView)?.zoneMap =

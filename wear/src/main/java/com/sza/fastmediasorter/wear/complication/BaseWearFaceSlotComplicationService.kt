@@ -69,7 +69,6 @@ abstract class BaseWearFaceSlotComplicationService : SuspendingComplicationDataS
             faceSlotsRepository.get()
         }
         val option = repository.slots.first().optionFor(slot)
-        Timber.d("S4944: face slot $slot option=${option.wireId}")
         return when (val plan = WearFaceSlotContentResolver.planFor(option)) {
             WearFaceSlotPlan.Blank -> NoDataComplicationData()
             is WearFaceSlotPlan.Shortcut -> shortcutData(plan)

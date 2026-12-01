@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "📖 Guias Práticos"
+title: "Guias Práticos"
+description: "Guias passo a passo para as tarefas do dia a dia no Fast Media Sorter & Organizer: primeiro cenários reais, depois receitas para cada função."
 permalink: /docs/HOW_TO-pt.html
 ---
-<sub class="doc-stamp">26.10.21 16:00</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="pt" dir="ltr" markdown="1">
 
-# 📖 Guias Práticos
+<a id="-guias-práticos"></a>
+
+# Guias Práticos
 
 Instruções passo a passo para tarefas comuns.
 

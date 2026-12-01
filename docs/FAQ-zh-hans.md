@@ -1,17 +1,20 @@
 ---
 layout: doc
-title: "❓ Frequently Asked Questions (FAQ)"
+title: "常见问题（FAQ）"
+description: "关于 Fast Media Sorter & Organizer 的常见问题解答：文件操作、网络与云端、播放、录制、隐私、直播流和 Wear OS。"
 permalink: /docs/FAQ-zh-hans.html
 lang: zh-Hans
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="zh-Hans" markdown="1">
 
 <div lang="zh-Hans" dir="ltr" markdown="1">
 
-# ❓ 常见问题（FAQ）
+<a id="-常见问题faq"></a>
+
+# 常见问题（FAQ）
 
 ---
 
@@ -46,12 +49,12 @@ Fast Media Sorter & Organizer 集成媒体播放与本地、网络、云端文�
 ### 应用能替代我的主屏幕吗？
 在 **Standard/noLegal** 中选择 **设置 → 常规 → 主启动窗口 → 设备主屏幕**，再在 Android 中指定 Fast Media Sorter & Organizer 为主屏幕应用。**桌面作为主窗口**不会替换系统启动器。
 
-[版本功能矩阵（EN）](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[版本功能矩阵（EN）](../documentation/flavors/overview-and-comparison.html)
 
 ### 如何让应用不再作为我的主屏幕？
 在开始菜单选择**退出启动器模式**、选择其他启动窗口，或在 Android 默认应用设置中选择其他主屏幕应用。桌面布局保留；系统设置路径因设备而异。
 
-[版本功能矩阵（EN）](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[版本功能矩阵（EN）](../documentation/flavors/overview-and-comparison.html)
 
 ### 为什么我的平板重启后回到了原来的主屏幕？
 检查 Android 默认主屏幕与应用启动窗口；若提供选项，请选择**始终**。固件、更新或默认设置重置可能改变选择，单次重启不能证明原因。反馈时提供机型与 Android 版本。
@@ -122,7 +125,7 @@ Fast Media Sorter & Organizer 集成媒体播放与本地、网络、云端文�
 ### 我能把电脑上的文件夹共享给应用吗？
 **可以** - Fast Media Sorter & Sharing for Windows 会通过 SFTP 发布选定的电脑文件夹，并显示一个二维码 / `.fmscfg` 配置文件。在手机上，在 Add Resource 界面使用 **Import from companion** 或 **Scan QR code**。参见电脑端指南：[如何将电脑文件夹发布到 Android](https://serzhyale.github.io/FastMediaSorter_Lite/publish-folders-android.html)。适用于 Standard、Photos、Legacy、XR/noLegal。
 
-[版本功能矩阵（EN）](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[版本功能矩阵（EN）](../documentation/flavors/overview-and-comparison.html)
 
 ### 为什么网络文件的缩略图加载不出来？
 网络文件的缩略图为节省带宽而**按需生成**。请慢慢滚动，或稍等几秒让它们显示出来。
@@ -289,7 +292,7 @@ Quick Sort 文件夹是预先配置好的目标文件夹，用于快速整理文
 ### 所有版本都支持吗？
 Standard、noLegal、Legacy、VR、XR、FOSS 支持音频和持续后台播放。Lite 支持本地音频但无持续后台服务；Photos 无音频。网络/云来源还取决于版本。
 
-[版本功能矩阵（EN）](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[版本功能矩阵（EN）](../documentation/flavors/overview-and-comparison.html)
 
 ---
 
@@ -300,7 +303,7 @@ Standard、noLegal、Legacy、VR、XR、FOSS 支持音频和持续后台播放�
 ### Fast Media Sorter & Organizer 能播放网络电台吗？
 **直播**支持 HTTP(S)/ICY 电台、HLS/DASH 和 RTSP，取决于来源与编码。适用于 **Standard、noLegal、Legacy、VR、XR**，不适用于 **Lite、Photos、FOSS**。粘贴 URL 不能绕过不兼容服务或 DRM。
 
-[版本功能矩阵（EN）](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[版本功能矩阵（EN）](../documentation/flavors/overview-and-comparison.html)
 
 ### 如何打开 Streams 界面？
 在主窗口下拉菜单中点按 **Streams**（Streams 启用后可见）。你也可以通过主开关所在的 **Settings > Media > Streams** 进入。
@@ -332,7 +335,7 @@ Standard、noLegal、Legacy、VR、XR、FOSS 支持音频和持续后台播放�
 ### Fast Media Sorter & Organizer 支持 Wear OS 智能手表吗？
 独立 **Wear OS 应用**最低 API 28，APK 安装到手表。手机联动目前要求 **Standard/noLegal** 及兼容包标识/签名。独立 **WFF v4 表盘**要求 Wear OS 6 / API 36。
 
-[版本功能矩阵（EN）](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[版本功能矩阵（EN）](../documentation/flavors/overview-and-comparison.html)
 
 ### 我在手表上能做什么？
 当前 Wear 源码含本地/网络媒体、手机传输、直播、录音和工具。仅同步支持的设置/资源，不是全部手机设置；无独立云客户端。**公开构建可能少于当前源码功能**，请核对下载/发行说明。

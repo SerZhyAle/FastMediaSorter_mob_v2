@@ -1,17 +1,20 @@
 ---
 layout: doc
-title: "❓ Frequently Asked Questions (FAQ)"
+title: "Häufig gestellte Fragen (FAQ)"
+description: "Antworten auf häufige Fragen zu Fast Media Sorter & Organizer: Dateioperationen, Netzwerk und Cloud, Wiedergabe, Aufnahme, Datenschutz, Streams, Wear OS."
 permalink: /docs/FAQ-de.html
 lang: de
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="de" markdown="1">
 
 <div lang="de" dir="ltr" markdown="1">
 
-# ❓ Häufig gestellte Fragen (FAQ)
+<a id="-häufig-gestellte-fragen-faq"></a>
+
+# Häufig gestellte Fragen (FAQ)
 
 ---
 
@@ -44,12 +47,12 @@ Ja! Fast Media Sorter & Organizer bringt eine Vielzahl von Startbildschirm-Widge
 ### Kann die App meinen Startbildschirm ersetzen?
 In **Standard/noLegal**: **Einstellungen → Allgemein → Startfenster → Startbildschirm des Geräts**, dann Fast Media Sorter & Organizer als Android-Home-App wählen. Der **Desktop als Hauptfenster** ersetzt den System-Launcher nicht.
 
-[Funktionsmatrix (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Funktionsmatrix (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Wie beende ich den Startbildschirm-Modus der App?
 Im Startmenü **Launcher-Modus beenden**, ein anderes Startfenster oder in Android eine andere Home-App wählen. Das Desktop-Layout bleibt gespeichert; der Android-Einstellungspfad ist geräteabhängig.
 
-[Funktionsmatrix (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Funktionsmatrix (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Warum ist mein Tablet nach einem Neustart zum alten Startbildschirm zurückgekehrt?
 Prüfen Sie Androids Standard-Home-App und das Startfenster der App. Falls angeboten, wählen Sie **Immer**. Firmware, Updates oder zurückgesetzte Standards können die Auswahl ändern; ein Neustart beweist keine Ursache. Beim Melden Modell und Android-Version angeben.
@@ -120,7 +123,7 @@ Dateien werden bei Bedarf geöffnet, können aber für Ansicht, Vorschaubilder o
 ### Kann ich PC-Ordner mit der App teilen?
 **Ja** - Fast Media Sorter & Sharing for Windows veröffentlicht ausgewählte PC-Ordner über SFTP und zeigt einen QR-Code / eine `.fmscfg`-Konfiguration an. Nutze auf dem Handy **Vom Companion importieren** oder **QR-Code scannen** auf dem Bildschirm zum Hinzufügen einer Ressource. Siehe die PC-seitige Anleitung: [So veröffentlichst du PC-Ordner für Android](https://serzhyale.github.io/FastMediaSorter_Lite/publish-folders-android.html).
 
-[Funktionsmatrix (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Funktionsmatrix (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Warum laden Vorschaubilder für Netzwerkdateien nicht?
 Netzwerk-Vorschaubilder werden **bei Bedarf** erzeugt, um Bandbreite zu sparen. Scrolle langsam oder warte ein paar Sekunden, bis sie erscheinen.
@@ -287,7 +290,7 @@ Tippe auf den während der Diashow angezeigten **Titelnamen**, um zu einem ander
 ### Funktioniert sie mit allen Varianten?
 Standard, noLegal, Legacy, VR, XR und FOSS unterstützen Audio mit dauerhafter Hintergrundwiedergabe. Lite unterstützt lokales Audio ohne Hintergrunddienst; Photos kein Audio. Netzwerk-/Cloud-Quellen hängen zusätzlich von der Edition ab.
 
-[Funktionsmatrix (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Funktionsmatrix (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ---
 
@@ -296,7 +299,7 @@ Standard, noLegal, Legacy, VR, XR und FOSS unterstützen Audio mit dauerhafter H
 ### Spielt Fast Media Sorter & Organizer Internetradio ab? {#spielt-fastmediasorter-internetradio-ab}
 **Streams** unterstützt HTTP(S)-Radio/ICY, HLS/DASH und RTSP je nach Quelle/Codec. Verfügbar in **Standard, noLegal, Legacy, VR, XR**, nicht **Lite, Photos, FOSS**. Eine URL umgeht keine fehlende Unterstützung oder DRM.
 
-[Funktionsmatrix (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Funktionsmatrix (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Wie öffne ich den Streams-Bildschirm?
 Tippe auf **Streams** im Dropdown des Hauptfensters (sichtbar, wenn Streams aktiviert ist). Du erreichst ihn auch über **Einstellungen > Medien > Streams**, wo der Hauptschalter liegt.
@@ -326,7 +329,7 @@ Ja, für Video-Streams - tippe im Player auf **Cast** und wähle ein Chromecast-
 ### Funktioniert Fast Media Sorter & Organizer auf Wear OS Smartwatches? {#funktioniert-fastmediasorter-auf-wear-os-smartwatches}
 Die separate **Wear-OS-App** benötigt mindestens API 28; APK auf der Uhr installieren. Telefonanbindung: **Standard/noLegal** mit kompatiblen Paket-IDs/Signaturen. Das separate **WFF-v4-Zifferblatt** braucht Wear OS 6 / API 36.
 
-[Funktionsmatrix (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Funktionsmatrix (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Was kann ich auf der Uhr tun?
 Der aktuelle Wear-Code enthält lokale/Netzwerkmedien, Telefontransfers, Streams, Aufnahme und Werkzeuge. Unterstützte Einstellungen/Ressourcen können synchronisieren, nicht alle Telefoneinstellungen. Kein eigener Cloud-Client. **Veröffentlichte Builds können weniger als der Quellcode bieten**; Download-/Releasebeschreibung prüfen.

@@ -34,10 +34,13 @@ class ResolvePanelRouteAvailabilityUseCaseTest {
         wearBridge: Boolean = false,
         launcherAvailable: Boolean = false,
         pendingCleanup: Boolean = false,
+        cloudAvailable: Boolean = false,
     ): ResolvePanelRouteAvailabilityUseCase =
         ResolvePanelRouteAvailabilityUseCase(
             context = mockk<Context>(relaxed = true),
-            capability = CapabilityAvailability(emptySet()),
+            capability = CapabilityAvailability(
+                if (cloudAvailable) setOf(CapabilityAvailability.CAP_CLOUD) else emptySet(),
+            ),
             settingsRepository = mockk<SettingsRepository> {
                 every { getSettings() } returns flowOf(settings)
             },
@@ -169,5 +172,22 @@ class ResolvePanelRouteAvailabilityUseCaseTest {
         // Both launch paths fall through to a refusal when a compiled-but-disabled route declares no
         // settings intent, which would turn the tile from wrongly-launching into silently inert.
         assertNotNull("a disabled route dead-ends unless it names its setting", route?.settingsIntent)
+    }
+
+    @Test
+    fun `ticket composer is launchable only when cloud capability is compiled in`() = runBlocking {
+        val enabled = useCaseFor(AppSettings(), cloudAvailable = true)
+            .invoke(InternalRouteCatalog.KEY_TICKET_COMPOSER)
+        val disabled = useCaseFor(AppSettings(), cloudAvailable = false)
+            .invoke(InternalRouteCatalog.KEY_TICKET_COMPOSER)
+
+        assertTrue("cloud-enabled builds must offer the ticket composer route", enabled.availableInBuild)
+        assertTrue("ticket composer has no off-switch so it launches whenever compiled in", enabled.isLaunchable)
+        assertFalse("non-cloud builds must not offer the ticket composer route", disabled.availableInBuild)
+        assertFalse("non-cloud builds must not launch the ticket composer route", disabled.isLaunchable)
+        assertNotNull(
+            "ticket composer route must be registered in InternalRouteCatalog",
+            InternalRouteCatalog.byKey(InternalRouteCatalog.KEY_TICKET_COMPOSER),
+        )
     }
 }

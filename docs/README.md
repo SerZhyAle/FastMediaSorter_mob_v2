@@ -1,14 +1,15 @@
 ---
 layout: doc
 title: "Fast Media Sorter & Organizer"
+description: "Fast Media Sorter & Organizer for Android: a home-screen launcher, media player and file manager for local storage, SMB, SFTP, FTP and cloud accounts."
 permalink: /docs/README.html
 ---
 
-<sub class="doc-stamp">26.11.26 07:50</sub>
+<sub class="doc-stamp">26.12.01 18:01</sub>
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
-# Fast Media Sorter & Organizer 🚀 {#fastmediasorter-v2-}
+# Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
@@ -124,9 +125,9 @@ For exact feature-by-edition availability, use the canonical documentation:
 
 | Resource List | File Actions | Settings |
 |:-----------:|:------------:|:--------:|
-| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200"></a> |
+| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200" alt="Welcome page of the first-run tour, listing what the app does"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200" alt="First-run tour page explaining the gesture controls of the player"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200" alt="First-run tour page explaining sources and quick destination folders"></a> |
 | **Player View** | | |
-| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200"></a> | | |
+| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200" alt="Tablet tour page showing the nine touch zones of the player"></a> | | |
 
 Full-size images:
 

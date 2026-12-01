@@ -317,7 +317,8 @@
 
         <!-- S1549: no orientation|screenSize - the selected tab is restored by the framework, so recreation
              costs nothing and is what makes the thirteen tab fragments resolve their landscape variants. -->
-        <activity android:name=".ui.settings.SettingsActivity" android:exported="true" android:label="@string/settings" android:configChanges="keyboardHidden" android:parentActivityName=".ui.main.MainActivity" android:windowSoftInputMode="adjustPan" />
+        <!-- S4967: adjustResize keeps toolbarContainer pinned below the status bar when IME opens on a low field. -->
+        <activity android:name=".ui.settings.SettingsActivity" android:exported="true" android:label="@string/settings" android:configChanges="keyboardHidden" android:parentActivityName=".ui.main.MainActivity" android:windowSoftInputMode="adjustResize" />
 
         <!-- S1549: no orientation|screenSize - the landscape variant reparents display and keypad into two
              columns, which no attribute pass reproduces, and the in-progress calculation now crosses the

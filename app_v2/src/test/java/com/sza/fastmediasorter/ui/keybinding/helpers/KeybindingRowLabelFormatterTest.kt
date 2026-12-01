@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.keybinding.helpers
 
+import android.view.KeyEvent
 import com.sza.fastmediasorter.domain.input.InputTrigger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,5 +45,42 @@ class KeybindingRowLabelFormatterTest {
 
         assertEquals("VR 99", label)
         assertFalse(label.contains("["))
+    }
+
+    @Test
+    fun `formatRowBindings avoids duplicating VR prefix for generic and VR-prefixed labels`() {
+        assertEquals("VR 0", formatter.formatRowBindings(mapOf("vr" to listOf(InputTrigger.VrEvent(0)))))
+        assertEquals("VR Recenter", formatter.formatRowBindings(mapOf("vr" to listOf(InputTrigger.VrEvent(10)))))
+    }
+
+    @Test
+    fun `formatRowBindings prepends VR once for gesture labels without a VR prefix`() {
+        assertEquals("VR Controller Ray", formatter.formatRowBindings(mapOf("vr" to listOf(InputTrigger.VrEvent(17)))))
+        assertEquals("VR Swipe Left", formatter.formatRowBindings(mapOf("vr" to listOf(InputTrigger.VrEvent(19)))))
+    }
+
+    @Test
+    fun `formatRowBindings joins multiple VR triggers under a single VR prefix`() {
+        val bindings = mapOf("vr" to listOf(InputTrigger.VrEvent(0), InputTrigger.VrEvent(5)))
+        assertEquals("VR 0, 5", formatter.formatRowBindings(bindings))
+    }
+
+    @Test
+    fun `formatRowBindings formats mixed devices and empty map cleanly`() {
+        val mixed = linkedMapOf<String, List<InputTrigger>>(
+            "keyboard" to listOf(InputTrigger.Key(KeyEvent.KEYCODE_SPACE, 0)),
+            "gamepad" to listOf(InputTrigger.GamepadButton(KeyEvent.KEYCODE_BUTTON_A)),
+            "vr" to listOf(InputTrigger.VrEvent(0)),
+        )
+        assertEquals("⌨ SPACE | 🎮 A | VR 0", formatter.formatRowBindings(mixed))
+        assertEquals("-", formatter.formatRowBindings(emptyMap()))
+    }
+
+    @Test
+    fun `formatDeviceSummary strips redundant VR prefix in remap popup`() {
+        assertEquals("VR: 0", formatter.formatDeviceSummary("vr", listOf(InputTrigger.VrEvent(0))))
+        assertEquals("VR: Recenter", formatter.formatDeviceSummary("vr", listOf(InputTrigger.VrEvent(10))))
+        assertEquals("VR: Controller Ray", formatter.formatDeviceSummary("vr", listOf(InputTrigger.VrEvent(17))))
+        assertEquals("Keyboard: (not set)", formatter.formatDeviceSummary("keyboard", null))
     }
 }

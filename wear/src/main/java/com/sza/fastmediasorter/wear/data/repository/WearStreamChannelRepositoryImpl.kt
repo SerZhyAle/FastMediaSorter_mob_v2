@@ -90,7 +90,6 @@ class WearStreamChannelRepositoryImpl @Inject constructor(
         firstLoad.withLock {
             if (_channelsFlow.value == null) {
                 val stored = withContext(Dispatchers.IO) { readChannelsFromFile() }
-                Timber.d("S4942: ${stored.size} stored channels loaded for the first collector")
                 _channelsFlow.compareAndSet(null, stored)
             }
         }

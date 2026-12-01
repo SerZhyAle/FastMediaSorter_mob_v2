@@ -49,8 +49,8 @@ steps:
       shot_id: wear.file-grid-thumbnails
       device_profile: watch
       screen_state: wear-network-file-list-grid3-thumbnails
-      alt: A watch file list shown as a three-column grid with photo thumbnails, type icons for files without a preview and two-line file names
-      caption: "A grid with real thumbnails, and two lines for every name."
+      alt: A watch file list shown as a three-column grid, with track names over their cover art and photo thumbnails below
+      caption: "A grid with real thumbnails and cover art."
       title: "Screenshot: File grid"
       desc: Round watch, network resource file list in Grid 3 mode, photo thumbnails, a music icon cell, two-line captions.
   - number: 3
@@ -168,6 +168,6 @@ next_recipes:
     description: Find a live channel, pin it and listen right from the watch.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.01 13:02</sub>
 
 Browse the watch's own files, your [phone](term:phone)'s media and your servers as a list or a grid, act on several files at once, see where each one landed on the phone, hand a file to the phone to open it there, and unlock FileDO containers on the watch.

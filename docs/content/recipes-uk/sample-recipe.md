@@ -7,6 +7,7 @@ category_slug: audio
 ticket: S2946
 recipe_number: "01"
 canonical_url: documentation/sample-recipe-uk.html
+noindex: true
 ingredients:
   - Fast Media Sorter & Organizer, встановлений на вашому Android-пристрої (версія 2.6 або новіша).
   - "Дозвіл **Доступ до музики** надано під час першого запуску."
@@ -77,6 +78,6 @@ next_recipes:
     description: Слухайте свою бібліотеку FLAC у високій роздільності напряму, не заповнюючи сховище пристрою.
 ---
 
-<sub class="doc-stamp">26.11.20 00:35</sub>
+<sub class="doc-stamp">26.12.01 11:54</sub>
 
 Незалежно від того, чи маєте ви тисячі треків без втрат у форматі FLAC на SD-карті, чи альбоми, доступні через домашній <span class="doc-link-term" data-term="NAS">NAS</span>-сервер, Fast Media Sorter & Organizer дає змогу переглядати, ставити в чергу та сортувати вашу аудіотеку, не змінюючи фізичну структуру папок.

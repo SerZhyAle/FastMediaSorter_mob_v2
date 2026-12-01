@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "📖 Guías prácticas"
+title: "Guías prácticas"
+description: "Guías paso a paso para las tareas diarias en Fast Media Sorter & Organizer: primero escenarios reales, después recetas para cada función concreta."
 permalink: /docs/HOW_TO-es.html
 ---
-<sub class="doc-stamp">26.10.21 16:00</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="es" dir="ltr" markdown="1">
 
-# 📖 Guías prácticas
+<a id="-guías-prácticas"></a>
+
+# Guías prácticas
 
 Instrucciones paso a paso para tareas habituales.
 

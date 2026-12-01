@@ -1,11 +1,12 @@
 ---
 layout: doc
 title: "Architecture Overview"
+description: "How the Fast Media Sorter source is organized: MVVM with Hilt, use cases and repositories, the app modules and the boundaries between subsystems."
 permalink: /docs/V2_architecture_overview.html
 lang: en
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 # Architecture Overview
 

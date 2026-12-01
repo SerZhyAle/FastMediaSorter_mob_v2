@@ -1,15 +1,18 @@
 ---
 layout: doc
-title: "🚀 Quick Start Guide - Fast Media Sorter & Organizer"
+title: "Quick Start Guide - Fast Media Sorter & Organizer"
+description: "Fast Media Sorter & Organizer کو پہلی بار چلانے کی مختصر رہنمائی: ایڈیشن چنیں، رسائی دیں، پہلا فولڈر یا نیٹ ورک شیئر شامل کریں اور شروع کریں۔"
 permalink: /docs/QUICK_START-ur.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="ur" dir="rtl" markdown="1">
 
 <a id="-فوری-آغاز-گائیڈ---fastmediasorter-v2"></a>
 
-# 🚀 فوری آغاز گائیڈ - Fast Media Sorter & Organizer
+<a id="-فوری-آغاز-گائیڈ---fast-media-sorter--organizer"></a>
+
+# فوری آغاز گائیڈ - Fast Media Sorter & Organizer
 
 *5 منٹ میں شروع کریں! نئے صارفین کے لیے آسان گائیڈ۔*
 

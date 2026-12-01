@@ -7,6 +7,7 @@ category_slug: settings
 ticket: S2962
 recipe_number: "02"
 canonical_url: documentation/sample-settings-recipe-uk.html
+noindex: true
 ingredients:
   - Fast Media Sorter & Organizer, встановлений на телефоні, планшеті або Android TV.
   - Доступ до екрана Налаштувань через значок шестерні.
@@ -36,6 +37,6 @@ next_recipes:
     description: Експортуйте конфігурацію та закладки в архів JSON.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.01 11:54</sub>
 
 Тонко налаштуйте Fast Media Sorter & Organizer під свій стиль сортування медіа. Дізнайтеся, як налаштувати порядок сортування за замовчуванням, щільність сітки мініатюр і поведінку фонового відтворення аудіо.

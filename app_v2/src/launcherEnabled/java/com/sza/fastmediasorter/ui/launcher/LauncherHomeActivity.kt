@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
+import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -74,6 +75,7 @@ import com.sza.fastmediasorter.ui.launcher.helpers.LauncherWallpaperManager
 import com.sza.fastmediasorter.ui.launcher.helpers.resolveDesktopSwipeAction
 import com.sza.fastmediasorter.ui.launcher.tray.LauncherTrayCallbacks
 import com.sza.fastmediasorter.ui.main.helpers.ResourceVrCinemaLaunchManager
+import com.sza.fastmediasorter.ui.main.helpers.StartupNoticeManager
 import com.sza.fastmediasorter.ui.player.helpers.BlackScreenOverlayManager
 import com.sza.fastmediasorter.ui.player.helpers.SystemBarsManager
 import com.sza.fastmediasorter.ui.settings.LauncherSettingsDialogFragment
@@ -440,6 +442,13 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
         override fun run(command: LauncherCellCommand) = viewModel.run(command)
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // S1153 / S4965: plain cold launches with desktop as primary window redirect before
+        // MainActivity schedules startup notices, and HOME launches enter this activity directly.
+        StartupNoticeManager(this).presentDeferredNotices(showCrashPrompt = savedInstanceState == null)
+    }
+
     override fun getViewBinding(): ActivityLauncherHomeBinding =
         ActivityLauncherHomeBinding.inflate(layoutInflater)
 
@@ -673,8 +682,7 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
             ),
         )
         editModeManager.attach()
-        // S2256: setupViews is BaseActivity's post-inflate hook, so the fragment manager is ready here
-        // and this activity declares no onCreate of its own.
+        // S2256: setupViews is BaseActivity's post-inflate hook, so the fragment manager is ready here.
         if (LauncherOpenAllAppsRequest.consume(intent)) modalSurfaces.showAllApps()
     }
 

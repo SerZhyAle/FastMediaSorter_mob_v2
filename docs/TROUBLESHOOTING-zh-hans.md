@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "🔧 Troubleshooting Guide"
+title: "Troubleshooting Guide"
+description: "Fast Media Sorter & Organizer 常见问题的解决方法：网络连接、文件夹加载缓慢、文件错误、崩溃、显示、翻译和直播流。"
 permalink: /docs/TROUBLESHOOTING-zh-hans.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="zh-Hans" dir="ltr" markdown="1">
 
-# 🔧 故障排查指南
+<a id="-故障排查指南"></a>
+
+# 故障排查指南
 
 Fast Media Sorter & Organizer 的最新故障排查指南。当问题与所选的构建路径（Standard、Lite、Photos、Legacy 或 XR / noLegal）有关时，请使用 [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) 中的权威版本对照表。
 

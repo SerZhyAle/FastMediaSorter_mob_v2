@@ -48,7 +48,6 @@ internal class NotesSyncRun(
     private var stopped: NotesSyncOutcome? = null
 
     suspend fun run(): NotesSyncOutcome {
-        Timber.d("S4891: Notes sync started")
         val listed = remote.list(entry, notesRevision)
         if (listed !is NotesListOutcome.Listed) return outcomeOf(listed)
         pull(listed)

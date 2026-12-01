@@ -34,4 +34,5 @@
     <string name="ticket_inbox_drive_access_granted">Доступ выдан - ожидающие тикеты уходят</string>
     <string name="ticket_inbox_drive_access_declined">Доступ не выдан - тикеты останутся в списке, пока вы его не разрешите</string>
     <string name="ticket_inbox_drive_access_failed">Google не смог показать окно доступа - попробуйте ещё раз чуть позже</string>
+    <string name="ticket_inbox_attach_logs">Прикрепить логи</string>
 </resources>

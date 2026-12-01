@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "🔧 समस्या निवारण गाइड"
+title: "समस्या निवारण गाइड"
+description: "Fast Media Sorter & Organizer की आम समस्याओं के हल: नेटवर्क कनेक्शन, धीमे फ़ोल्डर, फ़ाइल की त्रुटियाँ, क्रैश, डिस्प्ले, अनुवाद और स्ट्रीम।"
 permalink: /docs/TROUBLESHOOTING-hi.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="hi" dir="ltr" markdown="1">
 
-# 🔧 समस्या निवारण गाइड
+<a id="-समस्या-निवारण-गाइड"></a>
+
+# समस्या निवारण गाइड
 
 Fast Media Sorter & Organizer के लिए मौजूदा समस्या निवारण गाइड. जब समस्या चुने गए बिल्ड पथ (Standard, Lite, Photos, Legacy, या XR / noLegal) पर निर्भर करती है तो [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) में दी गई कैनोनिकल संस्करण तालिका इस्तेमाल करें.
 

@@ -33,7 +33,6 @@ import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.utils.setOnClickListenerDebounced
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 /**
  * S4554: files a ticket into the SZA ticket inbox on the owner's Google Drive (INBOX-PACKET v1).
@@ -74,7 +73,6 @@ class TicketComposerActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        Timber.d("S4914: ticket composer opened as a full-screen activity")
         ColorThemePrefs.applyThemeOverlay(this)
         binding = ActivityTicketComposerBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -86,10 +84,10 @@ class TicketComposerActivity : AppCompatActivity() {
         form.btnTicketVoice.isVisible = recorder.isAvailable()
         form.btnTicketVoice.setOnClickListener { toggleVoice() }
         form.btnTicketAttach.setOnClickListener { pickFiles.launch(arrayOf("*/*")) }
+        form.btnTicketAttachLogs.setOnClickListener { viewModel.attachLogs() }
         binding.ticketToolbar.setNavigationOnClickListener { finish() }
         binding.btnTicketClose.setOnClickListener { finish() }
         binding.btnTicketSend.setOnClickListener {
-            Timber.d("S4914: Send tapped on the full-screen ticket composer")
             val text = form.etTicketText.text?.toString().orEmpty()
             viewModel.send(text, form.spinnerTicketProject.selectedItemPosition)
         }
@@ -155,8 +153,10 @@ class TicketComposerActivity : AppCompatActivity() {
         if (state.projectsLoaded && shownProjects !== state.projects) bindProjects(state.projects)
         form.tvTicketProjectsHint.isVisible = state.projectsLoaded && state.projects == null
         destinationPicker?.render(shownDestinations ?: FeedbackFolderChoice(), state.destinationId)
-        binding.outbox.progressTicket.isVisible = state.busy || !state.projectsLoaded
-        binding.btnTicketSend.isEnabled = !state.busy
+        val working = state.busy || state.buildingLogs
+        binding.outbox.progressTicket.isVisible = working || !state.projectsLoaded
+        form.btnTicketAttachLogs.isEnabled = !working
+        binding.btnTicketSend.isEnabled = !working
         binding.outbox.btnTicketGrantDrive.isVisible = state.driveAccessNeeded
         binding.outbox.btnTicketGrantDrive.isEnabled = !state.busy
         if (state.sentCount != handledSends) {
@@ -172,6 +172,8 @@ class TicketComposerActivity : AppCompatActivity() {
                     TicketComposerNotice.DriveAccessGranted -> getString(R.string.ticket_inbox_drive_access_granted)
                     TicketComposerNotice.DriveAccessDeclined -> getString(R.string.ticket_inbox_drive_access_declined)
                     TicketComposerNotice.DriveAccessFailed -> getString(R.string.ticket_inbox_drive_access_failed)
+                    TicketComposerNotice.NoLogs -> getString(R.string.feedback_no_logs)
+                    TicketComposerNotice.LogsFailed -> getString(R.string.feedback_logs_failed)
                 }
             )
             viewModel.consumeNotice()

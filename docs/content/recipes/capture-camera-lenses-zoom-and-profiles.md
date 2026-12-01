@@ -40,7 +40,7 @@ steps:
     id: shooting-profiles
     title: Pick a shooting profile
     text: |
-      A button reads **"Shooting profile: Normal"**; tap it to open a menu of scenarios, each with its own icon: **Normal**, **Night**, **Portrait**, **Selfie**, **Macro**, **Sport** and, where the device supports it, **Document**. Only the profiles your phone can actually deliver are listed.
+      The shooting profile button on the top bar shows the icon of the current profile; tap it to open a menu of scenarios, each with its own icon: **Normal**, **Night**, **Portrait**, **Selfie**, **Macro**, **Sport** and, where the device supports it, **Document**. Only the profiles your phone can actually deliver are listed.
 
       Choosing one is exclusive - tapping the active profile again turns it off and back to Normal. **Macro** jumps straight to the dedicated close-focus lens, **Selfie** flips to the front camera, **Night** and **Portrait** use the phone's own camera modes, and **Sport** keeps the exposure short so motion freezes; a warning notes that frames get darker in low light because of it. Changing lens manually while a profile is active returns the camera to Normal.
 
@@ -51,7 +51,7 @@ steps:
       shot_id: capture.camera-profile-menu
       device_profile: phone
       screen_state: camera-shooting-profile-menu
-      alt: The camera shooting profile menu open, showing Normal, Night, Portrait, Selfie, Macro, Sport and Document with icons
+      alt: The camera shooting profile menu open, showing the profiles this camera supports - Normal, Document, Night and Selfie - each with an icon
       caption: "The Shooting profile menu."
       title: "Screenshot: Shooting profile menu"
       desc: In-app camera, Shooting profile menu open, Normal currently selected, all supported profiles listed with icons.
@@ -59,12 +59,12 @@ steps:
     id: aspect-ratio
     title: Choose the shape of the frame
     text: |
-      *Standard, Lite, Photos and Legacy editions.* In **Camera settings**, **Aspect ratio** offers **4:3**, **16:9** and **Full screen**. Whichever you pick changes both the live viewfinder and the saved file together - it's not just a crop drawn over a wider preview. The choice is remembered the next time you open the camera, and the default is 16:9. For video, **Full screen** behaves as 16:9, since a video file needs a fixed shape.
+      *Standard, Lite, Photos and Legacy editions.* In **Adjust camera**, **Aspect ratio** offers **4:3**, **16:9** and **Full screen**. Whichever you pick changes both the live viewfinder and the saved file together - it's not just a crop drawn over a wider preview. The choice is remembered the next time you open the camera, and the default is 16:9. For video, **Full screen** behaves as 16:9, since a video file needs a fixed shape.
     image_bookmark:
       shot_id: capture.camera-aspect-ratio
       device_profile: phone
       screen_state: camera-aspect-ratio-picker
-      alt: The Camera settings dialog with the Aspect ratio row open, showing 4:3, 16:9 and Full screen options
+      alt: The Adjust camera dialog with the Aspect ratio row open, showing 4:3, 16:9 and Full screen options
       caption: "Aspect ratio: 4:3, 16:9 or Full screen."
       title: "Screenshot: Aspect ratio picker"
       desc: Camera settings dialog, Aspect ratio row expanded, 16:9 selected.
@@ -72,15 +72,15 @@ steps:
     id: camera-settings-dialog
     title: Open the full Camera settings dialog
     text: |
-      *Standard, Lite, Photos and Legacy editions.* Tap the gear icon for **Camera settings**: **Self-timer**, **Grid**, **Aspect ratio**, **Resolution**, **Exposure**, **White balance** (with presets such as **Auto**, **Daylight**, **Cloudy** or **Fluorescent** where the phone supports them), **Manual ISO and shutter**, and **HDR**. Only the rows your hardware can actually deliver show up - there's nothing here to tap that will just fail.
+      *Standard, Lite, Photos and Legacy editions.* Tap the sliders icon on the top bar for **Adjust camera**: **Self-timer**, **Grid**, **Aspect ratio**, **Resolution**, **Exposure**, **White balance** (with presets such as **Auto**, **Daylight**, **Cloudy** or **Fluorescent** where the phone supports them), **Manual ISO and shutter**, and **HDR**. Only the rows your hardware can actually deliver show up - there's nothing here to tap that will just fail.
 
       You can rotate the phone, switch the app's theme or language, or change the system font size with this dialog open, and it comes right back exactly as you left it instead of closing on you.
     image_bookmark:
       shot_id: capture.camera-settings-dialog
       device_profile: phone
       screen_state: camera-settings-dialog-full
-      alt: The full Camera settings dialog listing Self-timer, Grid, Aspect ratio, Resolution, Exposure, White balance, Manual ISO and shutter, and HDR
-      caption: "The Camera settings dialog."
+      alt: The Adjust camera dialog listing Self-timer, Grid, Aspect ratio, Resolution, Exposure and White balance
+      caption: "The Adjust camera dialog."
       title: "Screenshot: Camera settings dialog"
       desc: Camera settings dialog open over the viewfinder, all hardware-supported rows visible.
   - number: 5
@@ -99,7 +99,7 @@ steps:
       shot_id: capture.camera-hardware-report
       device_profile: phone
       screen_state: camera-hardware-report-system-info
-      alt: The System information screen with the Cameras section expanded, showing facing, focal length, sensor size and zoom range for each camera
+      alt: The System information screen scrolled through the Cameras section, listing zoom range, focal length and sensor size of the cameras
       caption: "Camera hardware, in raw numbers."
       title: "Screenshot: Camera hardware report"
       desc: System information screen, Cameras section expanded, one rear and one front camera listed with full detail rows.

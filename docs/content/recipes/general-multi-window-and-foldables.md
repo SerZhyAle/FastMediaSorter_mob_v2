@@ -94,7 +94,7 @@ steps:
       alt: The Management tab of Settings in portrait with the confirm-delete and confirm-move toggles as two full-width rows
       caption: "Toggles stand in full-width rows in portrait."
       title: "Screenshot: Settings rows in portrait"
-      desc: Settings, Management tab, Destinations group in portrait, the confirm-delete and confirm-move toggles each on its own full-width row.
+      desc: Settings, Management tab, File deletion and trash group in portrait, the confirm-delete and confirm-move toggles each on its own full-width row.
 outcome: |
   Fast Media Sorter & Organizer shares the screen when you need two apps, spreads out when the screen is wide, opens a second window on a tablet or a Chromebook, floats a video over other apps, and keeps its layout in order whichever way you hold the device.
 tips:
@@ -118,6 +118,6 @@ next_recipes:
     description: How the app shows itself around the phone.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.11.30 20:50</sub>
 
 Fast Media Sorter & Organizer fits the screen it gets: half of a phone in split-screen, a whole tablet, an unfolded foldable or a floating window. This page shows how to use each of them.

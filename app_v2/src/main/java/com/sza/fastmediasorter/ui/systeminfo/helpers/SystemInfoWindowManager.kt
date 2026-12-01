@@ -68,7 +68,6 @@ class SystemInfoWindowManager @Inject constructor(
         )
 
         val spanCount = resolveSpanCount(activity.resources)
-        Timber.d("S4916: system info grid span count $spanCount")
         val gridLayoutManager = GridLayoutManager(activity, spanCount).apply {
             spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
                 override fun getSpanSize(position: Int): Int {
@@ -106,8 +105,12 @@ class SystemInfoWindowManager @Inject constructor(
         val report = currentReport
         when (itemId) {
             R.id.action_system_info_copy -> report?.let(::copyReport)
+            R.id.action_system_info_copy_full ->
+                report?.takeIf { it.hasSensitive }?.let {
+                    systemInfoDialogManager.confirmAndCopyFullReport(activity, it.fullText)
+                }
             R.id.action_system_info_save -> report?.let { activity.lifecycleScope.launch { saveReport(it) } }
-            R.id.action_system_info_share -> report?.let { share(activity, it.fullText) }
+            R.id.action_system_info_share -> report?.let { share(activity, it.maskedText) }
             R.id.action_system_info_expand_collapse -> toggleExpandCollapseAll(binding)
             // S4328: the "?" of the screen's own toolbar menu; the map decides through the host's id.
             R.id.action_help -> HelpOpenManager.open(activity, activity::class.java.simpleName, null)
@@ -118,6 +121,7 @@ class SystemInfoWindowManager @Inject constructor(
 
     fun render(binding: ActivitySystemInfoBinding, report: SystemInfoReport) {
         currentReport = report
+        binding.systemInfoToolbar.menu.findItem(R.id.action_system_info_copy_full)?.isVisible = report.hasSensitive
         updateExpandCollapseIcon(binding)
         filterAndSubmit(currentQuery)
     }
@@ -214,7 +218,8 @@ class SystemInfoWindowManager @Inject constructor(
         Toast.makeText(appContext, textToCopy, Toast.LENGTH_SHORT).show()
     }
 
-    private fun copyReport(report: SystemInfoReport) = appContext.copyTextToClipboard("System info", report.fullText)
+    private fun copyReport(report: SystemInfoReport) =
+        appContext.copyTextToClipboard("System info", report.maskedText)
 
     private fun share(activity: AppCompatActivity, text: String) {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -237,7 +242,7 @@ class SystemInfoWindowManager @Inject constructor(
     private suspend fun saveReport(report: SystemInfoReport) {
         val name = "fms_system_info_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.txt"
         try {
-            withContext(ioDispatcher) { writeReport(name, report.fullText) }
+            withContext(ioDispatcher) { writeReport(name, report.maskedText) }
             val message = appContext.getString(R.string.s0116_toast_saved_to_downloads, name)
             Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show()
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {

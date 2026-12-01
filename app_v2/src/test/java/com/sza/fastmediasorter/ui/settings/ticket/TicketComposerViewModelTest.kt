@@ -6,9 +6,12 @@ import com.sza.fastmediasorter.domain.identity.IdentityFailureReason
 import com.sza.fastmediasorter.domain.identity.IdentitySignInResult
 import com.sza.fastmediasorter.domain.identity.PrimaryGoogleAccount
 import com.sza.fastmediasorter.domain.model.feedback.FeedbackFolderChoice
+import com.sza.fastmediasorter.domain.model.ticket.TicketAttachmentRole
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
+import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
+import com.sza.fastmediasorter.domain.usecase.feedback.AttachFeedbackLogsUseCase
 import com.sza.fastmediasorter.domain.usecase.feedback.ObserveFeedbackFoldersUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.GetTicketProjectsUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.GrantTicketDriveAccessUseCase
@@ -42,6 +45,7 @@ class TicketComposerViewModelTest {
     private val getProjects = mockk<GetTicketProjectsUseCase>()
     private val observeOutbox = mockk<ObserveTicketOutboxUseCase>()
     private val grantAccess = mockk<GrantTicketDriveAccessUseCase>()
+    private val attachFeedbackLogs = mockk<AttachFeedbackLogsUseCase>()
     private val observeFolders = mockk<ObserveFeedbackFoldersUseCase>()
     private val activity = mockk<Activity>()
 
@@ -50,7 +54,14 @@ class TicketComposerViewModelTest {
         every { observeOutbox() } returns outboxRows
         coEvery { observeOutbox.refresh() } just Runs
         every { observeFolders() } returns flowOf(FeedbackFolderChoice())
-        return TicketComposerViewModel(mockk(), getProjects, observeOutbox, grantAccess, observeFolders)
+        return TicketComposerViewModel(
+            mockk(),
+            getProjects,
+            observeOutbox,
+            grantAccess,
+            attachFeedbackLogs,
+            observeFolders
+        )
     }
 
     private fun entry(
@@ -137,5 +148,88 @@ class TicketComposerViewModelTest {
 
         assertEquals(TicketComposerNotice.DriveAccessFailed, viewModel.state.value.notice)
         assertFalse(viewModel.state.value.busy)
+    }
+
+    @Test
+    fun `attaching logs appends the diagnostic archive attachment`() = runTest {
+        val archive = TicketAttachmentSource(
+            uri = "content://com.sza.fastmediasorter.fileprovider/cache/FastMediaSorter-logs-1.zip",
+            displayName = "FastMediaSorter-logs-1.zip",
+            mimeType = "application/zip",
+            role = TicketAttachmentRole.LOG
+        )
+        coEvery { attachFeedbackLogs() } returns archive
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.attachLogs()
+        advanceUntilIdle()
+
+        assertEquals(listOf(archive), viewModel.state.value.attachments)
+        assertEquals(archive.uri, viewModel.state.value.logArchiveUri)
+        assertFalse(viewModel.state.value.buildingLogs)
+        assertEquals(null, viewModel.state.value.notice)
+    }
+
+    @Test
+    fun `attaching logs twice replaces the previous generated archive and keeps other attachments`() = runTest {
+        val screenshot = TicketAttachmentSource(
+            uri = "content://media/screenshot.png",
+            displayName = "screenshot.png",
+            mimeType = "image/png",
+            role = TicketAttachmentRole.SCREENSHOT
+        )
+        val firstArchive = TicketAttachmentSource(
+            uri = "content://com.sza.fastmediasorter.fileprovider/cache/FastMediaSorter-logs-1.zip",
+            displayName = "FastMediaSorter-logs-1.zip",
+            mimeType = "application/zip",
+            role = TicketAttachmentRole.LOG
+        )
+        val secondArchive = TicketAttachmentSource(
+            uri = "content://com.sza.fastmediasorter.fileprovider/cache/FastMediaSorter-logs-2.zip",
+            displayName = "FastMediaSorter-logs-2.zip",
+            mimeType = "application/zip",
+            role = TicketAttachmentRole.LOG
+        )
+        coEvery { attachFeedbackLogs() } returnsMany listOf(firstArchive, secondArchive)
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.addAttachments(listOf(screenshot))
+        viewModel.attachLogs()
+        advanceUntilIdle()
+        viewModel.attachLogs()
+        advanceUntilIdle()
+
+        assertEquals(listOf(screenshot, secondArchive), viewModel.state.value.attachments)
+        assertEquals(secondArchive.uri, viewModel.state.value.logArchiveUri)
+    }
+
+    @Test
+    fun `attaching logs with no exportable files posts the no-logs notice`() = runTest {
+        coEvery { attachFeedbackLogs() } returns null
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.attachLogs()
+        advanceUntilIdle()
+
+        assertEquals(TicketComposerNotice.NoLogs, viewModel.state.value.notice)
+        assertTrue(viewModel.state.value.attachments.isEmpty())
+        assertFalse(viewModel.state.value.buildingLogs)
+    }
+
+    @Test
+    fun `a diagnostic archive build failure posts the logs-failed notice`() = runTest {
+        coEvery { attachFeedbackLogs() } throws AttachFeedbackLogsUseCase.ArchiveBuildFailed()
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.attachLogs()
+        advanceUntilIdle()
+
+        assertEquals(TicketComposerNotice.LogsFailed, viewModel.state.value.notice)
+        assertTrue(viewModel.state.value.attachments.isEmpty())
+        assertFalse(viewModel.state.value.buildingLogs)
     }
 }

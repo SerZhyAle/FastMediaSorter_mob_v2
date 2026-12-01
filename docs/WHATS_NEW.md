@@ -1,10 +1,11 @@
 ---
 layout: doc
 title: "What's New in Fast Media Sorter & Organizer"
+description: "Release notes for Fast Media Sorter & Organizer: what each version added or fixed, newest first, with a link to the full product history."
 permalink: /docs/WHATS_NEW.html
 ---
 
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 # What's New in Fast Media Sorter & Organizer {#whats-new-in-fastmediasorter-v2}
 
@@ -1346,7 +1347,7 @@ Note: the step-counter desktop tile ships only in the sideload build for now.
 ## What's New
 
 - **Create text notes from Browse** - write notes on local, SMB, SFTP, FTP, or cloud resources with a 5-action save panel (S0189)
-- **Central Google account** - one primary account via Credential Manager powers Drive and future Google integrations (S0200)
+- **Central Google account** - one primary account, chosen through Credential Manager, signs you in to Google Drive
 - **Universal input router** - D-pad, car steering, Bluetooth headset, and hardware keys mapped to semantic actions (S0230)
 - **VR image and GIF viewer** - 3D/VR toolbar icon opens images in immersive view with auto-detected stereo layout (S0238, VR flavor)
 - **IzzyOnDroid distribution** - fastlane metadata, changelog pipeline, and README badge prepared for catalog submission (S0215)

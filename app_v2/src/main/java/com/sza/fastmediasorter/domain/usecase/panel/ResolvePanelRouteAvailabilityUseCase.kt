@@ -140,6 +140,10 @@ class ResolvePanelRouteAvailabilityUseCase @Inject constructor(
             // needs the exchange layer, and the form hides that selector on its own.
             InternalRouteCatalog.KEY_FEEDBACK ->
                 Availability(availableInBuild = true, enabledAtRuntime = settings.enableFeedback)
+            // S4974: matches GeneralSettingsFragment.setupTicketInboxRow - no runtime toggle,
+            // gated solely on whether this build carries cloud support.
+            InternalRouteCatalog.KEY_TICKET_COMPOSER ->
+                Availability(availableInBuild = capability.isCloudAvailable(), enabledAtRuntime = true)
             // S1883: unlike system information, the companion needs the watch bridge, so it declares the
             // same capability-and-switch pair the quick voice route uses rather than a hardcoded true.
             // S2881: the two listen calls are that bridge in action, so they answer with the same pair -

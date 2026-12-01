@@ -52,14 +52,14 @@ steps:
     id: resize
     title: Make a gadget bigger or smaller
     text: |
-      Tap **Edit the desktop** in the long-press menu. Every square now shows a card, and each gadget has a handle in its corner. Drag the handle to make the gadget bigger or smaller - from its starting size up to the whole screen. Tap **Done** when it looks right.
+      Tap **Edit the desktop** in the long-press menu. Every square now shows a card, and each gadget has a handle in its corner. Drag the handle to make the gadget bigger or smaller - from its starting size up to the whole screen. A size that would cover another square is not applied - move that square out of the way first. Tap **Done** when it looks right.
 
       The size is remembered, also after a restart. A few gadgets keep a sensible minimum: **Clock** goes down to two squares by one, and **Translator** always stays at least two rows high so its text and result fit.
     image_bookmark:
       shot_id: launcher.widgets-resize-handle
       device_profile: phone
       screen_state: launcher-edit-mode-resize-gadget
-      alt: The launcher desktop in edit mode with a Weather gadget being enlarged by its corner handle, the squares below moved down
+      alt: The launcher desktop in edit mode with a Weather gadget being enlarged by its corner handle and an outline of the new size
       caption: "Dragging the corner handle to resize."
       title: "Screenshot: Resizing a gadget"
       desc: Desktop in edit mode, a Weather gadget mid-resize, portrait.

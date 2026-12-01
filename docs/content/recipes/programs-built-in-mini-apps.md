@@ -86,8 +86,8 @@ steps:
     text: |
       A wet touch screen presses itself: rain or a shower can switch a normal flashlight off, or open something else. **Water flashlight** lights the camera flash and the screen at full brightness together, then locks the screen. Only the time and the reminder **Locked. Use the buttons** stay on it, and touching the glass does nothing at all.
 
-      - To turn it off, press a **volume button**.
-      - The notification shade and the navigation buttons are hidden and the screen is pinned, so water cannot pull the shade down or press Back.
+      - To turn it off, press a **volume button** three times within two seconds, or hold it down for a second and a half. A single accidental press does nothing.
+      - The status bar and the navigation buttons are hidden, so water on the glass cannot pull the notification shade down or press Back. A deliberate swipe from the edge still brings the system bars back for a moment.
       - If you leave by a system gesture, the light goes out too - it never stays burning in your pocket.
 
       On a phone without a camera flash the lit screen is the light, and the lock still holds. This is not the water-lock mode some watches and phones have built in - no app can switch that one on.
@@ -96,9 +96,9 @@ steps:
       device_profile: phone
       screen_state: water-flashlight-locked
       alt: The water flashlight - a white screen at full brightness showing only the time and the words Locked. Use the buttons
-      caption: "Locked against touch - a volume button closes it."
+      caption: "Locked against touch - three presses of a volume button close it."
       title: "Screenshot: Water flashlight"
-      desc: Water flashlight running, screen pinned, system bars hidden, portrait.
+      desc: Water flashlight running, system bars hidden, portrait.
   - number: 5
     id: shade-flashlight
     title: The camera flash one tap away - Flashlight in the notification shade

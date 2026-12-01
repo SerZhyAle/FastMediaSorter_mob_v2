@@ -317,7 +317,10 @@ class WearPlaybackService : MediaSessionService() {
      */
     private fun onBroadcastPlaybackState(playbackState: Int) {
         when (playbackState) {
-            Player.STATE_READY -> broadcastPlayed = true
+            Player.STATE_READY -> {
+                broadcastPlayed = true
+                broadcastWalk?.markPlayed()
+            }
             Player.STATE_ENDED -> walkBroadcast(WearStreamFailure.ENDED)
             else -> Unit
         }

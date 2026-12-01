@@ -60,6 +60,16 @@ class SystemInfoActivity : AppCompatActivity() {
     }
 
     companion object {
-        fun createIntent(context: Context): Intent = Intent(context, SystemInfoActivity::class.java)
+        /**
+         * Marks a launch from Settings ("All about this application -> About system").
+         * The activity is non-exported, so only in-app callers can set this extra; pinned shortcuts
+         * and launcher cells omit it and remain gated by `enableSystemInfo`.
+         */
+        internal const val EXTRA_OPENED_FROM_SETTINGS = "extra_opened_from_settings"
+
+        fun createIntent(context: Context, openedFromSettings: Boolean = false): Intent =
+            Intent(context, SystemInfoActivity::class.java).apply {
+                if (openedFromSettings) putExtra(EXTRA_OPENED_FROM_SETTINGS, true)
+            }
     }
 }

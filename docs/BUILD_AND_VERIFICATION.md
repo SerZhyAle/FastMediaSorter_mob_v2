@@ -1,11 +1,12 @@
 ---
 layout: doc
 title: "Build and Verification"
+description: "Public build and verification boundaries of Fast Media Sorter: prerequisites, prebuilt native libraries, the GitHub checks and what a source checkout covers."
 permalink: /docs/BUILD_AND_VERIFICATION.html
 lang: en
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 # Build and Verification
 

@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.player.helpers
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
+import android.graphics.drawable.LayerDrawable
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
@@ -165,8 +166,8 @@ class ImageDrawOverlayManager(
         // S1648: deferred from bindToolbar - by this point the same preferences file has already been
         // read for the last colour above, so the swatch costs nothing extra, and the overlay is only
         // now becoming visible.
-        toolbarRoot?.findViewById<View>(com.sza.fastmediasorter.R.id.color_custom)?.backgroundTintList =
-            android.content.res.ColorStateList.valueOf(DrawEditorPrefs.getCustomColor(activity))
+        toolbarRoot?.findViewById<View>(com.sza.fastmediasorter.R.id.color_custom)
+            ?.applySwatchTint(DrawEditorPrefs.getCustomColor(activity))
         canvas.markClean()
         updateToolbarDirtyState()
     }
@@ -359,7 +360,7 @@ class ImageDrawOverlayManager(
         )
         fixedSwatches.forEach { (id, argb) ->
             root.findViewById<View>(id)?.apply {
-                backgroundTintList = android.content.res.ColorStateList.valueOf(argb)
+                applySwatchTint(argb)
                 setOnClickListener { setActiveColor(argb) }
             }
         }
@@ -375,7 +376,7 @@ class ImageDrawOverlayManager(
                     initialColor = DrawEditorPrefs.getCustomColor(activity)
                 ) { picked ->
                     DrawEditorPrefs.setCustomColor(activity, picked)
-                    backgroundTintList = android.content.res.ColorStateList.valueOf(picked)
+                    applySwatchTint(picked)
                     setActiveColor(picked)
                 }.show()
             }
@@ -524,6 +525,21 @@ class ImageDrawOverlayManager(
         DrawTool.ERASER -> com.sza.fastmediasorter.R.drawable.ic_eraser
         DrawTool.TEXT -> com.sza.fastmediasorter.R.drawable.ic_draw_text
         DrawTool.CROP -> com.sza.fastmediasorter.R.drawable.ic_crop
+    }
+
+    /**
+     * S4961 - colour the swatch's fill layer only. The swatch drawable is a
+     * layer-list whose outer ring is a fixed white outline; a whole-background
+     * tint recolours that outline with the swatch colour too, which is how the
+     * black swatch vanished into the grey toolbar. mutate() first: the four
+     * swatches share the drawable's ConstantState, so an unmutated tint would
+     * leak the last colour onto every swatch.
+     */
+    private fun View.applySwatchTint(argb: Int) {
+        backgroundTintList = null
+        (background?.mutate() as? LayerDrawable)
+            ?.findDrawableByLayerId(R.id.draw_swatch_fill)
+            ?.setTint(argb)
     }
 
     private fun updateToolbarSelection(root: View) {

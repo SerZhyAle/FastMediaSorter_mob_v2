@@ -1,11 +1,14 @@
 ---
 layout: doc
-title: "📖 How-To Guides"
+title: "How-To Guides"
+description: "Step-by-step guides for everyday tasks in Fast Media Sorter & Organizer: real-life scenarios first, then a reference of single-feature recipes."
 permalink: /docs/HOW_TO.html
 ---
-<sub class="doc-stamp">26.11.26 07:50</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
-# 📖 How-To Guides
+<a id="-how-to-guides"></a>
+
+# How-To Guides
 
 Step-by-step instructions for common tasks.
 

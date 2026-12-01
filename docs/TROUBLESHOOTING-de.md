@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "🔧 Troubleshooting Guide"
+title: "Troubleshooting Guide"
+description: "Lösungen für häufige Probleme in Fast Media Sorter & Organizer: Netzwerkverbindungen, langsame Ordner, Dateifehler, Abstürze, Anzeige, Übersetzung, Streams."
 permalink: /docs/TROUBLESHOOTING-de.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="de" dir="ltr" markdown="1">
 
-# 🔧 Leitfaden zur Problembehebung
+<a id="-leitfaden-zur-problembehebung"></a>
+
+# Leitfaden zur Problembehebung
 
 Aktueller Leitfaden zur Problembehebung für Fast Media Sorter & Organizer. Nutze das maßgebliche Varianten-Raster in [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md), wenn das Problem vom gewählten Build-Pfad abhängt (Standard, Lite, Photos, Legacy oder XR / noLegal).
 

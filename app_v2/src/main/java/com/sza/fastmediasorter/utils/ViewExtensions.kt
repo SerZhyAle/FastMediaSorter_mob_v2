@@ -8,7 +8,9 @@ import android.text.TextPaint
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
 import android.widget.TextView
+import androidx.annotation.AttrRes
 import androidx.annotation.DimenRes
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.ViewCompat
@@ -159,9 +161,22 @@ fun View.applySystemBarInsetPadding(
  * sit over app content and `enableEdgeToEdge()` already picks the shade.
  */
 fun Activity.matchSystemBarIconsToBackground() {
-    val background = MaterialColors.getColor(this, android.R.attr.colorBackground, Color.WHITE)
+    window.matchSystemBarIconsToBackground(android.R.attr.colorBackground)
+}
+
+/**
+ * Sets the status and navigation bar icon shade on a [Window] from its resolved [backgroundAttr] (S4703, S4962).
+ *
+ * Full-screen dialog windows (`windowIsFloating = false`) own a separate [Window] that does not inherit
+ * the host activity's `enableEdgeToEdge()` or `WindowInsetsController` appearance, leaving status bar
+ * icons white on light-theme surfaces unless the dialog window applies its own icon shade.
+ */
+fun Window.matchSystemBarIconsToBackground(
+    @AttrRes backgroundAttr: Int = android.R.attr.colorBackground,
+) {
+    val background = MaterialColors.getColor(context, backgroundAttr, Color.WHITE)
     val darkIcons = MaterialColors.isColorLight(background)
-    WindowCompat.getInsetsController(window, window.decorView).apply {
+    WindowCompat.getInsetsController(this, decorView).apply {
         isAppearanceLightStatusBars = darkIcons
         isAppearanceLightNavigationBars = darkIcons
     }

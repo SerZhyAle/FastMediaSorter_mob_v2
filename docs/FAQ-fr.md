@@ -1,17 +1,20 @@
 ---
 layout: doc
-title: "❓ Foire aux questions (FAQ)"
+title: "Foire aux questions (FAQ)"
+description: "Réponses aux questions fréquentes sur Fast Media Sorter & Organizer : fichiers, réseau et cloud, lecture, capture, confidentialité, flux et Wear OS."
 permalink: /docs/FAQ-fr.html
 lang: fr
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="fr" markdown="1">
 
 <div lang="fr" dir="ltr" markdown="1">
 
-# ❓ Foire aux questions (FAQ)
+<a id="-foire-aux-questions-faq"></a>
+
+# Foire aux questions (FAQ)
 
 ---
 
@@ -44,12 +47,12 @@ Oui ! Fast Media Sorter & Organizer propose une variété de widgets d'écran d'
 ### L'application peut-elle remplacer mon écran d'accueil ?
 Dans **Standard/noLegal** : **Paramètres → Général → Fenêtre de démarrage principale → Écran d'accueil de l'appareil**, puis choisir Fast Media Sorter & Organizer comme accueil Android. Le **Bureau comme fenêtre principale** ne remplace pas le lanceur système.
 
-[Matrice des fonctions (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Matrice des fonctions (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Comment arrêter que l'application soit mon écran d'accueil ?
 Choisissez **Quitter le mode lanceur** dans Démarrer, une autre fenêtre initiale ou une autre application d'accueil par défaut dans Android. La disposition est conservée ; le chemin système varie selon l'appareil.
 
-[Matrice des fonctions (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Matrice des fonctions (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Pourquoi ma tablette est-elle revenue à son ancien écran d'accueil après un redémarrage ?
 Vérifiez l'accueil Android par défaut et la fenêtre initiale. Choisissez **Toujours** si proposé. Firmware, mise à jour ou réinitialisation peuvent changer ce choix ; un redémarrage ne prouve pas la cause. Indiquez modèle et version Android.
@@ -120,7 +123,7 @@ Les fichiers s'ouvrent à la demande, mais affichage, miniatures ou lecture peuv
 ### Puis-je partager des dossiers PC avec l'application ?
 **Oui** - Fast Media Sorter & Sharing for Windows publie les dossiers PC choisis via SFTP et affiche un code QR / une configuration `.fmscfg`. Sur le téléphone, utilisez **Importer depuis companion** ou **Scanner le code QR** sur l'écran Ajouter une ressource. Voir le guide côté PC : [Comment publier des dossiers PC vers Android](https://serzhyale.github.io/FastMediaSorter_Lite/publish-folders-android.html).
 
-[Matrice des fonctions (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Matrice des fonctions (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Pourquoi les vignettes ne se chargent-elles pas pour les fichiers réseau ?
 Les vignettes réseau se génèrent **à la demande** pour économiser la bande passante. Faites défiler lentement ou attendez quelques secondes qu'elles apparaissent.
@@ -287,7 +290,7 @@ Touchez le **nom du morceau** affiché pendant le diaporama pour passer à un au
 ### Cela fonctionne-t-il avec toutes les éditions ?
 Standard, noLegal, Legacy, VR, XR et FOSS prennent en charge l'audio persistant en arrière-plan. Lite : audio local sans service persistant ; Photos : aucun audio. Réseau/cloud dépendent aussi de l'édition.
 
-[Matrice des fonctions (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Matrice des fonctions (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ---
 
@@ -296,7 +299,7 @@ Standard, noLegal, Legacy, VR, XR et FOSS prennent en charge l'audio persistant 
 ### Fast Media Sorter & Organizer lit-il la radio Internet ? {#fastmediasorter-lit-il-la-radio-internet-}
 **Flux** prend en charge radio HTTP(S)/ICY, HLS/DASH et RTSP selon source/codec. Disponible dans **Standard, noLegal, Legacy, VR, XR**, pas **Lite, Photos, FOSS**. Une URL ne contourne pas incompatibilités ou DRM.
 
-[Matrice des fonctions (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Matrice des fonctions (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Comment ouvrir l'écran Flux ?
 Touchez **Flux** dans le menu déroulant de la fenêtre principale (visible lorsque les Flux sont activés). Vous pouvez aussi y accéder via **Paramètres > Médias > Flux**, où se trouve l'interrupteur principal.
@@ -328,7 +331,7 @@ Oui, pour les flux vidéo - touchez **Cast** dans le lecteur et choisissez un Ch
 ### Fast Media Sorter & Organizer fonctionne-t-il sur les montres connectées Wear OS ?
 L'**app Wear OS** séparée exige au moins API 28 ; APK sur la montre. Liaison téléphone : **Standard/noLegal**, identifiants/signatures compatibles. Le **cadran WFF v4** séparé nécessite Wear OS 6 / API 36.
 
-[Matrice des fonctions (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Matrice des fonctions (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Que puis-je faire sur la montre ?
 Le code Wear actuel propose médias locaux/réseau, transferts téléphone, flux, enregistrement et outils. Les paramètres/ressources compatibles se synchronisent, pas tous les réglages du téléphone. Pas de client cloud indépendant. **Les versions publiées peuvent proposer moins que le code** ; consultez la description de téléchargement/version.

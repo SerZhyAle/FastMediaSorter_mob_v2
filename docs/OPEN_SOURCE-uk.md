@@ -1,6 +1,7 @@
 ---
 layout: doc
 title: "Повідомлення про відкрите ПЗ"
+description: "Компоненти з відкритим кодом у збірках Fast Media Sorter & Organizer: ліцензія кожної бібліотеки, збірки, де вона є, і посилання на код."
 permalink: /docs/OPEN_SOURCE-uk.html
 ---
 

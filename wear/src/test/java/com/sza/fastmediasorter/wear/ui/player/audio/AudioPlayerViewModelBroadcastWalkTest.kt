@@ -173,6 +173,40 @@ class AudioPlayerViewModelBroadcastWalkTest {
     }
 
     @Test
+    fun `a reconnect that fails before it plays ends on the failure screen after one question`() =
+        runTest(dispatcher) {
+            stubAliveProducerWithDeadEndpoints()
+            val viewModel = obtain(ViewModelStore())
+            advanceUntilIdle()
+
+            listener.captured.onPlaybackStateChanged(Player.STATE_READY)
+            listener.captured.onPlayerError(networkError())
+            advanceUntilIdle()
+            listener.captured.onPlayerError(networkError())
+            advanceUntilIdle()
+
+            coVerify(exactly = 1) { walk.afterEnd(record) }
+            assertEquals(WearStreamFailure.FAILED, viewModel.uiState.value.streamFailure)
+        }
+
+    @Test
+    fun `a reconnect that played lets a later end ask again`() = runTest(dispatcher) {
+        stubAliveProducerWithDeadEndpoints()
+        val viewModel = obtain(ViewModelStore())
+        advanceUntilIdle()
+
+        listener.captured.onPlaybackStateChanged(Player.STATE_READY)
+        listener.captured.onPlayerError(networkError())
+        advanceUntilIdle()
+        listener.captured.onPlaybackStateChanged(Player.STATE_READY)
+        listener.captured.onPlayerError(networkError())
+        advanceUntilIdle()
+
+        coVerify(exactly = 2) { walk.afterEnd(record) }
+        assertNull(viewModel.uiState.value.streamFailure)
+    }
+
+    @Test
     fun `a screen in the background shows the failure without walking`() = runTest(dispatcher) {
         val viewModel = obtain(ViewModelStore())
         advanceUntilIdle()
@@ -212,6 +246,13 @@ class AudioPlayerViewModelBroadcastWalkTest {
         advanceUntilIdle()
 
         coVerify(exactly = 0) { walk(any(), any()) }
+    }
+
+    /** The producer answers the after-end question while no endpoint after the failed one plays. */
+    private fun stubAliveProducerWithDeadEndpoints() {
+        coEvery { walk(any(), false) } returns null
+        coEvery { walk(any(), true) } returns WearBroadcastPlayback.Playable(RELAY_URL, "Mic", false, relayRoute)
+        coEvery { walk.afterEnd(record) } returns WearAfterEndAnswer.ALIVE
     }
 
     private fun networkError() = PlaybackException(

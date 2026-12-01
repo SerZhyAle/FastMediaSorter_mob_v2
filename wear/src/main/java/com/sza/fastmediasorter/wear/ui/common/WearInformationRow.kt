@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +32,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
-import timber.log.Timber
 
 private val INFORMATION_ROW_VERTICAL_PADDING = 2.dp
 private const val INFORMATION_ROW_COLUMNS = 2
@@ -120,9 +118,6 @@ fun WearInformationRow(
 
     BoxWithConstraints(modifier = commonModifier, propagateMinConstraints = true) {
         val stacked = narrow || pairNeedsFullWidth(label, value, constraints)
-        LaunchedEffect(label, stacked) {
-            Timber.d("S4738: information row caption=$label stacked=$stacked")
-        }
         InformationRowContent(label, value, accentColor, stacked)
     }
 }

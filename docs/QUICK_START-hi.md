@@ -1,15 +1,18 @@
 ---
 layout: doc
-title: "🚀 त्वरित आरंभ मार्गदर्शिका - Fast Media Sorter & Organizer"
+title: "त्वरित आरंभ मार्गदर्शिका - Fast Media Sorter & Organizer"
+description: "Fast Media Sorter & Organizer की पहली शुरुआत के लिए छोटी गाइड: संस्करण चुनें, एक्सेस दें, पहला फ़ोल्डर या नेटवर्क शेयर जोड़ें और देखना शुरू करें।"
 permalink: /docs/QUICK_START-hi.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="hi" dir="ltr" markdown="1">
 
 <a id="-त्वरित-आरंभ-मार्गदर्शिका---fastmediasorter-v2"></a>
 
-# 🚀 त्वरित आरंभ मार्गदर्शिका - Fast Media Sorter & Organizer
+<a id="-त्वरित-आरंभ-मार्गदर्शिका---fast-media-sorter--organizer"></a>
+
+# त्वरित आरंभ मार्गदर्शिका - Fast Media Sorter & Organizer
 
 *5 मिनट में शुरू करें! शुरुआती लोगों के लिए आसान मार्गदर्शिका.*
 

@@ -36,7 +36,7 @@ steps:
     id: dim-face
     title: What the dimmed screen shows
     text: |
-      While the screen is dimmed or already blacked out, it can still show the time: turn on **Show clock and status while dimmed**, in the **Desktop** group, to draw the clock together with the same status indicators the tray shows - SIM signal, network type and roaming, Bluetooth device count, transfer speed and Wi-Fi generation - folding extra notifications into a plain count once there are too many to fit. The whole face turns to landscape by the device's own sensor, and a larger tap ring with four compass sparks marks where to tap or swipe to wake the desktop.
+      While the screen is dimmed or already blacked out, it can still show the time: open **Screens and wallpaper** in the **Appearance** group and turn on **Show clock and status while dimmed** to draw the clock together with the same status indicators the tray shows - SIM signal, network type and roaming, Bluetooth device count, transfer speed and Wi-Fi generation - folding extra notifications into a plain count once there are too many to fit. The whole face turns to landscape by the device's own sensor. A single tap does not wake the screen: it only sends out a ring with four compass sparks from your finger. Double-tap, touch and hold, or press any key to bring the desktop back; a tap on the clock itself opens your alarms, and a touch and hold on the clock opens your calendar.
     image_bookmark:
       shot_id: launcher.dim-screen-clock-face
       device_profile: phone
@@ -71,8 +71,8 @@ steps:
 outcome: |
   The desktop turns off exactly when you want it to - never, on a fixed clock, or on its own schedule while charging - with a warning dim first and a clock you can still glance at once it goes dark.
 tips:
-  - "**Nothing on the dim screen?** Turn on **Show clock and status while dimmed** in the **Desktop** group - it is off until you switch it on."
-  - "**Device without a real lock?** The subtitle under **Screen timeout** says so, and the desktop uses its own black overlay instead - any tap or key brings it back."
+  - "**Nothing on the dim screen?** Turn on **Show clock and status while dimmed** in **Screens and wallpaper** (**Appearance** group) - it is off until you switch it on."
+  - "**Device without a real lock?** The subtitle under **Screen timeout** says so, and the desktop uses its own black overlay instead - a double tap, a touch and hold, or any key brings it back."
   - "**Want a gesture that locks it instantly?** See [Customizing navigation gestures and shortcuts](page:launcher.desktop-gestures-and-shortcuts)."
 next_recipes:
   - title: Your launcher desktop

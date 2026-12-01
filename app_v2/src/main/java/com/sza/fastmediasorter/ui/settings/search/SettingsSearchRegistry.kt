@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.settings.search
 
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
+import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.ui.settings.SettingsSearchIndex
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -60,6 +61,19 @@ class SettingsSearchRegistry @Inject constructor(
         // S0880: the per-type registration buttons + toggles moved into DefaultAppsDialogFragment (not
         // scanned by the layout source); only the launcher remains searchable in the settings screen.
         "btnOpenDefaultAppsDialog" -> mediaCapabilities.supportsDefaultPlayer
+        else -> true
+    }
+
+    /**
+     * [search] narrowed to the rows the screen shows for [settings]. A row its fragment hides on a
+     * live setting value would otherwise be listed, and picking it lands where the row is GONE.
+     */
+    fun search(query: String, settings: AppSettings): List<SettingsSearchIndex> =
+        search(query).filter { entry -> isShownForSettings(entry.key, settings) }
+
+    private fun isShownForSettings(key: String, settings: AppSettings): Boolean = when (key) {
+        // Mirrors OperationsSettingsFragment (S0438): GONE while global Prevent Sleep is on.
+        "rowKeepScreenOnPlayer" -> !settings.preventSleep
         else -> true
     }
 

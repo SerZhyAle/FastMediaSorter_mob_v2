@@ -1,17 +1,20 @@
 ---
 layout: doc
-title: "❓ Domande frequenti (FAQ)"
+title: "Domande frequenti (FAQ)"
+description: "Risposte alle domande frequenti su Fast Media Sorter & Organizer: file, rete e cloud, riproduzione, cattura, privacy, stream e Wear OS."
 permalink: /docs/FAQ-it.html
 lang: it
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="it" markdown="1">
 
 <div lang="it" dir="ltr" markdown="1">
 
-# ❓ Domande frequenti (FAQ)
+<a id="-domande-frequenti-faq"></a>
+
+# Domande frequenti (FAQ)
 
 ---
 
@@ -46,12 +49,12 @@ Sì! Fast Media Sorter & Organizer include una varietà di widget per la scherma
 ### L'app può sostituire la mia schermata Home?
 In **Standard/noLegal**: **Impostazioni → Generali → Finestra di avvio principale → Schermata Home del dispositivo**, poi scegliere Fast Media Sorter & Organizer come Home Android. Il **Scrivania come finestra principale** non sostituisce il launcher di sistema.
 
-[Matrice delle funzioni (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Matrice delle funzioni (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Come faccio a smettere di usare l'app come schermata Home?
 Scegliere **Esci dalla modalità launcher**, un'altra finestra iniziale o un'altra app Home predefinita in Android. Il layout resta salvato; il percorso Android varia per dispositivo.
 
-[Matrice delle funzioni (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Matrice delle funzioni (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Perché il mio tablet è tornato alla vecchia schermata Home dopo un riavvio?
 Controllare Home predefinita e finestra iniziale. Scegliere **Sempre** se offerto. Firmware, aggiornamenti o ripristini possono cambiare la scelta; il solo riavvio non prova la causa. Segnalare modello e Android.
@@ -122,7 +125,7 @@ I file si aprono su richiesta, ma visualizzazione, miniature o riproduzione poss
 ### Posso condividere le cartelle del PC con l'app?
 **Sì** - Fast Media Sorter & Sharing for Windows pubblica le cartelle del PC scelte tramite SFTP e mostra un codice QR / una configurazione `.fmscfg`. Sul telefono, usa **Importa da companion** oppure **Scansiona codice QR** nella schermata Aggiungi risorsa. Vedi la guida lato PC: [Come pubblicare le cartelle del PC su Android](https://serzhyale.github.io/FastMediaSorter_Lite/publish-folders-android.html).
 
-[Matrice delle funzioni (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Matrice delle funzioni (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Perché le miniature non si caricano per i file di rete?
 Le miniature di rete si generano **su richiesta** per risparmiare banda. Scorri lentamente o attendi qualche secondo perché appaiano.
@@ -289,7 +292,7 @@ Tocca il **nome della traccia** mostrato durante la presentazione per passare a 
 ### Funziona con tutte le versioni?
 Standard, noLegal, Legacy, VR, XR e FOSS supportano audio persistente in background. Lite: audio locale senza servizio persistente; Photos: niente audio. Rete/cloud dipendono anche dall'edizione.
 
-[Matrice delle funzioni (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Matrice delle funzioni (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ---
 
@@ -298,7 +301,7 @@ Standard, noLegal, Legacy, VR, XR e FOSS supportano audio persistente in backgro
 ### Fast Media Sorter & Organizer riproduce la radio Internet? {#fastmediasorter-riproduce-la-radio-internet}
 **Flussi** supporta radio HTTP(S)/ICY, HLS/DASH e RTSP secondo fonte/codec. Disponibile in **Standard, noLegal, Legacy, VR, XR**, non **Lite, Photos, FOSS**. Un URL non supera incompatibilità o DRM.
 
-[Matrice delle funzioni (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Matrice delle funzioni (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Come apro la schermata Streams?
 Tocca **Streams** nel menu a tendina della finestra principale (visibile quando Streams è attivo). Puoi raggiungerla anche tramite **Impostazioni > Media > Streams**, dove si trova l'interruttore principale.
@@ -328,7 +331,7 @@ Sì, per gli stream video - tocca **Cast** nel player e scegli un Chromecast sul
 ### Fast Media Sorter & Organizer funziona su smartwatch Wear OS? {#fastmediasorter-funziona-su-smartwatch-wear-os}
 L'**app Wear OS** separata richiede almeno API 28; APK sull'orologio. Collegamento telefono: **Standard/noLegal**, identità/firme compatibili. Il **quadrante WFF v4** separato richiede Wear OS 6 / API 36.
 
-[Matrice delle funzioni (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Matrice delle funzioni (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Cosa posso fare sullo smartwatch?
 Il codice Wear attuale include media locali/rete, trasferimenti telefono, flussi, registrazione e strumenti. Sincronizza impostazioni/risorse compatibili, non tutte quelle del telefono. Nessun client cloud autonomo. **Le versioni pubblicate possono avere meno funzioni del codice**; verificare descrizione download/release.

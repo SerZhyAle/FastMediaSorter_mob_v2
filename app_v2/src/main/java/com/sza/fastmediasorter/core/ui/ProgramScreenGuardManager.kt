@@ -66,12 +66,12 @@ class ProgramScreenGuardManager @Inject constructor(
 
     /** [admit] for the route [activity]'s class guards; an unguarded screen runs [onAdmitted] at once. */
     fun admitScreen(activity: ComponentActivity, onAdmitted: () -> Unit) {
-        val routeKey = ProgramScreenGuardCatalog.screenRouteKeyFor(activity.javaClass)
+        val routeKey = ProgramScreenGuardCatalog.screenRouteKeyFor(activity)
         if (routeKey == null) onAdmitted() else admit(activity, routeKey, onAdmitted)
     }
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
-        val routeKey = ProgramScreenGuardCatalog.screenRouteKeyFor(activity.javaClass)
+        val routeKey = ProgramScreenGuardCatalog.screenRouteKeyFor(activity)
         if (routeKey != null && activity is ComponentActivity) observe(activity, routeKey)
     }
 

@@ -1,15 +1,18 @@
 ---
 layout: doc
-title: "🚀 কুইক স্টার্ট গাইড - Fast Media Sorter & Organizer"
+title: "কুইক স্টার্ট গাইড - Fast Media Sorter & Organizer"
+description: "Fast Media Sorter & Organizer প্রথমবার চালানোর সংক্ষিপ্ত গাইড: সংস্করণ বাছাই, অ্যাক্সেস দেওয়া, প্রথম ফোল্ডার বা নেটওয়ার্ক শেয়ার যোগ করে শুরু করা।"
 permalink: /docs/QUICK_START-bn.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="bn" dir="ltr" markdown="1">
 
 <a id="-কুইক-স্টার্ট-গাইড---fastmediasorter-v2"></a>
 
-# 🚀 কুইক স্টার্ট গাইড - Fast Media Sorter & Organizer
+<a id="-কুইক-স্টার্ট-গাইড---fast-media-sorter--organizer"></a>
+
+# কুইক স্টার্ট গাইড - Fast Media Sorter & Organizer
 
 *৫ মিনিটে শুরু করুন! নতুনদের জন্য সহজ গাইড।*
 

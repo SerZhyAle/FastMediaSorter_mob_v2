@@ -501,6 +501,7 @@ object LauncherGridGeometry {
                 renderRow = unpackedRenderRow,
                 headerRows = headerRows,
                 collapsedHeaderRows = collapsedHeaderRows,
+                lastSectionEndExclusive = rowsFor(stored),
             ),
         )
     }

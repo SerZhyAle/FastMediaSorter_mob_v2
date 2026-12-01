@@ -20,7 +20,7 @@ steps:
     id: remap
     title: Remap any command to your remote, gamepad, keyboard or mouse
     text: |
-      Open **Settings**, **General**, and tap **Controls & Keybindings** to reach the key-binding screen for navigation and playback. Every command - grouped as **Playback**, **Navigation**, **Browser Actions**, **View & Zoom**, **Audio & Subtitles**, **Sorting Actions**, **System UI** and more - can be reassigned to a D-pad button, a gamepad button, a keyboard key or a mouse button. The **Browser Actions** group is remapped on its own, separate from the player's transport buttons, because the app reads which surface is active before deciding what a button does - the same physical button can browse a file list in one place and skip a track in another. Reset one group at a time from its own menu, or use the reset-all action to put every binding back to its factory defaults.
+      Open **Settings**, switch to the **Management** tab, and tap **Controls & Keybindings** to reach the key-binding screen for navigation and playback. Every command - grouped as **Playback**, **Navigation**, **Browser Actions**, **View & Zoom**, **Audio & Subtitles**, **Sorting Actions**, **System UI** and more - can be reassigned to a D-pad button, a gamepad button, a keyboard key or a mouse button. The **Browser Actions** group is remapped on its own, separate from the player's transport buttons, because the app reads which surface is active before deciding what a button does - the same physical button can browse a file list in one place and skip a track in another. Reset one group at a time from its own menu, or use the reset-all action to put every binding back to its factory defaults.
     image_bookmark:
       shot_id: settings.controls-keybindings-screen
       device_profile: tv
@@ -105,6 +105,6 @@ next_recipes:
     description: Keyboard, D-pad and remote-control navigation across the app.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.11.30 20:45</sub>
 
 Remap any command to a [D-pad](term:d-pad), gamepad, keyboard or mouse button, move fast through large grids, and always see where focus is with the travelling focus frame - plus readable VR gesture names and a Permissions screen, empty lists and custom views that all take D-pad focus the way the rest of the app does.

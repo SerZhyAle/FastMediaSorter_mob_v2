@@ -1,10 +1,11 @@
 ---
 layout: doc
 title: "Завантаження APK Fast Media Sorter & Organizer"
+description: "Де завантажити APK Fast Media Sorter & Organizer: GitHub Releases, як називаються файли і чому Android показує попередження під час встановлення."
 permalink: /docs/DOWNLOADS-uk.html
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <a id="завантаження-apk-fastmediasorter"></a>
 

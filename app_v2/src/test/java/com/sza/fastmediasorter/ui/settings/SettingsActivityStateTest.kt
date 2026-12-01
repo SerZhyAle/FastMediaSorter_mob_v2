@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.settings
 
+import android.os.Build
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,5 +47,47 @@ class SettingsActivityStateTest {
         )
 
         assertEquals(0, position)
+    }
+
+    @Test
+    fun resolveTopInset_prefersLargerOfStatusBarAndCutout() {
+        assertEquals(128, SettingsActivity.resolveTopInset(statusBarTop = 84, systemAndCutoutTop = 128))
+        assertEquals(96, SettingsActivity.resolveTopInset(statusBarTop = 96, systemAndCutoutTop = 72))
+    }
+
+    @Test
+    fun resolveBottomInset_usesImeInsetOnApi30AndAbove() {
+        val bottom = SettingsActivity.resolveBottomInset(
+            sdkInt = Build.VERSION_CODES.VANILLA_ICE_CREAM,
+            navBarBottom = 64,
+            systemAndCutoutBottom = 64,
+            imeBottom = 860,
+        )
+
+        assertEquals(860, bottom)
+    }
+
+    @Test
+    fun resolveBottomInset_fallsBackToNavAndCutoutWhenImeHidden() {
+        val bottom = SettingsActivity.resolveBottomInset(
+            sdkInt = Build.VERSION_CODES.VANILLA_ICE_CREAM,
+            navBarBottom = 64,
+            systemAndCutoutBottom = 80,
+            imeBottom = 0,
+        )
+
+        assertEquals(80, bottom)
+    }
+
+    @Test
+    fun resolveBottomInset_ignoresImeBelowApi30() {
+        val bottom = SettingsActivity.resolveBottomInset(
+            sdkInt = Build.VERSION_CODES.Q,
+            navBarBottom = 48,
+            systemAndCutoutBottom = 48,
+            imeBottom = 860,
+        )
+
+        assertEquals(48, bottom)
     }
 }

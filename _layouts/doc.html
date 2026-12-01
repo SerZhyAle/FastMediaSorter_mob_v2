@@ -4,8 +4,8 @@
   The page language and its siblings come from the source path: NAME.md is English and NAME-<slug>.md
   is the translation for each further language of _data/languages.yml (S4117). A sibling whose file
   does not exist is not offered, so no language link ever leads to a 404 (SITE-STRUCTURE rule 9).
-  RU / EN / UA live in the header menu and are remembered in sza-lang; every further locale is the
-  text-only row under the header and is never stored (PAGE-STYLE section 4.2).
+  Every locale the page has is an item of the header menu; only RU / EN / UA are remembered in
+  sza-lang, a further locale is never stored (PAGE-STYLE section 4.2, S1268 finding F42).
 {%- endcomment -%}
 {%- assign doc_stem = page.path | remove: '.md' -%}
 {%- assign doc_lang = 'en' -%}
@@ -31,7 +31,6 @@
 {%- assign doc_en = nil -%}
 {%- assign doc_ru = nil -%}
 {%- assign doc_uk = nil -%}
-{%- assign doc_further_count = 0 -%}
 {%- comment -%} Siblings share the URL directory, so 13 lookups scan a handful of pages, not the whole site. {%- endcomment -%}
 {%- assign doc_family_pages = site.pages | where: "dir", page.dir -%}
 {%- capture doc_alternates -%}
@@ -46,24 +45,17 @@
   {%- if lang.code == 'en' -%}{%- assign doc_en = lang_page -%}
   {%- elsif lang.code == 'ru' -%}{%- assign doc_ru = lang_page -%}
   {%- elsif lang.code == 'uk' -%}{%- assign doc_uk = lang_page -%}
-  {%- else -%}{%- assign doc_further_count = doc_further_count | plus: 1 -%}
   {%- endif %}
     <link rel="alternate" hreflang="{{ lang.code }}" href="{{ lang_page.url | absolute_url }}">
 {%- endfor -%}
 {%- endcapture -%}
-{%- capture doc_further_links -%}
+{%- capture doc_further_items -%}
 {%- for lang in site.data.languages -%}
   {%- if lang.code == 'en' or lang.code == 'ru' or lang.code == 'uk' -%}{%- continue -%}{%- endif -%}
-  {%- assign lang_label = lang.code | split: '-' | first | upcase -%}
-  {%- if lang.code == doc_lang %}
-        <span aria-current="page" lang="{{ lang.code }}" title="{{ lang.endonym }}">{{ lang_label }}</span>
-    {%- continue -%}
-  {%- endif -%}
   {%- assign lang_path = doc_base | append: '-' | append: lang.slug | append: '.md' -%}
   {%- assign lang_page = doc_family_pages | where: "path", lang_path | first -%}
-  {%- if lang_page %}
-        <a href="{{ lang_page.url | relative_url }}" hreflang="{{ lang.code }}" lang="{{ lang.code }}" title="{{ lang.endonym }}">{{ lang_label }}</a>
-  {%- endif -%}
+  {%- unless lang_page -%}{%- continue -%}{%- endunless %}
+                        <a href="{{ lang_page.url | relative_url }}" class="doc-lang-item{% if doc_lang == lang.code %} active{% endif %}" data-lang="{{ lang.code }}" hreflang="{{ lang.code }}" lang="{{ lang.code }}"{% if doc_lang == lang.code %} aria-current="page"{% endif %}><span>{{ lang.endonym }}</span><span class="lang-code">{{ lang.slug }}</span></a>
 {%- endfor -%}
 {%- endcapture -%}
 {%- if doc_lang == 'ru' -%}
@@ -79,10 +71,10 @@
   {%- assign t_first = 'Первый запуск' -%}
   {%- assign t_perms = 'Разрешения' -%}
   {%- assign t_toc = 'На этой странице' -%}
-  {%- assign t_langs = 'Языки' -%}
   {%- assign t_privacy = 'Политика конфиденциальности' -%}
   {%- assign t_terms = 'Условия использования' -%}
   {%- assign t_support = 'Поддержка' -%}
+  {%- assign t_issues = 'Сообщить о проблеме' -%}
   {%- assign t_footer = 'Fast Media Sorter &copy; 2026 SerZhyAle. Бесплатный органайзер с открытым исходным кодом.' -%}
 {%- elsif doc_lang == 'uk' -%}
   {%- assign doc_suffix = '-uk' -%}
@@ -97,10 +89,10 @@
   {%- assign t_first = 'Перший запуск' -%}
   {%- assign t_perms = 'Дозволи' -%}
   {%- assign t_toc = 'На цій сторінці' -%}
-  {%- assign t_langs = 'Мови' -%}
   {%- assign t_privacy = 'Політика конфіденційності' -%}
   {%- assign t_terms = 'Умови використання' -%}
   {%- assign t_support = 'Підтримка' -%}
+  {%- assign t_issues = 'Повідомити про проблему' -%}
   {%- assign t_footer = 'Fast Media Sorter &copy; 2026 SerZhyAle. Безкоштовний органайзер із відкритим вихідним кодом.' -%}
 {%- else -%}
   {%- assign doc_suffix = '' -%}
@@ -115,10 +107,10 @@
   {%- assign t_first = 'First launch' -%}
   {%- assign t_perms = 'Permissions' -%}
   {%- assign t_toc = 'On this page' -%}
-  {%- assign t_langs = 'Languages' -%}
   {%- assign t_privacy = 'Privacy Policy' -%}
   {%- assign t_terms = 'Terms of Service' -%}
   {%- assign t_support = 'Support' -%}
+  {%- assign t_issues = 'Issues' -%}
   {%- assign t_footer = 'Fast Media Sorter &copy; 2026 SerZhyAle. Free and open-source Android organizer.' -%}
 {%- endif -%}
 {%- assign doc_portal = '/documentation/' -%}
@@ -167,6 +159,9 @@
     <meta name="twitter:title" content="{{ doc_og_title }}">
     <meta name="twitter:description" content="{{ doc_og_desc }}">
     <meta name="twitter:image" content="{{ doc_og_image }}">
+    <script type="application/ld+json">
+    {"@context": "https://schema.org", "@type": "WebPage", "url": "{{ page.url | absolute_url }}", "name": {{ page.title | default: 'Documentation' | strip_html | jsonify }}, "description": {{ page.description | default: site.description | strip_html | jsonify }}, "isPartOf": {"@type": "WebSite", "@id": "{{ '/' | absolute_url }}", "url": "{{ '/' | absolute_url }}", "name": "Fast Media Sorter & Organizer"}}
+    </script>
 
     <link rel="icon" type="image/x-icon" href="{{ '/favicon.ico' | relative_url }}">
     <link rel="icon" type="image/svg+xml" href="{{ '/favicon.svg' | relative_url }}">
@@ -239,8 +234,9 @@
                         <a href="{{ doc_ru.url | relative_url }}" class="doc-lang-item{% if doc_lang == 'ru' %} active{% endif %}" data-lang="ru"{% if doc_lang == 'ru' %} aria-current="page"{% endif %}><span>Русский</span><span class="lang-code">ru</span></a>
                         {%- endif -%}
                         {%- if doc_uk %}
-                        <a href="{{ doc_uk.url | relative_url }}" class="doc-lang-item{% if doc_lang == 'uk' %} active{% endif %}" data-lang="ua"{% if doc_lang == 'uk' %} aria-current="page"{% endif %}><span>Українська</span><span class="lang-code">uk</span></a>
-                        {%- endif %}
+                        <a href="{{ doc_uk.url | relative_url }}" class="doc-lang-item{% if doc_lang == 'uk' %} active{% endif %}" data-lang="uk"{% if doc_lang == 'uk' %} aria-current="page"{% endif %}><span>Українська</span><span class="lang-code">uk</span></a>
+                        {%- endif -%}
+                        {{- doc_further_items }}
                     </div>
                 </div>
 
@@ -250,34 +246,6 @@
         </div>
     </header>
 
-    {%- if doc_further_count > 0 %}
-
-    <!-- Further locales: a text-only row under the header, never written to sza-lang (PAGE-STYLE 4.2) -->
-    <nav class="lang-row doc-lang-row" aria-label="{{ t_langs }}">
-        {%- if doc_ru %}
-        {%- if doc_lang == 'ru' %}
-        <span aria-current="page" lang="ru" title="Русский">RU</span>
-        {%- else %}
-        <a href="{{ doc_ru.url | relative_url }}" hreflang="ru" lang="ru" data-lang="ru" title="Русский">RU</a>
-        {%- endif -%}
-        {%- endif -%}
-        {%- if doc_en %}
-        {%- if doc_lang == 'en' %}
-        <span aria-current="page" lang="en" title="English">EN</span>
-        {%- else %}
-        <a href="{{ doc_en.url | relative_url }}" hreflang="en" lang="en" data-lang="en" title="English">EN</a>
-        {%- endif -%}
-        {%- endif -%}
-        {%- if doc_uk %}
-        {%- if doc_lang == 'uk' %}
-        <span aria-current="page" lang="uk" title="Українська">UA</span>
-        {%- else %}
-        <a href="{{ doc_uk.url | relative_url }}" hreflang="uk" lang="uk" data-lang="ua" title="Українська">UA</a>
-        {%- endif -%}
-        {%- endif -%}
-        {{- doc_further_links }}
-    </nav>
-    {%- endif %}
 
     <div class="doc-container">
 
@@ -342,6 +310,7 @@
                 <a href="{{ doc_portal | append: 'design-system/index.html' | relative_url }}">Component System</a>
                 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2" target="_blank" rel="noopener">GitHub</a>
                 <a href="{{ '/docs/SUPPORT' | append: doc_suffix | append: '.html' | relative_url }}">{{ t_support }}</a>
+                <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">{{ t_issues }}</a>
                 <a href="mailto:sza@ukr.net">sza@ukr.net</a>
                 <a href="https://sza.od.ua">sza.od.ua</a>
             </div>

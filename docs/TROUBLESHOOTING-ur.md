@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "🔧 Troubleshooting Guide"
+title: "Troubleshooting Guide"
+description: "Fast Media Sorter & Organizer کے عام مسائل کے حل: نیٹ ورک کنکشن، سست فولڈر، فائل کی خرابیاں، کریش، ڈسپلے، ترجمہ اور اسٹریمز۔"
 permalink: /docs/TROUBLESHOOTING-ur.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="ur" dir="rtl" markdown="1">
 
-# 🔧 ٹربل شوٹنگ گائیڈ
+<a id="-ٹربل-شوٹنگ-گائیڈ"></a>
+
+# ٹربل شوٹنگ گائیڈ
 
 Fast Media Sorter & Organizer کے لیے موجودہ ٹربل شوٹنگ گائیڈ۔ جب مسئلہ منتخب کردہ بلڈ پاتھ (Standard، Lite، Photos، Legacy، یا XR / noLegal) پر منحصر ہو تو [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) میں مستند فلیور میٹرکس استعمال کریں۔
 

@@ -1,11 +1,12 @@
 ---
 layout: doc
 title: "Огляд архітектури"
+description: "Як влаштований вихідний код Fast Media Sorter: MVVM з Hilt, сценарії використання й репозиторії, модулі застосунку та межі між підсистемами."
 permalink: /docs/V2_architecture_overview-uk.html
 lang: uk
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="uk" markdown="1">
 

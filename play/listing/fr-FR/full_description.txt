@@ -27,7 +27,7 @@ Comme il faut voir un fichier avant de décider, les visionneuses et lecteurs so
 • Éditeur de texte - détection de l'encodage, rendu Markdown, coloration syntaxique.
 • Diaporama - musique de fond, intervalle par élément, vidéo jusqu'au bout, transitions réglables.
 • Appareil photo intégré - objectifs, zoom et tailles adaptés à l'appareil, directement dans le dossier choisi.
-• TV et radio en direct - des milliers de chaînes internet avec recherche, filtres par thème, favoris épinglés et titre en cours.
+• Radio et TV en ligne - un catalogue de chaînes publiques en accès libre, plus vos propres liens, avec recherche, filtres par thème, favoris épinglés et titre en cours.
 
 Pour chaque écran et chaque commande :
 

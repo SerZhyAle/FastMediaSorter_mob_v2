@@ -76,7 +76,7 @@ steps:
       shot_id: capture.quick-recorder-overlay-pill
       device_profile: phone
       screen_state: quick-recorder-floating-pill-over-other-app
-      alt: A small floating Recording pill with a timer and Stop button drawn over another app's screen during a quick voice recording
+      alt: A small floating pill with a red dot, a timer and a stop square drawn over another app's screen during a quick voice recording
       caption: "The quick voice recorder's floating pill, drawn over another app."
       title: "Screenshot: Quick recorder floating pill"
       desc: Another app open in the foreground, the quick recorder's floating pill visible in the corner.

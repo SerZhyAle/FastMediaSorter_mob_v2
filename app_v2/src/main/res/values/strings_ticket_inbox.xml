@@ -34,4 +34,5 @@
     <string name="ticket_inbox_drive_access_granted">Access granted - the waiting tickets go out now</string>
     <string name="ticket_inbox_drive_access_declined">Access was not granted - the tickets stay in the list until you allow it</string>
     <string name="ticket_inbox_drive_access_failed">Google could not show the access screen - try again in a moment</string>
+    <string name="ticket_inbox_attach_logs">Attach logs</string>
 </resources>

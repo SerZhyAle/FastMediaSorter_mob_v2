@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "🔧 সমস্যা সমাধান গাইড"
+title: "সমস্যা সমাধান গাইড"
+description: "Fast Media Sorter & Organizer-এর সাধারণ সমস্যার সমাধান: নেটওয়ার্ক সংযোগ, ধীর ফোল্ডার, ফাইলের ত্রুটি, ক্র্যাশ, ডিসপ্লে, অনুবাদ ও স্ট্রিম।"
 permalink: /docs/TROUBLESHOOTING-bn.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="bn" dir="ltr" markdown="1">
 
-# 🔧 সমস্যা সমাধান গাইড
+<a id="-সমস্যা-সমাধান-গাইড"></a>
+
+# সমস্যা সমাধান গাইড
 
 Fast Media Sorter & Organizer v2-এর জন্য বর্তমান সমস্যা সমাধান গাইড। সমস্যাটি যদি নির্বাচিত বিল্ড পাথের (Standard, Lite, Photos, Legacy, বা XR / noLegal) উপর নির্ভর করে, তাহলে [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md)-এর ক্যানোনিকাল ফ্লেভার ম্যাট্রিক্স ব্যবহার করুন।
 

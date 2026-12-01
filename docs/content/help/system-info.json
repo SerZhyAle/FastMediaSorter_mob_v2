@@ -41,7 +41,7 @@
         },
         "copy-report": {
           "summary": "Copies the whole report to the clipboard as plain text.",
-          "details": "Use it to paste the report into a chat or an email. The text lists the groups in the order of the screen, including those that are collapsed or hidden by a search. It holds every value the screen can show, so read it through before you paste it into a public place."
+          "details": "Use it to paste the report into a chat or an email. The text lists the groups in the order of the screen, including those that are collapsed or hidden by a search. In the noLegal edition, sensitive extended values (signature hash, local network details, mount paths) are masked as [REDACTED] on screen and in Copy, Save and Share; the menu adds Copy full report, which asks for confirmation before copying the unmasked values."
         },
         "save-report": {
           "summary": "Writes the whole report to a text file in your Downloads folder.",
@@ -90,7 +90,7 @@
         },
         "copy-report": {
           "summary": "Копирует весь отчёт в буфер обмена простым текстом.",
-          "details": "Пригодится, чтобы вставить отчёт в чат или письмо. Текст перечисляет группы в том порядке, в каком они на экране, в том числе свёрнутые и скрытые поиском. В нём все значения, которые может показать экран, поэтому прочитайте его, прежде чем вставлять в публичное место."
+          "details": "Пригодится, чтобы вставить отчёт в чат или письмо. Текст перечисляет группы в том порядке, в каком они на экране, в том числе свёрнутые и скрытые поиском. В редакции noLegal чувствительные расширенные значения (хэш подписи, локальные сетевые параметры, точки монтирования) скрываются как [REDACTED] на экране и при копировании, сохранении или отправке; в меню появляется пункт «Скопировать полный отчёт» с подтверждением перед копированием без маскирования."
         },
         "save-report": {
           "summary": "Записывает весь отчёт в текстовый файл в папке «Загрузки».",
@@ -139,7 +139,7 @@
         },
         "copy-report": {
           "summary": "Копіює весь звіт до буфера обміну простим текстом.",
-          "details": "Знадобиться, щоб вставити звіт у чат чи лист. Текст перелічує групи в тому порядку, в якому вони на екрані, зокрема згорнуті й сховані пошуком. У ньому всі значення, які може показати екран, тому прочитайте його, перш ніж вставляти в публічне місце."
+          "details": "Знадобиться, щоб вставити звіт у чат чи лист. Текст перелічує групи в тому порядку, в якому вони на екрані, зокрема згорнуті й сховані пошуком. У редакції noLegal чутливі розширені значення (хеш підпису, локальні мережеві параметри, точки монтування) приховуються як [REDACTED] на екрані та під час копіювання, збереження чи надсилання; у меню з'являється пункт «Скопіювати повний звіт» із підтвердженням перед копіюванням без маскування."
         },
         "save-report": {
           "summary": "Записує весь звіт у текстовий файл у теці «Завантаження».",

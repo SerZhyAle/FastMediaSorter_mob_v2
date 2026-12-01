@@ -1,11 +1,12 @@
 ---
 layout: doc
 title: "Technical Specification"
+description: "Technical specification of Fast Media Sorter: the entry point to its architecture, technology stack, requirements, edition matrix and build references."
 permalink: /docs/V2_Specification.html
 lang: en
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 # Technical Specification
 
@@ -19,7 +20,7 @@ Fast Media Sorter combines an Android device shell, media playback, file organiz
 - [Technology stack](TECH_STACK.html): build tools, dependency sources and package identities.
 - [Technical requirements](TECHNICAL_REQUIREMENTS.html): SDK floors, device capabilities and edition constraints.
 - [Build and verification](BUILD_AND_VERIFICATION.html): public CI, SBOMs and build-versus-release distinctions.
-- [Generated edition capability matrix](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md): the build-derived source of truth, viewed on GitHub.
+- [Generated edition capability matrix](../documentation/flavors/overview-and-comparison.html): the build-derived source of truth, on the documentation site.
 
 ## Scope
 

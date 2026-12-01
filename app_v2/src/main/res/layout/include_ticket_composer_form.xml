@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- S4554: the composer form shared by both orientations of dialog_ticket_composer.xml.
-     Focus order: text -> voice -> attach -> attachments -> project -> destination. S4663 added the
-     destination selector; both orientations include this one file, so no layout-land twin exists. -->
+     Focus order: text -> voice -> attach -> attach logs -> attachments -> project -> destination.
+     S4663 added the destination selector; both orientations include this one file, so no layout-land
+     twin exists. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -47,8 +48,18 @@
             android:layout_height="wrap_content"
             android:minHeight="@dimen/touch_target_min_height"
             android:nextFocusUp="@+id/btnTicketVoice"
-            android:nextFocusDown="@+id/spinnerTicketProject"
+            android:nextFocusDown="@+id/btnTicketAttachLogs"
             android:text="@string/ticket_inbox_attach" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTicketAttachLogs"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/touch_target_min_height"
+            android:nextFocusUp="@+id/btnTicketAttach"
+            android:nextFocusDown="@+id/spinnerTicketProject"
+            android:text="@string/ticket_inbox_attach_logs" />
     </LinearLayout>
 
     <TextView
@@ -81,7 +92,7 @@
         android:focusable="true"
         android:minHeight="@dimen/touch_target_min_height"
         android:nextFocusDown="@+id/spinnerTicketDestination"
-        android:nextFocusUp="@+id/btnTicketAttach" />
+        android:nextFocusUp="@+id/btnTicketAttachLogs" />
 
     <TextView
         android:id="@+id/tvTicketProjectsHint"

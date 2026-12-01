@@ -52,11 +52,13 @@ function ConvertTo-DocumentationShell {
     $supportFile = if ($locale -eq 'en') { 'SUPPORT.html' } else { "SUPPORT-$locale.html" }
     $depth = ([regex]::Matches($RelativePath.Replace('\', '/'), '/')).Count
     $supportHref = ('../' * ($depth + 1)) + 'docs/' + $supportFile
+    $issueLabels = @{ en = 'Issues'; ru = 'Сообщить о проблеме'; uk = 'Повідомити про проблему' }
     $Html = [regex]::Replace($Html, '(?s)(<div class="doc-footer-links">.*?)(\r?\n)([ \t]*)</div>', {
         param($match)
         $indent = $match.Groups[3].Value + '    '
         $links = @(
             "<a href=`"$supportHref`" data-footer-contact>$($supportLabels[$locale])</a>",
+            "<a href=`"https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues`" data-footer-contact>$($issueLabels[$locale])</a>",
             '<a href="mailto:sza@ukr.net" data-footer-contact>sza@ukr.net</a>',
             '<a href="https://sza.od.ua" data-footer-contact>sza.od.ua</a>'
         )
@@ -91,12 +93,15 @@ function ConvertTo-DocumentationShell {
     if ($canonical.Success) {
         $site = $canonical.Groups[1].Value -replace '/documentation/.*$', ''
         $Html = [regex]::Replace($Html, '\s*<link rel="alternate" hreflang="[^"]+" href="[^"]+">', '')
+        # A folder index is published at its folder address, which is also its canonical; naming the file
+        # left the canonical out of its own language cluster (S1268, finding F14).
+        $address = { param($rel) $rel -replace '(^|/)index\.html$', '$1' }
         $head = [Text.StringBuilder]::new()
         foreach ($code in $alternates.Keys) {
-            $null = $head.AppendLine("    <link rel=`"alternate`" hreflang=`"$code`" href=`"$site/documentation/$($alternates[$code])`">")
+            $null = $head.AppendLine("    <link rel=`"alternate`" hreflang=`"$code`" href=`"$site/documentation/$(& $address $alternates[$code])`">")
         }
         $default = if ($alternates.Contains('en')) { $alternates['en'] } else { $RelativePath }
-        $null = $head.Append("    <link rel=`"alternate`" hreflang=`"x-default`" href=`"$site/documentation/$default`">")
+        $null = $head.Append("    <link rel=`"alternate`" hreflang=`"x-default`" href=`"$site/documentation/$(& $address $default)`">")
         $alternateHtml = $head.ToString()
         $Html = [regex]::Replace($Html, '<link rel="canonical" href="[^"]+">', {
             param($match)

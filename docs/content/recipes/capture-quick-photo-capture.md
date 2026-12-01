@@ -117,17 +117,17 @@ steps:
     id: send-to-and-settings
     title: Send the shot on, or open Camera settings
     text: |
-      *Standard, Lite, Photos and Legacy editions.* Tap **"Send to.."** to hand your latest capture to another app right from the camera, without hunting for it in a folder first.
+      *Standard, Lite, Photos and Legacy editions.* After your first shot, tap the **Send to..** icon on the bottom bar to hand your latest capture to another app right from the camera, without hunting for it in a folder first.
 
-      The gear icon opens **Camera settings**: self-timer, grid, aspect ratio, resolution, exposure, white balance, manual ISO and shutter, and HDR - only the rows your phone's hardware actually supports. The full tour of that dialog, plus lenses and shooting profiles, is in [Lenses, Zoom, Shooting Profiles and Camera Settings](page:capture.camera-lenses-zoom-and-profiles).
+      The sliders icon on the top bar opens **Adjust camera**: self-timer, grid, aspect ratio, resolution, exposure, white balance, manual ISO and shutter, and HDR - only the rows your phone's hardware actually supports. The full tour of that dialog, plus lenses and shooting profiles, is in [Lenses, Zoom, Shooting Profiles and Camera Settings](page:capture.camera-lenses-zoom-and-profiles).
 
       One more toggle lives in **Settings**, the **Management** tab, under **Photography**: **Geotag photos** - "Save GPS location in photos taken with the in-app camera. Needs location permission; off by default." It never holds up the shutter waiting for a GPS fix - if none is available yet, the photo just saves without one.
     image_bookmark:
       shot_id: capture.camera-send-to-settings
       device_profile: phone
       screen_state: camera-send-to-and-settings-gear
-      alt: The camera control bar with the Send to.. action and the Camera settings gear icon
-      caption: "Send to.. and the Camera settings gear."
+      alt: The camera with the Send to.. icon on the bottom bar after a shot and the Adjust camera sliders icon on the top bar
+      caption: "Send to.. and Adjust camera."
       title: "Screenshot: Send To and settings gear"
       desc: In-app camera control bar, Send to.. and the settings gear icon both visible.
   - number: 8

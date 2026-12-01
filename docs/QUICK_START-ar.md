@@ -1,15 +1,18 @@
 ---
 layout: doc
-title: "🚀 دليل البدء السريع - Fast Media Sorter & Organizer"
+title: "دليل البدء السريع - Fast Media Sorter & Organizer"
+description: "دليل قصير للتشغيل الأول لتطبيق Fast Media Sorter & Organizer: اختيار الإصدار ومنح الوصول وإضافة أول مجلد أو مشاركة شبكة ثم التصفح والتشغيل."
 permalink: /docs/QUICK_START-ar.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="ar" dir="rtl" markdown="1">
 
 <a id="-دليل-البدء-السريع---fastmediasorter-v2"></a>
 
-# 🚀 دليل البدء السريع - Fast Media Sorter & Organizer
+<a id="-دليل-البدء-السريع---fast-media-sorter--organizer"></a>
+
+# دليل البدء السريع - Fast Media Sorter & Organizer
 
 *ابدأ خلال 5 دقائق! دليل بسيط للمبتدئين.*
 

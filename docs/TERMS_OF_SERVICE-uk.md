@@ -1,9 +1,10 @@
 ---
 layout: doc
 title: "Умови використання"
+description: "Умови використання Fast Media Sorter & Organizer: прийняття умов, ваші обов'язки, мережеві та хмарні сервіси, гарантії, відповідальність, контакти."
 permalink: /docs/TERMS_OF_SERVICE-uk.html
 ---
-<sub class="doc-stamp">26.10.07 02:56</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 # Умови використання
 

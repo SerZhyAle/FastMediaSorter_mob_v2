@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "🚀 Quick Start Guide - Fast Media Sorter & Organizer"
+title: "Quick Start Guide - Fast Media Sorter & Organizer"
+description: "A short first-run guide to Fast Media Sorter & Organizer: pick an edition, grant access, add your first folder or share, then start browsing and playing."
 permalink: /docs/QUICK_START.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <a id="-quick-start-guide---fastmediasorter-v2"></a>
 
-# 🚀 Quick Start Guide - Fast Media Sorter & Organizer
+<a id="-quick-start-guide---fast-media-sorter--organizer"></a>
+
+# Quick Start Guide - Fast Media Sorter & Organizer
 
 *Get started in 5 minutes! Simple guide for beginners.*
 

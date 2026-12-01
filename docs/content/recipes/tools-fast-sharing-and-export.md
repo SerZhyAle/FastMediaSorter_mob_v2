@@ -66,15 +66,15 @@ steps:
     id: toggle-receivers
     title: Turn a receiver on or off
     text: |
-      Open **Settings**, the **Destinations** tab, and find the **Send file to..** card. Every receiver has its own switch and a short help note explaining what it does. Turn one off and it stops appearing in every Send to.. list across the app, even if the app it points to is installed. What each switch does is described in the [settings reference](../../docs/SETTINGS_REFERENCE.html).
+      Open **Settings**, the **Management** tab, and find the **Send file to..** card. Every receiver has its own switch and a short help note explaining what it does. Turn one off and it stops appearing in every Send to.. list across the app, even if the app it points to is installed. What each switch does is described in the [settings reference](../../docs/SETTINGS_REFERENCE.html).
     image_bookmark:
       shot_id: tools.send-to-destinations-settings
       device_profile: phone
       screen_state: settings-destinations-send-commands
-      alt: The Send file to.. card in the Destinations settings tab with a row of switches for Email, Telegram, WhatsApp, Google Lens and other receivers
+      alt: The Send file to.. card in the Management settings tab with a row of switches for Email, Telegram, WhatsApp, Google Lens and other receivers
       caption: "The Send file to.. card in Settings."
       title: "Screenshot: Send file to.. settings"
-      desc: Settings, Destinations tab, Send file to.. card expanded, several switches visible, Google Lens off.
+      desc: Settings, Management tab, Send file to.. card expanded, several switches visible, Google Lens off.
   - number: 4
     id: watch
     title: Send a photo, video or track straight to your watch
@@ -171,6 +171,6 @@ next_recipes:
     description: What a bigger copy, move or download looks like while it runs.
 ---
 
-<sub class="doc-stamp">26.10.07 03:43</sub>
+<sub class="doc-stamp">26.11.30 20:50</sub>
 
 One Send to.. menu reaches every receiver the app knows - messengers, Google Keep, Lens, Print, your paired watch and your own [resources](term:resource) - with a switch for each one, honest progress for network and cloud files, a shortcut to download by link, and a QR code to hand an SFTP server to another phone.

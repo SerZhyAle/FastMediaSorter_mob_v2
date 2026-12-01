@@ -1,9 +1,10 @@
 ---
 layout: doc
 title: "SMB Network Storage Setup Guide"
+description: "How to connect Fast Media Sorter & Organizer to an SMB share on a Windows PC, a NAS or a Samba server: server setup, credentials and common errors."
 permalink: /docs/SMB_SETUP_GUIDE.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 # SMB Network Storage Setup Guide
 

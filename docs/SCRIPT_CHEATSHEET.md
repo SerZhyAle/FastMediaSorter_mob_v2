@@ -205,19 +205,27 @@ dev/CATALOG/scripts/set.ps1
 ## scripts
 
 ### add_to_dev_log.ps1
-Appends a structured entry to the development changelog (dev/CHANGELOG.md).
+Appends a structured entry to the configured development changelog, or redacts one existing row.
 
 ```
 scripts/add_to_dev_log.ps1
-  Appends a structured entry to the development changelog (dev/CHANGELOG.md).
+  Appends a structured entry to the configured development changelog, or redacts one existing row.
   Params:
     -FilePath        (req)  [String]
     -Target          (req)  [String]
     -Description     (req)  [String]
     -Branch                 [String] = ""
     -AllowDuplicate         [SwitchParameter]
-    -Help            (req)  [SwitchParameter]
-  Exit: 0 - the entry was appended, skipped as a recent duplicate, or explicitly not applicable
+    -Redact          (req)  [SwitchParameter]
+    -Timestamp              [String] = ""
+    -MatchTarget            [String] = ""
+    -LineNumber             [Int32] = 0
+    -Find            (req)  [String]
+    -Replace                [String] = '[redacted]'
+    -Reason          (req)  [String]
+    -DryRun                 [SwitchParameter]
+    -Help                   [SwitchParameter]
+  Exit: 0 - the entry was appended, skipped as a recent duplicate, redacted (or previewed with -DryRun),
 ```
 
 ### add_to_functionality_log.ps1
@@ -868,7 +876,7 @@ scripts/builders/build-wear-release.PS1
     -VersionName          [String]
     -VersionCode          [Int32]
     -Flavor               [String] = 'standard'  {standard|noLegal}
-  Exit: 0 - requested artifacts built and copied; 1 - the Gradle build failed, an artifact is missing after a successful run, or an argument is unusable; 2 - could not verify: Gradle ended with a code other than 0 or 1
+  Exit: 0 - requested artifacts built and copied, and a distributed standard bundle's mapping retained; 1 - the Gradle build failed, an artifact is missing after a successful run, an argument is unusable,
 ```
 
 ### build-xr-release.ps1
@@ -3620,15 +3628,16 @@ Per-ticket agent token-cost journal: record a ticket's transcript window, show i
 scripts/metrics/ticket-cost.ps1
   Per-ticket agent token-cost journal: record a ticket's transcript window, show its context map, summarise a time window (S3147).
   Params:
-    -Verb        (req)  [String]  {Record|Map|Summary}
-    -Id                 [String]
-    -Strict             [SwitchParameter]
-    -Transcript         [String]
-    -Since              [String]
-    -Until              [String]
-    -Top                [Int32] = 10
-    -Json               [SwitchParameter]
-  Exit: 0 - Record wrote a row, Map printed the map or its no-context-map-yet notice, Summary printed.; 1 - the extractor failed.; 2 - bad invocation, python not found, or the extractor ended with an undocumented code.; 3 - Map with -Strict: no context map recorded for the ticket.
+    -Verb            (req)  [String]  {Record|Map|Summary}
+    -Id                     [String]
+    -Strict                 [SwitchParameter]
+    -Transcript             [String]
+    -Since                  [String]
+    -Until                  [String]
+    -Top                    [Int32] = 10
+    -Json                   [SwitchParameter]
+    -TimeoutSeconds         [Int32] = 120
+  Exit: 0 - Record wrote a row, Map printed the map or its no-context-map-yet notice, Summary printed.; 1 - the extractor failed.; 2 - bad invocation, python not found, the extractor hit the -TimeoutSeconds cap, or it ended
 ```
 
 ## scripts\metrics\measure-pipeline-load.tests
@@ -4014,11 +4023,14 @@ S1695 - assert that the most recently published release's deobfuscation payload 
 scripts/quality/assert-deobfuscation-retained.ps1
   S1695 - assert that the most recently published release's deobfuscation payload is retained and reads back intact.
   Params:
-    -ArchiveRoot         [String]
-    -VersionName         [String]
-    -Quiet               [SwitchParameter]
-    -Json                [SwitchParameter]
-    -Help                [SwitchParameter]
+    -ArchiveRoot             [String]
+    -VersionName             [String]
+    -Watch                   [SwitchParameter]
+    -WearVersionCode         [Int32]
+    -TracksFile              [String]
+    -Quiet                   [SwitchParameter]
+    -Json                    [SwitchParameter]
+    -Help                    [SwitchParameter]
   Exit: 0 - the judged release is retained and verified, or it predates the
 ```
 
@@ -6008,6 +6020,21 @@ scripts/quality/assert-watchface-listing-live.ps1
   Exit: 0 the face's Play page answers HTTP 200, or no tracked surface links to it; 1 a surface links to the face and its Play page does not answer HTTP 200; 2 cannot verify: git is unavailable, or the request got no HTTP answer at all (no network)
 ```
 
+### assert-watchface-xsd.ps1
+S4953 gate: the watch face markup is valid against the Watch Face Format XSD its manifest declares.
+
+```
+scripts/quality/assert-watchface-xsd.ps1
+  S4953 gate: the watch face markup is valid against the Watch Face Format XSD its manifest declares.
+  Params:
+    -XmlPath              [String] = ''
+    -ManifestPath         [String] = ''
+    -PinFile              [String] = ''
+    -CacheDir             [String] = ''
+    -TimeoutSec           [Int32] = 90
+  Exit: 0 the validator printed PASSED for the declared format version; 1 the validator rejected the markup (FAILED or SEVERE); 2 could not verify: no JDK, no readable pin, manifest or markup, the validator cannot be
+```
+
 ### assert-wear-64bit-abi.ps1
 Asserts that a built wear APK carries the arm64-v8a ABI required by Google Play (S3364).
 
@@ -6521,6 +6548,7 @@ scripts/quality/run-script-suites.ps1
     -CacheMaxAgeMinutes         [Int32] = 120
     -CampaignId                 [String]
     -Workers                    [Int32] = 1  {range 1..16}
+    -Tier                       [String]  {Fast|Release}
     -Help                       [SwitchParameter]
   Exit: 0 every selected suite passed, or none was selected, or -ListOnly.; 1 at least one suite failed.; 2 no suite failed, but at least one could not verify and -Gate was passed.
 ```
@@ -6879,6 +6907,18 @@ scripts/quality/assert-always-loaded-budget.tests/Run-Tests.ps1
   Contract suite for assert-always-loaded-budget.ps1 (S2517 ratchet, S2521 rules checks).
   (no param block)
   Exit: 0 every case passed; 1 at least one case failed; 2 could not run - gate script missing
+```
+
+## scripts\quality\assert-deobfuscation-retained.tests
+
+### Run-Tests.ps1
+S4956 contract suite for the watch path of the deobfuscation retention gate. # Subject: scripts/quality/assert-deobfuscation-retained.ps1
+
+```
+scripts/quality/assert-deobfuscation-retained.tests/Run-Tests.ps1
+  S4956 contract suite for the watch path of the deobfuscation retention gate. # Subject: scripts/quality/assert-deobfuscation-retained.ps1
+  (no param block)
+  Exit: 0 - every case passed.; 1 - at least one case failed.
 ```
 
 ## scripts\quality\assert-detekt.tests
@@ -7500,6 +7540,18 @@ scripts/quality/assert-watchface-listing-live.tests/Run-Tests.ps1
   Contract tests for scripts/quality/assert-watchface-listing-live.ps1 (S4009).
   (no param block)
   Exit: 0 - every case passed or was skipped for want of network.; 1 - at least one case failed.
+```
+
+## scripts\quality\assert-watchface-xsd.tests
+
+### Run-Tests.ps1
+Contract tests for scripts/quality/assert-watchface-xsd.ps1 and its wiring (S4953).
+
+```
+scripts/quality/assert-watchface-xsd.tests/Run-Tests.ps1
+  Contract tests for scripts/quality/assert-watchface-xsd.ps1 and its wiring (S4953).
+  (no param block)
+  Exit: 0 - every case passed or was skipped for want of the validator.; 1 - at least one case failed.
 ```
 
 ## scripts\quality\assert-wear-mirrored-strings.tests
@@ -8273,12 +8325,13 @@ scripts/release/assert-play-target-api-floor.ps1
 ```
 
 ### assert-required-features-vs-previous.ps1
-Refuse a release bundle that requires a device feature the previous release did not require (S4668, contract GOOGLE-PLAY rule 9 and section 4 rung 2).
+Refuse a release bundle that shrinks reach against the previous release: a newly required device feature, a higher minSdk or a dropped native ABI (S4668, S4957, contract GOOGLE-PLAY rule 9 and section 4 rung 2).
 
 ```
 scripts/release/assert-required-features-vs-previous.ps1
-  Refuse a release bundle that requires a device feature the previous release did not require (S4668, contract GOOGLE-PLAY rule 9 and section 4 rung 2).
+  Refuse a release bundle that shrinks reach against the previous release: a newly required device feature, a higher minSdk or a dropped native ABI (S4668, S4957, contract GOOGLE-PLAY rule 9 and section 4 rung 2).
   Params:
+    -Artifact                    [String] = 'phone'  {phone|wear|watchface}
     -Bundle                      [String]
     -Previous                    [String]
     -ArchiveRoot                 [String]
@@ -8287,9 +8340,10 @@ scripts/release/assert-required-features-vs-previous.ps1
     -BadgingFile                 [String]
     -PreviousBadgingFile         [String]
     -SnapshotTo                  [String]
+    -RecordPending               [SwitchParameter]
     -WorkDir                     [String]
     -Help                        [SwitchParameter]
-  Exit: 0 - pass: the new bundle requires no feature the previous release did not; both sets printed.
+  Exit: 0 - pass: the new bundle requires no feature the previous release did not, raises no minSdk
 ```
 
 ### assert-sweep-verdicts.ps1
@@ -8392,9 +8446,10 @@ scripts/release/confirm-fgs-snapshot.ps1
   Promote a release's pending foreground-service type snapshot to the confirmed baseline once Google Play production carries that versionCode (S4499).
   Params:
     -VersionCode         [Int64]
+    -Artifact            [String] = 'phone'  {phone|wear|watchface}
     -ArchiveRoot         [String]
     -Help                [SwitchParameter]
-  Exit: 0 - the snapshot is confirmed: promoted now, or fgs-types.json already existed.; 1 - there is no snapshot of that versionCode, pending or confirmed: nothing to confirm.; 2 - could not verify: the archive root is unreachable, or the pending file is unreadable,
+  Exit: 0 - the snapshot is confirmed: promoted now, or already confirmed (phone: fgs-types.json;
 ```
 
 ### extract-release-notes.ps1
@@ -8957,6 +9012,20 @@ scripts/release/watch-play-vitals.tests/Run-Tests.ps1
 
 ## scripts\site
 
+### assert-site-head.ps1
+Holds the page head of every published product page to DOCUMENTATION_CONCEPT section 3 (S1268 step B8, acceptance criterion 2).
+
+```
+scripts/site/assert-site-head.ps1
+  Holds the page head of every published product page to DOCUMENTATION_CONCEPT section 3 (S1268 step B8, acceptance criterion 2).
+  Params:
+    -Scope            [String[]] = @('landing', 'portal', 'docs')
+    -Root             [String] = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+    -BaseUrl          [String] = 'https://serzhyale.github.io/FastMediaSorter_mob_v2/'
+    -MaxLines         [Int32] = 80
+  Exit: 0 every judged page passes; 1 at least one violation; 2 could not judge: an unknown -Scope, or the root or a page set is missing
+```
+
 ### DownloadBindings.ps1
 Bind verified APK URLs, versions, release dates and checksum links after translation while keeping translation keys version-independent.
 
@@ -9016,6 +9085,18 @@ scripts/site/update-download-manifest.ps1
     -ReleasesFile         [String]
     -Root                 [String] = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
   Exit: 0 - verified manifest written.; 1 - release retrieval or validation failed; the previous manifest is untouched.
+```
+
+## scripts\site\assert-site-head.tests
+
+### Run-Tests.ps1
+Contract tests for scripts/site/assert-site-head.ps1 (S1268 step B8).
+
+```
+scripts/site/assert-site-head.tests/Run-Tests.ps1
+  Contract tests for scripts/site/assert-site-head.ps1 (S1268 step B8).
+  (no param block)
+  Exit: 0 every case passed; 1 at least one case failed
 ```
 
 ## scripts\spec_catalog
@@ -9291,21 +9372,12 @@ scripts/spec_catalog/next-id.ps1
 ```
 
 ### plan-form-metrics.ps1
-Pilot measurement recorder for S1343 (robo-english tactical form)
+Forwarder to the canon-shipped harness script spec_catalog/plan-form-metrics.ps1 (S2402).
 
 ```
 scripts/spec_catalog/plan-form-metrics.ps1
-  Pilot measurement recorder for S1343 (robo-english tactical form)
-  Params:
-    -Action       (req)  [String]  {add|list|summary}
-    -Kind                [String]  {selection|measurement|verdict}
-    -Ticket              [String] = ''
-    -Form                [String] = ''  {current|robo}
-    -ToolCalls           [Nullable`1]
-    -Questions           [Nullable`1]
-    -Divergences         [Nullable`1]
-    -Note                [String] = ''
-  Exit: 0 - action done.; 2 - bad arguments, or the data file exists but is unreadable/malformed.; 3 - -Action summary ran with fewer than two tickets measured in both forms.
+  Forwarder to the canon-shipped harness script spec_catalog/plan-form-metrics.ps1 (S2402).
+  (no param block)
 ```
 
 ### plan-tick.ps1
@@ -9389,19 +9461,12 @@ scripts/spec_catalog/release-queue.ps1
 ```
 
 ### run-spec-all-queue.ps1
-Runs /spec-all for release-queue tickets one at a time.
+Forwarder to the canon-shipped harness script spec_catalog/run-spec-all-queue.ps1 (S2402).
 
 ```
 scripts/spec_catalog/run-spec-all-queue.ps1
-  Runs /spec-all for release-queue tickets one at a time.
-  Params:
-    -PollSeconds                  [Int32] = 30  {range 5..300}
-    -MaxTickets                   [Int32] = 0  {range 0..10000}
-    -MaxAttemptsPerTicket         [Int32] = 3  {range 1..20}
-    -HeartbeatMinutes             [Int32] = 5  {range 1..120}
-    -ClaudeCommand                [String] = ''
-    -DryRun                       [SwitchParameter]
-  Exit: 0 Queue exhausted, MaxTickets reached, or DryRun completed.; 1 Invalid environment, a helper script failed, or Claude Code could not be started.; 2 RELEASE_QUEUE.md contains a malformed ticket line.; 3 Ticket stalled: an attempt made no progress, or the attempt budget ran out,
+  Forwarder to the canon-shipped harness script spec_catalog/run-spec-all-queue.ps1 (S2402).
+  (no param block)
 ```
 
 ### sca-specs.ps1
@@ -9902,6 +9967,21 @@ scripts/streams/collect-stream-candidates.ps1
     -LiveTvCategories                 [String[]] = @(
         'news', 'documentary', 'movies', 'sports', 'kids', 'music', 'science', 'general'
     )
+```
+
+### export-artwork-vectors.ps1
+Generate deterministic STREAM-BANK artwork and negative-case conformance vectors.
+
+```
+scripts/streams/export-artwork-vectors.ps1
+  Generate deterministic STREAM-BANK artwork and negative-case conformance vectors.
+  Params:
+    -CatalogRoot         [String] = $env:FMS_CONTRACTS_ROOT
+    -OutDir              [String]
+    -RepoRoot            [String]
+    -FfmpegPath          [String] = ''
+    -Help                [SwitchParameter]
+  Exit: 0 all vectors generated, self-verified, and written with PROVENANCE.txt.; 1 self-verification failed or producer gate refused unexpectedly.; 2 could not verify: missing catalog root, missing stream-catalog/, missing module,
 ```
 
 ### export-facet-tables.ps1

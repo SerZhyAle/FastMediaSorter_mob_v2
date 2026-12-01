@@ -1,17 +1,20 @@
 ---
 layout: doc
-title: "❓ الأسئلة الشائعة (FAQ)"
+title: "الأسئلة الشائعة (FAQ)"
+description: "إجابات عن الأسئلة الشائعة حول Fast Media Sorter & Organizer: عمليات الملفات والشبكة والسحابة والتشغيل والتسجيل والخصوصية والبث وWear OS."
 permalink: /docs/FAQ-ar.html
 lang: ar
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="ar" dir="rtl" markdown="1">
 
 <div lang="ar" dir="rtl" markdown="1">
 
-# ❓ الأسئلة الشائعة (FAQ)
+<a id="-الأسئلة-الشائعة-faq"></a>
+
+# الأسئلة الشائعة (FAQ)
 
 ---
 
@@ -46,12 +49,12 @@ lang: ar
 ### هل يمكن للتطبيق أن يحل محل شاشتي الرئيسية؟
 في **Standard/noLegal** اختر **الإعدادات → عام → نافذة البدء الرئيسية → الشاشة الرئيسية للجهاز** ثم Fast Media Sorter & Organizer كتطبيق Home في Android. **سطح المكتب كنافذة رئيسية** لا يستبدل مشغّل النظام.
 
-[مصفوفة الإصدارات (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[مصفوفة الإصدارات (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### كيف أوقف كون التطبيق شاشتي الرئيسية؟
 اختر **الخروج من وضع المشغّل** من قائمة البدء، أو نافذة بدء أخرى، أو تطبيق Home آخر في إعدادات Android الافتراضية. يبقى التخطيط محفوظًا؛ مسار الإعداد يختلف حسب الجهاز.
 
-[مصفوفة الإصدارات (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[مصفوفة الإصدارات (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### لماذا عاد جهازي اللوحي إلى شاشته الرئيسية القديمة بعد إعادة التشغيل؟
 تحقق من تطبيق Home الافتراضي ونافذة البدء. اختر **دائمًا** إن ظهر. قد تغير البرامج الثابتة أو التحديثات أو إعادة الضبط الاختيار؛ إعادة التشغيل وحدها لا تثبت السبب. أرسل طراز الجهاز وإصدار Android.
@@ -122,7 +125,7 @@ lang: ar
 ### هل يمكنني مشاركة مجلدات الكمبيوتر مع التطبيق؟
 **نعم** - ينشر Fast Media Sorter & Sharing for Windows مجلدات الكمبيوتر المختارة عبر SFTP ويعرض رمز QR / إعداد `.fmscfg`. على الهاتف، استخدم **استيراد من المرافق** أو **مسح رمز QR** في شاشة إضافة مورد. راجع دليل جانب الكمبيوتر: [كيفية نشر مجلدات الكمبيوتر إلى Android](https://serzhyale.github.io/FastMediaSorter_Lite/publish-folders-android.html).
 
-[مصفوفة الإصدارات (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[مصفوفة الإصدارات (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### لماذا لا تُحمَّل الصور المصغّرة لملفات الشبكة؟
 تُنشأ الصور المصغّرة للشبكة **عند الطلب** لتوفير النطاق الترددي. مرّر ببطء أو انتظر بضع ثوانٍ لتظهر.
@@ -289,7 +292,7 @@ lang: ar
 ### هل يعمل مع كل الإصدارات؟
 Standard وnoLegal وLegacy وVR وXR وFOSS تدعم الصوت المستمر بالخلفية. Lite صوت محلي بلا خدمة مستمرة؛ Photos بلا صوت. الشبكة/السحابة تعتمد أيضًا على الإصدار.
 
-[مصفوفة الإصدارات (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[مصفوفة الإصدارات (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ---
 
@@ -300,7 +303,7 @@ Standard وnoLegal وLegacy وVR وXR وFOSS تدعم الصوت المستمر 
 ### هل يشغّل Fast Media Sorter & Organizer راديو الإنترنت؟
 **البث** يدعم راديو HTTP(S)/ICY وHLS/DASH وRTSP حسب المصدر والترميز. متاح في **Standard, noLegal, Legacy, VR, XR** لا **Lite, Photos, FOSS**. الرابط لا يتجاوز عدم التوافق أو DRM.
 
-[مصفوفة الإصدارات (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[مصفوفة الإصدارات (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### كيف أفتح شاشة البث؟
 اضغط **البث (Streams)** في القائمة المنسدلة للنافذة الرئيسية (تظهر عند تفعيل البث). يمكنك أيضًا الوصول إليها عبر **الإعدادات > الوسائط > البث** حيث يوجد المفتاح الرئيسي.
@@ -332,7 +335,7 @@ Standard وnoLegal وLegacy وVR وXR وFOSS تدعم الصوت المستمر 
 ### هل يعمل Fast Media Sorter & Organizer على ساعات Wear OS الذكية؟
 **تطبيق Wear OS** مستقل بحد أدنى API 28؛ ثبّت APK على الساعة. الربط الهاتفي في **Standard/noLegal** بمعرّفات وتوقيعات متوافقة. **واجهة WFF v4** مستقلة تتطلب Wear OS 6 / API 36.
 
-[مصفوفة الإصدارات (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[مصفوفة الإصدارات (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### ماذا يمكنني أن أفعل على الساعة؟
 كود Wear الحالي يضم وسائط محلية/شبكية ونقلًا مع الهاتف وبثًا وتسجيلًا وأدوات. يزامن الموارد والإعدادات المدعومة لا كل إعدادات الهاتف؛ بلا عميل سحابي مستقل. **النسخ المنشورة قد تقل عن الكود**؛ راجع وصف التنزيل/الإصدار.

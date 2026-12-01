@@ -57,7 +57,6 @@ class BuildWatchBroadcastHandoffUseCase @Inject constructor(
     }
 
     suspend fun forStoredChannel(source: StreamSourceEntity): Result {
-        Timber.d("S4912: stored channel hand-off to the watch, endpoints decoded off the main thread")
         // Decoding opens every sealed endpoint through Keystore, and the caller runs on the main thread.
         val endpoints = withContext(ioDispatcher) { BroadcastEndpointCodec.decode(source.broadcastEndpoints) }
             ?: return Result.Plain

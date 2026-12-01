@@ -19,13 +19,16 @@ layout: null
     <meta property="og:url" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/installation-and-pairing.html">
     <meta property="og:title" content="Putting Fast Media Sorter &amp;.. - Fast Media Sorter">
     <meta property="og:description" content="How to install the Fast Media Sorter &amp; Organizer watch app on a Wear OS watch, switch on Wear Companion on the phone, open its window and make the watch one..">
-    <meta property="og:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/apple-touch-icon.png">
+    <meta property="og:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Fast Media Sorter">
     <meta property="og:locale" content="en_US">
     <meta property="og:site_name" content="Fast Media Sorter &amp; Organizer">
-    <meta name="twitter:card" content="summary">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Putting Fast Media Sorter &amp;.. - Fast Media Sorter">
     <meta name="twitter:description" content="How to install the Fast Media Sorter &amp; Organizer watch app on a Wear OS watch, switch on Wear Companion on the phone, open its window and make the watch one..">
-    <meta name="twitter:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/apple-touch-icon.png">
+    <meta name="twitter:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -54,62 +57,25 @@ layout: null
       ]
     },
     {
-      "@type": "HowTo",
+      "@type": "WebPage",
+      "@id": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/installation-and-pairing.html",
+      "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/installation-and-pairing.html",
       "name": "Putting Fast Media Sorter \u0026 Organizer on Your Watch - Installing, Pairing and the Wear Companion",
       "description": "How to install the Fast Media Sorter \u0026 Organizer watch app on a Wear OS watch, switch on Wear Companion on the phone, open its window and make the watch one of your resources.",
       "inLanguage": "en",
-      "image": "https://serzhyale.github.io/FastMediaSorter_mob_v2/apple-touch-icon.png",
-      "step": [
-        {
-          "@type": "HowToStep",
-          "position": 1,
-          "name": "Pick the version of the watch app",
-          "text": "The watch app comes in two versions, and they do not do the same things: - Google Play version - a first, small release: Calculator, Stopwatch, the mini-game, the watch settings and the Programs tile. - Full version - an APK you install yourself from the downloads page. It carries everything described in this section: music, photos, network folders, the phone link, every tile and the watch face complications. It is the watch counterpart of the noLegal edition, so the parts marked *Sideload version only* on these pages need it. Both versions install under the same package name as the phone app, so the phone recognizes its watch partner either way. If Android shows a warning about the package, this page explains why and what to tap.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/installation-and-pairing.html#choose-watch-version"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 2,
-          "name": "Install from Google Play",
-          "text": "1. On the watch, open Play Store from the apps list. 2. Search for Fast Media Sorter \u0026 Organizer and tap Install. 3. Wait until the app appears in the watch\u0027s apps list. Typing on a small screen is awkward? Open Google Play on the phone instead, find the app and choose your watch as the device to install on - the watch downloads it by itself.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/installation-and-pairing.html#install-from-play"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 3,
-          "name": "Or install the full version from an APK",
-          "text": "*Sideload version only.* A watch has no file manager to open an APK with, so the file travels from a computer over Wi-Fi with Google\u0027s free adb tool from the Android SDK Platform-Tools: 1. On the watch, open Settings, then System or About watch, and tap Build number seven times to unlock Developer options. 2. In Developer options, turn on ADB debugging and Wireless debugging. 3. In Wireless debugging, tap Pair new device. On the computer run adb pair : with the address and code the watch shows, then adb connect : with the port from the main Wireless debugging screen. The two ports are different. 4. Run adb install -r FastMediaSorter_wear_release.apk. The -r keeps your app data when you update later. 5. Turn Wireless debugging off again when you are done. Google explains every screen of this in Debug a Wear OS app. The computer and the watch must be on the same Wi-Fi network.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/installation-and-pairing.html#install-apk"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 4,
-          "name": "Switch on Wear Companion on the phone",
-          "text": "The phone keeps its watch features out of sight until you say you own a watch. 1. On the phone, open Fast Media Sorter \u0026 Organizer and go to Settings, the Management tab. 2. Expand the Wear Companion group. 3. Turn on the Wear Companion switch - \u0022Show the watch companion in the programs panel and menu\u0022. Below the switches, a line tells you whether the phone sees your watch right now: Checking the link.., then the watch\u0027s name followed by - connected, or No watch on the link. The same group holds the How to install on a watch button, which opens this documentation, and the Wear Companion button, which opens the companion window.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/installation-and-pairing.html#switch-on-companion"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 5,
-          "name": "Open the Wear Companion window",
-          "text": "Once the switch is on, Wear Companion behaves like the other built-in programs such as Calculator: it has its own entry in the programs panel and in the programs menu of the resource list. Tap Wear Companion there, or the button of the same name in Settings, and its window opens. It can also open in a new window, and you can take it off the panel like any other program. The window has the usual title bar with a back arrow. On the right of the title bar sit the Sync settings button and a line that says when the phone and watch last agreed on their settings - Never synced on a fresh pair. Below come the Watch operations group with the things you do with the watch, then the watch settings groups, and at the very bottom two links: All about the watch and How to install on a watch. Every group can be folded. A folded group shows a one-line summary of what is set inside it, so you can check the watch settings at a glance. On a wide screen or in landscape the buttons of Watch operations sit in two columns.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/installation-and-pairing.html#open-companion-window"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 6,
-          "name": "Make the watch one of your resources",
-          "text": "In Watch operations, tap Add or open the watch. The first tap adds your paired watch to the resource list as a resource of its own - \u0022Send files to the watch and pick up what it records\u0022 - so it appears in the resource list and in the lists where you pick a destination for copying and moving. Every later tap opens that same resource in the file browser; a second copy is never created. If the watch is not reachable at that moment, the phone says Watch not connected.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/installation-and-pairing.html#watch-as-resource"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 7,
-          "name": "Check that both halves see each other",
-          "text": "Open the watch app on the watch. Its home screen lists the sections Resources, Phone, Local, Streams (when that section is on), Apps, then a row with the program you opened last and Favorites at the end. Tap Phone: in the full version it shows the files of your phone, grouped the way the phone groups them. If the phone\u0027s Wear Companion switch is off, the watch does not pretend the phone is missing - it says exactly what to do: \u0022The Wear Companion switch is off on your phone. Turn it on in Fast Media Sorter \u0026 Organizer settings, then retry.\u0022 Which network folders the watch gets, and how the two keep their settings in step, is the subject of syncing the phone and the watch.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/installation-and-pairing.html#check-both-halves"
-        }
-      ]
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://serzhyale.github.io/FastMediaSorter_mob_v2/",
+        "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/",
+        "name": "Fast Media Sorter \u0026 Organizer"
+      },
+      "mainEntity": {
+        "@type": "TechArticle",
+        "headline": "Putting Fast Media Sorter \u0026 Organizer on Your Watch - Installing, Pairing and the Wear Companion",
+        "description": "How to install the Fast Media Sorter \u0026 Organizer watch app on a Wear OS watch, switch on Wear Companion on the phone, open its window and make the watch one of your resources.",
+        "inLanguage": "en",
+        "image": "https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png"
+      }
     }
   ]
 }
@@ -481,22 +447,14 @@ layout: null
                     <div class="doc-step-body">
                         <ol><li>On the watch, open <strong>Play Store</strong> from the apps list.</li><li>Search for <strong>Fast Media Sorter & Organizer</strong> and tap <strong>Install</strong>.</li><li>Wait until the app appears in the watch's apps list.</li></ol>
                         <p>Typing on a small screen is awkward? Open Google Play on the phone instead, find the app and choose your watch as the device to install on - the watch downloads it by itself.</p>
-                        <div class="doc-img-bookmark"
+                        <div class="doc-img-bookmark" hidden
                              data-shot-id="wear.play-store-install"
                              data-device-profile="watch"
                              data-screen-state="wear-play-store-app-page"
                              data-alt="The Google Play page of Fast Media Sorter & Organizer on a round watch with the Install button"
-                             data-caption="Install straight from the watch's Play Store.">
-                            <div class="doc-img-bookmark-inner">
-                                <span class="doc-img-bookmark-badge">Image Bookmark [Planned]</span>
-                                <strong class="doc-img-bookmark-title">Screenshot: Play Store on the watch</strong>
-                                <p class="doc-img-bookmark-desc">Watch Play Store, Fast Media Sorter & Organizer listing open, Install button visible.</p>
-                                <div class="doc-img-bookmark-meta">
-                                    <span>Profile: <code>watch</code></span>
-                                    <span>ID: <code>wear.play-store-install</code></span>
-                                </div>
-                            </div>
-                        </div>
+                             data-caption="Install straight from the watch's Play Store."
+                             data-title="Screenshot: Play Store on the watch"
+                             data-desc="Watch Play Store, Fast Media Sorter & Organizer listing open, Install button visible."></div>
                     </div>
                 </div>
 
@@ -523,22 +481,14 @@ layout: null
                         <p>The phone keeps its watch features out of sight until you say you own a watch.</p>
                         <ol><li>On the phone, open Fast Media Sorter & Organizer and go to <span class="doc-link-term" data-term="settings">Settings</span>, the <strong>Management</strong> tab.</li><li>Expand the <strong>Wear Companion</strong> group.</li><li>Turn on the <strong>Wear Companion</strong> switch - "Show the watch companion in the programs panel and menu".</li></ol>
                         <p>Below the switches, a line tells you whether the phone sees your watch right now: <strong>Checking the link..</strong>, then the watch's name followed by <strong>- connected</strong>, or <strong>No watch on the link</strong>. The same group holds the <strong>How to install on a watch</strong> button, which opens this documentation, and the <strong>Wear Companion</strong> button, which opens the companion window.</p>
-                        <div class="doc-img-bookmark"
+                        <div class="doc-img-bookmark" hidden
                              data-shot-id="wear.settings-companion-group"
                              data-device-profile="phone"
                              data-screen-state="settings-management-wear-group-expanded"
                              data-alt="The Management tab of Settings with the Wear Companion group expanded, its switch on and the connected watch named below"
-                             data-caption="The Wear Companion group in Settings.">
-                            <div class="doc-img-bookmark-inner">
-                                <span class="doc-img-bookmark-badge">Image Bookmark [Planned]</span>
-                                <strong class="doc-img-bookmark-title">Screenshot: Wear Companion in Settings</strong>
-                                <p class="doc-img-bookmark-desc">Phone Settings, Management tab, Wear Companion group expanded, switch on, paired watch line reads connected.</p>
-                                <div class="doc-img-bookmark-meta">
-                                    <span>Profile: <code>phone</code></span>
-                                    <span>ID: <code>wear.settings-companion-group</code></span>
-                                </div>
-                            </div>
-                        </div>
+                             data-caption="The Wear Companion group in Settings."
+                             data-title="Screenshot: Wear Companion in Settings"
+                             data-desc="Phone Settings, Management tab, Wear Companion group expanded, switch on, paired watch line reads connected."></div>
                     </div>
                 </div>
 
@@ -552,22 +502,14 @@ layout: null
                         <p>Once the switch is on, Wear Companion behaves like the other built-in programs such as <span class="doc-link-term" data-term="calculator">Calculator</span>: it has its own entry in the <span class="doc-link-term" data-term="programs-panel">programs panel</span> and in the programs menu of the <span class="doc-link-term" data-term="resource-list">resource list</span>. Tap <strong>Wear Companion</strong> there, or the button of the same name in Settings, and its window opens. It can also open in a new window, and you can take it off the panel like any other program.</p>
                         <p>The window has the usual title bar with a back arrow. On the right of the title bar sit the <strong>Sync settings</strong> button and a line that says when the phone and watch last agreed on their settings - <strong>Never synced</strong> on a fresh pair. Below come the <strong>Watch operations</strong> group with the things you do with the watch, then the watch settings groups, and at the very bottom two links: <strong>All about the watch</strong> and <strong>How to install on a watch</strong>.</p>
                         <p>Every group can be folded. A folded group shows a one-line summary of what is set inside it, so you can check the watch settings at a glance. On a wide screen or in landscape the buttons of <strong>Watch operations</strong> sit in two columns.</p>
-                        <div class="doc-img-bookmark"
+                        <div class="doc-img-bookmark" hidden
                              data-shot-id="wear.companion-window"
                              data-device-profile="phone"
                              data-screen-state="wear-companion-window-top"
                              data-alt="The Wear Companion window with the Sync settings button in the title bar, the Watch operations group open and the folded settings groups below with their summaries"
-                             data-caption="The Wear Companion window.">
-                            <div class="doc-img-bookmark-inner">
-                                <span class="doc-img-bookmark-badge">Image Bookmark [Planned]</span>
-                                <strong class="doc-img-bookmark-title">Screenshot: Wear Companion window</strong>
-                                <p class="doc-img-bookmark-desc">Phone, Wear Companion window, toolbar with Sync settings and Last synced line, Watch operations expanded, Media types and Screen groups folded with summaries.</p>
-                                <div class="doc-img-bookmark-meta">
-                                    <span>Profile: <code>phone</code></span>
-                                    <span>ID: <code>wear.companion-window</code></span>
-                                </div>
-                            </div>
-                        </div>
+                             data-caption="The Wear Companion window."
+                             data-title="Screenshot: Wear Companion window"
+                             data-desc="Phone, Wear Companion window, toolbar with Sync settings and Last synced line, Watch operations expanded, Media types and Screen groups folded with summaries."></div>
                     </div>
                 </div>
 
@@ -593,22 +535,14 @@ layout: null
                         <p>Open the watch app on the watch. Its home screen lists the sections <strong>Resources</strong>, <strong>Phone</strong>, <strong>Local</strong>, <strong>Streams</strong> (when that section is on), <strong>Apps</strong>, then a row with the program you opened last and <strong>Favorites</strong> at the end.</p>
                         <p>Tap <strong>Phone</strong>: in the full version it shows the files of your phone, grouped the way the phone groups them. If the phone's Wear Companion switch is off, the watch does not pretend the phone is missing - it says exactly what to do: "The Wear Companion switch is off on your phone. Turn it on in Fast Media Sorter & Organizer settings, then retry."</p>
                         <p>Which network folders the watch gets, and how the two keep their settings in step, is the subject of <a href="companion-data-sync.html" class="doc-link">syncing the phone and the watch</a>.</p>
-                        <div class="doc-img-bookmark"
+                        <div class="doc-img-bookmark" hidden
                              data-shot-id="wear.home-sections"
                              data-device-profile="watch"
                              data-screen-state="wear-home-screen-sections"
                              data-alt="The home screen of the watch app on a round watch with the Resources, Phone, Local, Streams and Apps sections"
-                             data-caption="The watch app's home screen.">
-                            <div class="doc-img-bookmark-inner">
-                                <span class="doc-img-bookmark-badge">Image Bookmark [Planned]</span>
-                                <strong class="doc-img-bookmark-title">Screenshot: Watch home screen</strong>
-                                <p class="doc-img-bookmark-desc">Round watch, Fast Media Sorter & Organizer home screen, section list Resources, Phone, Local, Streams, Apps visible.</p>
-                                <div class="doc-img-bookmark-meta">
-                                    <span>Profile: <code>watch</code></span>
-                                    <span>ID: <code>wear.home-sections</code></span>
-                                </div>
-                            </div>
-                        </div>
+                             data-caption="The watch app's home screen."
+                             data-title="Screenshot: Watch home screen"
+                             data-desc="Round watch, Fast Media Sorter & Organizer home screen, section list Resources, Phone, Local, Streams, Apps visible."></div>
                     </div>
                 </div>
 
@@ -684,6 +618,7 @@ layout: null
                 <a href="../design-system/index.html">Component System</a>
                 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2" target="_blank" rel="noopener">GitHub</a>
                 <a href="../../docs/SUPPORT.html" data-footer-contact>Support</a>
+                <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues" data-footer-contact>Issues</a>
                 <a href="mailto:sza@ukr.net" data-footer-contact>sza@ukr.net</a>
                 <a href="https://sza.od.ua" data-footer-contact>sza.od.ua</a>
             </div>

@@ -8,6 +8,7 @@ ticket: S2946
 availability: SUPPORT_AUDIO
 recipe_number: "01"
 canonical_url: documentation/sample-recipe.html
+noindex: true
 ingredients:
   - Fast Media Sorter & Organizer installed on your Android device (version 2.6 or later).
   - "**Read Media Audio** permission granted upon first launch."
@@ -78,6 +79,6 @@ next_recipes:
     description: Stream your high-resolution FLAC library directly without filling your device storage.
 ---
 
-<sub class="doc-stamp">26.11.20 00:35</sub>
+<sub class="doc-stamp">26.12.01 11:54</sub>
 
 Whether you have thousands of lossless FLAC tracks on an SD card or albums shared across a home <span class="doc-link-term" data-term="NAS">NAS</span> server, Fast Media Sorter & Organizer lets you browse, queue, and sort your audio library without altering your physical folder hierarchy.

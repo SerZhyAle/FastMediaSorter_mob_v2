@@ -52,9 +52,8 @@
                 android:layout_height="32dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/draw_color_swatch_selected"
-                android:backgroundTint="@color/draw_swatch_black"
                 android:clickable="true"
-                android:contentDescription="@null"
+                android:contentDescription="@string/draw_color_black_cd"
                 android:focusable="true" />
 
             <View
@@ -64,9 +63,8 @@
                 android:layout_height="32dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/draw_color_swatch_selected"
-                android:backgroundTint="@color/draw_swatch_white"
                 android:clickable="true"
-                android:contentDescription="@null"
+                android:contentDescription="@string/draw_color_white_cd"
                 android:focusable="true" />
 
             <View
@@ -76,9 +74,8 @@
                 android:layout_height="32dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/draw_color_swatch_selected"
-                android:backgroundTint="@color/draw_swatch_red"
                 android:clickable="true"
-                android:contentDescription="@null"
+                android:contentDescription="@string/draw_color_red_cd"
                 android:focusable="true" />
 
             <View
@@ -88,7 +85,6 @@
                 android:layout_height="32dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/draw_color_swatch_selected"
-                android:backgroundTint="@color/draw_swatch_red"
                 android:clickable="true"
                 android:contentDescription="@string/draw_color_custom_cd"
                 android:focusable="true" />

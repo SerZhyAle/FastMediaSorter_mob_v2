@@ -90,7 +90,7 @@ html[data-theme="light"] {
     --text: #16210f;
     --text-2: #384534;
     --muted: #5f6b54;
-    --acc: #2f8f3a;
+    --acc: #267a30;
     --acc-strong: #267a30;
     --acc-ink: #ffffff;
     --gold: #9a6a13;
@@ -2453,7 +2453,7 @@ html[data-theme="light"] .btn-ghost {
 
 /* ---------- RESPONSIVE / A11Y ---------- */
 @media (max-width: 480px) {
-    .site-header .btn {
+    .site-header .btn:not(.btn-ghost) {
         display: none;
     }
 }
@@ -2523,6 +2523,20 @@ html[data-theme="light"] .seg button[aria-pressed="true"],
 html[data-theme="light"] .skip-link {
     background: var(--acc-strong);
 }
+/* Light-theme text accents that stay under 4.5 : 1 on the page and card surfaces with the dark-theme hues. */
+html[data-theme="light"] .feature-badge.badge-vr,
+html[data-theme="light"] .feature-card.tag-vr .feature-link {
+    color: #0e7490;
+}
+html[data-theme="light"] .feature-card.tag-vr .feature-link:hover {
+    color: var(--text-highlight);
+}
+html[data-theme="light"] .note .tag,
+html[data-theme="light"] .repl-note,
+html[data-theme="light"] .scenario-badge.common,
+html[data-theme="light"] .feature-badge.badge-common {
+    color: var(--gold-strong);
+}
 /* Author display rules must not reveal controls hidden by the broadcast fallback. */
 [hidden] { display: none !important; }
 /* Hide the closed sheet during viewport changes without animating visibility on its close control. */
@@ -2545,7 +2559,9 @@ html[data-theme="light"] .skip-link {
 /* Last-edited stamp written by scripts/docs/lib/doc-stamp.ps1 (S4099: no style attribute) */
 .doc-stamp {
     font-size: 11px;
-    opacity: 0.6;
+    color: var(--muted);
+    /* The stamp divs of the root pages still carry an inline opacity of .6, which would dim this colour below 4.5 : 1 */
+    opacity: 1 !important;
     margin: 0;
     padding: 2px 8px;
     text-align: right;

@@ -84,7 +84,7 @@ class GeneralSettingsLogHelper(
 
     fun showSystemInfoDialog() {
         val context = fragment.requireContext()
-        fragment.startActivity(SystemInfoActivity.createIntent(context))
+        fragment.startActivity(SystemInfoActivity.createIntent(context, openedFromSettings = true))
     }
 
     fun shareLogs() {

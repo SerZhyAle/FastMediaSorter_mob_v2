@@ -128,7 +128,6 @@ object WearBroadcastEndpoints {
         recordMode: String?,
         boxPending: Boolean = false,
     ): List<WearBroadcastEndpoint> {
-        Timber.d("S4891: Wear broadcast endpoints read")
         val schema = schemaVersion(descriptor)
         if (schema > SUPPORTED_SCHEMA_VERSION) {
             Timber.w(

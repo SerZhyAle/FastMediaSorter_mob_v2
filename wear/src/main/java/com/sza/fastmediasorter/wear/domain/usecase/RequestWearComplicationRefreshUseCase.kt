@@ -20,7 +20,6 @@ import com.sza.fastmediasorter.wear.complication.WearLastResourceComplicationSer
 import com.sza.fastmediasorter.wear.complication.WearScreenOffComplicationService
 import com.sza.fastmediasorter.wear.domain.model.WearComplicationKind
 import dagger.hilt.android.qualifiers.ApplicationContext
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -86,7 +85,6 @@ class RequestWearComplicationRefreshUseCase @Inject constructor(
     fun restoreDroppedTapActions() {
         for ((provider, requestCode) in STATIC_TAP_PROVIDERS) {
             val alive = hasTapRecord(requestCode)
-            Timber.d("S4939: ${provider.simpleName} tap record alive=$alive")
             if (!alive) {
                 ComplicationDataSourceUpdateRequester
                     .create(context, ComponentName(context, provider))

@@ -39,6 +39,14 @@ class BroadcastEndpointWalkManager(
 
     private var job: Job? = null
 
+    /**
+     * The broadcast whose one after-end reconnect is spent (LIVE-BROADCAST item U). Callers keep `afterPlay` true
+     * until the failure screen shows, so without this a producer that answers while its stream cannot play would
+     * cycle question - resolve - player error forever. Read and written on the main thread only: every owner's
+     * scope runs on Main, and [markPlayed] comes from a player listener.
+     */
+    private var afterEndSpentFor: String? = null
+
     init {
         // A link lost on the way is not a change: the kind the watch lands on is compared with the kind it left, so
         // Wi-Fi -> none -> Wi-Fi reloads nothing and Wi-Fi -> none -> LTE resolves again from the top.
@@ -68,7 +76,7 @@ class BroadcastEndpointWalkManager(
             val next = walkEndpoints(route, fromTop || awaitLinkReturned())
             when {
                 next != null -> onMoved(next)
-                afterPlay -> askAfterEnd(route, failure)
+                afterPlay && afterEndSpentFor != route.record.broadcastId -> askAfterEnd(route, failure)
                 else -> {
                     Timber.i("BroadcastEndpointWalkManager: no endpoint after %s plays", route)
                     onExhausted(failure)
@@ -99,11 +107,17 @@ class BroadcastEndpointWalkManager(
             WearAfterEndAnswer.ENDED -> onExhausted(WearStreamFailure.ENDED)
             // Answered with a status: resolve from the top once more, with no second question.
             WearAfterEndAnswer.ALIVE -> {
+                afterEndSpentFor = route.record.broadcastId
                 val next = walkEndpoints(route, fromTop = true)
                 if (next != null) onMoved(next) else onExhausted(failure)
             }
             WearAfterEndAnswer.NO_ANSWER -> onExhausted(failure)
         }
+    }
+
+    /** The broadcast reached `STATE_READY`: the producer proved alive, so a later end earns its own reconnect. */
+    fun markPlayed() {
+        afterEndSpentFor = null
     }
 
     fun cancel() {

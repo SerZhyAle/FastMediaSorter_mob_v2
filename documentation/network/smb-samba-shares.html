@@ -19,13 +19,16 @@ layout: null
     <meta property="og:url" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/network/smb-samba-shares.html">
     <meta property="og:title" content="Connecting SMB/Windows Shares - Fast Media Sorter">
     <meta property="og:description" content="How to share a folder on Windows, find it from the app by scanning your network, sign in and test the connection, what the app quietly does to pick good..">
-    <meta property="og:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/assets/images/network/smb-samba-shares-network-discovery.png">
+    <meta property="og:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Fast Media Sorter">
     <meta property="og:locale" content="en_US">
     <meta property="og:site_name" content="Fast Media Sorter &amp; Organizer">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Connecting SMB/Windows Shares - Fast Media Sorter">
     <meta name="twitter:description" content="How to share a folder on Windows, find it from the app by scanning your network, sign in and test the connection, what the app quietly does to pick good..">
-    <meta name="twitter:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/assets/images/network/smb-samba-shares-network-discovery.png">
+    <meta name="twitter:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -54,62 +57,25 @@ layout: null
       ]
     },
     {
-      "@type": "HowTo",
+      "@type": "WebPage",
+      "@id": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/network/smb-samba-shares.html",
+      "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/network/smb-samba-shares.html",
       "name": "Connecting SMB/Windows Shares",
       "description": "How to share a folder on Windows, find it from the app by scanning your network, sign in and test the connection, what the app quietly does to pick good transfer settings, and what a \u0022cannot connect\u0022 message actually means.",
       "inLanguage": "en",
-      "image": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/assets/images/network/smb-samba-shares-network-discovery.png",
-      "step": [
-        {
-          "@type": "HowToStep",
-          "position": 1,
-          "name": "Share a folder on Windows first",
-          "text": "The app can only see a folder that Windows has already offered to the network. On the PC, right-click the folder, open Properties, go to the Sharing tab and share it with a specific user or with everyone on the network. Microsoft\u0027s own walk-through covers every version of Windows: File sharing over a network in Windows. A NAS box shares folders the same way, from its own web interface instead of Windows - the wording differs by brand, but the idea (pick a folder, give it a name, decide who may open it) is identical.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/network/smb-samba-shares.html#share-on-windows"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 2,
-          "name": "Find your computer and add the shared folder",
-          "text": "In the resource list tap Add, then Network Folder - \u0022Add SMB network shares\u0022. On the Create Network Resource (SMB) screen tap Scan Network: the app scans your network subnet for SMB, FTP and SFTP hosts while \u0022Scanning local subnet..\u0022 shows, then \u0022Scan complete\u0022 and a list of the devices it found. Tap yours. With the Server IP field filled in (or typed by hand, for example 192.168.1.100), enter Username and Password, then tap Scan host. The app lists the shared folders under \u0022Shares on \u0022 - tick the one you want. If nothing turns up, \u0022No shares found on this server. Close this message and enter the share name manually.\u0022 tells you exactly what to do next; if the scan itself fails, \u0022Couldn\u0027t scan the shares. Try again.\u0022 means just that - no shares were read yet, nothing is wrong with the folder itself.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/network/smb-samba-shares.html#find-and-add"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 3,
-          "name": "Or type everything by hand",
-          "text": "Scanning needs the phone and computer on the same network segment, and it is not offered in the FOSS edition, where every field is filled in yourself. Either way the fields are the same: - Server IP - the computer\u0027s address, for example 192.168.1.100. - Username and Password of the shared folder, and Domain (optional) only if your network uses one (\u0022Leave empty if not needed\u0022). - Port - leave it at its default (445) unless you were told otherwise. - ShareName/subfolder - the exact name Windows gave the share, for example Common or Photos. - Resource Name - what the folder is called in your resource list; leave it empty and the app names it for you.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/network/smb-samba-shares.html#manual-entry"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 4,
-          "name": "Test the connection before you commit",
-          "text": "Test connection checks the address, user name and password without adding anything, and answers in a moment - it does not just say \u0022yes\u0022 or \u0022no\u0022. A wrong password reports \u0022authentication failed\u0022, a wrong or missing share name reports \u0022share not found\u0022, and a computer that simply cannot be reached reports a timeout - three different problems, three different fixes, instead of one flat error. When everything checks out, tap Add This Resource to add it to the list below, or add several shares from the same computer before tapping Add to Resources once for all of them.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/network/smb-samba-shares.html#test-connection"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 5,
-          "name": "Why you never have to tune transfer speed by hand",
-          "text": "Right after a network folder is added, the app quietly measures how fast it can read and write to it and picks the number of parallel transfer threads and the buffer size that suit that particular computer - nothing to watch, nothing to tap. A fast NAS on a good connection gets more parallel threads; a slow or congested one gets fewer, so copying does not choke it. You can still set the number of threads by hand in Settings, but there is normally no need to.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/network/smb-samba-shares.html#speed-tuning"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 6,
-          "name": "When a shared folder cannot be reached",
-          "text": "Opening a file from a resource that has gone offline no longer stops you with a raw error. It shows Resource unavailable: \u0022 is on a resource that is not responding right now. Check the connection and try again.\u0022 with Retry and Cancel - the computer is probably asleep or the phone left the home Wi-Fi. If the server itself says the file no longer exists, the dialog says File is gone instead, with an option to remove it from favorites - the app never offers to remove a resource just because it is temporarily unreachable. A share whose name contains a space, for example My Photos, opens and closes cleanly too, the same as one without.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/network/smb-samba-shares.html#when-it-goes-wrong"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 7,
-          "name": "How SMB compares to FTP and SFTP, in plain terms",
-          "text": "SMB is what Windows and most NAS boxes speak natively - you share a folder, and any computer or phone on the same network can browse it, no server address to remember beyond the computer\u0027s own name or IP. It only works on your local network, though: point it at a server on the internet and it will not connect. FTP and SFTP reach a server by its address instead of a share name, and they work just as well over the internet as on a home network - useful for a server that lives outside your house, or a NAS with FTP turned on instead of SMB. SFTP encrypts everything it sends; plain FTP does not, so use it only where SFTP is not offered. The full walk-through, including signing in with an SSH key, is in Connecting SFTP and FTP servers.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/network/smb-samba-shares.html#smb-vs-others"
-        }
-      ]
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://serzhyale.github.io/FastMediaSorter_mob_v2/",
+        "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/",
+        "name": "Fast Media Sorter \u0026 Organizer"
+      },
+      "mainEntity": {
+        "@type": "TechArticle",
+        "headline": "Connecting SMB/Windows Shares",
+        "description": "How to share a folder on Windows, find it from the app by scanning your network, sign in and test the connection, what the app quietly does to pick good transfer settings, and what a \u0022cannot connect\u0022 message actually means.",
+        "inLanguage": "en",
+        "image": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/assets/images/network/smb-samba-shares-network-discovery.png"
+      }
     }
   ]
 }
@@ -540,22 +506,14 @@ layout: null
                     <div class="doc-step-body">
                         <p>Opening a file from a resource that has gone offline no longer stops you with a raw error. It shows <strong>Resource unavailable</strong>: "<file> is on a resource that is not responding right now. Check the connection and try again." with <strong>Retry</strong> and <strong>Cancel</strong> - the computer is probably asleep or the phone left the home Wi-Fi. If the server itself says the file no longer exists, the dialog says <strong>File is gone</strong> instead, with an option to remove it from favorites - the app never offers to remove a resource just because it is temporarily unreachable.</p>
                         <p>A share whose name contains a space, for example <code>My Photos</code>, opens and closes cleanly too, the same as one without.</p>
-                        <div class="doc-img-bookmark"
+                        <div class="doc-img-bookmark" hidden
                              data-shot-id="network.smb-samba-shares-unreachable-dialog"
                              data-device-profile="phone"
                              data-screen-state="player-resource-unavailable-dialog"
                              data-alt="The Resource unavailable dialog with Retry and Cancel, shown after opening a file whose network resource is not responding"
-                             data-caption="A calm message, with Retry right there.">
-                            <div class="doc-img-bookmark-inner">
-                                <span class="doc-img-bookmark-badge">Image Bookmark [Planned]</span>
-                                <strong class="doc-img-bookmark-title">Screenshot: Resource unavailable dialog</strong>
-                                <p class="doc-img-bookmark-desc">Player screen, file open attempted while the SMB resource is offline, Resource unavailable dialog shown.</p>
-                                <div class="doc-img-bookmark-meta">
-                                    <span>Profile: <code>phone</code></span>
-                                    <span>ID: <code>network.smb-samba-shares-unreachable-dialog</code></span>
-                                </div>
-                            </div>
-                        </div>
+                             data-caption="A calm message, with Retry right there."
+                             data-title="Screenshot: Resource unavailable dialog"
+                             data-desc="Player screen, file open attempted while the SMB resource is offline, Resource unavailable dialog shown."></div>
                     </div>
                 </div>
 
@@ -643,6 +601,7 @@ layout: null
                 <a href="../design-system/index.html">Component System</a>
                 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2" target="_blank" rel="noopener">GitHub</a>
                 <a href="../../docs/SUPPORT.html" data-footer-contact>Support</a>
+                <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues" data-footer-contact>Issues</a>
                 <a href="mailto:sza@ukr.net" data-footer-contact>sza@ukr.net</a>
                 <a href="https://sza.od.ua" data-footer-contact>sza.od.ua</a>
             </div>

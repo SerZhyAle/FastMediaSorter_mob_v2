@@ -27,7 +27,7 @@ Poiché bisogna vedere un file prima di decidere, visualizzatori e player sono i
 • Editor di testo - rilevamento automatico della codifica, resa Markdown, evidenziazione della sintassi.
 • Presentazione - musica di sottofondo, intervallo per elemento, video fino alla fine, transizioni configurabili.
 • Fotocamera integrata - obiettivi, zoom e dimensioni foto adatti al dispositivo, scattando dritto nella cartella scelta.
-• TV e radio in diretta - migliaia di canali internet con ricerca, filtri per tema, preferiti fissati, grafica delle stazioni e brano in onda.
+• Radio e TV in streaming - un catalogo di canali pubblici in chiaro, più i tuoi link, con ricerca, filtri per tema, preferiti fissati, grafica delle stazioni e brano in onda.
 
 Per ogni schermo e ogni tipo di comando:
 

@@ -1,15 +1,18 @@
 ---
 layout: doc
-title: "🚀 Quick Start Guide - Fast Media Sorter & Organizer"
+title: "Quick Start Guide - Fast Media Sorter & Organizer"
+description: "Kurzanleitung für den ersten Start von Fast Media Sorter & Organizer: Edition wählen, Zugriff erteilen, ersten Ordner oder Netzwerkpfad hinzufügen."
 permalink: /docs/QUICK_START-de.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="de" dir="ltr" markdown="1">
 
 <a id="-schnellstart-anleitung---fastmediasorter-v2"></a>
 
-# 🚀 Schnellstart-Anleitung - Fast Media Sorter & Organizer
+<a id="-schnellstart-anleitung---fast-media-sorter--organizer"></a>
+
+# Schnellstart-Anleitung - Fast Media Sorter & Organizer
 
 *In 5 Minuten startklar! Einfache Anleitung für Einsteiger.*
 

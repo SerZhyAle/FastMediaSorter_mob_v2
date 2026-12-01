@@ -19,13 +19,16 @@ layout: null
     <meta property="og:url" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/companion-data-sync.html">
     <meta property="og:title" content="Keeping the Phone and the Watch.. - Fast Media Sorter">
     <meta property="og:description" content="How to choose which network resources travel from the phone to the watch, push them, read what the sync reports, and set up the watch - media types..">
-    <meta property="og:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/apple-touch-icon.png">
+    <meta property="og:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Fast Media Sorter">
     <meta property="og:locale" content="en_US">
     <meta property="og:site_name" content="Fast Media Sorter &amp; Organizer">
-    <meta name="twitter:card" content="summary">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Keeping the Phone and the Watch.. - Fast Media Sorter">
     <meta name="twitter:description" content="How to choose which network resources travel from the phone to the watch, push them, read what the sync reports, and set up the watch - media types..">
-    <meta name="twitter:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/apple-touch-icon.png">
+    <meta name="twitter:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -54,69 +57,25 @@ layout: null
       ]
     },
     {
-      "@type": "HowTo",
+      "@type": "WebPage",
+      "@id": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/companion-data-sync.html",
+      "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/companion-data-sync.html",
       "name": "Keeping the Phone and the Watch in Step - Network Folders and Watch Settings",
       "description": "How to choose which network resources travel from the phone to the watch, push them, read what the sync reports, and set up the watch - media types, slideshow, screen, color scheme, background and power saving - from the phone\u0027s Wear Companion window.",
       "inLanguage": "en",
-      "image": "https://serzhyale.github.io/FastMediaSorter_mob_v2/apple-touch-icon.png",
-      "step": [
-        {
-          "@type": "HowToStep",
-          "position": 1,
-          "name": "Choose the resources for the watch",
-          "text": "Open the Wear Companion window and, in Watch operations, tap Resources for the watch. Only network resources can be sent - \u0022Only network resources (SMB, FTP, SFTP) can be sent to the watch, so only those are listed. Tick the ones to send.\u0022 Folders on the phone itself stay on the phone; the watch reaches those through its Phone section instead, and cloud storage never goes to the watch. Tick the ones you want, or tap Select all. Nothing is ticked on your first visit: the phone never pushes your whole library by surprise. Your choice is remembered for the next sync. No network resources yet? The list says so and points you back to the resource list to add one.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/companion-data-sync.html#pick-resources"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 2,
-          "name": "Push them to the watch",
-          "text": "Back in Watch operations, tap Push to Watch. A short animation shows the resources flying over, and the result names what happened: - Sent 3 resource(s) to the watch - they are now in the watch\u0027s Resources section, ready to open without the phone. - Removed 1 resource(s) from the watch - you deleted a resource on the phone since the last push, and the watch let it go too. If you edited that resource on the watch after the phone deleted it, the watch keeps it and it is not counted. - Watch did not confirm. It may be off or out of range. - wake the watch, bring it closer and push again. - No resources are marked for the watch yet. - go back to step 1 and tick something. The password travels with the resource, so the watch connects on its own the first time you open it.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/companion-data-sync.html#push-resources"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 3,
-          "name": "Or ask for them from the watch",
-          "text": "*Sideload version only.* You can start the same exchange from your wrist. On the watch, open Resources and tap Sync from Phone. The watch waits up to ten seconds for the phone to answer; the back gesture works the whole time, so you are never stuck on a waiting screen. If it cannot reach the phone, the watch tells you why: \u0022No phone is connected. Pair your phone and install Fast Media Sorter \u0026 Organizer on it.\u0022 or \u0022Could not ask the phone. Try again.\u0022 If the phone\u0027s Wear Companion switch is off, the watch names that switch instead of blaming a missing phone. Resources you add on the watch travel the other way too. When they reach the phone, the Wear Companion window shows Watch resources received - for example \u00222 resources from Galaxy Watch\u0022 - with Import and Dismiss.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/companion-data-sync.html#sync-from-watch"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 4,
-          "name": "Edit on either side - the later edit wins",
-          "text": "Changed the password of a resource on the watch, and the port of another on the phone? Both edits survive the next sync. Each device remembers when it last changed each resource, the sync allows for the two clocks not showing quite the same time, and the device that edited later wins. A resource that exists on only one side is added to the other, never deleted. Your home server moved to another address? The phone sends every address it knows for a resource and marks the one that answers now, and the watch tries them in turn, so an SFTP share made on the phone keeps working on the watch. Updated only one of the two apps? A sync between an older phone app and a newer watch app, or the other way round, still goes through: anything the older side does not know about is simply treated as not set, and every resource in the batch arrives.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/companion-data-sync.html#edits-both-sides"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 5,
-          "name": "Folders from the exchange server",
-          "text": "A folder you connected on the phone through an exchange server can be ticked in Resources for the watch like any other. The phone hands the watch the address and the pass; the files themselves come straight over the watch\u0027s own Wi-Fi or LTE, never through Bluetooth. If the watch is online only through the phone\u0027s Bluetooth, the folder says so: \u0022This folder opens only over the watch\u0027s own Wi-Fi or LTE.\u0022 At home the watch opens the folder by its address. Away from home it goes through the exchange server - for that the watch must be connected to the server too, which you do once on the phone. Without that the folder asks you to connect the watch on the phone. A protected folder opens on the watch without typing anything: the PIN you entered on the phone travels with it, and the watch never shows it. A folder set to view-only on the phone offers no delete on the watch. Untick a folder, and it leaves the watch together with its PIN. No phone nearby? On the watch, open Settings, Exchange servers, tap a server and choose Account folders. The watch lists the folders of that account by itself; tap one to add it to Resources. A protected one is added locked and opens once the phone hands over its PIN.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/companion-data-sync.html#exchange-folders"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 6,
-          "name": "Set up the watch from the phone",
-          "text": "Below Watch operations, the window holds the watch\u0027s own settings, in the same four groups and the same order as the watch\u0027s Settings screen. Each switch row has the switch on the left, a title and a line that says what it changes on the watch; a ? button next to some of them explains more. - Media types - Audio, Video, Images, Documents and Show streams. Turn a type off, and the watch neither shows nor syncs files of that kind. Folded, the group lists the types that are on. - Slideshow - whether photos move on by themselves, and the Slideshow interval (seconds): 3, 5, 10, 15, 30, 60 or 120, or Enter custom value. Folded, it reads, for example, \u0022On, every 5 s\u0022. - Screen - Home and Resources view and Files view (List, Grid 2 or Grid 3), Watch background, Watch color scheme and Keep watch screen on. - Other - Album art (a cover picture for every synced song, which costs some watch storage), Disable animations, Watch power saving, Keep playing in background and Player panel auto-hide duration (s). Watch power saving offers Off, Always on and thresholds of 10, 15, 20 and 30 percent in one line you scroll sideways. The watch decides by its own battery, not the phone\u0027s.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/companion-data-sync.html#watch-settings-groups"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 7,
-          "name": "Give the watch a color scheme and a background",
-          "text": "In Screen, Watch color scheme offers eight schemes: Dark, Light, Dark green, Dark blue, Dark red, Light green, Light blue and Light red. They are the same families the phone app uses, so you can dress both devices alike. Dark is the starting scheme. Watch background sets what is behind the lists on the watch: Branded animation (the moving waves), Branded still, Your image or Empty (black screen). For Your image, tap Choose image, pick a photo, and the phone sends it over - \u0022Sending the image to the watch..\u0022, then \u0022Image is on the watch.\u0022 A preview shows how it will look. The watch\u0027s settings screens always stay on a plain background, and a light scheme lightens the background too, so text stays readable. You can pick both on the watch as well, in its Settings, Screen. A change on either device reaches the other.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/companion-data-sync.html#colors-and-background"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 8,
-          "name": "Send the settings and check the sync",
-          "text": "Tap Sync settings in the title bar. The phone sends the settings and waits up to fifteen seconds for the watch to report back what it applied. The line under the button - Last synced: with the date and time - moves only when the watch really answers, so a tap that reached nothing leaves the old time standing. If the watch stays silent, a message says: \u0022The watch did not confirm the settings. It may be off or out of range.\u0022 After the first sync, Watch operations also names the watch app that answered, such as Watch app: 2.62.0920.1415. When the watch app and the phone app come from different days, the line reads Watch app: followed by both versions, the watch\u0027s and the phone\u0027s, in a warning color - a hint to update the older one. A watch app too old to report its version shows Watch app: version unknown. On the watch, Settings shows the same sync line. When it has never synced, or the last sync is several days old, the line turns into the warning color and you can tap it to sync right there.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/wear/companion-data-sync.html#sync-settings"
-        }
-      ]
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://serzhyale.github.io/FastMediaSorter_mob_v2/",
+        "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/",
+        "name": "Fast Media Sorter \u0026 Organizer"
+      },
+      "mainEntity": {
+        "@type": "TechArticle",
+        "headline": "Keeping the Phone and the Watch in Step - Network Folders and Watch Settings",
+        "description": "How to choose which network resources travel from the phone to the watch, push them, read what the sync reports, and set up the watch - media types, slideshow, screen, color scheme, background and power saving - from the phone\u0027s Wear Companion window.",
+        "inLanguage": "en",
+        "image": "https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png"
+      }
     }
   ]
 }
@@ -477,22 +436,14 @@ layout: null
                         <p>Only network resources can be sent - "Only network resources (SMB, FTP, SFTP) can be sent to the watch, so only those are listed. Tick the ones to send." Folders on the phone itself stay on the phone; the watch reaches those through its <strong>Phone</strong> section instead, and <span class="doc-link-term" data-term="cloud-storage">cloud storage</span> never goes to the watch.</p>
                         <p>Tick the ones you want, or tap <strong>Select all</strong>. Nothing is ticked on your first visit: the phone never pushes your whole library by surprise. Your choice is remembered for the next sync.</p>
                         <p>No network resources yet? The list says so and points you back to the resource list to add one.</p>
-                        <div class="doc-img-bookmark"
+                        <div class="doc-img-bookmark" hidden
                              data-shot-id="wear.resource-selection"
                              data-device-profile="phone"
                              data-screen-state="wear-resource-selection-two-ticked"
                              data-alt="The Resources for the watch screen listing SMB, FTP and SFTP resources with tick boxes and a Select all button"
-                             data-caption="Tick the network resources the watch should get.">
-                            <div class="doc-img-bookmark-inner">
-                                <span class="doc-img-bookmark-badge">Image Bookmark [Planned]</span>
-                                <strong class="doc-img-bookmark-title">Screenshot: Resources for the watch</strong>
-                                <p class="doc-img-bookmark-desc">Phone, Resources for the watch screen, three network resources, two ticked, Select all button visible.</p>
-                                <div class="doc-img-bookmark-meta">
-                                    <span>Profile: <code>phone</code></span>
-                                    <span>ID: <code>wear.resource-selection</code></span>
-                                </div>
-                            </div>
-                        </div>
+                             data-caption="Tick the network resources the watch should get."
+                             data-title="Screenshot: Resources for the watch"
+                             data-desc="Phone, Resources for the watch screen, three network resources, two ticked, Select all button visible."></div>
                     </div>
                 </div>
 
@@ -506,22 +457,14 @@ layout: null
                         <p>Back in <strong>Watch operations</strong>, tap <strong>Push to Watch</strong>. A short animation shows the resources flying over, and the result names what happened:</p>
                         <ul><li><strong>Sent 3 resource(s) to the watch</strong> - they are now in the watch's <strong>Resources</strong> section, ready to open without the phone.</li><li><strong>Removed 1 resource(s) from the watch</strong> - you deleted a resource on the phone since the last push, and the watch let it go too. If you edited that resource on the watch after the phone deleted it, the watch keeps it and it is not counted.</li><li><strong>Watch did not confirm. It may be off or out of range.</strong> - wake the watch, bring it closer and push again.</li><li><strong>No resources are marked for the watch yet.</strong> - go back to step 1 and tick something.</li></ul>
                         <p>The password travels with the resource, so the watch connects on its own the first time you open it.</p>
-                        <div class="doc-img-bookmark"
+                        <div class="doc-img-bookmark" hidden
                              data-shot-id="wear.push-result"
                              data-device-profile="phone"
                              data-screen-state="wear-push-result-sent-and-removed"
                              data-alt="The Wear Companion window after a push, with the lines Sent 3 resource(s) to the watch and Removed 1 resource(s) from the watch"
-                             data-caption="The push says what arrived and what left.">
-                            <div class="doc-img-bookmark-inner">
-                                <span class="doc-img-bookmark-badge">Image Bookmark [Planned]</span>
-                                <strong class="doc-img-bookmark-title">Screenshot: Push result</strong>
-                                <p class="doc-img-bookmark-desc">Phone, Wear Companion, push finished, dialog shows sent and removed counts.</p>
-                                <div class="doc-img-bookmark-meta">
-                                    <span>Profile: <code>phone</code></span>
-                                    <span>ID: <code>wear.push-result</code></span>
-                                </div>
-                            </div>
-                        </div>
+                             data-caption="The push says what arrived and what left."
+                             data-title="Screenshot: Push result"
+                             data-desc="Phone, Wear Companion, push finished, dialog shows sent and removed counts."></div>
                     </div>
                 </div>
 
@@ -535,22 +478,14 @@ layout: null
                         <p>*Sideload version only.* You can start the same exchange from your wrist. On the watch, open <strong>Resources</strong> and tap <strong>Sync from Phone</strong>. The watch waits up to ten seconds for the phone to answer; the back gesture works the whole time, so you are never stuck on a waiting screen.</p>
                         <p>If it cannot reach the phone, the watch tells you why: "No phone is connected. Pair your phone and install Fast Media Sorter & Organizer on it." or "Could not ask the phone. Try again." If the phone's Wear Companion switch is off, the watch names that switch instead of blaming a missing phone.</p>
                         <p>Resources you add on the watch travel the other way too. When they reach the phone, the Wear Companion window shows <strong>Watch resources received</strong> - for example "2 resources from Galaxy Watch" - with <strong>Import</strong> and <strong>Dismiss</strong>.</p>
-                        <div class="doc-img-bookmark"
+                        <div class="doc-img-bookmark" hidden
                              data-shot-id="wear.sync-from-phone"
                              data-device-profile="watch"
                              data-screen-state="wear-resources-sync-from-phone"
                              data-alt="The Resources section of the watch app with the Sync from Phone button above the list of network resources"
-                             data-caption="Sync from Phone on the watch.">
-                            <div class="doc-img-bookmark-inner">
-                                <span class="doc-img-bookmark-badge">Image Bookmark [Planned]</span>
-                                <strong class="doc-img-bookmark-title">Screenshot: Sync from Phone</strong>
-                                <p class="doc-img-bookmark-desc">Round watch, Resources section, Sync from Phone chip at the top, synced SMB and SFTP resources listed.</p>
-                                <div class="doc-img-bookmark-meta">
-                                    <span>Profile: <code>watch</code></span>
-                                    <span>ID: <code>wear.sync-from-phone</code></span>
-                                </div>
-                            </div>
-                        </div>
+                             data-caption="Sync from Phone on the watch."
+                             data-title="Screenshot: Sync from Phone"
+                             data-desc="Round watch, Resources section, Sync from Phone chip at the top, synced SMB and SFTP resources listed."></div>
                     </div>
                 </div>
 
@@ -591,22 +526,14 @@ layout: null
                         <p>Below <strong>Watch operations</strong>, the window holds the watch's own settings, in the same four groups and the same order as the watch's <strong>Settings</strong> screen. Each switch row has the switch on the left, a title and a line that says what it changes on the watch; a <strong>?</strong> button next to some of them explains more.</p>
                         <ul><li><strong>Media types</strong> - <strong>Audio</strong>, <strong>Video</strong>, <strong>Images</strong>, <strong>Documents</strong> and <strong>Show streams</strong>. Turn a type off, and the watch neither shows nor syncs files of that kind. Folded, the group lists the types that are on.</li><li><strong>Slideshow</strong> - whether photos move on by themselves, and the <strong>Slideshow interval (seconds)</strong>: 3, 5, 10, 15, 30, 60 or 120, or <strong>Enter custom value</strong>. Folded, it reads, for example, "On, every 5 s".</li><li><strong>Screen</strong> - <strong>Home and Resources view</strong> and <strong>Files view</strong> (<strong>List</strong>, <strong>Grid 2</strong> or <strong>Grid 3</strong>), <strong>Watch background</strong>, <strong>Watch color scheme</strong> and <strong>Keep watch screen on</strong>.</li><li><strong>Other</strong> - <strong>Album art</strong> (a cover picture for every synced song, which costs some watch storage), <strong>Disable animations</strong>, <strong>Watch power saving</strong>, <strong>Keep playing in background</strong> and <strong>Player panel auto-hide duration (s)</strong>.</li></ul>
                         <p><strong>Watch power saving</strong> offers <strong>Off</strong>, <strong>Always on</strong> and thresholds of 10, 15, 20 and 30 percent in one line you scroll sideways. The watch decides by its own battery, not the phone's.</p>
-                        <div class="doc-img-bookmark"
+                        <div class="doc-img-bookmark" hidden
                              data-shot-id="wear.companion-settings-groups"
                              data-device-profile="phone"
                              data-screen-state="wear-companion-settings-groups-expanded"
                              data-alt="The Wear Companion window with the Media types group expanded, showing switches for Audio, Video, Images, Documents and Show streams, each with a description"
-                             data-caption="The watch settings, set from the phone.">
-                            <div class="doc-img-bookmark-inner">
-                                <span class="doc-img-bookmark-badge">Image Bookmark [Planned]</span>
-                                <strong class="doc-img-bookmark-title">Screenshot: Watch settings on the phone</strong>
-                                <p class="doc-img-bookmark-desc">Phone, Wear Companion, Media types expanded, five switch rows with descriptions, Slideshow and Screen folded with summaries.</p>
-                                <div class="doc-img-bookmark-meta">
-                                    <span>Profile: <code>phone</code></span>
-                                    <span>ID: <code>wear.companion-settings-groups</code></span>
-                                </div>
-                            </div>
-                        </div>
+                             data-caption="The watch settings, set from the phone."
+                             data-title="Screenshot: Watch settings on the phone"
+                             data-desc="Phone, Wear Companion, Media types expanded, five switch rows with descriptions, Slideshow and Screen folded with summaries."></div>
                     </div>
                 </div>
 
@@ -637,22 +564,14 @@ layout: null
                         <p>Tap <strong>Sync settings</strong> in the title bar. The phone sends the settings and waits up to fifteen seconds for the watch to report back what it applied. The line under the button - <strong>Last synced:</strong> with the date and time - moves only when the watch really answers, so a tap that reached nothing leaves the old time standing. If the watch stays silent, a message says: "The watch did not confirm the settings. It may be off or out of range."</p>
                         <p>After the first sync, <strong>Watch operations</strong> also names the watch app that answered, such as <strong>Watch app: 2.62.0920.1415</strong>. When the watch app and the phone app come from different days, the line reads <strong>Watch app:</strong> followed by both versions, the watch's and the phone's, in a warning color - a hint to update the older one. A watch app too old to report its version shows <strong>Watch app: version unknown</strong>.</p>
                         <p>On the watch, <strong>Settings</strong> shows the same sync line. When it has never synced, or the last sync is several days old, the line turns into the warning color and you can tap it to sync right there.</p>
-                        <div class="doc-img-bookmark"
+                        <div class="doc-img-bookmark" hidden
                              data-shot-id="wear.watch-settings-stale-sync"
                              data-device-profile="watch"
                              data-screen-state="wear-settings-root-stale-sync-caption"
                              data-alt="The Settings screen of the watch app with the Sync settings button and a Last synced line in the warning color"
-                             data-caption="An old sync is shown in the warning color and can be tapped.">
-                            <div class="doc-img-bookmark-inner">
-                                <span class="doc-img-bookmark-badge">Image Bookmark [Planned]</span>
-                                <strong class="doc-img-bookmark-title">Screenshot: Stale sync on the watch</strong>
-                                <p class="doc-img-bookmark-desc">Round watch, Settings root, Sync settings button, Last synced caption several days old in error color.</p>
-                                <div class="doc-img-bookmark-meta">
-                                    <span>Profile: <code>watch</code></span>
-                                    <span>ID: <code>wear.watch-settings-stale-sync</code></span>
-                                </div>
-                            </div>
-                        </div>
+                             data-caption="An old sync is shown in the warning color and can be tapped."
+                             data-title="Screenshot: Stale sync on the watch"
+                             data-desc="Round watch, Settings root, Sync settings button, Last synced caption several days old in error color."></div>
                     </div>
                 </div>
 
@@ -729,6 +648,7 @@ layout: null
                 <a href="../design-system/index.html">Component System</a>
                 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2" target="_blank" rel="noopener">GitHub</a>
                 <a href="../../docs/SUPPORT.html" data-footer-contact>Support</a>
+                <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues" data-footer-contact>Issues</a>
                 <a href="mailto:sza@ukr.net" data-footer-contact>sza@ukr.net</a>
                 <a href="https://sza.od.ua" data-footer-contact>sza.od.ua</a>
             </div>

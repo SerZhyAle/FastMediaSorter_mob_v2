@@ -1,22 +1,25 @@
 ---
 layout: doc
-title: "❓ Frequently Asked Questions (FAQ)"
+title: "Frequently Asked Questions (FAQ)"
+description: "Answers to common questions about Fast Media Sorter & Organizer: file operations, network and cloud, playback, capture, privacy, streams and Wear OS."
 permalink: /docs/FAQ.html
 lang: en
 ---
 
-<sub class="doc-stamp">26.11.25 01:43</sub>
+<sub class="doc-stamp">26.12.01 18:19</sub>
 
 <div lang="en" markdown="1">
 
-# ❓ Frequently Asked Questions (FAQ)
+<a id="-frequently-asked-questions-faq"></a>
+
+# Frequently Asked Questions (FAQ)
 
 ---
 
 ## General Questions
 
 ### What is Fast Media Sorter & Organizer? {#what-is-fastmediasorter}
-Fast Media Sorter & Organizer combines media playback and file management for local, network and cloud resources. Launcher, Streams and watch integration depend on the edition. File access requires your permissions; replacing the home screen requires your explicit choice in Android.
+Fast Media Sorter & Organizer is an Android launcher, media player and file manager in one app: it can take over the home screen, plays your photos, video, music and books, and manages files on the phone, network shares and cloud accounts. Launcher, Streams and watch integration depend on the edition. File access requires your permissions; replacing the home screen requires your explicit choice in Android.
 
 ### Is it free?
 Yes! Fast Media Sorter & Organizer is completely free and open-source.
@@ -45,12 +48,12 @@ Yes! Fast Media Sorter & Organizer ships a variety of home-screen widgets - find
 ### Can the app replace my home screen?
 In **Standard** and **noLegal**, open **Settings → General → Primary startup window**, pick **Device home screen**, then choose Fast Media Sorter & Organizer as Android's Home app. **Desktop as primary window** opens the desktop without replacing your system launcher.
 
-[Edition capability matrix (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Edition capability matrix (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### How do I stop the app being my home screen?
 Choose **Exit launcher mode** in the desktop Start menu, select another primary startup window in the app, or choose another Home app in Android's default-app settings. Your desktop layout is retained; the Android settings path varies by device.
 
-[Edition capability matrix (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Edition capability matrix (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Why did my tablet go back to its old home screen after a restart?
 First check Android's default Home app and the app's primary startup window. Choose **Always** if offered. Firmware policies, an app update or a reset of defaults can change this selection; a restart alone does not identify the cause. Include the device model and Android version when reporting it.
@@ -124,7 +127,7 @@ Files open on demand, but viewing, thumbnails or playback may download data into
 ### Can I share PC folders with the app?
 **Yes** - Fast Media Sorter & Sharing for Windows publishes chosen PC folders over SFTP and shows a QR code / `.fmscfg` config. On the phone, use **Import from companion** or **Scan QR code** on the Add Resource screen. See the PC-side guide: [How to publish PC folders to Android](https://serzhyale.github.io/FastMediaSorter_Lite/publish-folders-android.html).
 
-[Edition capability matrix (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Edition capability matrix (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### Why are thumbnails not loading for network files?
 Network thumbnails generate **on-demand** to save bandwidth. Scroll slowly or wait a few seconds for them to appear.
@@ -310,7 +313,7 @@ Tap the **track name** displayed during the slideshow to skip to a different ran
 ### Does it work with all flavors?
 Slideshow music needs audio support. Standard, noLegal, Legacy, VR, XR and FOSS support audio and persistent playback; Lite supports local audio without the persistent background service. Photos has no audio. Network/cloud sources are additionally limited by the edition.
 
-[Edition capability matrix (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Edition capability matrix (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ---
 
@@ -319,7 +322,7 @@ Slideshow music needs audio support. Standard, noLegal, Legacy, VR, XR and FOSS 
 ### Does Fast Media Sorter & Organizer play internet radio? {#does-fastmediasorter-play-internet-radio}
 The **Streams** screen supports HTTP(S) radio with ICY metadata, HLS/DASH and RTSP sources, subject to source and codec compatibility. It is available in **Standard, noLegal, Legacy, VR and XR**, not **Lite, Photos or FOSS**. Unsupported services and DRM are not made playable just by pasting a URL.
 
-[Edition capability matrix (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Edition capability matrix (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### How do I open the Streams screen?
 Tap **Streams** in the main window dropdown (visible when Streams is enabled). You can also reach it via **Settings > Media > Streams** where the master toggle lives.
@@ -349,7 +352,7 @@ Yes, for video streams - tap **Cast** in the player and pick a Chromecast on the
 ### Does Fast Media Sorter & Organizer work on Wear OS smartwatches? {#does-fastmediasorter-work-on-wear-os-smartwatches}
 There is a separate **Wear OS app** (minimum API 28). Install its APK on the watch, not the phone. Phone companion support is currently in **Standard/noLegal** and requires compatible package identities/signatures. The separate **WFF v4 watch face** requires Wear OS 6 / API 36.
 
-[Edition capability matrix (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[Edition capability matrix (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### What can I do on the watch?
 The current Wear source includes local/network media, phone transfers, streams, voice recording and small tools. Supported settings/resources can sync with a compatible paired phone; not every phone setting is mirrored. The watch has no independent cloud client. **Published builds can have fewer features than current source**; check the download/release description instead of assuming a store or APK build contains everything.

@@ -8,6 +8,7 @@ ticket: S2961
 availability_note: Усі редакції; інструменти очищення з кроку 4 є не в кожній редакції - їх перелічено на сторінці за посиланням
 recipe_number: "03"
 canonical_url: documentation/sample-program-recipe-uk.html
+noindex: true
 ingredients:
   - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition)."
   - "Для кроку 3: увімкнений **Збір статистики** - він увімкнений після встановлення."
@@ -65,6 +66,6 @@ next_recipes:
     description: Повний звіт про пристрій і застосунок.
 ---
 
-<sub class="doc-stamp">26.11.26 16:33</sub>
+<sub class="doc-stamp">26.12.01 11:54</sub>
 
 Перевірте, скільки місця вільно на пристрої, подивіться, з якими видами файлів ви працюєте, і знайдіть те, що варто видалити.

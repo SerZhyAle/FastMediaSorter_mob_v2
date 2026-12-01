@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "🚀 Быстрый Старт - Fast Media Sorter & Organizer"
+title: "Быстрый Старт - Fast Media Sorter & Organizer"
+description: "Короткое руководство по первому запуску Fast Media Sorter & Organizer: выбор редакции, доступ к файлам, первая папка или сетевой ресурс, просмотр."
 permalink: /docs/QUICK_START-ru.html
 ---
-<sub class="doc-stamp">26.10.21 23:48</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <a id="-быстрый-старт---fastmediasorter-v2"></a>
 
-# 🚀 Быстрый Старт - Fast Media Sorter & Organizer
+<a id="-быстрый-старт---fast-media-sorter--organizer"></a>
+
+# Быстрый Старт - Fast Media Sorter & Organizer
 
 *Начните за 5 минут! Простое руководство для новичков.*
 

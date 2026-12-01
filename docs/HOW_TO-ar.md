@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "📖 أدلة كيفية الاستخدام"
+title: "أدلة كيفية الاستخدام"
+description: "أدلة خطوة بخطوة للمهام اليومية في Fast Media Sorter & Organizer: سيناريوهات من الحياة الواقعية أولًا، ثم وصفات لكل ميزة على حدة."
 permalink: /docs/HOW_TO-ar.html
 ---
-<sub class="doc-stamp">26.10.21 16:00</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="ar" dir="rtl" markdown="1">
 
-# 📖 أدلة كيفية الاستخدام
+<a id="-أدلة-كيفية-الاستخدام"></a>
+
+# أدلة كيفية الاستخدام
 
 تعليمات خطوة بخطوة لأداء المهام الشائعة.
 

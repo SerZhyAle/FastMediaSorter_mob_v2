@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "🔧 دليل استكشاف الأخطاء وإصلاحها"
+title: "دليل استكشاف الأخطاء وإصلاحها"
+description: "حلول للمشكلات الشائعة في Fast Media Sorter & Organizer: اتصالات الشبكة والمجلدات البطيئة وأخطاء الملفات والأعطال والعرض والترجمة والبث."
 permalink: /docs/TROUBLESHOOTING-ar.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="ar" dir="rtl" markdown="1">
 
-# 🔧 دليل استكشاف الأخطاء وإصلاحها
+<a id="-دليل-استكشاف-الأخطاء-وإصلاحها"></a>
+
+# دليل استكشاف الأخطاء وإصلاحها
 
 الدليل الحالي لاستكشاف أخطاء Fast Media Sorter & Organizer وإصلاحها. استخدم جدول الإصدارات المرجعي في [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) عندما تعتمد المشكلة على مسار البناء المختار (Standard أو Lite أو Photos أو Legacy أو XR / noLegal).
 

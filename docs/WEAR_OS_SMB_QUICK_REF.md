@@ -1,9 +1,10 @@
 ---
 layout: doc
 title: "Wear OS SMB Quick Reference"
+description: "Quick reference for SMB network storage in the Fast Media Sorter Wear OS app: adding a connection on the phone, browsing it on the watch, fixing errors."
 permalink: /docs/WEAR_OS_SMB_QUICK_REF.html
 ---
-<sub class="doc-stamp">26.10.21 16:08</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 # Wear OS SMB Quick Reference
 

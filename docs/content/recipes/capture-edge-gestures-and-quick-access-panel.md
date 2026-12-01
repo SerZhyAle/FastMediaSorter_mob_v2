@@ -96,12 +96,12 @@ steps:
     id: fill-the-panel
     title: Fill the panel with your own tiles
     text: |
-      Open the panel's **Edit** screen - or **Edit quick-access panel** in the edge-gesture window - and tap any tile, filled or empty, to add, **Move**, **Replace** or **Remove** it. A tile can point to an **Android app**, an **Android OS settings** screen (Wi-Fi, Bluetooth, Display, Sound, Battery and more, whichever exist on your phone), a **Fast Media Sorter & Organizer feature** (the calculator, the mini-game, [Camera OCR](term:camera-ocr) translation, Streams, Favorites and others), or a **Fast Media Sorter & Organizer [resource](term:resource)**. The panel ships already filled in with the app's own features first and Android settings after, leaving the remaining slots open for whatever you add; **Reset panel** puts that starting layout back at any time.
+      Open the panel's **Edit** screen - or **Edit quick-access panel** in the edge-gesture window - and tap any tile, filled or empty, to put something there. Touch and hold a filled tile to **Move**, **Replace** or **Remove** it. A tile can point to an **Android app**, an **Android OS settings** screen (Wi-Fi, Bluetooth, Display, Sound, Battery and more, whichever exist on your phone), a **Fast Media Sorter & Organizer feature** (the calculator, the mini-game, [Camera OCR](term:camera-ocr) translation, Streams, Favorites and others), or a **Fast Media Sorter & Organizer [resource](term:resource)**. The panel ships already filled in with the app's own features first and Android settings after, leaving the remaining slots open for whatever you add; **Reset panel** puts that starting layout back at any time.
     image_bookmark:
       shot_id: capture.quick-access-panel-edit
       device_profile: phone
       screen_state: quick-access-panel-edit-screen
-      alt: The Edit panel screen with Move, Replace and Remove options for a selected tile, and the Add to panel choices below it
+      alt: The Edit panel screen with the menu of a held tile, offering Move, Replace and Remove
       caption: "Editing a tile on the quick-access panel."
       title: "Screenshot: Edit panel screen"
       desc: Edit panel screen, one tile selected, action row visible.

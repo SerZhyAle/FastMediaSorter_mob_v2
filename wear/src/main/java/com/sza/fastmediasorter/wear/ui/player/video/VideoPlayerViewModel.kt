@@ -223,7 +223,10 @@ class VideoPlayerViewModel @Inject constructor(
                     }
                     refreshStationFormat()
                     publishPlaybackState()
-                    networkSelection?.broadcastRoute?.let { playedBroadcastId = it.record.broadcastId }
+                    networkSelection?.broadcastRoute?.let {
+                        playedBroadcastId = it.record.broadcastId
+                        broadcastWalk.markPlayed()
+                    }
                 }
                 Player.STATE_ENDED -> {
                     // S1838: a finished video advances only while the slideshow is on - the rule the

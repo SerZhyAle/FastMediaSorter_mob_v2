@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "📖 Guide pratiche"
+title: "Guide pratiche"
+description: "Guide passo passo per le attività quotidiane in Fast Media Sorter & Organizer: prima scenari reali, poi schede per le singole funzioni."
 permalink: /docs/HOW_TO-it.html
 ---
-<sub class="doc-stamp">26.10.21 16:00</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="it" dir="ltr" markdown="1">
 
-# 📖 Guide pratiche
+<a id="-guide-pratiche"></a>
+
+# Guide pratiche
 
 Istruzioni passo passo per le attività più comuni.
 

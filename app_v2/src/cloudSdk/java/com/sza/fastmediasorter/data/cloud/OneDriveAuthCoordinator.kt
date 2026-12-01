@@ -136,7 +136,6 @@ class OneDriveAuthCoordinator(
         val runtimeConfigFile = withContext(Dispatchers.IO) {
             resolveRuntimeMsalConfigFile()
         }
-        Timber.d("S4935: createMsalApp runtimeConfig=${runtimeConfigFile?.name ?: "raw"}")
         return suspendCancellableCoroutine { continuation ->
             val listener = object : IPublicClientApplication.ISingleAccountApplicationCreatedListener {
                 override fun onCreated(application: ISingleAccountPublicClientApplication) {

@@ -18,7 +18,6 @@ import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerDirectory
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteControllerMembership
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteDecision
 import kotlinx.coroutines.flow.first
-import timber.log.Timber
 import java.time.Instant
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
@@ -49,7 +48,6 @@ class RemoteCommandAnswerManager internal constructor(
      * judged by the trust kept now. Null when the box did not open: nothing is sent and the log says `sealed-failed`.
      */
     suspend fun answer(envelope: DeviceExchangeEnvelope, sealing: suspend () -> ExchangeSealing): RemoteCommandReply? {
-        Timber.d("S4891: Remote command received")
         val requestId = envelope.string(KEY_REQUEST_ID)?.takeIf(REQUEST_ID::matches)
         val current = sealing()
         val self = current.self

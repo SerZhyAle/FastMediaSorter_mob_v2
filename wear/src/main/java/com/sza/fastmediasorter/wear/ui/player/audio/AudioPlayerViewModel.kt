@@ -238,7 +238,10 @@ class AudioPlayerViewModel @Inject constructor(
                     }
                     refreshStationFormat()
                     publishPlaybackState()
-                    networkSelection?.broadcastRoute?.let { playedBroadcastId = it.record.broadcastId }
+                    networkSelection?.broadcastRoute?.let {
+                        playedBroadcastId = it.record.broadcastId
+                        broadcastWalk.markPlayed()
+                    }
                 }
                 Player.STATE_ENDED -> {
                     // S1837: a finished track advances through the set's own rule, so auto-advance

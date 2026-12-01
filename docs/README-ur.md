@@ -1,15 +1,16 @@
 ---
 layout: doc
 title: "Fast Media Sorter & Organizer"
+description: "Android کے لیے Fast Media Sorter & Organizer: ہوم اسکرین لانچر، میڈیا پلیئر اور لوکل اسٹوریج، SMB، SFTP، FTP اور کلاؤڈ کے لیے فائل منیجر۔"
 permalink: /docs/README-ur.html
 ---
-<sub class="doc-stamp">26.11.26 07:50</sub>
+<sub class="doc-stamp">26.12.01 18:01</sub>
 
 <div lang="ur" dir="rtl" markdown="1">
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
-# Fast Media Sorter & Organizer 🚀 {#fastmediasorter-v2-}
+# Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
@@ -119,9 +120,9 @@ Fast Media Sorter & Organizer **سات ایڈیشنز** میں آتا ہے - ر�
 
 | مرکزی اسکرین | فائل ایکشنز | سیٹنگز |
 |:-----------:|:------------:|:--------:|
-| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200"></a> |
+| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200" alt="پہلی بار چلانے کے تعارف کا خوش آمدید صفحہ، ایپ کیا کرتی ہے اس کی فہرست کے ساتھ"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200" alt="پہلی بار چلانے کے تعارف کا صفحہ، پلیئر کے اشاروں کے کنٹرول کے بارے میں"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200" alt="پہلی بار چلانے کے تعارف کا صفحہ، ذرائع اور فوری منزل فولڈرز کے بارے میں"></a> |
 | **پلیئر منظر** | | |
-| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200"></a> | | |
+| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200" alt="ٹیبلٹ پر تعارف کا صفحہ، پلیئر کے نو ٹچ زون دکھاتا ہے"></a> | | |
 
 مکمل سائز کی تصاویر:
 

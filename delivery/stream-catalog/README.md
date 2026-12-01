@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.10.07 17:20</sub>
+<sub class="doc-stamp">26.12.01 04:43</sub>
 
 # FastMediaSorter curated stream catalog
 
@@ -384,6 +384,8 @@ collective or special code such as `mul` names no language and reads like any un
   registration authority's list.
 - `scripts/streams/export-facet-tables.ps1` writes the tables and vectors into `stream-catalog/` of the
   contracts root.
+- `scripts/streams/export-artwork-vectors.ps1` writes the artwork and negative-case conformance vectors
+  into `stream-catalog/vectors/artwork/` of the contracts root.
 
 ```
 # Review the diff first - writes the backup + move report, publishes nothing:

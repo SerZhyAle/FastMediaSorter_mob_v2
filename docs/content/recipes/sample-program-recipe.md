@@ -9,6 +9,7 @@ availability: all
 availability_note: All editions; the cleanup tools of step 4 are not in every edition - the linked page lists them
 recipe_number: "03"
 canonical_url: documentation/sample-program-recipe.html
+noindex: true
 ingredients:
   - "Fast Media Sorter & Organizer in any [edition](term:edition)."
   - "For step 3: **Statistics collection** switched on - it is on after installation."
@@ -66,6 +67,6 @@ next_recipes:
     description: The full report about your device and the app.
 ---
 
-<sub class="doc-stamp">26.11.26 16:33</sub>
+<sub class="doc-stamp">26.12.01 11:54</sub>
 
 Check how much storage is free on your device, see which kinds of files you work with, and find the files worth deleting.

@@ -1,15 +1,16 @@
 ---
 layout: doc
 title: "Fast Media Sorter & Organizer"
+description: "Android-এর জন্য Fast Media Sorter & Organizer: হোম স্ক্রিন লঞ্চার, মিডিয়া প্লেয়ার এবং লোকাল স্টোরেজ, SMB, SFTP, FTP ও ক্লাউডের জন্য ফাইল ম্যানেজার।"
 permalink: /docs/README-bn.html
 ---
-<sub class="doc-stamp">26.11.26 07:50</sub>
+<sub class="doc-stamp">26.12.01 18:01</sub>
 
 <div lang="bn" dir="ltr" markdown="1">
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
-# Fast Media Sorter & Organizer 🚀 {#fastmediasorter-v2-}
+# Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
@@ -119,9 +120,9 @@ Fast Media Sorter & Organizer **সাতটি সংস্করণ** নি�
 
 | Main Screen | File Actions | Settings |
 |:-----------:|:------------:|:--------:|
-| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200"></a> |
+| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200" alt="প্রথম চালুর পরিচিতির স্বাগত পাতা, অ্যাপটি কী করে তার তালিকা সহ"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200" alt="প্রথম চালুর পরিচিতির পাতা, প্লেয়ারের অঙ্গভঙ্গি নিয়ন্ত্রণ নিয়ে"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200" alt="প্রথম চালুর পরিচিতির পাতা, উৎস ও দ্রুত গন্তব্য ফোল্ডার নিয়ে"></a> |
 | **Player View** | | |
-| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200"></a> | | |
+| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200" alt="ট্যাবলেটে পরিচিতির পাতা, প্লেয়ারের নয়টি স্পর্শ অঞ্চল দেখায়"></a> | | |
 
 সম্পূর্ণ আকারের ছবি:
 

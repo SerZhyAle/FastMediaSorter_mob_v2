@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "🚀 Швидкий Старт - Fast Media Sorter & Organizer"
+title: "Швидкий Старт - Fast Media Sorter & Organizer"
+description: "Короткий посібник із першого запуску Fast Media Sorter & Organizer: вибір редакції, доступ до файлів, перша папка чи мережевий ресурс, перегляд."
 permalink: /docs/QUICK_START-uk.html
 ---
-<sub class="doc-stamp">26.10.21 23:48</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <a id="-швидкий-старт---fastmediasorter-v2"></a>
 
-# 🚀 Швидкий Старт - Fast Media Sorter & Organizer
+<a id="-швидкий-старт---fast-media-sorter--organizer"></a>
+
+# Швидкий Старт - Fast Media Sorter & Organizer
 
 *Почніть за 5 хвилин! Простий посібник для новачків.*
 
