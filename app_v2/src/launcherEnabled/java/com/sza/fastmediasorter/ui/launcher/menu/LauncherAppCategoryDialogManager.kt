@@ -1,16 +1,25 @@
 package com.sza.fastmediasorter.ui.launcher.menu
 
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.text.InputType
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.launcher.AppCategory
 import com.sza.fastmediasorter.domain.model.launcher.AppCategoryCatalog
+import com.sza.fastmediasorter.domain.model.launcher.AppCategoryColor
 import com.sza.fastmediasorter.util.showBoundToHost
 
 /**
@@ -24,7 +33,7 @@ class LauncherAppCategoryDialogManager(
     private val context: Context,
     private val labels: AppCategoryLabelResolver,
     private val onSave: (packageName: String, categoryIds: Set<String>) -> Unit,
-    private val onCreate: (name: String, onCreated: (String) -> Unit) -> Unit,
+    private val onCreate: (name: String, color: AppCategoryColor?, onCreated: (String) -> Unit) -> Unit,
     private val onRename: (categoryId: String, name: String) -> Unit,
 ) {
 
@@ -85,13 +94,22 @@ class LauncherAppCategoryDialogManager(
     ) {
         dismiss()
         val (container, input) = nameField(initial = null)
+        // S4976: a new group is offered a colour nobody uses yet; the user may pick another before OK.
+        var chosen = AppCategoryColor.pickRandom(catalog.usedColors())
+        val content = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(container)
+            addView(colorRow(chosen) { chosen = it })
+        }
         dialog = MaterialAlertDialogBuilder(context)
             .setTitle(R.string.launcher_app_category_new)
-            .setView(container)
+            .setView(content)
             .setPositiveButton(R.string.ok) { _, _ ->
                 val name = input.text?.toString().orEmpty()
-                onCreate(name) { createdId ->
-                    showChooser(packageName, appLabel, catalog.including(createdId, name), checkedIds + createdId)
+                val color = chosen
+                onCreate(name, color) { createdId ->
+                    val updated = catalog.including(createdId, name, color)
+                    showChooser(packageName, appLabel, updated, checkedIds + createdId)
                 }
             }
             .setNegativeButton(R.string.cancel) { _, _ -> showChooser(packageName, appLabel, catalog, checkedIds) }
@@ -128,10 +146,61 @@ class LauncherAppCategoryDialogManager(
      * The snapshot this dialog holds predates the new category, and the store's next emission may not
      * have reached the screen yet, so the created one is added here to be listed and ticked at once.
      */
-    private fun AppCategoryCatalog.including(createdId: String, name: String): AppCategoryCatalog =
-        if (categories.any { it.id == createdId }) {
-            this
-        } else {
-            copy(categories = categories + AppCategory(id = createdId, name = name.trim(), systemCategory = null))
+    private fun AppCategoryCatalog.including(
+        createdId: String,
+        name: String,
+        color: AppCategoryColor,
+    ): AppCategoryCatalog = if (categories.any { it.id == createdId }) {
+        this
+    } else {
+        val created = AppCategory(id = createdId, name = name.trim(), systemCategory = null, color = color)
+        copy(categories = categories + created)
+    }
+
+    /** A caption over one scrollable row of round swatches, each a full 48dp target named for TalkBack. */
+    private fun colorRow(initial: AppCategoryColor, onPick: (AppCategoryColor) -> Unit): LinearLayout {
+        val padding = context.resources.getDimensionPixelSize(R.dimen.margin_normal)
+        val target = (SWATCH_TARGET_DP * context.resources.displayMetrics.density).toInt()
+        val swatches = LinkedHashMap<AppCategoryColor, View>()
+        AppCategoryColor.entries.forEach { color ->
+            swatches[color] = View(context).apply {
+                layoutParams = LinearLayout.LayoutParams(target, target)
+                contentDescription = context.getString(AppCategoryColorResources.nameRes(color))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    swatches.forEach { (each, view) -> paintSwatch(view, each, selected = each == color) }
+                    onPick(color)
+                }
+            }
         }
+        swatches.forEach { (color, view) -> paintSwatch(view, color, selected = color == initial) }
+        val row = LinearLayout(context).apply { swatches.values.forEach { addView(it) } }
+        return LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padding, padding, padding, 0)
+            addView(TextView(context).apply { setText(R.string.launcher_app_category_color_label) })
+            addView(HorizontalScrollView(context).apply { addView(row) })
+        }
+    }
+
+    private fun paintSwatch(view: View, color: AppCategoryColor, selected: Boolean) {
+        val density = context.resources.displayMetrics.density
+        val circle = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(ContextCompat.getColor(context, AppCategoryColorResources.colorRes(color)))
+            val ring = com.google.android.material.R.attr.colorOnSurface
+            val ringWidth = if (selected) SELECTED_RING_DP else IDLE_RING_DP
+            setStroke((ringWidth * density).toInt(), MaterialColors.getColor(view, ring))
+        }
+        view.background = InsetDrawable(circle, (SWATCH_INSET_DP * density).toInt())
+        view.isSelected = selected
+    }
+
+    private companion object {
+        const val SWATCH_TARGET_DP = 48
+        const val SWATCH_INSET_DP = 6
+        const val SELECTED_RING_DP = 3
+        const val IDLE_RING_DP = 1
+    }
 }

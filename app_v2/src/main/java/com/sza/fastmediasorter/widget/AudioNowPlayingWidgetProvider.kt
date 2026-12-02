@@ -56,6 +56,9 @@ class AudioNowPlayingWidgetProvider : AppWidgetProvider() {
         private const val REQUEST_NEXT = 13
         private const val REQUEST_FAVORITE = 14
 
+        /** The artwork slot is 48dp, so even a 4x density screen needs well under this. */
+        private const val ARTWORK_MAX_SIDE_PX = 256
+
         fun updateAppWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
@@ -96,10 +99,10 @@ class AudioNowPlayingWidgetProvider : AppWidgetProvider() {
             views: RemoteViews,
             snapshot: AudioNowPlayingSnapshotStore.Snapshot
         ) {
-            val artworkUri = snapshot.artworkUri.takeIf { snapshot.active }
-                ?.let { WidgetPlateGlyph.drawableUriOrNull(context, it) }
-            if (artworkUri != null) {
-                views.setImageViewUri(R.id.widget_audio_now_playing_artwork, artworkUri)
+            val artwork = snapshot.artworkUri.takeIf { snapshot.active }
+                ?.let { WidgetPictureBitmap.loadOrNull(context, it, ARTWORK_MAX_SIDE_PX) }
+            if (artwork != null) {
+                views.setImageViewBitmap(R.id.widget_audio_now_playing_artwork, artwork)
             } else {
                 views.setImageViewIcon(
                     R.id.widget_audio_now_playing_artwork,

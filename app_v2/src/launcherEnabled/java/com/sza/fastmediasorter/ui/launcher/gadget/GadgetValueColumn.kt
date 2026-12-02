@@ -1,10 +1,12 @@
 package com.sza.fastmediasorter.ui.launcher.gadget
 
 import android.content.Context
+import android.text.StaticLayout
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.view.children
 import com.sza.fastmediasorter.R
 
@@ -20,6 +22,11 @@ import com.sza.fastmediasorter.R
  * Lines are kept in child order and visibility stays the gadget's own: a line the gadget hid is not
  * counted, and nothing here writes `visibility`.
  *
+ * S5011: a column with no weighted child is a plain list of lines and is centred vertically, as the
+ * `LinearLayout` with `gravity="center_vertical"` it replaces was. A detail `TextView` that declares two
+ * or more `maxLines` is cut to the number of lines the room left for it holds before the budget judges
+ * it, so a caption that fits only in part shows that part ending in an ellipsis instead of vanishing.
+ *
  * The desktop grid always measures a gadget exactly (ADR-9), so the height budget is read from the
  * measure spec as given.
  */
@@ -33,18 +40,29 @@ class GadgetValueColumn @JvmOverloads constructor(
     /** The lines this pass left out, so layout gives them no height and no margins. */
     private val dropped = mutableSetOf<View>()
 
+    /**
+     * The `maxLines` each detail declared in XML, read the first time the column sees it. The live value
+     * is what the last pass chose, so the declared one is what a roomier pass grows back to.
+     */
+    private val declaredMaxLines = HashMap<TextView, Int>()
+
     private val zeroSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY)
 
     private var lastDroppedCount = 0
+
+    private var hasValue = false
+
+    private var usedHeight = 0
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val available = (MeasureSpec.getSize(heightMeasureSpec) - paddingTop - paddingBottom).coerceAtLeast(0)
         val shown = children.filter { it.visibility != GONE }.toList()
         val value = shown.firstOrNull { paramsOf(it).weight > 0f }
         val details = shown.filter { it !== value }
+        val valueFloor = if (value == null) 0 else valueMinHeightPx
 
-        val natural = IntArray(details.size) { measureNatural(details[it], widthMeasureSpec, available) }
-        val kept = GadgetColumnBudget.keptLines(available, if (value == null) 0 else valueMinHeightPx, natural)
+        val natural = measureDetails(details, widthMeasureSpec, available, valueFloor)
+        val kept = GadgetColumnBudget.keptLines(available, valueFloor, natural)
 
         dropped.clear()
         var used = 0
@@ -62,6 +80,8 @@ class GadgetValueColumn @JvmOverloads constructor(
         if (dropped.size != lastDroppedCount) {
             lastDroppedCount = dropped.size
         }
+        hasValue = value != null
+        usedHeight = used
 
         val widest = shown.maxOfOrNull { it.measuredWidth + paramsOf(it).leftMargin + paramsOf(it).rightMargin } ?: 0
         val contentHeight = if (value != null) available else used
@@ -69,6 +89,57 @@ class GadgetValueColumn @JvmOverloads constructor(
             resolveSize(widest + paddingLeft + paddingRight, widthMeasureSpec),
             resolveSize(contentHeight + paddingTop + paddingBottom, heightMeasureSpec),
         )
+    }
+
+    /**
+     * Natural heights in priority order, each line given the room the lines above it left. Sequential on
+     * purpose: how many lines a caption may keep depends on what the lines before it took.
+     */
+    private fun measureDetails(
+        details: List<View>,
+        widthMeasureSpec: Int,
+        available: Int,
+        valueFloor: Int,
+    ): IntArray {
+        var room = available - valueFloor
+        return IntArray(details.size) { index ->
+            val child = details[index]
+            if (child is TextView) {
+                fitLines(child, widthMeasureSpec, room)
+            }
+            val height = measureNatural(child, widthMeasureSpec, available)
+            room -= height
+            height
+        }
+    }
+
+    /**
+     * Sets [view]'s `maxLines` to the count that fits [room], computed from a `StaticLayout` rather than
+     * by trial measuring. A trial would change the value and restore it on every pass, and each change
+     * asks for a new layout, so the column would re-measure forever; the count here depends only on the
+     * text, the width and the room, so a settled column writes nothing.
+     */
+    private fun fitLines(view: TextView, widthMeasureSpec: Int, room: Int) {
+        val declared = declaredMaxLines.getOrPut(view) { view.maxLines }
+        val params = paramsOf(view)
+        val textWidth = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight -
+            params.leftMargin - params.rightMargin - view.compoundPaddingLeft - view.compoundPaddingRight
+        if (declared !in MULTI_LINE_RANGE || textWidth <= 0) return
+
+        val text = view.text
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, view.paint, textWidth)
+            .setIncludePad(view.includeFontPadding)
+            .setLineSpacing(view.lineSpacingExtra, view.lineSpacingMultiplier)
+            .setBreakStrategy(view.breakStrategy)
+            .setHyphenationFrequency(view.hyphenationFrequency)
+            .setMaxLines(declared)
+            .build()
+        val bottoms = IntArray(layout.lineCount) { layout.getLineBottom(it) }
+        val chrome = view.compoundPaddingTop + view.compoundPaddingBottom + params.topMargin + params.bottomMargin
+        val lines = GadgetColumnBudget.fittingLines(room, bottoms, chrome)
+        if (view.maxLines != lines) {
+            view.maxLines = lines
+        }
     }
 
     private fun measureNatural(child: View, widthMeasureSpec: Int, available: Int): Int {
@@ -99,7 +170,8 @@ class GadgetValueColumn @JvmOverloads constructor(
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        var top = paddingTop
+        val spare = if (hasValue) 0 else (b - t - paddingTop - paddingBottom - usedHeight).coerceAtLeast(0) / 2
+        var top = paddingTop + spare
         for (child in children) {
             if (child.visibility != GONE) {
                 top = layoutChild(child, top)
@@ -132,4 +204,10 @@ class GadgetValueColumn @JvmOverloads constructor(
         LinearLayout.LayoutParams(p)
 
     override fun checkLayoutParams(p: ViewGroup.LayoutParams?): Boolean = p is LinearLayout.LayoutParams
+
+    private companion object {
+        /** A caption allowed one line has nothing to shrink; an unbounded one has no declared count to grow back to. */
+        const val MAX_FIT_LINES = 8
+        val MULTI_LINE_RANGE = 2..MAX_FIT_LINES
+    }
 }

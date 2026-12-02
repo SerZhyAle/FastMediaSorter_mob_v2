@@ -40,4 +40,29 @@ class GadgetColumnBudgetTest {
     fun `an empty line list keeps nothing`() {
         assertEquals(0, GadgetColumnBudget.keptLines(availablePx = 100, minValuePx = 20, intArrayOf()))
     }
+
+    @Test
+    fun `every caption line fits when the room is tall enough`() {
+        assertEquals(3, GadgetColumnBudget.fittingLines(roomPx = 100, intArrayOf(14, 28, 42), chromePx = 4))
+    }
+
+    @Test
+    fun `a caption is cut to the lines that fit`() {
+        assertEquals(2, GadgetColumnBudget.fittingLines(roomPx = 36, intArrayOf(14, 28, 42), chromePx = 4))
+    }
+
+    @Test
+    fun `a caption keeps its first line even when nothing fits`() {
+        assertEquals(1, GadgetColumnBudget.fittingLines(roomPx = 10, intArrayOf(14, 28, 42), chromePx = 4))
+    }
+
+    @Test
+    fun `a line that exactly fills the room is a caption line kept`() {
+        assertEquals(2, GadgetColumnBudget.fittingLines(roomPx = 32, intArrayOf(14, 28, 42), chromePx = 4))
+    }
+
+    @Test
+    fun `a caption with no laid out line has none to keep`() {
+        assertEquals(0, GadgetColumnBudget.fittingLines(roomPx = 100, intArrayOf(), chromePx = 4))
+    }
 }

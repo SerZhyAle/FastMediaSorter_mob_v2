@@ -49,6 +49,7 @@ import com.sza.fastmediasorter.wear.ui.common.LocalWearUnitSystem
 import com.sza.fastmediasorter.wear.ui.common.WearListColumn
 import com.sza.fastmediasorter.wear.ui.common.WearScreenScaffold
 import com.sza.fastmediasorter.wear.ui.common.rememberWearListState
+import com.sza.fastmediasorter.wear.ui.common.wearListRowWidth
 import com.sza.fastmediasorter.wear.ui.navigation.WearRoutes
 import com.sza.fastmediasorter.wear.ui.testing.WearTestTags
 import com.sza.fastmediasorter.wear.util.GridColumnFit
@@ -80,7 +81,7 @@ fun SettingsScreen(
         positionIndicator = { PositionIndicator(listState) }
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val columns = GridColumnFit.columnsFor(uiState.viewMode, maxWidth.value.toInt())
+            val columns = GridColumnFit.columnsFor(uiState.viewMode, wearListRowWidth(maxWidth).value.toInt())
             // S3362: the row set is the route set. Built where the capability answers live rather than
             // here, so a page this build does not register cannot be offered a way in.
             val destinations = viewModel.destinationsFor(permissionRows.isNotEmpty())

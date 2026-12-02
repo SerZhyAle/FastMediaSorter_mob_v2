@@ -444,6 +444,7 @@ class PlayerMediaLoaderManager(
         credentialsId: String?,
         controller: AudioServiceController
     ) {
+        Timber.d("S4912: network audio start reads the password off the main thread")
         val streamUri: Uri
         val streamCredentials: StreamCredentials?
         if (resourceType == ResourceType.CLOUD) {

@@ -78,7 +78,7 @@ steps:
     id: double-tap-lock
     title: Double-tap to lock the screen
     text: |
-      A double tap on empty desktop space locks the device screen, or blacks the screen out with its own overlay where a real device lock is out of reach - a double tap, a touch and hold, or any key brings the desktop straight back. Turn it off with **Double tap to lock the screen** in the **Desktop** group of the launcher settings.
+      A double tap on empty desktop space locks the device screen, or blacks the screen out with its own overlay where a real device lock is out of reach - a double tap, a touch and hold, or Back brings the desktop straight back (a single tap shows a touch ring). Turn it off with **Double tap to lock the screen** in the **Desktop** group of the launcher settings.
     image_bookmark:
       shot_id: launcher.double-tap-lock-overlay
       device_profile: phone

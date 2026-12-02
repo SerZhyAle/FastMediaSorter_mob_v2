@@ -83,11 +83,11 @@ steps:
     id: swipes
     title: Choose what each swipe does
     text: |
-      Open the launcher settings - **Launcher settings** in the long-press menu - and find the **Gestures** group. Tap **Swipe up**, **Swipe down**, **Swipe left** or **Swipe right** and pick an action from the list: the same actions the edge gestures offer, plus the launcher's own **All apps**, **Next screen** and **Previous screen**. For **Open app** or **Open URL**, the row **App to launch** below it asks which app or web address.
+      Open the launcher settings - **Launcher settings** in the long-press menu - and find the **Gestures** group. Tap **Swipe up**, **Swipe down**, **Swipe left** or **Swipe right** and pick an action from the list: the same actions the edge gestures offer, plus the launcher's own **All apps**, **Next screen** and **Previous screen**. For **Launch a chosen app** or **Open a web address**, the row **App to launch** below it asks which app or web address.
 
       At the start, swiping up opens [All apps](term:all-apps) - once you have reached the bottom of the desktop - and swiping down opens the Android notification shade. Left and right show **Switch screens**: they turn the pages of a desktop with several screens.
 
-      Left and right always turn the page first. An action you give **Swipe left** runs only on the last screen, and one you give **Swipe right** only on the first; on a desktop with a single screen it runs straight away. **Lock screen** locks the device, or blacks the screen out where the device lock is not available.
+      Left and right always turn the page first. An action you give **Swipe left** runs only on the last screen, and one you give **Swipe right** only on the first; on a desktop with a single screen it runs straight away. **Black screen** blacks the screen out.
 
       When swiping down opens the shade, where the swipe starts decides what you get: from the left half of the screen the notifications, from the right half Quick Settings.
 

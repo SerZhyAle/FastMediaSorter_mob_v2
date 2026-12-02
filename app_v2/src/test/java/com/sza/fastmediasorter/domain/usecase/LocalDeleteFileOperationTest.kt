@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.usecase
 
 import android.content.Context
 import com.sza.fastmediasorter.data.cloud.CloudFileOperationHandler
+import com.sza.fastmediasorter.data.transfer.FileOperationStrategy
 import com.sza.fastmediasorter.data.transfer.strategy.LocalOperationStrategy
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -26,11 +27,12 @@ class LocalDeleteFileOperationTest {
     private val context = mockk<Context>(relaxed = true)
     private val cloudHandler = mockk<CloudFileOperationHandler>()
     private val localStrategy = mockk<LocalOperationStrategy>(relaxed = true)
+    private val safStrategy = mockk<FileOperationStrategy>(relaxed = true)
     private lateinit var op: LocalDeleteFileOperation
 
     @Before
     fun setup() {
-        op = LocalDeleteFileOperation(context, cloudHandler, localStrategy)
+        op = LocalDeleteFileOperation(context, cloudHandler, localStrategy, safStrategy)
     }
 
     private fun cloudFile(name: String): File = object : File("cloud:/$name") {
@@ -132,6 +134,37 @@ class LocalDeleteFileOperationTest {
 
         assertTrue(thrown is FileOperationUseCase.BatchDeletePermissionRequiredException)
     }
+
+    @Test
+    fun `a document-tree file is deleted through the SAF strategy and counted`() = runTest {
+        every { localStrategy.supportsProtocol(any()) } returns false
+        every { safStrategy.supportsProtocol(any()) } answers { firstArg<String>().startsWith("content:/") }
+        coEvery { safStrategy.deleteFile(any()) } returns Result.success(Unit)
+
+        val result = op.execute(FileOperation.Delete(listOf(documentTreeFile()), softDelete = false))
+
+        assertEquals(1, (result as FileOperationResult.Success).processedCount)
+        coVerify { safStrategy.deleteFile(match { it.startsWith("content:/") }) }
+        coVerify(exactly = 0) { localStrategy.deleteFile(any()) }
+    }
+
+    @Test
+    fun `a document-tree file the SAF strategy refuses yields a failure result`() = runTest {
+        every { localStrategy.supportsProtocol(any()) } returns false
+        every { safStrategy.supportsProtocol(any()) } answers { firstArg<String>().startsWith("content:/") }
+        coEvery { safStrategy.deleteFile(any()) } returns Result.failure(java.io.IOException("SAF delete refused"))
+
+        val result = op.execute(FileOperation.Delete(listOf(documentTreeFile()), softDelete = false))
+
+        assertTrue(result is FileOperationResult.Failure)
+    }
+
+    // java.io.File folds the double slash of a content URI into one, which is the form the browse
+    // worker hands to the delete operation.
+    private fun documentTreeFile(): File = File(
+        "content://com.android.externalstorage.documents/tree/primary%3ADownload%2Fsrc/document/" +
+            "primary%3ADownload%2Fsrc%2FIMG_0006.jpg",
+    )
 
     private fun unixFile(path: String): File = object : File(path) {
         override fun getAbsolutePath(): String = path

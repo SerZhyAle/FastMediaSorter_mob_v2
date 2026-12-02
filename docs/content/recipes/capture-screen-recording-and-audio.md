@@ -35,7 +35,7 @@ steps:
     id: start-recording
     title: Start recording from the Programs menu
     text: |
-      Open the Programs menu and tap **Screen video recording**. A one-time notice, **"Screen video recording"**, explains what is about to happen: "Fast Media Sorter & Organizer will record everything shown on your screen, including other apps, to a video file with microphone audio until you stop it. Recording continues in the background." Tap **Start recording**, then choose what to share with Android's own screen-recording prompt - this step cannot be skipped, and it appears at the start of every recording, not only the first.
+      Open the Programs menu and tap **Screen video recording**. A one-time notice, **"Screen video recording"**, explains what is about to happen: "Fast Media Sorter & Organizer will record everything shown on your screen, including other apps, to a video file with microphone audio until you stop it. Recording continues in the background." Tap **Start recording**, then confirm Android's own screen-recording prompt - this step cannot be skipped, and it appears at the start of every recording, not only the first. On Android 14 and newer that prompt also lets you choose between this app and the entire screen.
     image_bookmark:
       shot_id: capture.screen-recording-disclosure
       device_profile: phone
@@ -104,6 +104,6 @@ next_recipes:
     description: Everything the in-app camera can do beyond a quick video gesture.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.01 23:29</sub>
 
 Start a screen recording with sound from the Programs menu or a single edge-swipe, control it from a corner pill, its notification, or by repeating the gesture - and use the same gesture family for a quick camera video or a quick voice note.

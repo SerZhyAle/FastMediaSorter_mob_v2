@@ -22,6 +22,14 @@
     - shoots portrait, or landscape for a page whose recipe says so (the main screen's command bar);
     - downscales and writes app_v2/src/main/assets/help/img/<help-id>-<locale>-<theme>.webp.
 
+    A frame is published only when its accessibility tree carries no debug version stamp ("-DEBUG") and no
+    public IPv4 address: the shipped images are public, and a device that still holds a real network resource
+    prints its address in the list behind a panel. The tree is all the guard can read, so the device must be a
+    clean install of the release build (no registered network resource, no launch-panel tile of one) before the
+    run; a refused frame is kept as FAILED-<label>.png under the work folder. A release build is not
+    debuggable, so the seed cannot clear the first-run wizard for it (`run-as` is refused): the seed is run
+    with -SkipWizard and the wizard is completed on the device before the frames are taken.
+
     A page records which of its elements can be absent from a single frame. The main screen shows every
     element but two (the search field exists in the table view only, the type tabs only while a remote source
     is on); a settings tab and the welcome wizard scroll or page, so one frame holds only the first rows and
@@ -37,7 +45,14 @@
     adb serial. Required when more than one device is attached. Check docs/DEVICE_FLEET.md first.
 
 .PARAMETER Package
-    Application id to drive. Default: the standard debug build.
+    Application id to drive. Default: the release package `com.sza.fastmediasorter` (standard and noLegal
+    release builds share it); `-F1Proof` takes no picture and defaults to the standard debug build. A debug
+    package is refused for a capture unless -AllowDebugPackage is given: its version overlay and its red
+    launcher icon would be published inside the images.
+
+.PARAMETER AllowDebugPackage
+    Capture from a package whose id ends in `.debug` anyway. A frame whose tree carries the debug version stamp
+    is still refused, so this is for scratch frames that are never copied into the help assets.
 
 .PARAMETER Help
     Capture only these help ids (comma-separated). Default: every page the help map lists.
@@ -80,13 +95,16 @@
 .NOTES
     Exit codes:
       0 - every requested page was captured
-      1 - a required element was missing from a frame, or a capture step failed; the other pages were still captured
-      2 - no device, no adb.ps1, no ffmpeg with libwebp, System.Drawing unavailable, or the help map / a page source is missing
+      1 - a required element was missing from a frame, a frame carried a debug stamp or a public IPv4 address, or a
+          capture step failed; the other pages were still captured
+      2 - no device, no adb.ps1, no ffmpeg with libwebp, System.Drawing unavailable, the help map / a page source is
+          missing, or a debug package was named for a capture without -AllowDebugPackage
 #>
 [CmdletBinding()]
 param(
     [string]$DeviceId,
-    [string]$Package = 'com.sza.fastmediasorter.debug',
+    [string]$Package = '',
+    [switch]$AllowDebugPackage,
     [string]$Help = '',
     [string[]]$Locales = @('en', 'ru', 'uk'),
     [ValidateSet('light', 'dark')]
@@ -102,6 +120,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($Package)) {
+    $Package = if ($F1Proof) { 'com.sza.fastmediasorter.debug' } else { 'com.sza.fastmediasorter' }
+}
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $adbScript = Join-Path $repoRoot 'scripts/devtest/adb.ps1'
 $mapPath = Join-Path $repoRoot 'app_v2/src/main/assets/help/help-map.json'
@@ -279,6 +300,27 @@ function Get-FrameNodes {
     return @($r.data.nodes)
 }
 
+# What a frame must not publish, read from its accessibility tree: the debug version stamp (the debug build
+# draws it over the main screen) and a public IPv4 address (a registered network resource prints its address in
+# the list, also behind a panel). Private, loopback, link-local and documentation ranges stay allowed: the
+# add-resource hints use them as examples. A version stamp never matches the address pattern, its third group
+# is above 255.
+function Get-UnpublishableFindings($Nodes) {
+    $ipv4 = '\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b'
+    $nonPublic = '^(?:(?:10|127|0)\.|172\.(?:1[6-9]|2\d|3[01])\.|192\.168\.|169\.254\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)'
+    $found = [System.Collections.Generic.List[string]]::new()
+    foreach ($node in @($Nodes)) {
+        foreach ($value in @([string]$node.text, [string]$node.desc, [string]$node.label)) {
+            if ([string]::IsNullOrEmpty($value)) { continue }
+            if ($value -cmatch '-DEBUG\b') { $found.Add("debug version stamp '$value'") }
+            foreach ($m in [regex]::Matches($value, $ipv4)) {
+                if ($m.Value -notmatch $nonPublic) { $found.Add("public address '$($m.Value)'") }
+            }
+        }
+    }
+    return @($found | Select-Object -Unique)
+}
+
 # Taps a control by id, scrolling the current screen up to thirty times until it is on the tree: the general
 # settings tab is long enough that its authorizations row lies past the twelfth page.
 function Find-IdScrolling([string]$ViewId) {
@@ -412,6 +454,11 @@ if (-not $ffmpeg) { Write-Fail 'ffmpeg not found'; exit 2 }
 if (-not ((& $ffmpeg -hide_banner -encoders 2>$null | Out-String) -match 'libwebp')) { Write-Fail 'ffmpeg has no libwebp encoder'; exit 2 }
 try { Add-Type -AssemblyName System.Drawing } catch { Write-Fail "System.Drawing unavailable: $($_.Exception.Message)"; exit 2 }
 
+if (-not $F1Proof -and -not $AllowDebugPackage -and $Package -match '\.debug$') {
+    Write-Fail "package '$Package' is a debug build: its version overlay and red launcher icon would be published in the images. Capture from the release build (default), or pass -AllowDebugPackage for scratch frames."
+    exit 2
+}
+
 $devices = Invoke-AdbVerb @('devices') -AllowFail
 if (-not $devices -or -not $devices.ok -or @($devices.data | Where-Object { $_.state -eq 'ok' }).Count -eq 0) { Write-Fail 'no device online (adb.ps1 devices)'; exit 2 }
 
@@ -456,6 +503,13 @@ $written = 0
 try {
     if (-not $SkipSeed) {
         $seedArgs = if ($DeviceId) { @('-DeviceId', $DeviceId) } else { @() }
+        # The seed clears the first-run wizard through `run-as`, which a release build refuses; the wizard
+        # is then completed on the device before the capture, and a frame that still shows it is refused
+        # for its missing elements.
+        if ((Invoke-DeviceShell "run-as $Package true") -match 'not debuggable') {
+            $seedArgs += '-SkipWizard'
+            Write-Host "capture-help-screenshots: $Package is not debuggable, so the seed leaves the first-run wizard: complete it on the device before the frames are taken." -ForegroundColor Yellow
+        }
         & pwsh -NoProfile -File (Join-Path $repoRoot 'scripts/devtest/ui-sweep-seed.ps1') @seedArgs -Package $Package
         if ($LASTEXITCODE -ne 0) { throw "demo-content seed exited $LASTEXITCODE" }
     }
@@ -491,6 +545,14 @@ try {
                         continue
                     }
                     $nodes = Get-FrameNodes
+                    $unpublishable = @(Get-UnpublishableFindings $nodes)
+                    if ($unpublishable.Count -gt 0) {
+                        $held = Invoke-AdbVerb @('shot')
+                        if ($held -and $held.data.file -and (Test-Path ([string]$held.data.file))) {
+                            Copy-Item ([string]$held.data.file) (Join-Path $workDir "FAILED-$label.png") -Force
+                        }
+                        throw "frame is not publishable: $($unpublishable -join '; ')"
+                    }
                     $shot = Invoke-AdbVerb @('shot')
                     $raw = [string]$shot.data.file
                     if (-not $raw -or -not (Test-Path $raw)) { throw "screenshot not written" }

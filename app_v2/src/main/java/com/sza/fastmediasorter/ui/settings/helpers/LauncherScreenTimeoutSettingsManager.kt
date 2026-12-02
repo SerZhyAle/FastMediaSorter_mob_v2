@@ -15,6 +15,10 @@ import com.sza.fastmediasorter.util.showBoundTo
 /**
  * Owns the two screen-timeout rows and restores their stored values after an abandoned custom entry.
  *
+ * S5000: also owns the charging-hold switch under them. It belongs to the same decision - what the screen
+ * does while power is connected - and the switch overrides the on-charge row, so one class keeps the
+ * two from drifting apart.
+ *
  * S3284 added the second row: the same countdown, applied while the charger is connected. Both rows
  * share this class because they share every rule - the preset list, the custom-seconds dialog and the
  * restore-on-cancel behaviour - and a second copy would drift from the first at the next change.
@@ -37,6 +41,10 @@ class LauncherScreenTimeoutSettingsManager(
         }
         binding.rowLauncherScreenTimeoutOnCharge.setOnItemSelectedListener { index ->
             onIndexSelected(index, onCharge = true)
+        }
+        binding.rowLauncherKeepScreenOnWhileCharging.setOnCheckedChangeListener { isChecked ->
+            if (isUpdating()) return@setOnCheckedChangeListener
+            updateSettings { current -> current.withLauncher { copy(keepScreenOnWhileCharging = isChecked) } }
         }
     }
 
@@ -63,6 +71,7 @@ class LauncherScreenTimeoutSettingsManager(
             binding.rowLauncherScreenTimeoutOnCharge,
             settings.launcherScreenBlackoutTimeoutOnChargeSeconds,
         )
+        binding.rowLauncherKeepScreenOnWhileCharging.setCheckedSilently(settings.launcherKeepScreenOnWhileCharging)
     }
 
     private fun onIndexSelected(index: Int, onCharge: Boolean) {

@@ -1056,7 +1056,7 @@
                     <!-- Reset All Settings - destructive action, placed at the very end of the Backup & Export section. -->
                     <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="@dimen/margin_small" android:layout_marginBottom="@dimen/margin_small" android:background="?attr/colorOutlineVariant" />
 
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnResetSettings" style="@style/Widget.FastMediaSorter.SettingsButton.OutlinedIcon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/reset_settings_to_defaults" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnResetSettings" style="@style/Widget.FastMediaSorter.SettingsButton.Destructive" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:text="@string/reset_settings_to_defaults" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
 
                 </LinearLayout>
             </LinearLayout>
@@ -1109,7 +1109,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="@dimen/dialog_field_spacing"
-                            app:sdr_fieldMaxWidth="@dimen/settings_dropdown_compact_width"
+                            app:sdr_valueAsText="true"
                             app:sdr_title="@string/pref_prefetch_cache_title"
                             app:sdr_showHelp="true"
                             app:sdr_helpTitle="@string/pref_prefetch_cache_help_title"
@@ -1174,7 +1174,7 @@
 
                     </LinearLayout>
 
-                    <!-- X.11: Thumbnail Preload Toggle (SMB-reset button shares the row, pinned to the right of the toggle) -->
+                    <!-- X.11: Thumbnail Preload Toggle -->
                     <LinearLayout android:id="@+id/layoutThumbnailPreload" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/settings_item_margin_bottom" android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
 
                         <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
@@ -1185,8 +1185,6 @@
                             android:layout_weight="1"
                             app:str_title="@string/thumbnail_preload_title"
                             app:str_subtitle="@string/thumbnail_preload_summary" />
-
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetSmbConnections" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="@dimen/margin_small" android:text="@string/reset_smb_connections" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_restore_defaults" />
 
                     </LinearLayout>
 
@@ -1222,6 +1220,9 @@
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
+                    <!-- S5031: the SMB reset stands on its own row; inside the preload toggle's row it read as part of that toggle. -->
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnResetSmbConnections" style="@style/Widget.FastMediaSorter.SettingsButton.Destructive" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/settings_item_margin_bottom" android:text="@string/reset_smb_connections" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_restore_defaults" />
+
                     <!-- S0499: opt-in local usage statistics, relocated here from the Interface section
                          (toggle + dashboard button belong with data/background work, not UI). Placed at
                          the end of this section as a self-contained data/usage block. -->
@@ -1255,7 +1256,7 @@
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Reset General Section button (moved out of the System collapsible group; sits between System and Debug sections). -->
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetGeneralSection" style="@style/Widget.FastMediaSorter.SettingsButton.OutlinedIcon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:layout_marginTop="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:text="@string/reset_general_section" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetGeneralSection" style="@style/Widget.FastMediaSorter.SettingsButton.Destructive" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:layout_marginTop="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:text="@string/reset_general_section" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
 
         <!-- DEBUG SECTION -->
         <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="@dimen/margin_small" app:cardCornerRadius="@dimen/card_corner_radius" app:cardElevation="2dp" app:contentPadding="0dp">

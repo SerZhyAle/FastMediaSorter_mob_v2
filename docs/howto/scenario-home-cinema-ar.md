@@ -3,11 +3,13 @@ layout: doc
 title: "السينما المنزلية والبث بتقنية الواقع الافتراضي - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-home-cinema-ar.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="ar" dir="rtl" markdown="1">
 
-# 🍿 السينما المنزلية والبث بتقنية الواقع الافتراضي
+<a id="-السينما-المنزلية-والبث-بتقنية-الواقع-الافتراضي"></a>
+
+# السينما المنزلية والبث بتقنية الواقع الافتراضي
 
 > **المستوى:** مبتدئ &bull; **الوقت:** ~15 دقيقة &bull; **الإصدار:** Standard وLegacy وVR وnoLegal (لا تحتوي Lite على مصادر شبكة، ولا يحتوي Photos على فيديو)
 

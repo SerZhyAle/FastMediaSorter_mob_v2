@@ -3,11 +3,13 @@ layout: doc
 title: "استخدام التطبيق كشاشة رئيسية - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-launcher-mode-ar.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="ar" dir="rtl" markdown="1">
 
-# 🖥️ استخدام التطبيق كشاشة رئيسية
+<a id="️-استخدام-التطبيق-كشاشة-رئيسية"></a>
+
+# استخدام التطبيق كشاشة رئيسية
 
 > **المستوى:** مبتدئ &bull; **الإصدار:** Standard / noLegal
 

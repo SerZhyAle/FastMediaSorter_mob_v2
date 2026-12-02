@@ -3,9 +3,11 @@ layout: doc
 title: "Застосунок замість домашнього екрана - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-launcher-mode-uk.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 🖥️ Застосунок замість домашнього екрана
+<a id="️-застосунок-замість-домашнього-екрана"></a>
+
+# Застосунок замість домашнього екрана
 
 > **Рівень:** початківець &bull; **Збірка:** Standard / noLegal
 

@@ -143,5 +143,4 @@ abstract class BaseDocumentViewerManager(
     abstract fun onPreviousPageRequest()
     abstract fun onNextPageRequest()
     abstract fun onExitFullscreenRequest()
-    abstract fun isInFullscreenMode(): Boolean
 }

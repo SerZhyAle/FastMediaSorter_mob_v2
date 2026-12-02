@@ -1523,7 +1523,6 @@
     <string name="tooltip_calculator_title">कैलकुलेटर</string>
     <string name="tooltip_calculator_message">मुख्य मेनू में एक बुनियादी कैलकुलेटर जोड़ता है और कैलकुलेटर विजेट सक्षम करता है। कैलकुलेटर Fast Media Sorter &amp; Organizer के भीतर ही रहता है।</string>
     <string name="profile_picker_title">अपने डिवाइस प्रोफ़ाइल का चयन करें</string>
-    <string name="profile_picker_select">चुनना</string>
     <string name="system_info_copy_full_report">पूरी रिपोर्ट की प्रतिलिपि बनाएं</string>
     <string name="system_info_reveal_confirm_title">पूरी रिपोर्ट की कॉपी चाहिए?</string>
     <string name="system_info_reveal_confirm_message">इस प्रतिलिपि में संवेदनशील मान (हस्ताक्षर हैश, स्थानीय पते, माउंट पथ) शामिल होंगे। जारी रखें?</string>
@@ -3713,7 +3712,6 @@
     <string name="filedo_password_remember_leak">अनलॉक किया हुआ यह फ़ोन जिसके हाथ में हो, वह इस पासवर्ड से खुलने वाली हर .fd-sec फ़ाइल को बिना टाइप किए खोल सकता है।</string>
     <string name="cd_help_audio_size_limits">सहायता: ऑडियो फ़ाइल आकार सीमाएं</string>
     <string name="cd_help_video_size_limits">सहायता: वीडियो फ़ाइल आकार सीमाएं</string>
-    <string name="cd_help_video_snapshot">सहायता: फ़्रेम सहेजने का गंतव्य</string>
     <string name="cd_help_destinations">सहायता: गंतव्य</string>
     <string name="cd_help_wear_companion">सहायता: Wear साथी</string>
     <string name="cd_help_backup_info">सहायता: बैकअप</string>

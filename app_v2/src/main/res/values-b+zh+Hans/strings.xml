@@ -1523,7 +1523,6 @@
     <string name="tooltip_calculator_title">计算器</string>
     <string name="tooltip_calculator_message">在主菜单中添加一个基础计算器，并启用计算器小部件。计算器只在 Fast Media Sorter &amp; Organizer 内运行。</string>
     <string name="profile_picker_title">选择您的设备配置文件</string>
-    <string name="profile_picker_select">选择</string>
     <string name="system_info_copy_full_report">完整报告副本</string>
     <string name="system_info_reveal_confirm_title">能否复制完整报告？</string>
     <string name="system_info_reveal_confirm_message">副本将包含敏感信息（签名哈希值、本地地址、挂载路径）。是否继续？</string>
@@ -3712,7 +3711,6 @@
     <string name="filedo_password_remember_leak">任何拿到这部已解锁手机的人，都可以无需输入密码，直接打开所有适用此密码的 .fd-sec 文件。</string>
     <string name="cd_help_audio_size_limits">帮助：音频文件大小限制</string>
     <string name="cd_help_video_size_limits">帮助：视频文件大小限制</string>
-    <string name="cd_help_video_snapshot">帮助：保存帧的目标位置</string>
     <string name="cd_help_destinations">帮助：目标位置</string>
     <string name="cd_help_wear_companion">帮助：Wear 配套应用</string>
     <string name="cd_help_backup_info">帮助：备份</string>

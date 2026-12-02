@@ -568,6 +568,7 @@ private fun DrawScope.markerPath(open: Boolean, rtl: Boolean): Path {
 private fun valueOf(field: WearSystemInfoField): String = when (val fieldValue = field.value) {
     is WearSystemInfoValue.Text -> fieldValue.text
     is WearSystemInfoValue.Label -> stringResource(fieldValue.res)
+    is WearSystemInfoValue.Formatted -> stringResource(fieldValue.res, fieldValue.value)
     // Never reached: an Enumerated field is routed to EnumeratedRow before this point. The branch
     // exists so that a future value shape fails to compile here instead of falling through silently.
     is WearSystemInfoValue.Enumerated -> fieldValue.entries.size.toString()

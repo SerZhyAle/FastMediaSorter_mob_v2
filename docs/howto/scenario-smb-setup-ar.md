@@ -3,11 +3,13 @@ layout: doc
 title: "الاتصال بـ NAS / مشاركة Windows (SMB) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-smb-setup-ar.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="ar" dir="rtl" markdown="1">
 
-# 🖥️ الاتصال بجهاز NAS المنزلي / مشاركة Windows (SMB)
+<a id="️-الاتصال-بجهاز-nas-المنزلي--مشاركة-windows-smb"></a>
+
+# الاتصال بجهاز NAS المنزلي / مشاركة Windows (SMB)
 
 > **المستوى:** مبتدئ &bull; **الإصدار:** Standard وPhotos وLegacy وVR وnoLegal (لا تتوفر مصادر الشبكة في Lite)
 

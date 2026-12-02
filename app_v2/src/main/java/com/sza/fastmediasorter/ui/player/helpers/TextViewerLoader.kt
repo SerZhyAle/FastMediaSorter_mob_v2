@@ -86,7 +86,6 @@ internal class TextViewerLoader(
         safeViews.setVisibleIfPresent(R.id.btnTranslateEpubCmd, false)
         safeViews.epubWebViewOrNull?.isVisible = false
         safeViews.setVisibleIfPresent(R.id.epubControlsLayout, false)
-        safeViews.btnExitEpubFullscreenOrNull?.isVisible = false
         safeViews.textViewerContainer.isVisible = true
         safeViews.textScrollView.isVisible = true
         safeViews.textEditContainer.isVisible = false

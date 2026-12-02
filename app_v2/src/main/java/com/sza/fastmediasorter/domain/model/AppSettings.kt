@@ -479,6 +479,7 @@ data class AppSettings(
     val launcherScreenBlackoutTimeoutSeconds: Int get() = launcher.screenBlackoutTimeoutSeconds
     val launcherScreenBlackoutTimeoutOnChargeSeconds: Int
         get() = launcher.screenBlackoutTimeoutOnChargeSeconds
+    val launcherKeepScreenOnWhileCharging: Boolean get() = launcher.keepScreenOnWhileCharging
     val launcherWidgetBackdropAlpha: Float get() = launcher.widgetBackdropAlpha
     val launcherWeatherLastLocation: String get() = launcher.weatherLastLocation
     val launcherStepsResetCount: Long get() = launcher.stepsResetCount

@@ -3,7 +3,6 @@ package com.sza.fastmediasorter.ui.settings.helpers
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.result.ActivityResultLauncher
-import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.google.android.material.snackbar.Snackbar
@@ -71,12 +70,7 @@ class OperationsCaptureManager(
             }
             viewModel.updateSettings { it.copy(cameraGeotagEnabled = isChecked) }
         }
-        // S0842: icon-only "select resource" button; tooltip backports the label (S0810 pattern).
-        TooltipCompat.setTooltipText(
-            binding.btnSelectCameraPhotosDest,
-            binding.btnSelectCameraPhotosDest.contentDescription
-        )
-        binding.btnSelectCameraPhotosDest.setOnClickListener {
+        binding.rowCameraPhotosDest.setOnRowClickListener {
             pickDestination(LocalFolderReceiver.CAMERA_PHOTOS)
         }
 
@@ -91,12 +85,7 @@ class OperationsCaptureManager(
             if (isUpdatingFromSettings()) return@setOnCheckedChangeListener
             viewModel.updateSettings { it.copy(videoCaptureOpenInPlayer = isChecked) }
         }
-        // S0842: icon-only "select resource" button; tooltip backports the label (S0810 pattern).
-        TooltipCompat.setTooltipText(
-            binding.btnSelectVideoRecordingDest,
-            binding.btnSelectVideoRecordingDest.contentDescription
-        )
-        binding.btnSelectVideoRecordingDest.setOnClickListener {
+        binding.rowVideoRecordingDest.setOnRowClickListener {
             pickDestination(LocalFolderReceiver.VIDEO_RECORDING)
         }
 
@@ -104,7 +93,7 @@ class OperationsCaptureManager(
         if (!mediaCapabilities.supportsMicRecording) {
             binding.rowMicRecordingEnabled.isVisible = false
             binding.rowMicRecordingAskFilename.isVisible = false
-            binding.layoutMicRecordingDestSelector.isVisible = false
+            binding.rowMicRecordingDest.isVisible = false
         } else {
             binding.rowMicRecordingEnabled.setOnCheckedChangeListener { isChecked ->
                 if (isUpdatingFromSettings()) return@setOnCheckedChangeListener
@@ -125,12 +114,7 @@ class OperationsCaptureManager(
                 if (isUpdatingFromSettings()) return@setOnCheckedChangeListener
                 viewModel.updateSettings { it.copy(micRecordingAskFilename = isChecked) }
             }
-            // S0842: icon-only "select resource" button; tooltip backports the label (S0810 pattern).
-            TooltipCompat.setTooltipText(
-                binding.btnSelectMicRecordingDest,
-                binding.btnSelectMicRecordingDest.contentDescription
-            )
-            binding.btnSelectMicRecordingDest.setOnClickListener {
+            binding.rowMicRecordingDest.setOnRowClickListener {
                 pickDestination(LocalFolderReceiver.MIC_RECORDING)
             }
         }
@@ -138,19 +122,14 @@ class OperationsCaptureManager(
         // ── Screen video recording (S0774) ──
         if (!isScreenRecordingAvailable) {
             binding.rowScreenRecordingEnabled.isVisible = false
-            binding.layoutScreenRecordingDestSelector.isVisible = false
+            binding.rowScreenRecordingDest.isVisible = false
         } else {
             binding.rowScreenRecordingEnabled.setOnCheckedChangeListener { isChecked ->
                 if (isUpdatingFromSettings()) return@setOnCheckedChangeListener
                 viewModel.updateSettings { it.copy(screenRecordingEnabled = isChecked) }
-                binding.layoutScreenRecordingDestSelector.isVisible = isChecked
+                binding.rowScreenRecordingDest.isVisible = isChecked
             }
-            // S0842: icon-only "select resource" button; tooltip backports the label (S0810 pattern).
-            TooltipCompat.setTooltipText(
-                binding.btnSelectScreenRecordingDest,
-                binding.btnSelectScreenRecordingDest.contentDescription
-            )
-            binding.btnSelectScreenRecordingDest.setOnClickListener {
+            binding.rowScreenRecordingDest.setOnRowClickListener {
                 pickDestination(LocalFolderReceiver.SCREEN_RECORDING)
             }
         }
@@ -195,7 +174,7 @@ class OperationsCaptureManager(
         refreshLabel(
             settings.cameraPhotosDestinationResourceId,
             R.string.setting_camera_photos_destination_default_camera
-        ) { binding.tvCameraPhotosDest.text = it }
+        ) { binding.rowCameraPhotosDest.setValue(it) }
         // Video recording rows (master toggle inverted).
         if (binding.rowVideoCaptureEnabled.isChecked != !settings.disableVideoCapture) {
             binding.rowVideoCaptureEnabled.setCheckedSilently(!settings.disableVideoCapture)
@@ -207,7 +186,7 @@ class OperationsCaptureManager(
         refreshLabel(
             settings.videoRecordingDestinationResourceId,
             R.string.setting_video_recording_destination_default_movies
-        ) { binding.tvVideoRecordingDest.text = it }
+        ) { binding.rowVideoRecordingDest.setValue(it) }
         // Microphone recording rows (feature-gated).
         if (mediaCapabilities.supportsMicRecording) {
             if (binding.rowMicRecordingEnabled.isChecked != settings.micRecordingEnabled) {
@@ -220,18 +199,18 @@ class OperationsCaptureManager(
             refreshLabel(
                 settings.micRecordingDestinationResourceId,
                 R.string.setting_mic_recording_destination_default_recordings
-            ) { binding.tvMicRecordingDest.text = it }
+            ) { binding.rowMicRecordingDest.setValue(it) }
         }
         // Screen video recording rows (S0774, capability-gated).
         if (isScreenRecordingAvailable) {
             if (binding.rowScreenRecordingEnabled.isChecked != settings.screenRecordingEnabled) {
                 binding.rowScreenRecordingEnabled.setCheckedSilently(settings.screenRecordingEnabled)
             }
-            binding.layoutScreenRecordingDestSelector.isVisible = settings.screenRecordingEnabled
+            binding.rowScreenRecordingDest.isVisible = settings.screenRecordingEnabled
             refreshLabel(
                 settings.screenRecordingDestinationResourceId,
                 R.string.setting_screen_recording_destination_default_movies
-            ) { binding.tvScreenRecordingDest.text = it }
+            ) { binding.rowScreenRecordingDest.setValue(it) }
         }
     }
 }

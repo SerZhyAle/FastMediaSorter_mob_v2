@@ -592,9 +592,10 @@
             <meta-data
                 android:name="android.support.wearable.complications.SUPPORTED_TYPES"
                 android:value="ICON,SHORT_TEXT" />
+            <!-- S4944: serves the face's top-right choice, whose system values age like WearFaceSlot6's -->
             <meta-data
                 android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
-                android:value="0" />
+                android:value="600" />
         </service>
 
         <!--

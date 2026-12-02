@@ -18,6 +18,7 @@
             style="@style/Widget.FastMediaSorter.Toolbar.Flat"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            app:navigationContentDescription="@string/back"
             app:navigationIcon="@drawable/ic_arrow_back"
             app:stbTitleIcon="@drawable/ic_send_plane"
             app:title="@string/ticket_inbox_row_title" />
@@ -54,6 +55,7 @@
     </androidx.core.widget.NestedScrollView>
 
     <LinearLayout
+        android:id="@+id/ticketActions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="end"

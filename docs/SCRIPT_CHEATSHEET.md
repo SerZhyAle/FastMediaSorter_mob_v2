@@ -1443,7 +1443,7 @@ scripts/devtest/find-recent-screenshots.ps1
   Params:
     -MaxAgeDays                    [Int32] = 7  {range 1..90}
     -Extensions                    [String[]] = @('png')
-    -ExcludeDirs                   [String[]] = @('gradle-tmp')
+    -ExcludeDirs                   [String[]] = @('gradle-tmp', 'qrvenv', 'channel-preview-frames')
     -TempRoot                      [String]
     -OutFile                       [String]
     -NearBlackVarianceMax          [Double] = 25.0
@@ -1690,6 +1690,7 @@ scripts/devtest/ui-sweep-seed.ps1
     -Root                 [String] = '/sdcard/Download/FastMediaSorter_UiSweep'
     -Package              [String] = 'com.sza.fastmediasorter.debug'
     -SkipGenerate         [SwitchParameter]
+    -SkipWizard           [SwitchParameter]
   Exit: 0 - corpus generated (unless skipped), pushed, handed to MediaStore, the three media-read
 ```
 
@@ -2776,7 +2777,7 @@ scripts/docs/capture-docs-screenshots.ps1
     -Width                  [Int32] = 0
     -Force                  [SwitchParameter]
     -SourceFrame            [String]
-  Exit: 0 - the requested shots were listed, dry-run or captured; 1 - the manifest is missing, the shot id is unknown, or a capture step failed; 3 - the shot already exists under -OutRoot and -Force was not given (nothing written)
+  Exit: 0 - the requested shots were listed, dry-run or captured; 1 - the manifest is missing, the shot id is unknown, a capture step failed, or debug-build marks were detected; 3 - the shot already exists under -OutRoot and -Force was not given (nothing written)
 ```
 
 ### carry-program-name.ps1
@@ -3197,19 +3198,20 @@ Captures the in-app help screenshots with numbered markers, per locale and theme
 scripts/docs/help/capture-help-screenshots.ps1
   Captures the in-app help screenshots with numbered markers, per locale and theme (CONTEXT-HELP rule 14).
   Params:
-    -DeviceId               [String]
-    -Package                [String] = 'com.sza.fastmediasorter.debug'
-    -Help                   [String] = ''
-    -Locales                [String[]] = @('en', 'ru', 'uk')
-    -Themes                 [String[]] = @('light', 'dark')  {light|dark}
-    -Width                  [Int32] = 540
-    -LandscapeWidth         [Int32] = 960
-    -Quality                [Int32] = 80  {range 0..100}
-    -OutRoot                [String] = ''
-    -SkipSeed               [SwitchParameter]
-    -SettleSeconds          [Int32] = 3
-    -F1Proof                [SwitchParameter]
-  Exit: 0 - every requested page was captured; 1 - a required element was missing from a frame, or a capture step failed; the other pages were still captured; 2 - no device, no adb.ps1, no ffmpeg with libwebp, System.Drawing unavailable, or the help map / a page source is missing
+    -DeviceId                  [String]
+    -Package                   [String] = ''
+    -AllowDebugPackage         [SwitchParameter]
+    -Help                      [String] = ''
+    -Locales                   [String[]] = @('en', 'ru', 'uk')
+    -Themes                    [String[]] = @('light', 'dark')  {light|dark}
+    -Width                     [Int32] = 540
+    -LandscapeWidth            [Int32] = 960
+    -Quality                   [Int32] = 80  {range 0..100}
+    -OutRoot                   [String] = ''
+    -SkipSeed                  [SwitchParameter]
+    -SettleSeconds             [Int32] = 3
+    -F1Proof                   [SwitchParameter]
+  Exit: 0 - every requested page was captured; 1 - a required element was missing from a frame, a frame carried a debug stamp or a public IPv4 address, or a
 ```
 
 ### generate-help-pages.ps1
@@ -4247,6 +4249,23 @@ scripts/quality/assert-docs-portal-ui-ux.ps1
     -RepoRoot         [String] = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
     -Gate             [SwitchParameter]
     -Quiet            [SwitchParameter]
+```
+
+### assert-docs-screenshots-clean.ps1
+Assert published documentation PNG screenshots carry no debug-build marks (S4993).
+
+```
+scripts/quality/assert-docs-screenshots-clean.ps1
+  Assert published documentation PNG screenshots carry no debug-build marks (S4993).
+  Params:
+    -Files                  [String[]]
+    -RepoRoot               [String] = ''
+    -BaselinePath           [String] = ''
+    -IgnoreBaseline         [SwitchParameter]
+    -CheckStale             [SwitchParameter]
+    -Quiet                  [SwitchParameter]
+    -Gate                   [SwitchParameter]
+  Exit: 0 - no unbaselined debug marks found (or no matching PNG files in -Files); 1 - one or more unbaselined PNGs contain debug-build marks; 2 - could not verify (missing python, Pillow, tesseract, baseline, or target path); 3 - -CheckStale was passed and one or more checked baselined PNGs are now clean
 ```
 
 ### assert-docs-screenshots.ps1
@@ -6965,6 +6984,18 @@ scripts/quality/assert-docs-portal-ui-ux.tests/Run-Tests.ps1
   Test Suite: regression tests for assert-docs-portal-ui-ux.ps1. Part of S3533 (documentation-portal-ui-ux-testing).
   (no param block)
   Exit: 0 - every case passed; 1 - at least one case failed
+```
+
+## scripts\quality\assert-docs-screenshots-clean.tests
+
+### Run-Tests.ps1
+Contract tests for assert-docs-screenshots-clean.ps1, docs_screenshots_clean.py, and capture-docs-screenshots.ps1 (S4993).
+
+```
+scripts/quality/assert-docs-screenshots-clean.tests/Run-Tests.ps1
+  Contract tests for assert-docs-screenshots-clean.ps1, docs_screenshots_clean.py, and capture-docs-screenshots.ps1 (S4993).
+  (no param block)
+  Exit: 0 - all fixture assertions passed; 1 - one or more assertions failed; 2 - could not verify (missing python, Pillow, tesseract, or target script)
 ```
 
 ## scripts\quality\assert-docs-termbase.tests

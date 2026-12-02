@@ -35,4 +35,12 @@
     <string name="ticket_inbox_drive_access_declined">Доступ не выдан - тикеты останутся в списке, пока вы его не разрешите</string>
     <string name="ticket_inbox_drive_access_failed">Google не смог показать окно доступа - попробуйте ещё раз чуть позже</string>
     <string name="ticket_inbox_attach_logs">Прикрепить логи</string>
+    <string name="ticket_inbox_refusal_damaged">данные повредились по дороге - отправьте ещё раз</string>
+    <string name="ticket_inbox_refusal_too_big">слишком много данных - уберите часть вложений</string>
+    <string name="ticket_inbox_refusal_empty">нет текста - напишите что-нибудь и отправьте снова</string>
+    <string name="ticket_inbox_refusal_file_name">у вложения имя, которое Windows не может сохранить - переименуйте его</string>
+    <string name="ticket_inbox_refusal_project">выбранный проект не подходит - выберите другой</string>
+    <string name="ticket_inbox_refusal_version">программа там слишком старая для этого - обновите её</string>
+    <string name="ticket_inbox_refusal_filing">на этот раз не удалось оформить - попробуйте позже</string>
+    <string name="ticket_inbox_refusal_generic">не удалось прочитать - отправьте ещё раз</string>
 </resources>

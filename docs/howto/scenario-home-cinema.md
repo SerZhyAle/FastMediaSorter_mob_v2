@@ -3,9 +3,11 @@ layout: doc
 title: "Home Cinema & VR Streaming - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-home-cinema.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 🍿 Home Cinema & VR Streaming
+<a id="-home-cinema--vr-streaming"></a>
+
+# Home Cinema & VR Streaming
 
 > **Level:** Beginner &bull; **Time:** ~15 minutes &bull; **Flavor:** Standard, Legacy, VR, noLegal (Lite has no network sources, Photos has no video)
 

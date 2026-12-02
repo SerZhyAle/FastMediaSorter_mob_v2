@@ -3,11 +3,13 @@ layout: doc
 title: "Reproductor de Música en el Coche (Unidad Central Android) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-car-music-es.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="es" dir="ltr" markdown="1">
 
-# 🚗 Reproductor de Música en el Coche (Unidad Central Android)
+<a id="-reproductor-de-música-en-el-coche-unidad-central-android"></a>
+
+# Reproductor de Música en el Coche (Unidad Central Android)
 
 > **Nivel:** Principiante &bull; **Tiempo:** ~10 minutos &bull; **Edición:** Standard, Legacy, VR, noLegal (Lite reproduce audio local pero no tiene reproducción en segundo plano ni Streams; Photos no tiene audio)
 

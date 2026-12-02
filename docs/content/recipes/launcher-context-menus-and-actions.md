@@ -26,7 +26,7 @@ steps:
 
       A [resource](term:resource) or [channel](term:channel) square opens the same menu the main app offers for that item: for a resource, open it, play it, add another [shortcut](term:shortcut), edit it, copy it, export it, share access to it, refresh it or delete it; for a channel, pin it, add a shortcut, share its link, or remove it. Both menus come from one shared list the app keeps for each kind of item, so the desktop and the main window never drift apart, and the same confirmation guards a destructive action either way.
 
-      An App functions square - Streams, Quick Camera, Network Monitor and the rest - opens a shorter menu: **Open**, **Settings** where the feature has one, **Pin to taskbar**, and **Remove from desktop**.
+      An App functions square - Streams, Quick Camera, Network Monitor and the rest - opens a shorter menu: **Open**, **Settings** where the feature has one, **Pin to taskbar**, and **Remove**.
 
       Some squares reach further than opening themselves. A square pinned to a [quick-access panel](term:quick-access-panel) route opens that panel directly, and a square pinned to a [scheduled operation](term:scheduled-operation) asks you to confirm, then runs the job in the background - a backup you can start with one long press instead of digging through settings.
     image_bookmark:

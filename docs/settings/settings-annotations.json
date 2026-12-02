@@ -239,7 +239,17 @@
     "ru": "Выбирает ресурс-назначение для сохранения снятых фото.",
     "uk": "Вибирає ресурс призначення для збереження знятих фото."
   },
+  "rowCameraPhotosDest": {
+    "en": "Selects the destination resource where camera photos are saved.",
+    "ru": "Выбирает ресурс-назначение для сохранения снятых фото.",
+    "uk": "Вибирає ресурс призначення для збереження знятих фото."
+  },
   "btnSelectLinkAutodownloadResource": {
+    "en": "Chooses the destination resource where files from incoming links are downloaded automatically.",
+    "ru": "Выбирает ресурс назначения, куда автоматически загружаются файлы из входящих ссылок.",
+    "uk": "Вибирає ресурс призначення, куди автоматично завантажуються файли з вхідних посилань."
+  },
+  "rowLinkAutodownloadResource": {
     "en": "Chooses the destination resource where files from incoming links are downloaded automatically.",
     "ru": "Выбирает ресурс назначения, куда автоматически загружаются файлы из входящих ссылок.",
     "uk": "Вибирає ресурс призначення, куди автоматично завантажуються файли з вхідних посилань."
@@ -249,7 +259,17 @@
     "ru": "Выбирает ресурс-назначение для сохранения записей с микрофона.",
     "uk": "Вибирає ресурс призначення для збереження записів із мікрофона."
   },
+  "rowMicRecordingDest": {
+    "en": "Selects the destination resource where microphone recordings are saved.",
+    "ru": "Выбирает ресурс-назначение для сохранения записей с микрофона.",
+    "uk": "Вибирає ресурс призначення для збереження записів із мікрофона."
+  },
   "btnSelectMusicSource": {
+    "en": "Selects the folder or resource used as the music source during slideshow playback.",
+    "ru": "Выбирает папку или ресурс, откуда берётся музыка при воспроизведении слайдшоу.",
+    "uk": "Вибирає папку або ресурс, звідки береться музика під час відтворення слайдшоу."
+  },
+  "rowMusicSource": {
     "en": "Selects the folder or resource used as the music source during slideshow playback.",
     "ru": "Выбирает папку или ресурс, откуда берётся музыка при воспроизведении слайдшоу.",
     "uk": "Вибирає папку або ресурс, звідки береться музика під час відтворення слайдшоу."
@@ -264,7 +284,17 @@
     "ru": "Выбирает ресурс-назначение для сохранения записей экрана.",
     "uk": "Вибирає ресурс призначення для збереження записів екрана."
   },
+  "rowScreenRecordingDest": {
+    "en": "Selects the destination resource where screen recordings are saved.",
+    "ru": "Выбирает ресурс-назначение для сохранения записей экрана.",
+    "uk": "Вибирає ресурс призначення для збереження записів екрана."
+  },
   "btnSelectScreenshotDestination": {
+    "en": "Opens a folder picker for where captured screenshots are saved.",
+    "ru": "Открывает выбор папки для сохранения сделанных скриншотов.",
+    "uk": "Відкриває вибір папки для збереження зроблених скриншотів."
+  },
+  "rowScreenshotDestination": {
     "en": "Opens a folder picker for where captured screenshots are saved.",
     "ru": "Открывает выбор папки для сохранения сделанных скриншотов.",
     "uk": "Відкриває вибір папки для збереження зроблених скриншотів."
@@ -274,7 +304,17 @@
     "ru": "Выбирает ресурс-назначение для сохранения снимков кадров видео.",
     "uk": "Вибирає ресурс призначення для збереження знімків кадрів відео."
   },
+  "rowSnapshotResource": {
+    "en": "Selects the destination resource where video frame snapshots are saved.",
+    "ru": "Выбирает ресурс-назначение для сохранения снимков кадров видео.",
+    "uk": "Вибирає ресурс призначення для збереження знімків кадрів відео."
+  },
   "btnSelectVideoRecordingDest": {
+    "en": "Selects the destination resource where video recordings are saved.",
+    "ru": "Выбирает ресурс-назначение для сохранения записанных видеофайлов.",
+    "uk": "Вибирає ресурс призначення для збереження записаних відеофайлів."
+  },
+  "rowVideoRecordingDest": {
     "en": "Selects the destination resource where video recordings are saved.",
     "ru": "Выбирает ресурс-назначение для сохранения записанных видеофайлов.",
     "uk": "Вибирає ресурс призначення для збереження записаних відеофайлів."
@@ -1313,6 +1353,11 @@
     "en": "Shows one icon per other app that has pending notifications in the launcher top bar, with how many it has. Their title, text and attachments are never read. On by default and inert until the system grants notification access.",
     "ru": "Показывает в верхней полосе лаунчера по одному значку на каждое другое приложение с висящими уведомлениями и число этих уведомлений. Заголовок, текст и вложения не читаются. По умолчанию включено и бездействует, пока системный доступ к уведомлениям не выдан.",
     "uk": "Показує у верхній смузі лаунчера по одному значку на кожен інший застосунок із висячими сповіщеннями та їхню кількість. Заголовок, текст і вкладення не читаються. Типово увімкнено і не діє, доки системний доступ до сповіщень не надано."
+  },
+  "rowLauncherKeepScreenOnWhileCharging": {
+    "en": "Keeps the desktop lit for as long as a charger is connected, wired or wireless, even when Prevent sleep is off. While it is on, the screen timeout when on charge is not used. Off by default; when the charger is unplugged the usual screen settings apply again.",
+    "ru": "Не даёт рабочему столу погаснуть, пока подключена зарядка - проводная или беспроводная, - даже если выключен запрет сна устройства. Пока переключатель включён, таймаут экрана при зарядке не используется. По умолчанию выключено; после отключения зарядки снова действуют обычные настройки экрана.",
+    "uk": "Не дає робочому столу згаснути, доки підключено заряджання - дротове або бездротове, - навіть якщо вимкнено заборону сну пристрою. Поки перемикач увімкнено, таймаут екрана під час заряджання не використовується. Типово вимкнено; після відключення заряджання знову діють звичайні налаштування екрана."
   },
   "rowLauncherLockDesktop": {
     "en": "Blocks long-press entry into desktop edit mode; the Start-menu entry stays reachable.",

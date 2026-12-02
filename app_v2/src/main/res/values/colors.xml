@@ -142,6 +142,7 @@
     <!-- Basic colors -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="widget_photo_frame_caption_scrim">#99000000</color>
 
     <!-- App specific colors -->
     <color name="delete_button">#FFD32F2F</color>
@@ -153,9 +154,10 @@
     <color name="folder_item_stroke">#00000000</color>    <!-- Transparent by default -->
     <color name="unavailable_resource_bg">#FFFFE0E6</color>    <!-- Pale pink for unavailable resources -->
     <color name="calculator_clear_button_bg">#FFF8BBD0</color>    <!-- Pink 100 for calculator destructive clear actions -->
-    <!-- S2024: the result value gets its own warm tone so it does not read as a key label. Shares the
-         hex with the watch's wear_calc_display_value so one number looks the same on both platforms. -->
-    <color name="calculator_display_value">#FFFFD54F</color>
+    <!-- S2024: the result gets its own warm tone so it does not read as a key label. The base value is a
+         darker amber because #FFFFD54F washes out on the white calculator surface (S5022, about 4.9:1 here).
+         values-night keeps #FFFFD54F, the hex the watch's wear_calc_display_value shares on its black canvas. -->
+    <color name="calculator_display_value">#FF9A6700</color>
 
     <!-- Welcome screen backgrounds (light theme, muted Material palette) -->
     <color name="welcome_page_1_background">#E3F2FD</color>
@@ -271,6 +273,7 @@
     <color name="player_close_action">#424242</color>
 
     <!-- Action panels -->
+    <color name="player_custom_path_button">#5F6368</color>
     <color name="player_panel_copy">#CC004D00</color>
     <color name="player_panel_move">#CC00004D</color>
     <!-- S0914: per-panel accent backgrounds for two of the three main-window collapsible panels

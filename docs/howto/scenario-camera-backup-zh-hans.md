@@ -3,11 +3,13 @@ layout: doc
 title: "定时相机备份到电脑 - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-camera-backup-zh-hans.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="zh-Hans" dir="ltr" markdown="1">
 
-# 📷 定时相机备份到电脑
+<a id="-定时相机备份到电脑"></a>
+
+# 定时相机备份到电脑
 
 > **难度：** 入门 &bull; **用时：** 设置约 15 分钟 &bull; **版本：** Standard、Photos、Legacy、VR、noLegal（需要网络资源 - Lite 没有）
 

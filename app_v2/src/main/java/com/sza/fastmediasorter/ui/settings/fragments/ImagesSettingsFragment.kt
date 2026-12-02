@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
@@ -136,13 +135,10 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
         // Slideshow background music toggle - help payload folded into the row
         bindSwitch(binding.rowSlideshowBackgroundMusic) { isChecked ->
             viewModel.updateSettings { it.copy(enableSlideshowBackgroundMusic = isChecked) }
-            binding.layoutMusicSourceSelector.isVisible = isChecked
+            binding.rowMusicSource.isVisible = isChecked
         }
 
-        // Select music source button
-        // S0842: icon-only "select resource" button; tooltip backports the label (S0810 pattern).
-        TooltipCompat.setTooltipText(binding.btnSelectMusicSource, binding.btnSelectMusicSource.contentDescription)
-        binding.btnSelectMusicSource.setOnClickListener {
+        binding.rowMusicSource.setOnRowClickListener {
             com.sza.fastmediasorter.ui.dialog.ResourcePickerDialog(
                 context = requireContext(),
                 lifecycleOwner = viewLifecycleOwner,
@@ -215,17 +211,18 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
 
                 // Slideshow background music
                 setSwitchChecked(binding.rowSlideshowBackgroundMusic, settings.enableSlideshowBackgroundMusic)
-                binding.layoutMusicSourceSelector.isVisible = settings.enableSlideshowBackgroundMusic
+                binding.rowMusicSource.isVisible = settings.enableSlideshowBackgroundMusic
 
                 musicSourceLabelJob?.cancel()
                 if (settings.slideshowMusicResourceId != null) {
                     musicSourceLabelJob = viewLifecycleOwner.lifecycleScope.launch {
                         val resource = viewModel.resourceRepository.getResourceById(settings.slideshowMusicResourceId)
-                        binding.tvSelectedMusicSource.text = resource?.name
-                            ?: getString(com.sza.fastmediasorter.R.string.resource_not_found)
+                        binding.rowMusicSource.setValue(
+                            resource?.name ?: getString(com.sza.fastmediasorter.R.string.resource_not_found)
+                        )
                     }
                 } else {
-                    binding.tvSelectedMusicSource.setText(com.sza.fastmediasorter.R.string.no_music_source_selected)
+                    binding.rowMusicSource.setValue(getString(R.string.no_music_source_selected))
                 }
             }
         }

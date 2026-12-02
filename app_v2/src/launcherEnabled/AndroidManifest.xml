@@ -107,11 +107,13 @@
             android:noHistory="true"
             android:theme="@style/Theme.FastMediaSorter.Transparent" />
 
+        <!-- S5005: the system share sheet loads this icon without the app theme, so it must not use a
+             theme-tinted drawable such as ic_pin (white fill on a white sheet renders blank). -->
         <activity-alias
             android:name=".LauncherPlaceShare"
             android:enabled="false"
             android:exported="true"
-            android:icon="@drawable/ic_pin"
+            android:icon="@drawable/ic_share_target_place"
             android:label="@string/launcher_share_place_label"
             android:targetActivity="com.sza.fastmediasorter.ui.launcher.share.LauncherPlaceShareActivity">
             <intent-filter>

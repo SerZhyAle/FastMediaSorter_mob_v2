@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.cameracapture.helpers
 
 import android.content.Intent
 import androidx.camera.core.CameraSelector
+import androidx.camera.video.VideoRecordEvent
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.ui.cameracapture.CameraCaptureContract
 import com.sza.fastmediasorter.ui.cameracapture.model.CameraCaptureMode
@@ -28,8 +29,8 @@ class CameraCaptureFlowManager(
 
     /** Side-effect surface implemented by the Activity. */
     interface Host {
-        fun showError(messageRes: Int)
-        fun finishCancelled()
+        fun showError(messageRes: Int, persistent: Boolean = false)
+        fun finishCancelled(errorMessageRes: Int? = null)
         fun finishWithResult(result: Intent)
         fun requestCameraPermission()
         fun bindCamera()
@@ -194,8 +195,7 @@ class CameraCaptureFlowManager(
             resolveLegacyOutputFile() != null
         }
         if (!ready) {
-            host.showError(R.string.camera_capture_error_save_generic)
-            host.finishCancelled()
+            host.finishCancelled(R.string.camera_capture_error_save_generic)
         }
         return ready
     }
@@ -253,8 +253,7 @@ class CameraCaptureFlowManager(
         if (granted) {
             host.bindCamera()
         } else {
-            host.showError(R.string.camera_permission_required)
-            host.finishCancelled()
+            host.finishCancelled(R.string.camera_permission_required)
         }
     }
 
@@ -405,9 +404,12 @@ class CameraCaptureFlowManager(
     }
 
     /** Completes the video flow: success packs the result, error surfaces a message and waits. */
-    fun onRecordingFinalized(hasError: Boolean) {
+    fun onRecordingFinalized(
+        hasError: Boolean,
+        finalizeError: Int = VideoRecordEvent.Finalize.ERROR_NONE,
+    ) {
         if (hasError) {
-            host.showError(R.string.camera_capture_error_save_generic)
+            host.showError(CameraRecordingFinalizePolicy.errorMessageRes(finalizeError), persistent = true)
         } else {
             host.finishWithResult(
                 CameraCaptureContract.packResult(mode, microphoneEnabled, currentOutputFile()?.absolutePath),

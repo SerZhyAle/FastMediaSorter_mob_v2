@@ -1543,7 +1543,6 @@
     <string name="tooltip_calculator_title">الآلة الحاسبة</string>
     <string name="tooltip_calculator_message">يضيف آلة حاسبة بسيطة إلى القائمة الرئيسية ويفعّل أداة الآلة الحاسبة. تبقى الآلة الحاسبة داخل Fast Media Sorter &amp; Organizer.</string>
     <string name="profile_picker_title">اختر ملف تعريف جهازك</string>
-    <string name="profile_picker_select">يختار</string>
     <string name="system_info_copy_full_report">انسخ التقرير الكامل</string>
     <string name="system_info_reveal_confirm_title">هل تريد نسخ التقرير الكامل؟</string>
     <string name="system_info_reveal_confirm_message">ستتضمن النسخة قيمًا حساسة (تجزئة التوقيع، والعناوين المحلية، ومسارات التحميل). هل تريد المتابعة؟</string>
@@ -3734,7 +3733,6 @@
     <string name="filedo_password_remember_leak">يمكن لأي شخص يحمل هذا الهاتف وهو غير مقفل فتح كل ملف .fd-sec تناسبه كلمة المرور هذه دون كتابتها.</string>
     <string name="cd_help_audio_size_limits">مساعدة: حدود حجم ملفات الصوت</string>
     <string name="cd_help_video_size_limits">مساعدة: حدود حجم ملفات الفيديو</string>
-    <string name="cd_help_video_snapshot">مساعدة: وجهة حفظ الإطار</string>
     <string name="cd_help_destinations">مساعدة: الوجهات</string>
     <string name="cd_help_wear_companion">مساعدة: رفيق Wear</string>
     <string name="cd_help_backup_info">مساعدة: النسخ الاحتياطي</string>

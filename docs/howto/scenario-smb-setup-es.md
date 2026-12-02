@@ -3,11 +3,13 @@ layout: doc
 title: "Conectar a NAS / Recurso Compartido de Windows (SMB) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-smb-setup-es.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="es" dir="ltr" markdown="1">
 
-# 🖥️ Conectar a NAS de Casa / Recurso Compartido de Windows (SMB)
+<a id="️-conectar-a-nas-de-casa--recurso-compartido-de-windows-smb"></a>
+
+# Conectar a NAS de Casa / Recurso Compartido de Windows (SMB)
 
 > **Nivel:** Principiante &bull; **Edición:** Standard, Photos, Legacy, VR, noLegal (Lite no tiene fuentes de red)
 

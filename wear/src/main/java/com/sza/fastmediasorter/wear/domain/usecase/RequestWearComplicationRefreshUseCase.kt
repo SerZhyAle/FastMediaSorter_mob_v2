@@ -49,7 +49,7 @@ class RequestWearComplicationRefreshUseCase @Inject constructor(
             .requestUpdate()
 
         // S4944: any of the six watch-face button slots may also be showing this app-data item.
-        for (slotProvider in FACE_SLOT_PROVIDERS) {
+        for (slotProvider in FACE_SLOT_BOUND_PROVIDERS) {
             ComplicationDataSourceUpdateRequester
                 .create(context, ComponentName(context, slotProvider))
                 .requestUpdateAll()
@@ -111,6 +111,13 @@ class RequestWearComplicationRefreshUseCase @Inject constructor(
             WearFaceSlot5ComplicationService::class.java,
             WearFaceSlot6ComplicationService::class.java
         )
+
+        /**
+         * Every component a face button can be bound to: a face chosen before the top-right zone got its
+         * slot-6 default stays bound to the Screen off provider, which serves the same choice.
+         */
+        val FACE_SLOT_BOUND_PROVIDERS: List<Class<*>> =
+            FACE_SLOT_PROVIDERS + WearScreenOffComplicationService::class.java
 
         /** Providers with a tap action and no update period (plus the six face slots), each with its request code. */
         private val STATIC_TAP_PROVIDERS: List<Pair<Class<*>, Int>> = listOf(

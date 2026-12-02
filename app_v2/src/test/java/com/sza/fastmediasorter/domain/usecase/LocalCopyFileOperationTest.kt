@@ -15,6 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 
 /**
  * JVM coverage for [LocalCopyFileOperation]. Only the plain-filesystem branches are exercised
@@ -129,11 +130,88 @@ class LocalCopyFileOperationTest {
 
         assertTrue(job.isCancelled)
         assertFalse(File(dest, "big.bin").exists())
+        assertFalse(File(dest, "big.bin.temp_copy").exists())
         assertEquals(BIG_FILE_BYTES.toLong(), big.length())
         assertTrue(scanned.isEmpty())
     }
 
+    @Test
+    fun `finished copy leaves no temp file behind`() = runTest {
+        val src = tempFolder.newFolder("src")
+        val dest = tempFolder.newFolder("dest")
+        val a = File(src, "a.txt").apply { writeText("aaa") }
+
+        op.execute(copy(listOf(a), dest))
+
+        assertEquals("aaa", File(dest, "a.txt").readText())
+        assertFalse(File(dest, "a.txt.temp_copy").exists())
+    }
+
+    @Test
+    fun `final name is absent while the bytes are still being written`() = runTest {
+        val dest = tempFolder.newFolder("dest")
+        val target = File(dest, "big_kill.bin")
+
+        writeFileAtomically(target) { output ->
+            output.write(ByteArray(PARTIAL_BYTES))
+            // A process kill here runs no cleanup: whatever is on disk now is what the user finds.
+            assertFalse(target.exists())
+            assertEquals(PARTIAL_BYTES.toLong(), File(dest, "big_kill.bin.temp_copy").length())
+        }
+
+        assertEquals(PARTIAL_BYTES.toLong(), target.length())
+        assertFalse(File(dest, "big_kill.bin.temp_copy").exists())
+    }
+
+    @Test
+    fun `stale temp file from a killed run does not block the retry`() = runTest {
+        val src = tempFolder.newFolder("src")
+        val dest = tempFolder.newFolder("dest")
+        val a = File(src, "a.txt").apply { writeText("complete content") }
+        File(dest, "a.txt.temp_copy").writeText("trunc")
+
+        val result = op.execute(copy(listOf(a), dest))
+
+        assertEquals(1, (result as FileOperationResult.Success).processedCount)
+        assertEquals("complete content", File(dest, "a.txt").readText())
+        assertFalse(File(dest, "a.txt.temp_copy").exists())
+    }
+
+    @Test
+    fun `failed write leaves neither the final name nor a temp file`() = runTest {
+        val src = tempFolder.newFolder("src")
+        val dest = tempFolder.newFolder("dest")
+        val big = File(src, "big.bin").apply { writeBytes(ByteArray(BIG_FILE_BYTES)) }
+
+        val result = op.execute(copy(listOf(big), dest), failingProgress)
+
+        assertTrue(result is FileOperationResult.Failure)
+        assertFalse(File(dest, "big.bin").exists())
+        assertFalse(File(dest, "big.bin.temp_copy").exists())
+    }
+
+    @Test
+    fun `failed overwrite keeps the previous file intact`() = runTest {
+        val src = tempFolder.newFolder("src")
+        val dest = tempFolder.newFolder("dest")
+        val big = File(src, "big.bin").apply { writeBytes(ByteArray(BIG_FILE_BYTES)) }
+        File(dest, "big.bin").writeText("previous")
+
+        op.execute(copy(listOf(big), dest, overwrite = true), failingProgress)
+
+        assertEquals("previous", File(dest, "big.bin").readText())
+        assertFalse(File(dest, "big.bin.temp_copy").exists())
+    }
+
+    private val failingProgress = object : ByteProgressCallback {
+        override suspend fun onProgress(bytesTransferred: Long, totalBytes: Long, speedBytesPerSecond: Long) {
+            throw IOException("disk full")
+        }
+    }
+
     private companion object {
+        const val PARTIAL_BYTES = 4096
+
         // Several progress intervals long, so the cancel lands before the last buffer is written.
         const val BIG_FILE_BYTES = 1024 * 1024
     }

@@ -52,6 +52,14 @@ interface LauncherGadget {
      */
     val iconTintable: Boolean get() = false
 
+    /**
+     * S5046: an optional second glyph the picker draws small over [iconRes], for gadgets that share one
+     * base glyph and would otherwise be indistinguishable - the speed and altitude charts both draw
+     * "chart". Null for every gadget whose [iconRes] already differs from its neighbours'.
+     */
+    @get:DrawableRes
+    val iconBadgeRes: Int? get() = null
+
     /** True when the gadget is meaningless without a resource picked at add time (Phase 07). */
     val requiresResourceParam: Boolean
 

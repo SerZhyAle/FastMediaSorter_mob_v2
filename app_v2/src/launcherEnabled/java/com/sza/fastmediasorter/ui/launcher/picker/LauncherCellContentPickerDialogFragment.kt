@@ -6,12 +6,14 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.setFragmentResult
+import com.google.android.material.color.MaterialColors
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.launcher.ContactActionAvailabilityProvider
 import com.sza.fastmediasorter.core.launcher.LauncherSectionCatalog
@@ -24,6 +26,7 @@ import com.sza.fastmediasorter.ui.dialog.SearchableOptionPickerController
 import com.sza.fastmediasorter.ui.dialog.SearchableOptionPickerDialog.LeadingVisual
 import com.sza.fastmediasorter.ui.dialog.SearchableOptionPickerDialog.Option
 import com.sza.fastmediasorter.ui.dialog.SearchableOptionPickerWindow
+import com.sza.fastmediasorter.ui.launcher.gadget.LauncherGadget
 import com.sza.fastmediasorter.ui.launcher.gadget.LauncherGadgetRegistry
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -182,12 +185,33 @@ class LauncherCellContentPickerDialogFragment : DialogFragment() {
     ): Option? = category(id, labelRes, iconRes)
         .takeIf { contactActionAvailability.isAvailable(action) }
 
-    private fun gadgetOptions(): List<Option> = gadgetRegistry.available().map { gadget ->
-        Option(
-            id = GADGET_PREFIX + gadget.key,
-            label = getString(gadget.labelRes),
-            leading = LeadingVisual.IconRes(gadget.iconRes, tintIcon = gadget.iconTintable),
+    private fun gadgetOptions(): List<Option> {
+        val badgeTint = MaterialColors.getColor(
+            binding.root,
+            com.google.android.material.R.attr.colorOnSurfaceVariant,
         )
+        return gadgetRegistry.available().map { gadget ->
+            Option(
+                id = GADGET_PREFIX + gadget.key,
+                label = getString(gadget.labelRes),
+                leading = gadgetLeading(gadget, badgeTint),
+            )
+        }
+    }
+
+    /**
+     * S5046: a gadget that declares a badge is drawn as base glyph plus badge so two entries sharing a base
+     * glyph still differ; an unresolvable drawable falls back to the plain glyph rather than an empty row.
+     */
+    private fun gadgetLeading(gadget: LauncherGadget, @ColorInt badgeTint: Int): LeadingVisual {
+        val composed = gadget.iconBadgeRes?.let { badgeRes ->
+            GadgetBadgedIcon.compose(requireContext(), gadget.iconRes, badgeRes, badgeTint)
+        }
+        return if (composed != null) {
+            LeadingVisual.IconDrawable(composed)
+        } else {
+            LeadingVisual.IconRes(gadget.iconRes, tintIcon = gadget.iconTintable)
+        }
     }
 
     // S1402: the same four actions the Start menu lists, so a removed one can be put back.

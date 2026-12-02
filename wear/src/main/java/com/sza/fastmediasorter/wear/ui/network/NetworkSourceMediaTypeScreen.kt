@@ -175,9 +175,10 @@ private fun CategoryGrid(
     val captionGroup = rememberWearCaptionGroup(labels)
     val widestLabelDp = rememberWidestCaptionWordDp(labels)
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val rowWidthDp = wearListRowWidth(maxWidth).value.toInt()
         val columns = GridColumnFit.columnsFittingLabel(
-            columns = GridColumnFit.columnsFor(viewMode, maxWidth.value.toInt()),
-            availableWidthDp = wearListRowWidth(maxWidth).value.toInt(),
+            columns = GridColumnFit.columnsFor(viewMode, rowWidthDp),
+            availableWidthDp = rowWidthDp,
             widestLabelDp = widestLabelDp
         )
         CompositionLocalProvider(LocalWearCaptionGroup provides captionGroup) {

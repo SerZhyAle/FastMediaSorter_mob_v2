@@ -39,6 +39,7 @@ import com.sza.fastmediasorter.wear.ui.common.WearStateBlock
 import com.sza.fastmediasorter.wear.ui.common.WearStateExtraAction
 import com.sza.fastmediasorter.wear.ui.common.WearStateKind
 import com.sza.fastmediasorter.wear.ui.common.rememberWearListState
+import com.sza.fastmediasorter.wear.ui.common.wearListRowWidth
 import com.sza.fastmediasorter.wear.ui.common.wearScreenInsets
 import com.sza.fastmediasorter.wear.ui.navigation.WearRoutes
 import com.sza.fastmediasorter.wear.ui.network.viewmodel.ConnectionTestState
@@ -331,7 +332,7 @@ private fun SourcesListContent(
     // The column count comes from the width this composable actually gets, never from the mode name -
     // the same rule the home screen applies, so the two screens cannot drift apart (strategic ADR-1).
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val columns = GridColumnFit.columnsFor(viewMode, maxWidth.value.toInt())
+        val columns = GridColumnFit.columnsFor(viewMode, wearListRowWidth(maxWidth).value.toInt())
         WearListColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState

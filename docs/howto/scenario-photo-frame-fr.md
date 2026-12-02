@@ -3,11 +3,13 @@ layout: doc
 title: "Cadre photo numérique sur tablette - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-photo-frame-fr.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="fr" dir="ltr" markdown="1">
 
-# 🖼️ Cadre photo numérique sur tablette
+<a id="️-cadre-photo-numérique-sur-tablette"></a>
+
+# Cadre photo numérique sur tablette
 
 > **Niveau :** Débutant &bull; **Durée :** ~15 minutes &bull; **Édition :** Standard, Photos, Legacy, VR, noLegal (pour les photos NAS/cloud) ou n'importe quelle édition (pour les photos locales)
 

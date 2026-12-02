@@ -34,7 +34,6 @@
     <string name="epub_controls_hidden">नियंत्रण छिपे हुए हैं। दिखाने के लिए ऊपर की ओर स्वाइप करें।</string>
     <string name="epub_display_error">यह EPUB प्रदर्शित नहीं हो सका। कृपया पुनः प्रयास करें।</string>
     <string name="epub_e">ईपीयूबी (ई)</string>
-    <string name="epub_exit_fullscreen">फुलस्क्रीन मोड से बाहर निकल गए</string>
     <string name="epub_file_not_found">यह EPUB फ़ाइल अब उपलब्ध नहीं है।</string>
     <string name="epub_go_to_chapter_cancel">रद्द करना</string>
     <string name="epub_go_to_chapter_hint">अध्याय संख्या (1-%1$d)</string>

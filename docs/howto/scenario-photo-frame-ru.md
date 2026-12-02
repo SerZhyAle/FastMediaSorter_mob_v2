@@ -3,9 +3,11 @@ layout: doc
 title: "Цифровая фоторамка на планшете - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-photo-frame-ru.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 🖼️ Цифровая фоторамка на планшете
+<a id="️-цифровая-фоторамка-на-планшете"></a>
+
+# Цифровая фоторамка на планшете
 
 > **Уровень:** Начинающий &bull; **Время:** ~15 минут &bull; **Версия:** Standard, Photos, Legacy, VR, noLegal (для фото с NAS/облака) или любая (для локальных фото)
 

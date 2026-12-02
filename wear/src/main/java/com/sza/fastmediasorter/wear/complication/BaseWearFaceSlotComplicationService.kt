@@ -62,6 +62,10 @@ abstract class BaseWearFaceSlotComplicationService : SuspendingComplicationDataS
     /** 1-based, as the face's slotId is. */
     protected abstract val slot: Int
 
+    /** Each component keeps its own tap record, which the start-up tap-record check looks up by this code. */
+    protected open val tapRequestCode: Int
+        get() = REQUEST_CODE_BASE + slot
+
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
         if (request.complicationType != ComplicationType.SHORT_TEXT) return NoDataComplicationData()
         val repository = withContext(Dispatchers.IO) {
@@ -167,7 +171,7 @@ abstract class BaseWearFaceSlotComplicationService : SuspendingComplicationDataS
     // stand-alone data providers use.
     private fun pendingActivity(intent: Intent): PendingIntent = PendingIntent.getActivity(
         this,
-        REQUEST_CODE_BASE + slot,
+        tapRequestCode,
         intent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )

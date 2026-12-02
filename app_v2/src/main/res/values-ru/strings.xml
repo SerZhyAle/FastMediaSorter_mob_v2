@@ -283,7 +283,7 @@
     <string name="restart_required_message">Настройки импортированы. Перезапустите приложение для применения изменений.</string>
     <string name="restart_now">Перезапустить</string>
     <string name="restart_later">Позже</string>
-    <string name="reset_settings_to_defaults">СБРОС настроек</string>
+    <string name="reset_settings_to_defaults">Сбросить все настройки</string>
     <string name="reset_settings_title">Сбросить все настройки?</string>
     <string name="reset_settings_message">Это сбросит все настройки на значения по умолчанию. Ваши ресурсы и папки будут сохранены. Продолжить?</string>
     <string name="reset_settings_success">Настройки успешно сброшены на значения по умолчанию</string>
@@ -557,7 +557,7 @@
     <!-- System info dialog: Network section (S0337) -->
     <!-- System info dialog: Benchmark section (S0337) -->
     <string name="clear_cache">Очистить кэш</string>
-    <string name="reset_smb_connections">СБРОС SMB</string>
+    <string name="reset_smb_connections">Сбросить SMB</string>
     <string name="reset_smb_connections_title">Сброс SMB соединений</string>
     <string name="reset_smb_connections_message">Это закроет все SMB соединения и сбросит состояние ошибок. Используйте, если возникают проблемы с подключением.</string>
     <string name="reset_smb_success">SMB соединения сброшены успешно</string>
@@ -1905,7 +1905,6 @@
 
     <!-- Device Profile Onboarding (S0327) -->
     <string name="profile_picker_title">Выберите профиль устройства</string>
-    <string name="profile_picker_select">Выбрать</string>
     <string name="system_info_copy_full_report">Скопировать полный отчёт</string>
     <string name="system_info_reveal_confirm_title">Скопировать полный отчёт?</string>
     <string name="system_info_reveal_confirm_message">В копию войдут чувствительные данные (хэш подписи, локальные адреса, точки монтирования). Продолжить?</string>
@@ -2396,7 +2395,7 @@
     <string name="screen_recording_card_title">Идёт запись экрана</string>
     <string name="screen_recording_stop">Остановить запись</string>
     <string name="screen_recording_disclosure_title">Видеозапись экрана</string>
-    <string name="screen_recording_disclosure_message">Fast Media Sorter &amp; Organizer будет записывать всё, что отображается на экране, включая другие приложения, в видеофайл со звуком микрофона, пока вы не остановите запись. Запись продолжается в фоне. В начале каждой записи Android просит выбрать это приложение или весь экран, и этот шаг нельзя пропустить.</string>
+    <string name="screen_recording_disclosure_message">Fast Media Sorter &amp; Organizer будет записывать всё, что отображается на экране, включая другие приложения, в видеофайл со звуком микрофона, пока вы не остановите запись. Запись продолжается в фоне. В начале каждой записи Android показывает своё подтверждение, и этот шаг нельзя пропустить. На Android 14 и новее в нём можно также выбрать это приложение или весь экран.</string>
     <string name="screen_recording_disclosure_start">Начать запись</string>
     <string name="screen_recording_saved">Запись экрана сохранена: %1$s</string>
     <string name="screen_recording_error">Не удалось сохранить запись экрана.</string>
@@ -4154,7 +4153,6 @@
     <string name="filedo_password_remember_leak">Тот, у кого этот телефон разблокирован, сможет без ввода открыть каждый файл .fd-sec, к которому подходит этот пароль.</string>
     <string name="cd_help_audio_size_limits">Справка: ограничения размера аудио</string>
     <string name="cd_help_video_size_limits">Справка: ограничения размера видео</string>
-    <string name="cd_help_video_snapshot">Справка: назначение для сохранения кадра</string>
     <string name="cd_help_destinations">Справка: назначения</string>
     <string name="cd_help_wear_companion">Справка: Wear-компаньон</string>
     <string name="cd_help_backup_info">Справка: резервная копия</string>
@@ -4704,16 +4702,16 @@
     <string name="notes_selection_cancel">Отменить выбор</string>
     <string name="notes_error_delete_selected">Не удалось удалить часть выбранных заметок.</string>
     <string name="s4874_broadcast_ended_text">Трансляция закончилась.</string>
-    <string name="main_destination_legend">Цветная рамка и → отмечают назначение быстрой сортировки: туда попадают файлы, которые вы сортируете.</string>
+    <string name="main_destination_legend">Назначения быстрой сортировки отмечены цветной рамкой и значком →. Туда попадают сортируемые файлы.</string>
     <string name="main_first_step_hint_text">Добавьте папку, чтобы начать: выберите папку устройства, сетевую папку или облачную папку с вашими файлами.</string>
     <string name="main_first_step_hint_action">Добавить папку</string>
     <string name="share_to_none_enabled">Для этого типа данных не включена ни одна цель «Отправить в..». Включите её: Настройки - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">Станция добавлена в «Свои»</string>
-    <string name="companion_import_fingerprint_error">В этой конфигурации нет правильного отпечатка ключа сервера. Выгрузите её заново на устройстве, которое делится доступом, и импортируйте новую копию.</string>
+    <string name="companion_import_fingerprint_error">Ничего не импортировано: в файле нет отпечатка ключа сервера или он неверный. Выгрузите файл заново на устройстве, которое делится доступом, и импортируйте новую копию.</string>
     <string name="wear_face_slot_top_left">Верхняя левая кнопка</string>
     <string name="wear_face_slot_top_right">Верхняя правая кнопка</string>
     <string name="wear_face_slot_opt_screen_off">Выключить экран</string>
-    <string name="wear_face_slot_group_overview">6 настраиваемых кнопочных зон вокруг циферблата. Нажатие на время и дату в центре открывает приложение на часах; верхняя полоса заряда часов, нижняя полоса заряда телефона и фоновые волны или фото работают только на отображение.</string>
+    <string name="wear_face_slot_group_overview">6 настраиваемых кнопочных зон вокруг циферблата. Нажатие на время и дату в центре открывает приложение на часах; верхняя полоса заряда часов, нижняя полоса заряда телефона и фоновые волны или фото работают только на отображение. Если верхняя левая зона на часах остаётся пустой, удерживайте циферблат, нажмите «Изменить» и выберите для этой зоны «Кнопка циферблата 5».</string>
     <string name="wear_face_slot_behavior_shortcut">Показывает значок - нажатие открывает этот экран на часах</string>
     <string name="wear_face_slot_behavior_favourites_count">Показывает значок и число - нажатие открывает «Избранное»</string>
     <string name="wear_face_slot_behavior_last_resource">Показывает значок и имя - нажатие открывает последний ресурс или канал</string>
@@ -4728,4 +4726,28 @@
     <string name="about_author_line">Автор: %1$s</string>
     <string name="about_official_site">Официальный сайт</string>
     <string name="about_watch_app_mention">Версия для часов: FastMedia Wear, приложение для часов на Wear OS.</string>
+    <string name="launcher_app_category_color_label">Цвет</string>
+    <string name="launcher_app_category_color_green">Зелёный</string>
+    <string name="launcher_app_category_color_purple">Фиолетовый</string>
+    <string name="launcher_app_category_color_orange">Оранжевый</string>
+    <string name="launcher_app_category_color_red">Красный</string>
+    <string name="launcher_app_category_color_pink">Розовый</string>
+    <string name="launcher_app_category_color_blue_grey">Серо-голубой</string>
+    <string name="launcher_app_category_color_teal">Бирюзовый</string>
+    <string name="launcher_app_category_color_blue">Синий</string>
+    <string name="launcher_app_category_color_amber">Янтарный</string>
+    <string name="launcher_app_category_color_light_blue">Голубой</string>
+    <string name="launcher_app_category_color_indigo">Индиго</string>
+    <string name="launcher_app_category_color_lime">Лаймовый</string>
+    <string name="launcher_app_category_color_brown">Коричневый</string>
+    <string name="camera_capture_error_video_no_data">Запись не сохранена - нет видеоданных. Попробуйте снова.</string>
+    <string name="camera_capture_error_video_storage">Недостаточно места для сохранения записи.</string>
+    <string name="camera_capture_error_video_failed">Не удалось сохранить запись - попробуйте снова.</string>
+    <string name="launcher_settings_keep_screen_on_charging_title">Не гасить экран при зарядке</string>
+    <string name="launcher_settings_keep_screen_on_charging_subtitle">Пока подключена зарядка, экран рабочего стола не гаснет, даже если выключено «Запретить сон устройства». Таймаут экрана при зарядке выше в это время не используется</string>
+    <string name="launcher_edit_resize_blocked">Здесь нельзя изменить размер: мешает другой гаджет или заголовок раздела. Освободите место или выберите размер поменьше.</string>
+    <string name="permission_dialog_name_line">Разрешение: %1$s</string>
+    <string name="companion_import_failed_title">Импорт не удался</string>
+    <string name="share_target_text_label">Сохранить текст или ссылку</string>
+    <string name="share_target_exchange_label">Добавить сервер обмена</string>
 </resources>

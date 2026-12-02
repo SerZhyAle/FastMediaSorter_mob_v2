@@ -17,6 +17,12 @@ interface SensorSeriesRepository {
     suspend fun append(id: SensorSeriesId, point: SensorSeriesPoint)
 
     /**
+     * Rewrites the second value of one stored point. It exists so a sample the throttle refuses to plot
+     * can still add its distance to the running total instead of being lost with the sample.
+     */
+    suspend fun updateSecondaryValue(pointId: Long, secondaryValue: Double)
+
+    /**
      * Thins the series down to [ids]. The caller decides which points survive, because the rule that
      * picks them is a display concern the storage layer must not own.
      */

@@ -3,8 +3,9 @@ package com.sza.fastmediasorter.wear.ui.player.document
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -249,11 +250,15 @@ private fun TruncationNotice() {
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FontSizeRow(selected: DocumentFontSize, onSelected: (DocumentFontSize) -> Unit) {
-    Row(
+    // S4986: wraps cleanly on 192 dp rows (132 dp usable after edge-button clearance) so none of the
+    // three 48 dp targets shrinks below the touch minimum, while staying single-row on 227 dp (167 dp).
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         DocumentFontSize.entries.forEach { size ->
             FontSizeTarget(

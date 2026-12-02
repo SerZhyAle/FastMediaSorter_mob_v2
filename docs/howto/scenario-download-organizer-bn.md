@@ -3,11 +3,13 @@ layout: doc
 title: "ডাউনলোড অর্গানাইজার (কুইক সর্ট) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-download-organizer-bn.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="bn" dir="ltr" markdown="1">
 
-# 🧹 ডাউনলোড অর্গানাইজার - এক ট্যাপে ফাইল সাজান
+<a id="-ডাউনলোড-অর্গানাইজার---এক-ট্যাপে-ফাইল-সাজান"></a>
+
+# ডাউনলোড অর্গানাইজার - এক ট্যাপে ফাইল সাজান
 
 > **স্তর:** শিক্ষানবিস &bull; **ফ্লেভার:** যেকোনো (Standard, Lite, Photos, Legacy, VR, noLegal)
 

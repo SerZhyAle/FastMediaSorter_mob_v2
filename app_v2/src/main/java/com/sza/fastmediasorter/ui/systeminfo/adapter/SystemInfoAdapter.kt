@@ -6,6 +6,7 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import androidx.appcompat.content.res.AppCompatResources
@@ -82,10 +83,15 @@ class SystemInfoAdapter(
             contentDescription = context.getString(R.string.sysinfo_action_copy_section)
             isFocusable = true
             isClickable = true
+            id = View.generateViewId()
+            // Inside the header row, so the arrows cannot reach it geometrically in either direction; the
+            // header ids repeat per tile and resolve to the nearest one from this button.
+            nextFocusLeftId = R.id.csh_headerRow
         }
 
         init {
             header.setTrailingControl(copyButton)
+            header.setHeaderNextFocusRightId(copyButton.id)
             header.setHeaderPadding(
                 header.resources.getDimensionPixelSize(R.dimen.system_info_group_padding_horizontal),
                 header.resources.getDimensionPixelSize(R.dimen.system_info_group_padding_vertical),

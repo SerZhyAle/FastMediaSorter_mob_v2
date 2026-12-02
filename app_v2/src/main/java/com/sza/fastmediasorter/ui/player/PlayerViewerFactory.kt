@@ -117,12 +117,6 @@ internal class PlayerViewerFactory(private val activity: PlayerActivity) {
                     activity.textViewerManager.displayTranslatedText(text)
                 }
 
-                override fun onEnterFullscreenMode() {
-                    if (activity.currentSettings?.hideSystemUiInFullscreen != false) {
-                        activity.systemBarsManager.enterFullscreenMode()
-                    }
-                }
-
                 override fun onExitFullscreenMode() {
                     activity.systemBarsManager.exitFullscreenMode()
                 }

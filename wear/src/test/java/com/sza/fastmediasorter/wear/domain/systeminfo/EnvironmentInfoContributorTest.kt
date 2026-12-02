@@ -24,12 +24,13 @@ class EnvironmentInfoContributorTest {
             )
         )
 
-        val value = section.fields.single().value as WearSystemInfoValue.Text
-        assertEquals("214 lx", value.text)
+        val value = section.fields.single().value as WearSystemInfoValue.Formatted
+        assertEquals(R.string.system_info_environment_value_lux, value.res)
+        assertEquals(214.4f, value.value, 0f)
     }
 
     @Test
-    fun `pressure and magnetic field keep one decimal`() = runTest {
+    fun `pressure and magnetic field name their own format resource`() = runTest {
         val section = report(
             WearEnvironmentReading.Measured(
                 WearEnvironmentKind.PRESSURE,
@@ -43,8 +44,12 @@ class EnvironmentInfoContributorTest {
             )
         )
 
-        assertEquals("1013.2 hPa", (section.fields[0].value as WearSystemInfoValue.Text).text)
-        assertEquals("48.4 uT", (section.fields[1].value as WearSystemInfoValue.Text).text)
+        val pressure = section.fields[0].value as WearSystemInfoValue.Formatted
+        val magnetic = section.fields[1].value as WearSystemInfoValue.Formatted
+        assertEquals(R.string.system_info_environment_value_pressure, pressure.res)
+        assertEquals(1013.24f, pressure.value, 0f)
+        assertEquals(R.string.system_info_environment_value_magnetic, magnetic.res)
+        assertEquals(48.37f, magnetic.value, 0f)
     }
 
     @Test
@@ -57,7 +62,9 @@ class EnvironmentInfoContributorTest {
             )
         )
 
-        assertEquals("12 lx", (section.fields.single().value as WearSystemInfoValue.Text).text)
+        val value = section.fields.single().value as WearSystemInfoValue.Formatted
+        assertEquals(R.string.system_info_environment_value_lux, value.res)
+        assertEquals(12f, value.value, 0f)
     }
 
     @Test

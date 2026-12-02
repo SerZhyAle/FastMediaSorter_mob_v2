@@ -3,11 +3,13 @@ layout: doc
 title: "Backup fotografico pianificato sul PC - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-camera-backup-it.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="it" dir="ltr" markdown="1">
 
-# 📷 Backup fotografico pianificato sul PC
+<a id="-backup-fotografico-pianificato-sul-pc"></a>
+
+# Backup fotografico pianificato sul PC
 
 > **Livello:** Principiante &bull; **Durata:** ~15 minuti di configurazione &bull; **Edizione:** Standard, Photos, Legacy, VR, noLegal (servono fonti di rete - Lite non ne ha)
 

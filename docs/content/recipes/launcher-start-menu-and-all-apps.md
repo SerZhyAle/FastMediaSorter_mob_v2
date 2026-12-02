@@ -21,14 +21,14 @@ steps:
     id: start-panel-height
     title: Make the Start panel as tall as you need
     text: |
-      Open the launcher settings and, in the **Taskbar** group, set **Taskbar rows**. A taller Start panel shows proportionally more recent apps, keeps the pinned icons in their own corner block, and stacks the tray indicators one above another instead of running them off the edge; the **Start** and **All apps** buttons themselves always stay one row tall, on the bottom row.
+      Open the launcher settings and, in the **Taskbar** group, set **Taskbar rows**. A two-row taskbar gives more room for recent apps, stacks the tray indicators one above another instead of running them off the edge, and places **Start** on the upper row above **All apps**.
 
       When the taskbar sits at the bottom, the Start panel opens as a sheet with a drag handle that respects the navigation bar and moves out of the way of the keyboard; with the taskbar at the top it opens as before. Its **Start** button and every row on it also keep enough contrast against the background to stay readable in both the light and the dark theme, under any color theme you pick.
     image_bookmark:
       shot_id: launcher.start-panel-rows-setting
       device_profile: phone
       screen_state: launcher-settings-taskbar-rows
-      alt: The Taskbar rows setting in launcher settings, with the Start panel shown two rows tall behind it
+      alt: The Taskbar rows setting in launcher settings set to 2 rows
       caption: "Taskbar rows: a taller Start panel."
       title: "Screenshot: Taskbar rows"
       desc: Launcher settings, Taskbar group, Taskbar rows control, Start panel preview two rows tall.

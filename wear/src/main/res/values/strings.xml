@@ -1175,4 +1175,16 @@
     <string name="about_help">Help</string>
     <string name="about_phone_app_mention">Phone app: Fast Media Sorter &amp; Organizer, for Android.</string>
     <string name="about_watch_face_mention">Watch face: FastMediaSorter, for Wear OS 6 and newer.</string>
+    <string name="system_info_environment_value_lux">%1$.0f lx</string>
+    <string name="system_info_environment_value_pressure">%1$.1f hPa</string>
+    <string name="system_info_environment_value_magnetic">%1$.1f µT</string>
+    <string name="wear_tourist_detail_max_speed">Max: %1$s %2$s</string>
+    <string name="wear_tourist_cardinal_n">N</string>
+    <string name="wear_tourist_cardinal_ne">NE</string>
+    <string name="wear_tourist_cardinal_e">E</string>
+    <string name="wear_tourist_cardinal_se">SE</string>
+    <string name="wear_tourist_cardinal_s">S</string>
+    <string name="wear_tourist_cardinal_sw">SW</string>
+    <string name="wear_tourist_cardinal_w">W</string>
+    <string name="wear_tourist_cardinal_nw">NW</string>
 </resources>

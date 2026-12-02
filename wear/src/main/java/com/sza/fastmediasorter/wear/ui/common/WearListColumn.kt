@@ -196,35 +196,62 @@ private fun WearListPositionMemory(
 }
 
 /**
- * Default content padding for [WearListColumn], augmenting [wearScreenInsets] with extra
- * bottom space (one min tap target height) so the last row remains easily reachable and clickable
- * on a round display when auto-centering is disabled.
+ * Horizontal content inset for [WearListColumn]: the wider of the round-screen inset and the
+ * clearance needed to keep every scrolling row clear of the two floating edge buttons
+ * ([WearBackAffordance] on the left and [WearScreenOffAffordance] on the right) (S4986).
+ */
+internal fun wearListHorizontalInset(screenHorizontalInset: Dp, edgeClearance: Dp): Dp =
+    maxOf(screenHorizontalInset, edgeClearance)
+
+/**
+ * Composable counterpart of [wearListHorizontalInset], reading the current screen shape and
+ * edge-button placement (S4986).
  */
 @Composable
-private fun wearListDefaultContentPadding(): PaddingValues {
+fun wearListHorizontalInset(): Dp {
     val insets = wearScreenInsets()
     val layoutDirection = LocalLayoutDirection.current
+    val screenHorizontal = maxOf(
+        insets.calculateStartPadding(layoutDirection),
+        insets.calculateEndPadding(layoutDirection)
+    )
+    return wearListHorizontalInset(
+        screenHorizontalInset = screenHorizontal,
+        edgeClearance = wearEdgeAffordanceClearance()
+    )
+}
+
+/**
+ * Content padding for [WearListColumn], pairing [wearListHorizontalInset] at both sides with
+ * caller-supplied vertical clearances (defaults matching [wearScreenInsets] plus one min tap
+ * target height at the bottom so the last row stays reachable without auto-centering) (S4986).
+ */
+@Composable
+fun wearListContentPadding(
+    top: Dp = wearScreenInsets().calculateTopPadding(),
+    bottom: Dp = wearScreenInsets().calculateBottomPadding() + GridColumnFit.DEFAULT_MIN_TARGET_DP.dp
+): PaddingValues {
+    val horizontal = wearListHorizontalInset()
     return PaddingValues(
-        start = insets.calculateStartPadding(layoutDirection),
-        top = insets.calculateTopPadding(),
-        end = insets.calculateEndPadding(layoutDirection),
-        bottom = insets.calculateBottomPadding() + GridColumnFit.DEFAULT_MIN_TARGET_DP.dp
+        start = horizontal,
+        top = top,
+        end = horizontal,
+        bottom = bottom
     )
 }
 
 /**
  * The width a row of a [WearListColumn] really gets out of [available], which is the width of the box
- * the list stands in (S4469).
+ * the list stands in (S4469, S4986).
  *
- * The list pays [wearListDefaultContentPadding] at both sides, so a grid that divides the box's width
- * into cells overstates every cell by the two insets; a cell sized against this value is the cell that
- * is drawn.
+ * The list pays [wearListHorizontalInset] at both sides, so a grid that divides the box's width into
+ * cells overstates every cell by the two insets; a cell sized against this value is the cell that is
+ * drawn.
  */
 @Composable
 fun wearListRowWidth(available: Dp): Dp {
-    val insets = wearScreenInsets()
-    val layoutDirection = LocalLayoutDirection.current
-    return available - insets.calculateStartPadding(layoutDirection) - insets.calculateEndPadding(layoutDirection)
+    val horizontal = wearListHorizontalInset()
+    return (available - horizontal - horizontal).coerceAtLeast(0.dp)
 }
 
 /**
@@ -352,7 +379,7 @@ fun WearDialogListColumn(
 fun WearListColumn(
     state: ScalingLazyListState,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = wearListDefaultContentPadding(),
+    contentPadding: PaddingValues = wearListContentPadding(),
     scalingParams: ScalingParams = WearGridScalingParams,
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(4.dp),
     centered: Boolean = false,

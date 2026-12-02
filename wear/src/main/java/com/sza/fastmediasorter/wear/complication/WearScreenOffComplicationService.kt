@@ -8,47 +8,53 @@ import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.data.MonochromaticImage
 import androidx.wear.watchface.complications.data.MonochromaticImageComplicationData
 import androidx.wear.watchface.complications.data.PlainComplicationText
-import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
-import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
 import com.sza.fastmediasorter.wear.MainActivity
 import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.domain.model.markWearScreenOffRequest
+import dagger.hilt.android.AndroidEntryPoint
+import timber.log.Timber
 
 /**
- * S4018: a glyph-only button whose tap opens the watch app under its dark sheet.
+ * S4018 / S4944: the provider the product face bound to its top-right zone before that zone got
+ * [WearFaceSlot6ComplicationService] as its default.
  *
- * The product face binds it to its top-right slot. The data never changes, so it reads nothing and
- * needs no injection; only the tap carries meaning.
+ * The watch keeps a face instance's bindings and applies a slot's DefaultProviderPolicy only when the
+ * face is chosen afresh, so every face already in use stays bound here. Serving the phone's top-right
+ * (slot 6) choice from this component is the only way that choice reaches such a face; slot 6 defaults
+ * to Screen off, so a face nobody reconfigured looks as before. An icon-only request keeps the bare
+ * Screen off glyph, because a slot choice is built as short text.
  */
-class WearScreenOffComplicationService : SuspendingComplicationDataSourceService() {
+@AndroidEntryPoint
+class WearScreenOffComplicationService : BaseWearFaceSlotComplicationService() {
 
-    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
-        return dataFor(request.complicationType, tapIntent())
+    override val slot: Int = TOP_RIGHT_SLOT
+
+    override val tapRequestCode: Int = REQUEST_CODE
+
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
+        Timber.d("S4944: screen-off provider serves slot 6 type=${request.complicationType}")
+        if (request.complicationType == ComplicationType.MONOCHROMATIC_IMAGE) {
+            return screenOffGlyph(screenOffTapIntent())
+        }
+        return super.onComplicationRequest(request)
     }
 
-    override fun getPreviewData(type: ComplicationType): ComplicationData? = dataFor(type, tapIntent = null)
+    override fun getPreviewData(type: ComplicationType): ComplicationData? {
+        if (type == ComplicationType.MONOCHROMATIC_IMAGE) return screenOffGlyph(tapIntent = null)
+        return super.getPreviewData(type)
+    }
 
-    private fun dataFor(type: ComplicationType, tapIntent: PendingIntent?): ComplicationData? {
+    private fun screenOffGlyph(tapIntent: PendingIntent?): ComplicationData {
         val icon = Icon.createWithResource(this, R.drawable.ic_night_mode)
         val image = MonochromaticImage.Builder(icon).setAmbientImage(icon).build()
         val description = PlainComplicationText.Builder(getString(R.string.wear_screen_off)).build()
-        return when (type) {
-            ComplicationType.MONOCHROMATIC_IMAGE ->
-                MonochromaticImageComplicationData.Builder(image, description)
-                    .setTapAction(tapIntent)
-                    .build()
-            // An empty text is the glyph-only form the product face already draws for a shortcut.
-            ComplicationType.SHORT_TEXT ->
-                ShortTextComplicationData.Builder(PlainComplicationText.Builder("").build(), description)
-                    .setMonochromaticImage(image)
-                    .setTapAction(tapIntent)
-                    .build()
-            else -> null
-        }
+        return MonochromaticImageComplicationData.Builder(image, description)
+            .setTapAction(tapIntent)
+            .build()
     }
 
-    private fun tapIntent(): PendingIntent = PendingIntent.getActivity(
+    private fun screenOffTapIntent(): PendingIntent = PendingIntent.getActivity(
         this,
         REQUEST_CODE,
         Intent(this, MainActivity::class.java).markWearScreenOffRequest(),
@@ -56,7 +62,8 @@ class WearScreenOffComplicationService : SuspendingComplicationDataSourceService
     )
 
     companion object {
-        // Clear of the stand-alone providers' 0..2 and the face slots' 355801..355804.
+        // Clear of the stand-alone providers' 0..2 and the face slots' 355801..355806.
         const val REQUEST_CODE = 4018_00
+        private const val TOP_RIGHT_SLOT = 6
     }
 }

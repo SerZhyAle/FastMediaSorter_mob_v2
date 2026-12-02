@@ -1523,7 +1523,6 @@
     <string name="tooltip_calculator_title">ক্যালকুলেটর</string>
     <string name="tooltip_calculator_message">প্রধান মেনুতে একটি সাধারণ ক্যালকুলেটর যোগ করে এবং ক্যালকুলেটর উইজেট চালু করে। ক্যালকুলেটরটি Fast Media Sorter &amp; Organizer-এর ভিতরেই থাকে।</string>
     <string name="profile_picker_title">আপনার ডিভাইস প্রোফাইল বেছে নিন</string>
-    <string name="profile_picker_select">নির্বাচন করুন</string>
     <string name="system_info_copy_full_report">সম্পূর্ণ প্রতিবেদনের কপি</string>
     <string name="system_info_reveal_confirm_title">সম্পূর্ণ প্রতিবেদনটি কপি করতে চান?</string>
     <string name="system_info_reveal_confirm_message">কপিটিতে সংবেদনশীল মান (স্বাক্ষর হ্যাশ, স্থানীয় ঠিকানা, মাউন্ট পাথ) অন্তর্ভুক্ত থাকবে। চালিয়ে যাবেন?</string>
@@ -3715,7 +3714,6 @@
     <string name="filedo_password_remember_leak">আনলক করা অবস্থায় এই ফোন যার হাতে থাকবে, সে এই পাসওয়ার্ডে খোলে এমন প্রতিটি .fd-sec ফাইল পাসওয়ার্ড টাইপ না করেই খুলতে পারবে।</string>
     <string name="cd_help_audio_size_limits">সহায়তা: অডিও ফাইলের আকারের সীমা</string>
     <string name="cd_help_video_size_limits">সহায়তা: ভিডিও ফাইলের আকারের সীমা</string>
-    <string name="cd_help_video_snapshot">সহায়তা: ফ্রেম সংরক্ষণের গন্তব্য</string>
     <string name="cd_help_destinations">সহায়তা: গন্তব্য</string>
     <string name="cd_help_wear_companion">সহায়তা: Wear সহযোগী</string>
     <string name="cd_help_backup_info">সহায়তা: ব্যাকআপ</string>

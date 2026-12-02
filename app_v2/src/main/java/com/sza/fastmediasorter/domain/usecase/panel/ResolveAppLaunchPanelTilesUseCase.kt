@@ -18,6 +18,8 @@ import com.sza.fastmediasorter.domain.radio.RadioControlContract
 import com.sza.fastmediasorter.domain.radio.RadioKind
 import com.sza.fastmediasorter.domain.repository.AppLaunchPanelRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
+import com.sza.fastmediasorter.ui.icon.ResourceIconComposer
+import com.sza.fastmediasorter.util.VirtualPathUtils
 import com.sza.fastmediasorter.util.getApplicationInfoCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -152,13 +154,20 @@ class ResolveAppLaunchPanelTilesUseCase @Inject constructor(
             }
             is AppLaunchPanelRouteTarget.Resource -> {
                 val resource = resourceRepository.getResourceById(target.resourceId) ?: return null
+                // S5038: a virtual resource is stored as LOCAL, so its type glyph drew the phone for every one
+                // of them; it takes the icon the launcher desktop draws, which carries its own color.
+                val isVirtual = VirtualPathUtils.isVirtualPath(resource.path)
                 // Resource badges are full-color per source (green/blue/..); only the cast glyph is mono.
-                val iconRes = ResourceTypeIconMap.iconFor(resource.type)
+                val iconRes = if (isVirtual) {
+                    ResourceIconComposer.themeDrawableFor(resource)
+                } else {
+                    ResourceTypeIconMap.iconFor(resource.type)
+                }
                 tileUi(
                     tile,
                     resource.name,
                     iconRes,
-                    tintable = ResourceTypeIconMap.isMonochrome(resource.type),
+                    tintable = !isVirtual && ResourceTypeIconMap.isMonochrome(resource.type),
                     plateHueRes = IconHueCatalog.forResourceType(resource.type),
                 )
             }

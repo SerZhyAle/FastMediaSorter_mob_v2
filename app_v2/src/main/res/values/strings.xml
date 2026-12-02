@@ -266,7 +266,7 @@
     <string name="restart_required_message">Settings have been imported. Please restart the app to apply changes.</string>
     <string name="restart_now">Restart Now</string>
     <string name="restart_later">Later</string>
-    <string name="reset_settings_to_defaults">SET default settings</string>
+    <string name="reset_settings_to_defaults">Reset all settings</string>
     <string name="run_integration_tests">RUN INTEGRATION TESTS</string>
     <string name="reset_settings_title">Reset All Settings?</string>
     <string name="reset_settings_message">This will reset all settings to their default values. Your resources and destinations will be preserved. Continue?</string>
@@ -1963,7 +1963,6 @@
 
     <!-- Device Profile Onboarding (S0327) -->
     <string name="profile_picker_title">Choose your device profile</string>
-    <string name="profile_picker_select">Select</string>
     <string name="system_info_copy_full_report">Copy full report</string>
     <string name="system_info_reveal_confirm_title">Copy full report?</string>
     <string name="system_info_reveal_confirm_message">The copy will include sensitive values (signature hash, local addresses, mount paths). Continue?</string>
@@ -2455,7 +2454,7 @@
     <string name="screen_recording_card_title">Recording screen</string>
     <string name="screen_recording_stop">Stop recording</string>
     <string name="screen_recording_disclosure_title">Screen video recording</string>
-    <string name="screen_recording_disclosure_message">Fast Media Sorter &amp; Organizer will record everything shown on your screen, including other apps, to a video file with microphone audio until you stop it. Recording continues in the background. Android asks you to choose this app or the entire screen at the start of every recording, and this step cannot be skipped.</string>
+    <string name="screen_recording_disclosure_message">Fast Media Sorter &amp; Organizer will record everything shown on your screen, including other apps, to a video file with microphone audio until you stop it. Recording continues in the background. Android shows its own confirmation at the start of every recording, and this step cannot be skipped. On Android 14 and newer that confirmation also lets you choose this app or the entire screen.</string>
     <string name="screen_recording_disclosure_start">Start recording</string>
     <string name="screen_recording_saved">Screen recording saved: %1$s</string>
     <string name="screen_recording_error">Could not save the screen recording.</string>
@@ -4217,7 +4216,6 @@
     <string name="filedo_password_remember_leak">Anyone holding this phone unlocked can open, without typing it, every .fd-sec file this password fits.</string>
     <string name="cd_help_audio_size_limits">Help: audio file size limits</string>
     <string name="cd_help_video_size_limits">Help: video file size limits</string>
-    <string name="cd_help_video_snapshot">Help: save frame destination</string>
     <string name="cd_help_destinations">Help: destinations</string>
     <string name="cd_help_wear_companion">Help: Wear companion</string>
     <string name="cd_help_backup_info">Help: backup</string>
@@ -4620,8 +4618,8 @@
     <string name="sort_short_title_desc">Title ↓</string>
     <string name="sort_short_duration_asc">Duration ↑</string>
     <string name="sort_short_duration_desc">Duration ↓</string>
-    <string name="sort_short_date_taken_asc">DateTaken ↑</string>
-    <string name="sort_short_date_taken_desc">DateTaken ↓</string>
+    <string name="sort_short_date_taken_asc">Date taken ↑</string>
+    <string name="sort_short_date_taken_desc">Date taken ↓</string>
     <string name="sort_short_random">Random</string>
     <string name="browse_title_selected_count">%1$d selected</string>
     <string name="browse_breadcrumb_root">Root</string>
@@ -4765,16 +4763,16 @@
     <string name="notes_selection_cancel">Cancel selection</string>
     <string name="notes_error_delete_selected">Some of the selected notes could not be deleted.</string>
     <string name="s4874_broadcast_ended_text">The broadcast has ended.</string>
-    <string name="main_destination_legend">A coloured frame and → mark a Quick Sort destination: files you sort go there.</string>
+    <string name="main_destination_legend">Quick Sort destinations are marked with a colored frame and →. Files you sort go there.</string>
     <string name="main_first_step_hint_text">Add a folder to start: pick a device folder, a network share or a cloud folder with your files.</string>
     <string name="main_first_step_hint_action">Add folder</string>
     <string name="share_to_none_enabled">No Send to.. target is turned on for this kind of item. Turn one on in Settings - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">Station added to Own</string>
-    <string name="companion_import_fingerprint_error">This config has no valid server key fingerprint. Export it again on the device that shares it, then import the new copy.</string>
+    <string name="companion_import_fingerprint_error">Nothing was imported: this file has no server key fingerprint, or it is invalid. Export it again on the device that shares it, then import the new copy.</string>
     <string name="wear_face_slot_top_left">Top left button</string>
     <string name="wear_face_slot_top_right">Top right button</string>
     <string name="wear_face_slot_opt_screen_off">Screen off</string>
-    <string name="wear_face_slot_group_overview">6 configurable button zones around the dial. Tapping the center time and date opens the watch app; the top watch battery bar, bottom phone battery bar, and background waves or photo are display-only.</string>
+    <string name="wear_face_slot_group_overview">6 configurable button zones around the dial. Tapping the center time and date opens the watch app; the top watch battery bar, bottom phone battery bar, and background waves or photo are display-only. If the top left zone stays empty on the watch, touch and hold the watch face, tap Edit and choose Watch face button 5 for that zone.</string>
     <string name="wear_face_slot_behavior_shortcut">Shows icon - tap opens this screen on the watch</string>
     <string name="wear_face_slot_behavior_favourites_count">Shows icon and count - tap opens Favorites</string>
     <string name="wear_face_slot_behavior_last_resource">Shows icon and name - tap opens the last resource or stream</string>
@@ -4789,4 +4787,28 @@
     <string name="about_author_line">Author: %1$s</string>
     <string name="about_official_site">Official website</string>
     <string name="about_watch_app_mention">Watch version: FastMedia Wear, an app for Wear OS watches.</string>
+    <string name="launcher_app_category_color_label">Colour</string>
+    <string name="launcher_app_category_color_green">Green</string>
+    <string name="launcher_app_category_color_purple">Purple</string>
+    <string name="launcher_app_category_color_orange">Orange</string>
+    <string name="launcher_app_category_color_red">Red</string>
+    <string name="launcher_app_category_color_pink">Pink</string>
+    <string name="launcher_app_category_color_blue_grey">Blue grey</string>
+    <string name="launcher_app_category_color_teal">Teal</string>
+    <string name="launcher_app_category_color_blue">Blue</string>
+    <string name="launcher_app_category_color_amber">Amber</string>
+    <string name="launcher_app_category_color_light_blue">Light blue</string>
+    <string name="launcher_app_category_color_indigo">Indigo</string>
+    <string name="launcher_app_category_color_lime">Lime</string>
+    <string name="launcher_app_category_color_brown">Brown</string>
+    <string name="camera_capture_error_video_no_data">Recording not saved - no video data captured. Try again.</string>
+    <string name="camera_capture_error_video_storage">Not enough storage space to save the recording.</string>
+    <string name="camera_capture_error_video_failed">Could not save the recording - try again.</string>
+    <string name="launcher_settings_keep_screen_on_charging_title">Keep screen on while charging</string>
+    <string name="launcher_settings_keep_screen_on_charging_subtitle">While a charger is connected, the desktop never turns the screen off, even if Prevent sleep is off. The screen timeout when on charge above is not used then</string>
+    <string name="launcher_edit_resize_blocked">No room to resize here: another gadget or a section header is in the way. Free up the space or choose a smaller size.</string>
+    <string name="permission_dialog_name_line">Permission: %1$s</string>
+    <string name="companion_import_failed_title">Import failed</string>
+    <string name="share_target_text_label">Save text or link</string>
+    <string name="share_target_exchange_label">Add exchange server</string>
 </resources>

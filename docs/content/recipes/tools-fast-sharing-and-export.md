@@ -34,7 +34,7 @@ steps:
       shot_id: tools.send-to-bottom-sheet
       device_profile: phone
       screen_state: send-to-sheet-open
-      alt: The Send to.. bottom sheet listing Other apps, Email, Telegram, Google Keep and other receivers, each with its own icon, ending with Select resource..
+      alt: The Send to.. bottom sheet listing Email, Open in.., Print, Other apps and Select resource.. at the end
       caption: "The Send to.. menu."
       title: "Screenshot: Send to.. bottom sheet"
       desc: Send to.. sheet open over a photo in the player, several receivers visible, Select resource.. row at the bottom.

@@ -267,10 +267,6 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
             callback = object : EpubViewerManager.EpubViewerCallback {
                 override fun showError(message: String) = showToastError(message)
                 override fun displayTranslatedText(text: String) { /* shown inline in the EPUB overlay */ }
-                override fun onEnterFullscreenMode() {
-                    binding.topCommandPanel.isVisible = false
-                    setDestinationPanelsSuppressed(true)
-                }
                 override fun onExitFullscreenMode() {
                     binding.topCommandPanel.isVisible = true
                     setDestinationPanelsSuppressed(false)
@@ -528,8 +524,6 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
                     when {
                         resolvedType == MediaType.PDF && pdfViewerManager.isInFullscreenMode() ->
                             pdfViewerManager.exitFullscreenMode()
-                        resolvedType == MediaType.EPUB && epubViewerManager.isInFullscreenMode() ->
-                            epubViewerManager.exitFullscreenMode()
                         else -> {
                             if (isTaskRoot) {
                                 val intent = Intent(
@@ -681,7 +675,6 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
         binding.btnEpubTextSettingsCmd.setOnClickListener { epubViewerManager.showReaderSettingsDialog() }
         // S0393 wave-C: EPUB OCR - extract chapter text to clipboard (manager doesn't surface this button).
         binding.btnOcrEpubCmd.setOnClickListener { epubViewerManager.extractTextFromCurrentChapter() }
-        binding.btnExitEpubFullscreen.setOnClickListener { epubViewerManager.exitFullscreenMode() }
         binding.btnTranslateEpubCmd.setOnClickListener { epubViewerManager.toggleTranslation() }
         binding.btnSearchEpubCmd.setOnClickListener { epubViewerManager.showCrossChapterSearch() }
     }

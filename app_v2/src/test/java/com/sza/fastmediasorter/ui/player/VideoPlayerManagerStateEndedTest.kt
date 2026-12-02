@@ -4,9 +4,13 @@ import androidx.media3.common.Player
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.repository.PlaybackPositionRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.stats.StatsEvent
+import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.fastmediasorter.domain.stats.ViewKind
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -16,12 +20,15 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 
 /**
  * S0029: ExoPlayer.STATE_ENDED must clear the saved position via
@@ -39,6 +46,7 @@ class VideoPlayerManagerStateEndedTest {
 
     private lateinit var mockRepo: PlaybackPositionRepository
     private lateinit var mockSettings: SettingsRepository
+    private lateinit var mockStatsSink: StatsSink
     private lateinit var manager: VideoPlayerManager
 
     @Before
@@ -48,6 +56,7 @@ class VideoPlayerManagerStateEndedTest {
         mockSettings = mockk<SettingsRepository>(relaxed = true).also {
             every { it.getSettings() } returns flowOf(AppSettings())
         }
+        mockStatsSink = mockk(relaxed = true)
         manager = VideoPlayerManager(
             hostDependencies = VideoPlayerHostDependencies(
                 context = RuntimeEnvironment.getApplication(),
@@ -58,7 +67,7 @@ class VideoPlayerManagerStateEndedTest {
                 memoryProfileCoordinator = mockk(relaxed = true),
                 decoderFailureTracker = mockk(relaxed = true),
                 remoteSourceGate = mockk(relaxed = true),
-                statsSink = mockk(relaxed = true),
+                statsSink = mockStatsSink,
                 streamProtocolSupport = mockk(relaxed = true),
             ),
             networkDependencies = VideoPlayerNetworkDependencies(
@@ -123,5 +132,52 @@ class VideoPlayerManagerStateEndedTest {
         coVerify(exactly = 0) {
             mockRepo.markPlaybackCompleted(any(), any())
         }
+    }
+
+    @Test
+    fun `STATE_READY without isPlaying does not start watch clock`() {
+        manager.exoPlayer = mockk(relaxed = true)
+
+        manager.playerListener.onPlaybackStateChanged(Player.STATE_READY)
+        assertEquals(0L, manager.watchClockStartMs)
+
+        ShadowSystemClock.advanceBy(Duration.ofMillis(PLAYBACK_PAUSE_MS))
+        manager.flushWatchClock()
+
+        verify(exactly = 0) {
+            mockStatsSink.record(any<StatsEvent.PlaybackTime>())
+        }
+    }
+
+    @Test
+    fun `onIsPlayingChanged counts only active playback and excludes paused duration`() {
+        manager.exoPlayer = mockk(relaxed = true)
+
+        manager.playerListener.onIsPlayingChanged(true)
+        ShadowSystemClock.advanceBy(Duration.ofMillis(PLAYBACK_FIRST_MS))
+        manager.playerListener.onIsPlayingChanged(false)
+
+        // Paused interval must not accrue into video watch time.
+        ShadowSystemClock.advanceBy(Duration.ofMillis(PLAYBACK_PAUSE_MS))
+
+        manager.playerListener.onIsPlayingChanged(true)
+        ShadowSystemClock.advanceBy(Duration.ofMillis(PLAYBACK_SECOND_MS))
+        manager.playerListener.onIsPlayingChanged(false)
+
+        verify(exactly = 1) {
+            mockStatsSink.record(StatsEvent.PlaybackTime(ViewKind.VIDEO, PLAYBACK_FIRST_MS))
+        }
+        verify(exactly = 1) {
+            mockStatsSink.record(StatsEvent.PlaybackTime(ViewKind.VIDEO, PLAYBACK_SECOND_MS))
+        }
+        verify(exactly = 2) {
+            mockStatsSink.record(any<StatsEvent.PlaybackTime>())
+        }
+    }
+
+    private companion object {
+        const val PLAYBACK_FIRST_MS = 5_000L
+        const val PLAYBACK_SECOND_MS = 3_000L
+        const val PLAYBACK_PAUSE_MS = 30_000L
     }
 }

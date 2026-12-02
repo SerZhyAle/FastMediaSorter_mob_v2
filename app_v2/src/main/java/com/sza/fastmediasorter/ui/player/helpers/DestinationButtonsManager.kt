@@ -7,6 +7,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.appcompat.widget.TooltipCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.isVisible
 import androidx.core.widget.TextViewCompat
@@ -331,14 +333,20 @@ class DestinationButtonsManager(
         val cornerRadiusPx = (12 * density).toInt()
         val marginPx = (2 * density).toInt()
         val paddingHPx = (12 * density).toInt()
+        val iconSizePx = (CUSTOM_PATH_ICON_DP * density).toInt()
         return MaterialButton(context).apply {
-            text = ".."
+            // Icon-only keeps the 44 dp footprint DOT_DOT_WIDTH_DP reserves; the two dots read as a faint smudge.
+            text = ""
             contentDescription = context.getString(R.string.btn_select_folder_description)
-            tag = SlotLabelBase("..", contentDescription)
-            textSize = 12f
+            TooltipCompat.setTooltipText(this, contentDescription)
+            tag = SlotLabelBase("", contentDescription)
+            icon = ContextCompat.getDrawable(context, R.drawable.ic_folder_open)
+            iconSize = iconSizePx
+            iconTint = android.content.res.ColorStateList.valueOf(Color.WHITE)
+            iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+            iconPadding = 0
             cornerRadius = cornerRadiusPx
-            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#888888"))
-            setTextColor(Color.WHITE)
+            backgroundTintList = ContextCompat.getColorStateList(context, R.color.player_custom_path_button)
             minWidth = 0
             minHeight = 0
             layoutParams = LinearLayout.LayoutParams(
@@ -681,34 +689,43 @@ class DestinationButtonsManager(
         listOf(safeViews.copyToButtonsGrid to true, safeViews.moveToButtonsGrid to false).forEach { (grid, isCopy) ->
             flattenButtons(grid).forEach { button ->
                 val slot = (button.tag as? SlotLabelBase)?.slot
-                val glyph = if (button in numberable) slot?.let { slotBadgeGlyph(it, isCopy) } else null
-                applyBadge(button, glyph)
+                val badge = if (button in numberable) slot?.let { slotBadge(it, isCopy) } else null
+                applyBadge(button, badge)
             }
         }
     }
 
     /**
      * Badge of one slot: the bound key of its command, the position digit as fallback. Copy shows the arrow
-     * in front of the bare key only - the arrow already says Shift, so the formatted modifier name is dropped.
+     * in front of the bare key only to stay short on the button; the full key name ("Shift+1") goes to the
+     * description and tooltip, so the arrow is explained wherever space allows.
+     *
+     * Returns (glyph, keyName): the compact on-button hint and the full key name spoken and shown on long-press.
      */
-    private fun slotBadgeGlyph(slot: Int, isCopy: Boolean): String? {
+    private fun slotBadge(slot: Int, isCopy: Boolean): Pair<String, String>? {
         val commandId = if (isCopy) "sorting.copy_slot_$slot" else "sorting.op_slot_$slot"
         val bound = slotKeyGlyph(commandId)
+        val bareKey = if (isCopy) bound?.substringAfterLast('+') else bound
+        val key = bareKey ?: positionDigit(slot)
         return when {
-            isCopy -> (bound?.substringAfterLast('+') ?: positionDigit(slot))?.let { "⇧$it" }
-            else -> bound ?: positionDigit(slot)
+            key == null -> null
+            isCopy -> "⇧$key" to (bound ?: "Shift+$key")
+            else -> key to key
         }
     }
 
-    private fun applyBadge(button: MaterialButton, glyph: String?) {
+    // The separator keeps a key digit from reading as part of the folder name ("1 Downloads" vs a folder named so).
+    private fun applyBadge(button: MaterialButton, badge: Pair<String, String>?) {
         val base = button.tag as? SlotLabelBase ?: return
-        if (glyph != null) {
-            button.text = "$glyph ${base.text}"
-            button.contentDescription = "$glyph ${base.description ?: base.text}"
+        if (badge != null) {
+            val (glyph, keyName) = badge
+            button.text = "$glyph $BADGE_SEPARATOR ${base.text}"
+            button.contentDescription = "$keyName $BADGE_SEPARATOR ${base.description ?: base.text}"
         } else {
             button.text = base.text
             button.contentDescription = base.description
         }
+        TooltipCompat.setTooltipText(button, button.contentDescription)
     }
 
     private fun positionDigit(slotIndex: Int): String? = when (slotIndex) {
@@ -731,6 +748,12 @@ class DestinationButtonsManager(
         private const val SP_MAX = 16f
         // Upper bound for button width in font interpolation (dp)
         private const val FONT_WIDTH_MAX_DP = 200f
+
+        // Icon of the «..» button: 44 dp footprint = 12 dp padding on each side + 20 dp icon
+        private const val CUSTOM_PATH_ICON_DP = 20f
+
+        // Splits the key hint from the destination name on a slot-numbered button
+        private const val BADGE_SEPARATOR = "·"
 
         /**
          * Maximum buttons that fit in a single row at the given available width.

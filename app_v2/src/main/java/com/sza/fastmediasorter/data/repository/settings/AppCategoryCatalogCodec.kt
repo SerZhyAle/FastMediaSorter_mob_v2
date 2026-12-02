@@ -5,6 +5,7 @@ import com.google.gson.JsonParseException
 import com.google.gson.annotations.SerializedName
 import com.sza.fastmediasorter.domain.model.launcher.AppCategory
 import com.sza.fastmediasorter.domain.model.launcher.AppCategoryCatalog
+import com.sza.fastmediasorter.domain.model.launcher.AppCategoryColor
 import timber.log.Timber
 
 /**
@@ -16,14 +17,14 @@ import timber.log.Timber
  */
 object AppCategoryCatalogCodec {
 
-    private const val FORMAT_VERSION = 1
+    private const val FORMAT_VERSION = 2
 
     private val gson = Gson()
 
     fun encode(catalog: AppCategoryCatalog): String {
         val stored: StoredCatalog = StoredCatalog(
             version = FORMAT_VERSION,
-            categories = catalog.categories.map { StoredCategory(it.id, it.name, it.systemCategory) },
+            categories = catalog.categories.map { StoredCategory(it.id, it.name, it.systemCategory, it.color?.key) },
             order = catalog.order,
             assignments = catalog.assignments.mapValues { it.value.toList() },
             seededPackages = catalog.seededPackages.toList(),
@@ -48,7 +49,14 @@ object AppCategoryCatalogCodec {
             .filterNotNull()
             .filter { !it.id.isNullOrBlank() }
             .distinctBy { it.id }
-            .map { AppCategory(id = checkNotNull(it.id), name = it.name, systemCategory = it.systemCategory) }
+            .map {
+                AppCategory(
+                    id = checkNotNull(it.id),
+                    name = it.name,
+                    systemCategory = it.systemCategory,
+                    color = AppCategoryColor.fromKey(it.color),
+                )
+            }
         val known = categories.mapTo(HashSet()) { it.id }
         val assignments = stored.assignments.orEmpty()
             .mapNotNull { (packageName, ids) ->
@@ -77,5 +85,7 @@ object AppCategoryCatalogCodec {
         @SerializedName("id") val id: String? = null,
         @SerializedName("name") val name: String? = null,
         @SerializedName("systemCategory") val systemCategory: Int? = null,
+        // S4976: format 2. Absent in format 1 and in older backups, which decode as "no colour yet".
+        @SerializedName("color") val color: String? = null,
     )
 }

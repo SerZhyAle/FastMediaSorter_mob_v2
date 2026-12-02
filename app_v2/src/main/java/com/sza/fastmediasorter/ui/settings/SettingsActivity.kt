@@ -37,13 +37,16 @@ import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.common.help.HelpTooltipManager
 import com.sza.fastmediasorter.ui.common.input.FocusDirection
 import com.sza.fastmediasorter.ui.common.input.UiSurface
+import com.sza.fastmediasorter.ui.delivery.ExtensionsManagerFragment
 import com.sza.fastmediasorter.ui.scheduledops.ScheduledOperationsActivity
 import com.sza.fastmediasorter.ui.settings.fragments.BaseSettingsFragment
 import com.sza.fastmediasorter.ui.settings.fragments.MediaSettingsFragment
+import com.sza.fastmediasorter.ui.settings.fragments.PermissionsManagementFragment
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.utils.dimenIgnoringFontScale
 import com.sza.fastmediasorter.utils.getStatusBarHeightSafe
 import com.sza.fastmediasorter.utils.keepLongestWordOnOneLine
+import com.sza.fastmediasorter.utils.matchStatusBarIconsToHeader
 import com.sza.fastmediasorter.utils.matchSystemBarIconsToBackground
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -238,6 +241,8 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM
         ) {
             applyEdgeToEdgeInsets()
+            // The toolbar container paints colorPrimary behind the status bar, so the icons follow it (S5025).
+            matchStatusBarIconsToHeader()
         } else {
             // Below API 35 this screen opts out of edge-to-edge, so the bars show the window background
             // and the default light icons are invisible on it (S4703).
@@ -641,8 +646,25 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyboardManager.handleKeyDown(keyCode, event)) return true
-        return super.onKeyDown(keyCode, event)
+        // A full-screen tool on the back stack hides the tabs; tab keys would switch the page beneath it.
+        val handled = if (supportFragmentManager.backStackEntryCount > 0) {
+            handleToolKeyDown(keyCode)
+        } else {
+            keyboardManager.handleKeyDown(keyCode, event)
+        }
+        return handled || super.onKeyDown(keyCode, event)
+    }
+
+    private fun handleToolKeyDown(keyCode: Int): Boolean = when (keyCode) {
+        KeyEvent.KEYCODE_ESCAPE -> {
+            onBackPressedDispatcher.onBackPressed()
+            true
+        }
+        KeyEvent.KEYCODE_F1 -> {
+            openTabHelp()
+            true
+        }
+        else -> false
     }
 
     /**
@@ -659,6 +681,15 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
 
     /** The button and F1 both land here, so each tab gives one answer (CONTEXT-HELP rule 3). */
     private fun openTabHelp() {
+        val toolSurfaceId = when (supportFragmentManager.findFragmentById(android.R.id.content)) {
+            is PermissionsManagementFragment -> "fragment_permissions_management"
+            is ExtensionsManagerFragment -> "fragment_extensions_manager"
+            else -> null
+        }
+        if (toolSurfaceId != null) {
+            HelpOpenManager.open(this, toolSurfaceId, UiSurface.SETTINGS)
+            return
+        }
         val surfaceId = when (binding.viewPager.currentItem) {
             TAB_GENERAL -> "settings.general"
             TAB_MEDIA -> "settings.media"
@@ -698,31 +729,36 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    if (binding.searchOverlay.isVisible) {
-                        closeSearchOverlay()
-                        return
+                    when {
+                        binding.searchOverlay.isVisible -> closeSearchOverlay()
+                        // Pop a full-screen tool ourselves: disabling this callback below is permanent.
+                        supportFragmentManager.backStackEntryCount > 0 -> supportFragmentManager.popBackStack()
+                        else -> handleRootBack()
                     }
-                    // If the back stack is empty (e.g. process was restarted while Settings was open),
-                    // navigate up to MainActivity explicitly instead of going to home screen.
-                    if (isTaskRoot) {
-                        startActivity(
-                            android.content.Intent(
-                                this@SettingsActivity,
-                                com.sza.fastmediasorter.ui.main.MainActivity::class.java
-                            )
-                                .addFlags(
-                                    android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                                        android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP
-                                )
-                        )
-                        finish()
-                        return
-                    }
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
                 }
             }
         )
+    }
+
+    private fun OnBackPressedCallback.handleRootBack() {
+        // If the back stack is empty (e.g. process was restarted while Settings was open),
+        // navigate up to MainActivity explicitly instead of going to home screen.
+        if (isTaskRoot) {
+            startActivity(
+                android.content.Intent(
+                    this@SettingsActivity,
+                    com.sza.fastmediasorter.ui.main.MainActivity::class.java
+                )
+                    .addFlags(
+                        android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    )
+            )
+            finish()
+        } else {
+            isEnabled = false
+            onBackPressedDispatcher.onBackPressed()
+        }
     }
 
     private fun openSearchOverlay() {

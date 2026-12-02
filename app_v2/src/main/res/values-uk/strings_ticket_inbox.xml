@@ -35,4 +35,12 @@
     <string name="ticket_inbox_drive_access_declined">Доступ не надано - тікети залишаться в списку, доки ви його не дозволите</string>
     <string name="ticket_inbox_drive_access_failed">Google не зміг показати вікно доступу - спробуйте ще раз трохи згодом</string>
     <string name="ticket_inbox_attach_logs">Прикріпити логи</string>
+    <string name="ticket_inbox_refusal_damaged">дані пошкодилися дорогою - надішліть ще раз</string>
+    <string name="ticket_inbox_refusal_too_big">забагато даних - приберіть частину вкладень</string>
+    <string name="ticket_inbox_refusal_empty">немає тексту - напишіть щось і надішліть знову</string>
+    <string name="ticket_inbox_refusal_file_name">у вкладення ім\'я, яке Windows не може зберегти - перейменуйте його</string>
+    <string name="ticket_inbox_refusal_project">обраний проєкт не підходить - оберіть інший</string>
+    <string name="ticket_inbox_refusal_version">програма там надто стара для цього - оновіть її</string>
+    <string name="ticket_inbox_refusal_filing">цього разу не вдалося оформити - спробуйте пізніше</string>
+    <string name="ticket_inbox_refusal_generic">не вдалося прочитати - надішліть ще раз</string>
 </resources>

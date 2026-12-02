@@ -3,11 +3,13 @@ layout: doc
 title: "Porta-Retrato Digital no Tablet - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-photo-frame-pt.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="pt" dir="ltr" markdown="1">
 
-# 🖼️ Porta-Retrato Digital no Tablet
+<a id="️-porta-retrato-digital-no-tablet"></a>
+
+# Porta-Retrato Digital no Tablet
 
 > **Nível:** Iniciante &bull; **Tempo:** ~15 minutos &bull; **Edição:** Standard, Photos, Legacy, VR, noLegal (para fotos de NAS/nuvem) ou qualquer edição (para fotos locais)
 

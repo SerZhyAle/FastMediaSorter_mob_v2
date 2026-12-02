@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- S1179: one layout for both chart tiles - the speed chart hides the secondary line, the altitude
      chart shows distance on it. Sized by the desktop grid like every gadget, so nothing here sets a
-     fixed height. -->
+     fixed height.
+     S5011: while the series is empty the value and the Reset button are hidden by the gadget, so the
+     hint gets the whole 2x1 width and up to four lines instead of sharing it with a button that has
+     nothing to reset. -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -61,7 +64,7 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:gravity="center"
-                android:maxLines="3"
+                android:maxLines="4"
                 android:text="@string/launcher_gadget_chart_empty"
                 android:textColor="?attr/launcherDesktopTextSecondary"
                 android:textSize="11sp"

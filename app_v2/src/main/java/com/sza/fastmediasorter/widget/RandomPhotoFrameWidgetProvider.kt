@@ -86,9 +86,9 @@ class RandomPhotoFrameWidgetProvider : AppWidgetProvider() {
                 storedSnapshot
             }
             val views = RemoteViews(context.packageName, R.layout.widget_random_photo_frame)
-            val photoUri = snapshot.selectedThumbnailUri
+            val photo = snapshot.selectedThumbnailUri
                 .takeIf { snapshot.isConfigured && snapshot.hasRenderablePhoto }
-                ?.let { WidgetPlateGlyph.drawableUriOrNull(context, it) }
+                ?.let { WidgetPictureBitmap.loadOrNull(context, it) }
 
             if (!snapshot.isConfigured) {
                 views.setImageViewResource(
@@ -112,8 +112,8 @@ class RandomPhotoFrameWidgetProvider : AppWidgetProvider() {
                     R.id.widget_random_photo_frame_image,
                     context.getString(R.string.widget_random_photo_frame_label)
                 )
-            } else if (photoUri != null) {
-                views.setImageViewUri(R.id.widget_random_photo_frame_image, photoUri)
+            } else if (photo != null) {
+                views.setImageViewBitmap(R.id.widget_random_photo_frame_image, photo)
                 views.setViewVisibility(R.id.widget_random_photo_frame_overlay, View.GONE)
                 views.setContentDescription(
                     R.id.widget_random_photo_frame_image,
@@ -153,12 +153,18 @@ class RandomPhotoFrameWidgetProvider : AppWidgetProvider() {
                     context.getString(R.string.widget_random_photo_frame_empty_title)
                 }
             )
-            views.setTextViewText(
-                R.id.widget_random_photo_frame_subtitle,
-                snapshot.fallbackMessage.ifBlank {
-                    context.getString(R.string.widget_random_photo_frame_cache_empty)
-                }
-            )
+            // A snapshot that still claims a renderable photo reached here because the picture could not
+            // be decoded, which is a missing file and not an empty cache.
+            val subtitle = snapshot.fallbackMessage.ifBlank {
+                context.getString(
+                    if (snapshot.hasRenderablePhoto) {
+                        R.string.widget_random_photo_frame_resource_missing
+                    } else {
+                        R.string.widget_random_photo_frame_cache_empty
+                    }
+                )
+            }
+            views.setTextViewText(R.id.widget_random_photo_frame_subtitle, subtitle)
             views.setOnClickPendingIntent(
                 R.id.widget_random_photo_frame_container,
                 browsePendingIntent(context, appWidgetId, snapshot.resourceId)

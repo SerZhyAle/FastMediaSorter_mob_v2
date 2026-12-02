@@ -37,7 +37,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            app:sdr_fieldWidth="@dimen/settings_dropdown_compact_width"
+                            app:sdr_valueAsText="true"
                             app:sdr_title="@string/default_sort_mode" />
 
                         <com.sza.fastmediasorter.ui.common.widget.SettingsInputRow
@@ -460,7 +460,7 @@
 
         <!-- GROUP: Behaviour (collapsible) - primary player, shared files, resume on next launch -->
 
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetPlaybackSection" style="@style/Widget.FastMediaSorter.SettingsButton.OutlinedIcon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:layout_marginTop="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:text="@string/reset_playback_section" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetPlaybackSection" style="@style/Widget.FastMediaSorter.SettingsButton.Destructive" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:layout_marginTop="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:text="@string/reset_playback_section" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
 
         <!-- Controls & Keybindings entry -->
 

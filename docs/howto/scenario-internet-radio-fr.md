@@ -3,11 +3,13 @@ layout: doc
 title: "Radio internet et flux - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-internet-radio-fr.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="fr" dir="ltr" markdown="1">
 
-# 📻 Radio internet et flux
+<a id="-radio-internet-et-flux"></a>
+
+# Radio internet et flux
 
 > **Niveau :** Débutant - **Durée :** ~10 minutes - **Édition :** Standard, Legacy, VR, noLegal (les flux sont absents dans Lite et Photos)
 

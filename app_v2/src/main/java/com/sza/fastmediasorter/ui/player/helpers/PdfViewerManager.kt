@@ -339,7 +339,6 @@ class PdfViewerManager(
         safeViews.playerView.isVisible = false
         safeViews.epubWebView.isVisible = false
         safeViews.epubControlsLayout.isVisible = false
-        safeViews.btnExitEpubFullscreen.isVisible = false
         safeViews.audioCoverArtView.isVisible = false
         safeViews.audioInfoOverlay.isVisible = false
         // S0380: text-viewer and the deprecated image-translate button are cross-type views the
@@ -997,7 +996,7 @@ class PdfViewerManager(
     }
 
     /** Check if fullscreen mode is active (for back button handling) */
-    override fun isInFullscreenMode(): Boolean = isFullscreenMode
+    fun isInFullscreenMode(): Boolean = isFullscreenMode
 
     /** Check if PDF is currently active (renderer is open). Used by gesture handlers to route PDF-specific gestures. */
     fun isPdfActive(): Boolean = pdfRenderer != null

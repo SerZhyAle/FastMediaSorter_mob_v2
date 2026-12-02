@@ -3,11 +3,13 @@ layout: doc
 title: "Internetradio & Streams - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-internet-radio-de.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="de" dir="ltr" markdown="1">
 
-# 📻 Internetradio & Streams
+<a id="-internetradio--streams"></a>
+
+# Internetradio & Streams
 
 > **Niveau:** Anfänger - **Zeit:** ~10 Minuten - **Edition:** Standard, Legacy, VR, noLegal (Streams fehlen in Lite und Photos)
 

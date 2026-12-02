@@ -1524,7 +1524,6 @@
     <string name="tooltip_calculator_title">Rechner</string>
     <string name="tooltip_calculator_message">Fügt dem Hauptmenü einen einfachen Rechner hinzu und aktiviert das Rechner-Widget. Der Rechner bleibt innerhalb von Fast Media Sorter &amp; Organizer.</string>
     <string name="profile_picker_title">Wählen Sie Ihr Geräteprofil aus</string>
-    <string name="profile_picker_select">Wählen</string>
     <string name="system_info_copy_full_report">Vollständigen Bericht kopieren</string>
     <string name="system_info_reveal_confirm_title">Vollständigen Bericht kopieren?</string>
     <string name="system_info_reveal_confirm_message">Die Kopie enthält sensible Daten (Signatur-Hash, lokale Adressen, Mount-Pfade). Fortfahren?</string>
@@ -3715,7 +3714,6 @@
     <string name="filedo_password_remember_leak">Jeder, der dieses Smartphone entsperrt in der Hand hält, kann ohne Eingabe jede .fd-sec-Datei öffnen, zu der dieses Passwort passt.</string>
     <string name="cd_help_audio_size_limits">Hilfe: Größenlimits für Audiodateien</string>
     <string name="cd_help_video_size_limits">Hilfe: Größenlimits für Videodateien</string>
-    <string name="cd_help_video_snapshot">Hilfe: Zielort für Einzelbilder</string>
     <string name="cd_help_destinations">Hilfe: Ziele</string>
     <string name="cd_help_wear_companion">Hilfe: Wear-Begleiter</string>
     <string name="cd_help_backup_info">Hilfe: Sicherung</string>

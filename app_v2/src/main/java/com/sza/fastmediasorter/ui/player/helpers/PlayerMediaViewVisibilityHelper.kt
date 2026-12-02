@@ -49,7 +49,6 @@ class PlayerMediaViewVisibilityHelper(
     fun hideEpubViewerControls() {
         binding.epubWebView.isVisible = false
         safeViews.epubControlsLayout.isVisible = false
-        binding.btnExitEpubFullscreen.isVisible = false
         binding.btnSearchEpubCmd.isVisible = false
         binding.btnTranslateEpubCmd.isVisible = false
         binding.btnOcrEpubCmd.isVisible = false

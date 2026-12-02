@@ -35,9 +35,11 @@
   the corpus at measurement time - kept as a parameter because nothing guarantees it stays the only one.
 
 .PARAMETER ExcludeDirs
-  Directory names anywhere in the path whose contents are never screenshots. Default 'gradle-tmp',
-  which holds Robolectric fixtures written as .png but only a few bytes long; without this they enter
-  the corpus as unreadable images and read as capture failures.
+  Directory names anywhere in the path whose contents are never screenshots. Default 'gradle-tmp'
+  (Robolectric fixtures written as .png but only a few bytes long; without this they enter the corpus
+  as unreadable images and read as capture failures), 'qrvenv' (a Python virtualenv's test images) and
+  'channel-preview-frames' (TV channel preview thumbnails). The last two are not app screens and read
+  as false frames in a usability audit (S5039).
 
 .PARAMETER TempRoot
   Root to scan. Defaults to the repository's own temp/ directory, derived from this script's location.
@@ -70,7 +72,7 @@ param(
 
     [string[]]$Extensions = @('png'),
 
-    [string[]]$ExcludeDirs = @('gradle-tmp'),
+    [string[]]$ExcludeDirs = @('gradle-tmp', 'qrvenv', 'channel-preview-frames'),
 
     [string]$TempRoot,
 
@@ -107,15 +109,17 @@ $excluded = @($ExcludeDirs | ForEach-Object { $_ -split ',' } | ForEach-Object {
 $tempRootFull = (Resolve-Path -LiteralPath $TempRoot).Path
 $cutoff = (Get-Date).AddDays(-$MaxAgeDays)
 
-# Path SHAPE markers of a vendored third-party checkout, as opposed to $ExcludeDirs' single directory
-# NAME match: a checkout's resource fixtures span a multi-segment shape (res/drawable-hdpi/, ..) that
-# no fixed directory name enumerates. Not exposed as a parameter - this is a structural fact about what
-# a screenshot capture never looks like, not a per-run tuning knob (S2173).
-$VendorCheckoutPatterns = @(
+# Path SHAPE markers of trees a screenshot capture never produces, as opposed to $ExcludeDirs' single
+# directory NAME match: a vendored checkout's resource fixtures span a multi-segment shape (res/drawable-hdpi/,
+# ..) that no fixed directory name enumerates (S2173). docs-pdf/profile/ is a browser profile's icon cache
+# (S5039); 'profile' alone is too common a directory name to exclude by NAME. Not exposed as a parameter -
+# these are structural facts about what a capture never looks like, not per-run tuning knobs.
+$NonCapturePatterns = @(
     '(^|/)res/drawable[^/]*/',
     '(^|/)res/mipmap[^/]*/',
     '(^|/)\.git/',
-    '(^|/)node_modules/'
+    '(^|/)node_modules/',
+    '(^|/)docs-pdf/profile/'
 )
 
 function Get-RelativeTempPath {
@@ -165,7 +169,7 @@ foreach ($file in $candidates) {
     $relative = Get-RelativeTempPath -FullName $file.FullName
     $segments = $relative -split '/'
     if ($excluded | Where-Object { $segments -contains $_ }) { continue }
-    if ($VendorCheckoutPatterns | Where-Object { $relative -match $_ }) { continue }
+    if ($NonCapturePatterns | Where-Object { $relative -match $_ }) { continue }
 
     $candidateCount++
     $reason = Get-FrameSkipReason -Path $file.FullName -SizeBytes $file.Length -NearBlackVarianceMax $NearBlackVarianceMax -NearBlackLuminanceMax $NearBlackLuminanceMax

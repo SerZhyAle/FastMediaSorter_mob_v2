@@ -100,6 +100,31 @@ class WearCaptionScaleTest {
     }
 
     /**
+     * S5051: a caption is held back until its report is final, so the rule that releases it must hold
+     * a report that will still change the layout and must release one that never will.
+     */
+    @Test
+    fun `a caption that fits is settled`() {
+        assertTrue(captionSettled(needsStep = false, canStepDown = true, torn = false))
+    }
+
+    @Test
+    fun `a caption that can still step down is not settled`() {
+        assertFalse(captionSettled(needsStep = true, canStepDown = true, torn = false))
+        assertFalse(captionSettled(needsStep = true, canStepDown = true, torn = true))
+    }
+
+    @Test
+    fun `a word still torn at the floor waits for the collapse to one line`() {
+        assertFalse(captionSettled(needsStep = true, canStepDown = false, torn = true))
+    }
+
+    @Test
+    fun `an ellipsis at the floor without a torn word is settled`() {
+        assertTrue(captionSettled(needsStep = true, canStepDown = false, torn = false))
+    }
+
+    /**
      * S4469: the grid's shared size is only right if a late or stale report cannot lift what another
      * cell already lowered, so the property is asserted without a composition.
      */

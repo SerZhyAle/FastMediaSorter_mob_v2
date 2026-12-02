@@ -33,13 +33,10 @@ object BrowseEdgeToEdgeHelper {
         val searchOrigPaddingRight = binding.layoutSearch.paddingRight
         val searchOrigPaddingBottom = binding.layoutSearch.paddingBottom
 
-        val fabOrigBottomMargin = (binding.barScrollBottom.layoutParams as? ViewGroup.MarginLayoutParams)
-            ?.bottomMargin ?: binding.root.resources.getDimensionPixelSize(R.dimen.margin_small)
         val rootOrigPaddingBottom = binding.root.paddingBottom
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val statusBarHeight = insets.getStatusBarHeightSafe(binding.root.resources)
-            val navBar = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
 
             // S4852: nothing else lifts the bottom strips above the keyboard on an edge-to-edge window,
             // so the "Filters: .." line sat under it exactly while a search was being typed.
@@ -61,16 +58,6 @@ object BrowseEdgeToEdgeHelper {
                 searchOrigPaddingRight,
                 searchOrigPaddingBottom
             )
-
-            // S3282: reassigning layoutParams calls requestLayout, so doing it on every inset
-            // dispatch queued a whole traversal per keyboard show / rotation for an unchanged margin.
-            val fabBottomMargin = fabOrigBottomMargin + navBar.bottom
-            (binding.barScrollBottom.layoutParams as? ViewGroup.MarginLayoutParams)
-                ?.takeIf { it.bottomMargin != fabBottomMargin }
-                ?.let {
-                    it.bottomMargin = fabBottomMargin
-                    binding.barScrollBottom.layoutParams = it
-                }
 
             applyBottomInsets(binding)
 
@@ -95,6 +82,26 @@ object BrowseEdgeToEdgeHelper {
         }
         applyBottomStripInsets(binding, navBottom)
         applyListBottomInset(binding, navBottom)
+        applyScrollStripInset(binding, navBottom)
+    }
+
+    /**
+     * The lower scroll strip is anchored to the bottom of the list, which already ends above any
+     * visible bottom strip. Only when none is shown does the list reach the screen edge and the strip
+     * need the navigation-bar inset itself; adding it unconditionally lifted the strip a nav-bar
+     * height clear of the operations bar.
+     *
+     * S3282: reassigning layoutParams calls requestLayout, so it is skipped for an unchanged margin.
+     */
+    private fun applyScrollStripInset(binding: ActivityBrowseBinding, navBottom: Int) {
+        val baseMargin = binding.root.resources.getDimensionPixelSize(R.dimen.margin_small)
+        val target = baseMargin + if (isBottomBarShown(binding)) 0 else navBottom
+        (binding.barScrollBottom.layoutParams as? ViewGroup.MarginLayoutParams)
+            ?.takeIf { it.bottomMargin != target }
+            ?.let {
+                it.bottomMargin = target
+                binding.barScrollBottom.layoutParams = it
+            }
     }
 
     /**
@@ -144,12 +151,15 @@ object BrowseEdgeToEdgeHelper {
      * in XML, so rows still draw under the bar while scrolling. Owns rvMediaFiles' bottom padding.
      */
     private fun applyListBottomInset(binding: ActivityBrowseBinding, navBottom: Int) {
-        val bottomBarShown = binding.layoutOperations.isVisible ||
-            binding.tvTransferIndicator.isVisible ||
-            binding.tvFilterWarning.isVisible
-        val target = if (bottomBarShown) 0 else navBottom
+        val target = if (isBottomBarShown(binding)) 0 else navBottom
         if (binding.rvMediaFiles.paddingBottom != target) {
             binding.rvMediaFiles.updatePadding(bottom = target)
         }
     }
+
+    /** True while any bottom strip is visible, i.e. the list ends above it and not at the screen edge. */
+    private fun isBottomBarShown(binding: ActivityBrowseBinding): Boolean =
+        binding.layoutOperations.isVisible ||
+            binding.tvTransferIndicator.isVisible ||
+            binding.tvFilterWarning.isVisible
 }

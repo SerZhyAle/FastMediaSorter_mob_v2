@@ -3,11 +3,13 @@ layout: doc
 title: "车载音乐播放器（Android 车机）- Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-car-music-zh-hans.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="zh-Hans" dir="ltr" markdown="1">
 
-# 🚗 车载音乐播放器（Android 车机）
+<a id="-车载音乐播放器android-车机"></a>
+
+# 车载音乐播放器（Android 车机）
 
 > **难度：** 入门 &bull; **用时：** 约 10 分钟 &bull; **版本：** Standard、Legacy、VR、noLegal（Lite 可播放本地音频，但没有后台播放和 Streams 功能；Photos 没有音频功能）
 

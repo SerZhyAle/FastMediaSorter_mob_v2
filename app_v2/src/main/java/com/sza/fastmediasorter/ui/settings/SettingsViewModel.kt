@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
 import com.sza.fastmediasorter.core.capability.RemoteSourceAvailabilityGate
 import com.sza.fastmediasorter.core.capability.RemoteSourceId
 import com.sza.fastmediasorter.core.util.DestinationColors
@@ -350,6 +351,11 @@ class SettingsViewModel @Inject constructor(
             )
         }
         // The scheduled-operations switch is followed by WorkManagerScheduler for every writer.
+        // Cached Browse lists were scanned under the old visibility; reopening a resource inside the
+        // cache window would keep showing (or keep hiding) dot entries after the toggle.
+        if (settings.showHiddenFiles != previous.showHiddenFiles) {
+            MediaFilesCacheManager.clearAllCaches()
+        }
     }
 
     /**

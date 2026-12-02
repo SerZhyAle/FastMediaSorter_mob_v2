@@ -3,11 +3,13 @@ layout: doc
 title: "کار میں میوزک پلیئر (Android ہیڈ یونٹ) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-car-music-ur.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="ur" dir="rtl" markdown="1">
 
-# 🚗 کار میں میوزک پلیئر (Android ہیڈ یونٹ)
+<a id="-کار-میں-میوزک-پلیئر-android-ہیڈ-یونٹ"></a>
+
+# کار میں میوزک پلیئر (Android ہیڈ یونٹ)
 
 > **سطح:** ابتدائی &bull; **وقت:** ~10 منٹ &bull; **فلیور:** Standard, Legacy, VR, noLegal (Lite مقامی آڈیو چلاتا ہے مگر اس میں بیک گراؤنڈ پلے بیک اور Streams نہیں ہیں؛ Photos میں آڈیو نہیں ہے)
 

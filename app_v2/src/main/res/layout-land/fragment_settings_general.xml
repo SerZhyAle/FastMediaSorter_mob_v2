@@ -1094,7 +1094,7 @@
                     <!-- Reset All Settings - destructive action, placed at the very end of the Backup & Export section. -->
                     <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="@dimen/margin_small" android:layout_marginBottom="@dimen/margin_small" android:background="?attr/colorOutlineVariant" />
 
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnResetSettings" style="@style/Widget.FastMediaSorter.SettingsButton.OutlinedIcon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/reset_settings_to_defaults" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnResetSettings" style="@style/Widget.FastMediaSorter.SettingsButton.Destructive" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:text="@string/reset_settings_to_defaults" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
 
                 </LinearLayout>
             </LinearLayout>
@@ -1127,8 +1127,7 @@
                         <!-- S0567: Prefetch Cache migrated to SettingsDropdownRow with help folded in
                              (standalone help icon removed). The descriptive label is kept above. -->
                         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="@dimen/dialog_field_spacing" android:orientation="vertical">
-                            <TextView android:id="@+id/tvPrefetchCacheLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/resource_field_margin_top" android:layout_marginBottom="@dimen/settings_item_margin_bottom" android:text="@string/pref_prefetch_cache_title" android:textColor="@color/text_color_secondary" android:textSize="@dimen/text_size_small" />
-                            <com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow android:id="@+id/actvPrefetchCache" app:sdr_icon="@drawable/ic_cloud_download" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/settings_item_margin_bottom" app:sdr_fieldMaxWidth="@dimen/settings_dropdown_compact_width" app:sdr_title="@string/pref_prefetch_cache_title" app:sdr_showHelp="true" app:sdr_helpTitle="@string/pref_prefetch_cache_help_title" app:sdr_helpMessage="@string/pref_prefetch_cache_help_message" />
+                            <com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow android:id="@+id/actvPrefetchCache" app:sdr_icon="@drawable/ic_cloud_download" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/settings_item_margin_bottom" app:sdr_valueAsText="true" app:sdr_title="@string/pref_prefetch_cache_title" app:sdr_showHelp="true" app:sdr_helpTitle="@string/pref_prefetch_cache_help_title" app:sdr_helpMessage="@string/pref_prefetch_cache_help_message" />
                         </LinearLayout>
 
                     </LinearLayout>
@@ -1236,7 +1235,7 @@
 
                         <com.google.android.material.button.MaterialButton android:id="@+id/btnClearCache" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/clear_cache" app:icon="@drawable/ic_delete" />
 
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetSmbConnections" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/reset_smb_connections" app:icon="@drawable/ic_restore_defaults" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetSmbConnections" style="@style/Widget.FastMediaSorter.SettingsButton.Destructive" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/reset_smb_connections" app:icon="@drawable/ic_restore_defaults" />
 
                         <TextView android:id="@+id/tvCacheSize" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/cache_size_calculating" android:textSize="@dimen/toggler_title_text_size" android:textColor="@color/text_color_secondary" />
 
@@ -1273,7 +1272,7 @@
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Reset General Section button (moved out of the System collapsible group; sits between System and Debug sections). -->
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetGeneralSection" style="@style/Widget.FastMediaSorter.SettingsButton.OutlinedIcon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:layout_marginTop="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:text="@string/reset_general_section" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetGeneralSection" style="@style/Widget.FastMediaSorter.SettingsButton.Destructive" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:layout_marginTop="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:text="@string/reset_general_section" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
 
         <!-- DEBUG SECTION -->
         <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="@dimen/settings_margin_standard" app:cardCornerRadius="@dimen/card_corner_radius" app:cardElevation="2dp" app:contentPadding="0dp">

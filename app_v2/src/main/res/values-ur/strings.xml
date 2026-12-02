@@ -1524,7 +1524,6 @@
     <string name="tooltip_calculator_title">کیلکولیٹر</string>
     <string name="tooltip_calculator_message">مرکزی مینو میں ایک بنیادی کیلکولیٹر شامل کرتا ہے اور کیلکولیٹر ویجٹ فعال کرتا ہے۔ کیلکولیٹر Fast Media Sorter &amp; Organizer کے اندر ہی رہتا ہے۔</string>
     <string name="profile_picker_title">اپنے آلہ کا پروفائل منتخب کریں۔</string>
-    <string name="profile_picker_select">منتخب کریں۔</string>
     <string name="system_info_copy_full_report">مکمل رپورٹ کاپی کریں۔</string>
     <string name="system_info_reveal_confirm_title">مکمل رپورٹ کاپی کریں؟</string>
     <string name="system_info_reveal_confirm_message">کاپی میں حساس قدریں شامل ہوں گی (دستخط ہیش، مقامی پتے، ماؤنٹ پاتھ)۔ جاری رکھیں؟</string>
@@ -3717,7 +3716,6 @@
     <string name="filedo_password_remember_leak">جس کے پاس بھی یہ فون کھلی حالت میں ہو، وہ ٹائپ کیے بغیر ہر اس .fd-sec فائل کو کھول سکتا ہے جس پر یہ پاس ورڈ لاگو ہوتا ہے۔</string>
     <string name="cd_help_audio_size_limits">مدد: آڈیو فائل کے سائز کی حدود</string>
     <string name="cd_help_video_size_limits">مدد: ویڈیو فائل کے سائز کی حدود</string>
-    <string name="cd_help_video_snapshot">مدد: فریم محفوظ کرنے کی منزل</string>
     <string name="cd_help_destinations">مدد: منزلیں</string>
     <string name="cd_help_wear_companion">مدد: Wear ساتھی</string>
     <string name="cd_help_backup_info">مدد: بیک اپ</string>

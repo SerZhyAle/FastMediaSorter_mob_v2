@@ -140,7 +140,8 @@
     <!-- ============================================================ -->
 
     <!-- Player overlay backgrounds (light semi-transparent on dark theme) -->
-    <color name="activity_player_unified_translationOverlay_cardBackgroundColor">@color/player_overlay_translucent</color>
+    <!-- Exception to the light night overlays above: the translation card's text and close icon are white in both themes, so its background stays the dark day value. -->
+    <color name="activity_player_unified_translationOverlay_cardBackgroundColor">#B0000000</color>
     <color name="activity_player_unified_etTextContent_background">@color/player_overlay_standard</color>
     <color name="activity_player_unified_pdfFullscreenOverlay_background">@color/player_overlay_solid</color>
     <color name="activity_player_audioInfoOverlay_background">@color/player_overlay_standard</color>
@@ -217,6 +218,9 @@
     <!-- System text colors (explicit values for dark theme, API 28+ compatibility) -->
     <color name="text_color_primary">#DEFFFFFF</color>
     <color name="text_color_secondary">#99FFFFFF</color>
+
+    <!-- Bright yellow for dark surfaces; the base resource is a darker amber that holds contrast on white (S5022) -->
+    <color name="calculator_display_value">#FFFFD54F</color>
 
     <!-- Resource media type colors (dark theme) -->
     <color name="color_media_music">#FF80CBC4</color>     <!-- Teal 200 -->

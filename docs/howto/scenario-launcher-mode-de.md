@@ -3,11 +3,13 @@ layout: doc
 title: "Die App als Startbildschirm verwenden - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-launcher-mode-de.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="de" dir="ltr" markdown="1">
 
-# 🖥️ Die App als Startbildschirm verwenden
+<a id="️-die-app-als-startbildschirm-verwenden"></a>
+
+# Die App als Startbildschirm verwenden
 
 > **Niveau:** Anfänger &bull; **Edition:** Standard / noLegal
 

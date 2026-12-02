@@ -13,6 +13,8 @@
 *.gradle text eol=lf
 *.toml text eol=lf
 *.sh text eol=lf
+*.svg text eol=lf
+site.webmanifest text eol=lf
 
 # Keep CRLF for Windows-specific scripts
 *.bat text eol=crlf

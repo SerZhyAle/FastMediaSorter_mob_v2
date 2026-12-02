@@ -3,11 +3,13 @@ layout: doc
 title: "ڈاؤن لوڈ آرگنائزر (کوئیک سورٹ) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-download-organizer-ur.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="ur" dir="rtl" markdown="1">
 
-# 🧹 ڈاؤن لوڈ آرگنائزر - ایک ٹیپ سے فائلیں ترتیب دیں
+<a id="-ڈاؤن-لوڈ-آرگنائزر---ایک-ٹیپ-سے-فائلیں-ترتیب-دیں"></a>
+
+# ڈاؤن لوڈ آرگنائزر - ایک ٹیپ سے فائلیں ترتیب دیں
 
 > **سطح:** ابتدائی &bull; **فلیور:** Any (Standard, Lite, Photos, Legacy, VR, noLegal)
 

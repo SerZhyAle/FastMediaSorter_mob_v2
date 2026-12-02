@@ -41,6 +41,7 @@ class MainFirstRunHintsManager(
     private var cardAnswer: Job? = null
 
     fun setup() {
+        Timber.d("S4912: first-run hints set up, the first-step card is answered off the main thread")
         hints.btnFirstStepAdd.setOnClickListenerDebounced { onAddResource() }
     }
 

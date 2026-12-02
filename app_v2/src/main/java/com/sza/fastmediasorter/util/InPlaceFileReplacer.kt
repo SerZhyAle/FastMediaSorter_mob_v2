@@ -1,8 +1,11 @@
 package com.sza.fastmediasorter.util
 
 import android.graphics.Bitmap
+import android.system.ErrnoException
+import android.system.OsConstants
 import timber.log.Timber
 import java.io.File
+import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.OutputStream
@@ -12,6 +15,11 @@ import java.io.OutputStream
  * new content is written into a hidden sibling file and swapped in by rename, so a failed encode, a
  * full disk, an out-of-memory error or a kill mid-write leaves the original untouched.
  *
+ * When MediaProvider FUSE refuses sibling `.tmp` creation in media-restricted public collections
+ * (`DCIM/`, `Pictures/`, `Movies/`) with `EPERM`/`EACCES`, the replacement is fully encoded and
+ * synced in a private temporary staging file first and copied over [target] only after [write]
+ * succeeds.
+ *
  * `FileOutputStream(original)` truncates the original before the first byte of the encode exists, and
  * `delete()` followed by `renameTo()` loses it when the rename is refused - both shapes are banned for
  * a file the user already owns.
@@ -20,6 +28,7 @@ object InPlaceFileReplacer {
 
     private const val PNG_QUALITY = 100
     private const val LOSSY_QUALITY = 95
+    private const val MAX_CAUSE_DEPTH = 16
 
     /**
      * Writes [target] from [write], which returns false when its encoder reports a failure.
@@ -28,11 +37,52 @@ object InPlaceFileReplacer {
      *   except in the one case described on [swapIn].
      */
     fun replace(target: File, tag: String, write: (OutputStream) -> Boolean) {
+        replaceInternal(
+            target = target,
+            tag = tag,
+            openSibling = ::FileOutputStream,
+            fallbackStageDir = null,
+            write = write
+        )
+    }
+
+    internal fun replaceInternal(
+        target: File,
+        tag: String,
+        openSibling: (File) -> FileOutputStream,
+        fallbackStageDir: File?,
+        write: (OutputStream) -> Boolean
+    ) {
         // Same directory so the rename stays on one filesystem; the leading dot keeps scanners off it.
         val tempFile = File(target.absoluteFile.parentFile, ".${target.name}.$tag.tmp")
+        val siblingStream = openSiblingOrNull(tempFile, openSibling)
+        if (siblingStream != null) {
+            replaceViaSibling(tempFile, siblingStream, target, write)
+        } else {
+            replaceViaStagedCopy(target, tag, fallbackStageDir, write)
+        }
+    }
+
+    private fun openSiblingOrNull(
+        tempFile: File,
+        openSibling: (File) -> FileOutputStream
+    ): FileOutputStream? = try {
+        openSibling(tempFile)
+    } catch (e: IOException) {
+        if (!isSiblingPermissionError(e)) throw e
+        Timber.d(e, "Sibling temp file creation refused (%s); falling back to private staging", tempFile.path)
+        null
+    }
+
+    private fun replaceViaSibling(
+        tempFile: File,
+        siblingStream: FileOutputStream,
+        target: File,
+        write: (OutputStream) -> Boolean
+    ) {
         var keepTempFile = false
         try {
-            val written = FileOutputStream(tempFile).use { out ->
+            val written = siblingStream.use { out ->
                 write(out).also { ok -> if (ok) out.fd.sync() }
             }
             if (!written) throw IOException("Failed to write the replacement of ${target.path}")
@@ -44,6 +94,48 @@ object InPlaceFileReplacer {
             }
         }
     }
+
+    private fun replaceViaStagedCopy(
+        target: File,
+        tag: String,
+        fallbackStageDir: File?,
+        write: (OutputStream) -> Boolean
+    ) {
+        val stagedFile = File.createTempFile("fms_${tag}_", ".tmp", fallbackStageDir)
+        try {
+            val written = FileOutputStream(stagedFile).use { out ->
+                write(out).also { ok -> if (ok) out.fd.sync() }
+            }
+            if (!written) throw IOException("Failed to write the replacement of ${target.path}")
+            overwriteInPlace(stagedFile, target)
+        } finally {
+            if (stagedFile.exists() && !stagedFile.delete()) {
+                Timber.w("Failed to delete staged temporary file: ${stagedFile.path}")
+            }
+        }
+    }
+
+    private fun overwriteInPlace(stagedFile: File, target: File) {
+        FileInputStream(stagedFile).use { input ->
+            FileOutputStream(target).use { out ->
+                input.copyTo(out)
+                out.flush()
+                out.fd.sync()
+            }
+        }
+    }
+
+    private fun isSiblingPermissionError(error: IOException): Boolean =
+        generateSequence<Throwable>(error) { it.cause }
+            .take(MAX_CAUSE_DEPTH)
+            .any { cause ->
+                val isErrnoPermission = cause is ErrnoException &&
+                    (cause.errno == OsConstants.EPERM || cause.errno == OsConstants.EACCES)
+                val message = cause.message
+                val hasPermissionToken = message != null &&
+                    (message.contains("EPERM") || message.contains("EACCES"))
+                isErrnoPermission || hasPermissionToken
+            }
 
     /** Encodes [bitmap] into [target] in the format its extension names. */
     fun replaceWithBitmap(target: File, bitmap: Bitmap, tag: String) {

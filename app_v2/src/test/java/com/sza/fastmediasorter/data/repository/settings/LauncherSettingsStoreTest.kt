@@ -47,6 +47,8 @@ class LauncherSettingsStoreTest {
         // S3284: the on-charge countdown ships off, so a plugged-in desktop stays lit. Literal for the
         // same reason as the line above.
         assertEquals(0, values.screenBlackoutTimeoutOnChargeSeconds)
+        // S5000: the charging hold ships off, so an existing install keeps its current screen behaviour.
+        assertFalse(values.keepScreenOnWhileCharging)
         // S2320: the shared launcher backdrop starts at 25% opacity, so a fresh install reads its
         // surfaces as plates over the wallpaper. Pinned as a literal - reading the constant the store
         // itself reads would compare it with itself and pin nothing.
@@ -256,6 +258,7 @@ class LauncherSettingsStoreTest {
                 allAppsSortDescending = true,
                 screenBlackoutTimeoutSeconds = 45,
                 screenBlackoutTimeoutOnChargeSeconds = 120,
+                keepScreenOnWhileCharging = true,
                 widgetBackdropAlpha = 0.25f,
                 weatherLastLocation = "50.45,30.52,Kyiv",
                 animationPalette = AppSettings.ANIMATION_PALETTE_GREEN,
@@ -299,6 +302,7 @@ class LauncherSettingsStoreTest {
             settings.launcherScreenBlackoutTimeoutOnChargeSeconds,
             values.screenBlackoutTimeoutOnChargeSeconds,
         )
+        assertEquals(settings.launcherKeepScreenOnWhileCharging, values.keepScreenOnWhileCharging)
         assertEquals(settings.launcherWidgetBackdropAlpha, values.widgetBackdropAlpha, 0.0f)
         assertEquals(settings.launcherTaskbarPlacement, values.taskbarPlacement)
         assertEquals(settings.launcherWallpaperMode, values.wallpaperMode)

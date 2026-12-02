@@ -483,7 +483,6 @@ class ImageLoadingManager(
         // Hide EPUB WebView and controls (they are for EPUB files only)
         binding.epubWebView.isVisible = false
         safeViews.epubControlsLayout.isVisible = false
-        binding.btnExitEpubFullscreen.isVisible = false
 
         // S0704: show the spinner after 1s if the load has not resolved, with a 30s safety net that
         // also surfaces the load-timeout toast (preserved from the legacy hideLoadingSafetyRunnable).

@@ -481,4 +481,9 @@
         Repro = 'pwsh -NoProfile -File scripts/quality/assert-android-xr-manifest.ps1 -ManifestPath app_v2/build/intermediates/merged_manifest/xrRelease/AndroidManifest.xml'
         Fix   = 'The merged xrRelease manifest violates Android XR requirements (missing android.software.xr.api.spatial tag, non-optional XR features, or invalid orientation/immersive declarations). Update app_v2/src/xr/AndroidManifest.xml to conform.'
     }
+
+    'docs-screenshots-clean' = @{
+        Repro = 'pwsh -NoProfile -File scripts/quality/assert-docs-screenshots-clean.ps1 -Gate -Files "<your,pngs>"'
+        Fix   = 'A changed PNG under documentation/assets/images/ carries debug-build marks (version overlay, -DEBUG suffix, Debug logs and test tools, Chucker, or debug launcher icon). Recapture the frame from standardRelease (com.sza.fastmediasorter) using scripts/docs/capture-docs-screenshots.ps1.'
+    }
 }

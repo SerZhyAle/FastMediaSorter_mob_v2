@@ -3,11 +3,13 @@ layout: doc
 title: "ऐप को अपनी होम स्क्रीन के रूप में इस्तेमाल करें - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-launcher-mode-hi.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="hi" dir="ltr" markdown="1">
 
-# 🖥️ ऐप को अपनी होम स्क्रीन के रूप में इस्तेमाल करें
+<a id="️-ऐप-को-अपनी-होम-स्क्रीन-के-रूप-में-इस्तेमाल-करें"></a>
+
+# ऐप को अपनी होम स्क्रीन के रूप में इस्तेमाल करें
 
 > **लेवल:** शुरुआती &bull; **एडिशन:** Standard / noLegal
 

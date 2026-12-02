@@ -309,6 +309,18 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
      */
     protected val isKeepingScreenAwake: Boolean get() = keepScreenAwakeDecision
 
+    /**
+     * S5000: re-runs the [keepScreenAwakeFor] chain against the last settings snapshot and applies it.
+     * For a subclass whose answer also depends on runtime state that is not a settings emission, such as
+     * the charger being plugged in; the settings collector alone would leave the old flag standing until
+     * the next unrelated settings change. No-op before the first snapshot has arrived.
+     */
+    protected fun refreshKeepScreenAwake() {
+        val settings = lastSecureFlagSettings ?: return
+        keepScreenAwakeDecision = keepScreenAwakeFor(settings)
+        applyKeepScreenAwake()
+    }
+
     // S1045: subclasses exposing credentials override to true so the secure flag is applied when the
     // user setting is ON. Default false clears the flag for ordinary screens.
     protected open fun isSensitiveScreen(): Boolean = false

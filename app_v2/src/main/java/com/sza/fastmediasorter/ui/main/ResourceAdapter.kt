@@ -449,6 +449,10 @@ class ResourceAdapter(
             return if (account != null) "${provider.name} ($account)" else "${provider.name} / ${resource.name}"
         }
 
+        /** A predefined virtual resource has no address a user could open; its comment line names it instead. */
+        fun showsAddressInList(resource: MediaResource): Boolean =
+            !VirtualPathUtils.isVirtualPath(resource.path)
+
         fun isQuickSlideshowEligible(resource: MediaResource): Boolean =
             resource.profile == ResourceProfile.AUDIO_LIBRARY ||
                 resource.profile == ResourceProfile.VIDEO_LIBRARY ||
@@ -838,7 +842,13 @@ class ResourceAdapter(
                     )
                 }
 
-                tvResourcePath.text = displayPath(resource)
+                if (showsAddressInList(resource)) {
+                    tvResourcePath.text = displayPath(resource)
+                    tvResourcePath.visibility = android.view.View.VISIBLE
+                } else {
+                    tvResourcePath.text = ""
+                    tvResourcePath.visibility = android.view.View.GONE
+                }
 
                 if (!resource.comment.isNullOrBlank()) {
                     tvResourceComment.text = resource.comment

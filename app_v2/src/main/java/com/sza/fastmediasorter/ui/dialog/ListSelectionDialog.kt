@@ -35,6 +35,9 @@ open class ListSelectionDialog<T>(
         binding = DialogListSelectionBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // dialog_list_selection.xml draws its own rounded surface (bg_copy_dialog); clearing the
+        // default opaque Dialog window background removes the white square corners behind it.
+        window?.setBackgroundDrawableResource(android.R.color.transparent)
         val width = (context.resources.displayMetrics.widthPixels * 0.85).toInt()
         window?.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
 

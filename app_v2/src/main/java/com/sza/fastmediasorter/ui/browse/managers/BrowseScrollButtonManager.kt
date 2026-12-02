@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.browse.managers
 
 import android.app.Activity
 import androidx.core.view.isVisible
+import androidx.core.view.updatePaddingRelative
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.sza.fastmediasorter.R
@@ -51,6 +52,26 @@ class BrowseScrollButtonManager(
 
         applyStripState(barScrollTop, R.id.actionBrowseScrollToTop, R.id.actionBrowsePageUp, !atTop)
         applyStripState(barScrollBottom, R.id.actionBrowsePageDown, R.id.actionBrowseScrollToBottom, !atBottom)
+        applyListGutter(barScrollTop.isVisible || barScrollBottom.isVisible)
+    }
+
+    /**
+     * The strips float over the list's end edge, which is where each row keeps its star and overflow
+     * buttons. A scrollable list always shows at least one strip, so the gutter does not flicker while
+     * scrolling; a list that fits on screen shows none and keeps its full width.
+     */
+    private fun applyListGutter(stripVisible: Boolean) {
+        val resources = activity.resources
+        val target = if (stripVisible) {
+            resources.getDimensionPixelSize(R.dimen.browse_scroll_button_size) +
+                resources.getDimensionPixelSize(R.dimen.browse_scroll_strip_margin_end) +
+                resources.getDimensionPixelSize(R.dimen.margin_small)
+        } else {
+            0
+        }
+        if (recyclerView.paddingEnd != target) {
+            recyclerView.updatePaddingRelative(end = target)
+        }
     }
 
     private fun applyStripState(bar: ActionBarView, firstAction: Int, secondAction: Int, visible: Boolean) {

@@ -360,7 +360,6 @@ internal class PlayerVrLaunchManager(
                 binding.tvAnimatedBadge.takeIf { it.isVisible },
                 binding.sleepTimerBadge.takeIf { it.isVisible },
                 binding.tvPlayerFpsOverlay.takeIf { it.isVisible },
-                binding.btnExitEpubFullscreen?.takeIf { it.isVisible },
             )
             val top = anchors.fold(defaultTop) { currentTop, view ->
                 maxOf(currentTop, view.top + view.height + spacing)

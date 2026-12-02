@@ -26,6 +26,7 @@ import com.sza.fastmediasorter.ui.game.helpers.GameInputManager
 import com.sza.fastmediasorter.ui.game.helpers.GameModeMenuManager
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.utils.getStatusBarHeightSafe
+import com.sza.fastmediasorter.utils.matchSystemBarIconsToBackground
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -59,6 +60,11 @@ class GameActivity : BaseActivity<ActivityGameBinding>() {
         super.onCreate(savedInstanceState)
         if (shouldEnableEdgeToEdge() || Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             applySystemBarInsets()
+        }
+        // This screen opts out of BaseActivity edge-to-edge, so enableEdgeToEdge() does not set
+        // system bar icon contrast and light icons disappear on a light window background.
+        if (!shouldEnableEdgeToEdge()) {
+            matchSystemBarIconsToBackground()
         }
     }
 

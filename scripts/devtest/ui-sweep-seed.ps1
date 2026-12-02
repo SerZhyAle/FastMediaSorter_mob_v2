@@ -46,6 +46,11 @@
 .PARAMETER SkipGenerate
     Push the corpus already under temp/S2380/media/ instead of regenerating it.
 
+.PARAMETER SkipWizard
+    Leave the first-run wizard alone (step 7). The wizard preference is written through `run-as`, which a build
+    that is not debuggable (a release build) refuses; with this switch the seed ends after the permission grants
+    and the caller completes the wizard on the device. Exit 0 then means "media and permissions", not "wizard".
+
 .EXAMPLE
     pwsh -NoProfile -File scripts/devtest/ui-sweep-seed.ps1 -DeviceId emulator-5554
 
@@ -64,7 +69,8 @@ param(
     [string]$DeviceId,
     [string]$Root = '/sdcard/Download/FastMediaSorter_UiSweep',
     [string]$Package = 'com.sza.fastmediasorter.debug',
-    [switch]$SkipGenerate
+    [switch]$SkipGenerate,
+    [switch]$SkipWizard
 )
 
 $repoRoot  = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -226,6 +232,11 @@ foreach ($permission in $MEDIA_PERMISSIONS) {
 # one part of the sweep that navigates blind - exactly what the declared catalog exists to avoid.
 # The app must NOT be running for this write: SharedPreferences flushes its in-memory copy on exit
 # and would overwrite the file underneath us.
+if ($SkipWizard) {
+    Write-Host "[7/7] Skipping the first-run wizard (-SkipWizard)."
+    Write-Host "SEED OK: $($localFiles.Count) file(s) under $Root, $($MEDIA_PERMISSIONS.Count) permission(s) granted to $Package, first-run wizard left to the caller"
+    exit 0
+}
 Write-Host "[7/7] Marking the first-run wizard complete.."
 $null = Invoke-DeviceShell "am force-stop $Package"
 $welcomeXml = @"

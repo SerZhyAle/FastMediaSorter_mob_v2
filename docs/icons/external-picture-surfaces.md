@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.10.07 13:55</sub>
+<sub class="doc-stamp">26.12.02 03:45</sub>
 
 # Surfaces that show an external picture
 
@@ -31,7 +31,7 @@ surface opened - is the remaining evidence.
 
 ## Home widgets
 
-- **Now-playing widget artwork** - `widget/AudioNowPlayingWidgetProvider.kt`. Stands for `content.audio`. A remote or unreadable artwork URI now gets `ic_audio` on the plate (`WidgetPlateGlyph.drawableUriOrNull`). Fixed by S3444 - the launcher drew an empty slot.
+- **Now-playing widget artwork** - `widget/AudioNowPlayingWidgetProvider.kt`. Stands for `content.audio`. The artwork is decoded in our process and handed over as a bitmap (`WidgetPictureBitmap`); a remote, unreadable or undecodable artwork URI gets `ic_audio` on the plate. Fixed by S3444 - the launcher drew an empty slot; by S5057 - the launcher's own uid had no access to a `content://media` or private-cache artwork URI.
 - **Photo frame widget** - `widget/RandomPhotoFrameWidgetProvider.kt`. Stands for `content.image`. Not configured, empty, or a cached photo that is gone: `ic_image` with a text overlay. Fixed by S3444 - an evicted cache file drew an empty slot.
 - **Stream launch widget** - `widget/StreamLaunchWidgetProvider.kt`. No stored icon: `ic_stream` on the plate. Holds.
 

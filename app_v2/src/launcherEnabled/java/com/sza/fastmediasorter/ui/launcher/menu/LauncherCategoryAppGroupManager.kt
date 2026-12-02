@@ -31,6 +31,7 @@ class LauncherCategoryAppGroupManager {
         val sections = catalog.orderedCategories(labelOf).mapNotNull { category ->
             val members = membersById[category.id] ?: return@mapNotNull null
             section(KEY_PREFIX + category.id, labelOf(category), members, expandedKeys, reorderTargetKey)
+                .copy(color = category.color)
         }
         val unknownSection = unknown.takeIf { it.isNotEmpty() }
             ?.let { section(KEY_UNKNOWN, unknownLabel, it, expandedKeys, reorderTargetKey) }

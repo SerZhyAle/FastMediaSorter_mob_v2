@@ -3,14 +3,19 @@ package com.sza.fastmediasorter.ui.settings.ticket
 import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.View
 import android.widget.ArrayAdapter
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.snackbar.Snackbar
@@ -27,6 +32,7 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketProject
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketAttachmentPickerManager
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketDestinationPickerManager
+import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketRefusalTextManager
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketVoiceRecordManager
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
@@ -53,6 +59,7 @@ class TicketComposerActivity : AppCompatActivity() {
     private var outboxAdapter: TicketRowAdapter? = null
     private var destinationPicker: TicketDestinationPickerManager? = null
     private var shownProjects: List<TicketProject>? = null
+    private var projectsBound = false
     private var shownDestinations: FeedbackFolderChoice? = null
     private var handledSends = 0
 
@@ -77,6 +84,7 @@ class TicketComposerActivity : AppCompatActivity() {
         binding = ActivityTicketComposerBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.root.applySystemBarInsetPadding()
+        liftActionsAboveKeyboard()
 
         val form = binding.composer
         val recorder = TicketVoiceRecordManager(this)
@@ -123,12 +131,49 @@ class TicketComposerActivity : AppCompatActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_F1 &&
-            HelpOpenManager.openIfPresent(this, HELP_SURFACE_ID, null)
-        ) {
-            return true
+        val handled = when (keyCode) {
+            KeyEvent.KEYCODE_F1 -> HelpOpenManager.openIfPresent(this, HELP_SURFACE_ID, null)
+            KeyEvent.KEYCODE_DPAD_DOWN -> enterActionPairAtClose()
+            else -> false
         }
-        return super.onKeyDown(keyCode, event)
+        return handled || super.onKeyDown(keyCode, event)
+    }
+
+    /**
+     * Edge to edge, the window no longer resizes for the keyboard on API 30+, so the root's system-bar
+     * padding leaves Close and Send under the keyboard and a tap on them reaches a key. The pair rises by
+     * the part of the keyboard the navigation-bar padding does not already cover; the scrolling body
+     * above it shrinks to match.
+     */
+    private fun liftActionsAboveKeyboard() {
+        val actions = binding.ticketActions
+        val basePadding = actions.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(actions) { view, insets ->
+            view.updatePadding(bottom = basePadding + keyboardOverlap(insets))
+            insets
+        }
+    }
+
+    private fun keyboardOverlap(insets: WindowInsetsCompat): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            (keyboard - bars).coerceAtLeast(0)
+        } else {
+            0
+        }
+
+    /**
+     * Leaving the form downward, the geometric search picks Send: it sits under the trailing remove
+     * icon of the last row, and Close is not under it. Entering the pair at Close keeps the order
+     * Close -> Send that the focus chain of the form promises.
+     */
+    private fun enterActionPairAtClose(): Boolean {
+        val focused = currentFocus
+        val leavesIntoSend = focused != null &&
+            focused !== binding.btnTicketClose &&
+            focused.focusSearch(View.FOCUS_DOWN) === binding.btnTicketSend
+        return leavesIntoSend && binding.btnTicketClose.requestFocus()
     }
 
     /** F1 and the "?" button both resolve [HELP_SURFACE_ID], so they give one answer. */
@@ -150,7 +195,9 @@ class TicketComposerActivity : AppCompatActivity() {
                 )
             }
         )
-        if (state.projectsLoaded && shownProjects !== state.projects) bindProjects(state.projects)
+        if (state.projectsLoaded && (!projectsBound || shownProjects !== state.projects)) {
+            bindProjects(state.projects)
+        }
         form.tvTicketProjectsHint.isVisible = state.projectsLoaded && state.projects == null
         destinationPicker?.render(shownDestinations ?: FeedbackFolderChoice(), state.destinationId)
         val working = state.busy || state.buildingLogs
@@ -187,6 +234,7 @@ class TicketComposerActivity : AppCompatActivity() {
 
     private fun bindProjects(projects: List<TicketProject>?) {
         shownProjects = projects
+        projectsBound = true
         val labels = listOf(getString(R.string.ticket_inbox_project_none)) +
             projects.orEmpty().map { "${it.name} (${it.key})" }
         binding.composer.spinnerTicketProject.adapter =
@@ -233,7 +281,8 @@ class TicketComposerActivity : AppCompatActivity() {
             }
         TicketOutboxState.PROCESSED ->
             getString(R.string.ticket_inbox_state_processed, entry.tickets.joinToString(", "))
-        TicketOutboxState.FAILED -> getString(R.string.ticket_inbox_state_failed, entry.failure.orEmpty())
+        TicketOutboxState.FAILED ->
+            getString(R.string.ticket_inbox_state_failed, TicketRefusalTextManager(this).line(entry.failure))
     }
 
     private fun toggleVoice() {

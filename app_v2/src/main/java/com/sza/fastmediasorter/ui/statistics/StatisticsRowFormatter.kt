@@ -8,6 +8,7 @@ import com.sza.fastmediasorter.domain.model.Quantity
 import com.sza.fastmediasorter.domain.stats.MediaActionCounts
 import com.sza.fastmediasorter.domain.stats.StatsMediaType
 import dagger.hilt.android.EntryPointAccessors
+import java.math.BigInteger
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -69,26 +70,45 @@ object StatisticsRowFormatter {
             .format(Quantity.Date(epochMs), entryPoint.unitSystemProvider().value)
     }
 
+    private const val PERCENT_MAX = 100
+    private val PERCENT_SCALE_BIG: BigInteger = BigInteger.valueOf(PERCENT_MAX.toLong())
+
     /**
      * Per-type processed-file totals for the distribution bar. Each entry's weight is
-     * copied + moved + deleted; the percentage is of the grand total. Types with zero weight
-     * are dropped so the legend never carries a meaningless 0 % entry.
+     * copied + moved + deleted; integer percentages use largest-remainder (Hamilton) apportionment
+     * so every non-empty distribution sums to 100 %. Zero-weight types are dropped.
      */
     fun buildDistribution(byType: Map<StatsMediaType, MediaActionCounts>): List<DistributionSlice> {
         val weights = byType.mapValues { (_, counts) -> counts.copied + counts.moved + counts.deleted }
             .filterValues { it > 0L }
         val total = weights.values.sum()
         if (total <= 0L) return emptyList()
-        return StatsMediaType.entries
-            .filter { weights.containsKey(it) }
-            .map { type ->
-                val weight = weights.getValue(type)
-                DistributionSlice(
-                    type = type,
-                    value = weight,
-                    percent = (weight * 100.0 / total).toInt().coerceIn(0, 100),
-                )
-            }
+        val activeTypes = StatsMediaType.entries.filter { weights.containsKey(it) }
+        val totalBig = BigInteger.valueOf(total)
+        val floors = IntArray(activeTypes.size)
+        val remainders = Array(activeTypes.size) { BigInteger.ZERO }
+        for (index in activeTypes.indices) {
+            val scaled = BigInteger.valueOf(weights.getValue(activeTypes[index])).multiply(PERCENT_SCALE_BIG)
+            val (quotient, remainder) = scaled.divideAndRemainder(totalBig)
+            floors[index] = quotient.toInt()
+            remainders[index] = remainder
+        }
+        val remaining = (PERCENT_MAX - floors.sum()).coerceIn(0, activeTypes.size)
+        val boostOrder = activeTypes.indices.sortedWith(
+            compareByDescending<Int> { remainders[it] }
+                .thenByDescending { weights.getValue(activeTypes[it]) }
+                .thenBy { it }
+        )
+        for (i in 0 until remaining) {
+            floors[boostOrder[i]] += 1
+        }
+        return activeTypes.mapIndexed { index, type ->
+            DistributionSlice(
+                type = type,
+                value = weights.getValue(type),
+                percent = floors[index].coerceIn(0, PERCENT_MAX),
+            )
+        }
     }
 }
 

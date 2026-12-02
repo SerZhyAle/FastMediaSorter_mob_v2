@@ -65,8 +65,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/margin_tiny"
                 android:layout_marginBottom="@dimen/margin_small"
-                app:sdr_fieldMaxWidth="@dimen/settings_dropdown_compact_width"
-                app:sdr_inline="true"
+                app:sdr_valueAsText="true"
                 app:sdr_title="@string/launcher_settings_screen_count_title" />
 
             <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
@@ -276,8 +275,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/margin_tiny"
-                    app:sdr_fieldMaxWidth="@dimen/settings_dropdown_compact_width"
-                    app:sdr_inline="true"
+                    app:sdr_valueAsText="true"
                     app:sdr_title="@string/launcher_settings_animation_palette_title" />
 
             </LinearLayout>

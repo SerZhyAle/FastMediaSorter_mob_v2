@@ -11,6 +11,7 @@ import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityNetworkMonitorBinding
+import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
 import com.sza.fastmediasorter.ui.main.MainActivity
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.NetworkMonitorSectionHost
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.NetworkMonitorSectionNavigator
@@ -55,6 +56,7 @@ class NetworkMonitorActivity : BaseActivity<ActivityNetworkMonitorBinding>(), Ne
     // S4328: the "?" help action rides the support action bar; BaseActivity routes its click.
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_help_action, menu)
+        HelpToolbarEntryManager.tintHelpAction(binding.toolbar, menu)
         return true
     }
 

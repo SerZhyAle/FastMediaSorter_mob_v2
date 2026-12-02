@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -38,20 +39,26 @@ import com.sza.fastmediasorter.wear.domain.model.WearContentType
 import com.sza.fastmediasorter.wear.domain.model.WearThumbnail
 import com.sza.fastmediasorter.wear.ui.apps.WearAppAccentCatalog
 import com.sza.fastmediasorter.wear.ui.apps.WearAppIconCatalog
+import com.sza.fastmediasorter.wear.ui.common.CellCaption
 import com.sza.fastmediasorter.wear.ui.common.ContentTypeCatalog
+import com.sza.fastmediasorter.wear.ui.common.LocalWearCaptionGroup
 import com.sza.fastmediasorter.wear.ui.common.SingleColumnTileCell
 import com.sza.fastmediasorter.wear.ui.common.ThumbnailCell
 import com.sza.fastmediasorter.wear.ui.common.WEAR_LIST_UNTITLED_ANCHOR
 import com.sza.fastmediasorter.wear.ui.common.WearBackAffordance
 import com.sza.fastmediasorter.wear.ui.common.WearBackAffordanceRole
+import com.sza.fastmediasorter.wear.ui.common.WearCaptionGroup
 import com.sza.fastmediasorter.wear.ui.common.WearListColumn
 import com.sza.fastmediasorter.wear.ui.common.WearScreenOffAffordance
 import com.sza.fastmediasorter.wear.ui.common.WearScreenScaffold
 import com.sza.fastmediasorter.wear.ui.common.rememberCloseAppAction
 import com.sza.fastmediasorter.wear.ui.common.rememberMinimizeAppAction
+import com.sza.fastmediasorter.wear.ui.common.rememberWearCaptionGroup
 import com.sza.fastmediasorter.wear.ui.common.rememberWearListState
+import com.sza.fastmediasorter.wear.ui.common.rememberWidestCaptionWordDp
 import com.sza.fastmediasorter.wear.ui.common.wearBackAffordanceInset
 import com.sza.fastmediasorter.wear.ui.common.wearBoundedViewportInset
+import com.sza.fastmediasorter.wear.ui.common.wearListRowWidth
 import com.sza.fastmediasorter.wear.ui.icon.WearResourceIconRegistry
 import com.sza.fastmediasorter.wear.ui.navigation.WearRoutes
 import com.sza.fastmediasorter.wear.ui.testing.WearTestTags
@@ -61,6 +68,7 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 
 private const val SINGLE_COLUMN = 1
+private const val CELL_CAPTION_LINES = 2
 private val GRID_GAP = GridColumnFit.DEFAULT_GAP_DP.dp
 
 @Composable
@@ -77,21 +85,12 @@ fun HomeScreen(
     // No title item here, so the second data row is item 1 (S2466).
     val listState =
         rememberWearListState(initialCenterItemIndex = WEAR_LIST_UNTITLED_ANCHOR, positionKey = WearRoutes.HOME)
+    val captionFit = rememberHomeCaptionFit(sections = uiState.sections, shortcuts = uiState.lastUsedResources)
     // Resolved here rather than inside the item slot: a slot is not the screen's remember scope, so
     // the action would be rebuilt every time the bar scrolls back into composition.
     val closeApp = rememberCloseAppAction()
     val minimizeApp = rememberMinimizeAppAction()
-    val shortcutClickScope = rememberCoroutineScope()
-    // A channel shortcut prepares playback before it answers, so a second tap during that wait would
-    // start a second resolve and push the destination twice; a tap while one runs is ignored.
-    val shortcutJob = remember { mutableStateOf<Job?>(null) }
-    val openShortcut: (HomeSection) -> Unit = { section ->
-        if (shortcutJob.value?.isActive != true) {
-            shortcutJob.value = shortcutClickScope.launch {
-                viewModel.resolveShortcutRoute(section)?.let(navController::navigate)
-            }
-        }
-    }
+    val openShortcut = rememberShortcutOpener(navController, viewModel)
 
     WearScreenScaffold(
         contentPadding = PaddingValues(0.dp),
@@ -101,7 +100,14 @@ fun HomeScreen(
         // The column count comes from the width this composable actually gets, never from the mode
         // name - a narrow round watch cannot give three columns a 48 dp target (strategic ADR-2).
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val columns = GridColumnFit.columnsFor(uiState.viewMode, maxWidth.value.toInt())
+            val rowWidthDp = wearListRowWidth(maxWidth).value.toInt()
+            // S5036: the tap-target rule alone gave "Трансляции" 57 dp for a wider word at three columns
+            // and every caption then shrank or truncated on its own; the widest section word decides.
+            val columns = GridColumnFit.columnsFittingLabel(
+                columns = GridColumnFit.columnsFor(uiState.viewMode, rowWidthDp),
+                availableWidthDp = rowWidthDp,
+                widestLabelDp = captionFit.widestSectionWordDp
+            )
             // S3362: the store build's fresh home is one section and the command bar. Laid out from
             // the top, that section's full-width row stands where the round glass is narrowest and its
             // bounds leave the glass on the 227 dp review emulator; centred, both rows sit where it is
@@ -134,6 +140,7 @@ fun HomeScreen(
                 lastUsedItems(
                     shortcuts = uiState.lastUsedResources,
                     columns = columns,
+                    captionGroup = captionFit.shortcutGroup,
                     getFaviconTile = viewModel::getFaviconTile,
                     onSectionClick = openShortcut
                 )
@@ -141,6 +148,7 @@ fun HomeScreen(
                 sectionItems(
                     sections = uiState.sections,
                     columns = columns,
+                    captionGroup = captionFit.sectionGroup,
                     getFaviconTile = viewModel::getFaviconTile,
                     // S2751: the predefined rows resolve through the same path the shortcut row
                     // above uses. A catalogued section carries no address of its own any more - it is
@@ -188,6 +196,51 @@ fun HomeScreen(
 }
 
 @Composable
+private fun rememberShortcutOpener(navController: NavController, viewModel: HomeViewModel): (HomeSection) -> Unit {
+    val clickScope = rememberCoroutineScope()
+    // A channel shortcut prepares playback before it answers, so a second tap during that wait would
+    // start a second resolve and push the destination twice; a tap while one runs is ignored.
+    val job = remember { mutableStateOf<Job?>(null) }
+    return { section ->
+        if (job.value?.isActive != true) {
+            job.value = clickScope.launch {
+                viewModel.resolveShortcutRoute(section)?.let(navController::navigate)
+            }
+        }
+    }
+}
+
+/**
+ * What the home grid needs to keep its captions whole and equal (S5036).
+ *
+ * The section rows and the shortcut row get a caption group each rather than one between them: the
+ * shortcut captions are the owner's own channel and resource names, and a long one stepping a shared size
+ * down would shrink every fixed section caption below it. [widestSectionWordDp] is measured over the
+ * sections alone for the same reason - a long channel name must not decide the column count.
+ */
+private class HomeCaptionFit(
+    val sectionGroup: WearCaptionGroup,
+    val shortcutGroup: WearCaptionGroup,
+    val widestSectionWordDp: Int
+)
+
+@Composable
+private fun rememberHomeCaptionFit(sections: List<HomeSection>, shortcuts: List<HomeSection>): HomeCaptionFit {
+    val sectionLabels = sections.map { section -> section.dynamicLabel ?: stringResource(section.labelRes) }
+    val shortcutLabels = shortcuts.map { section -> section.dynamicLabel ?: stringResource(section.labelRes) }
+    return HomeCaptionFit(
+        sectionGroup = rememberWearCaptionGroup(sectionLabels),
+        shortcutGroup = rememberWearCaptionGroup(shortcutLabels),
+        widestSectionWordDp = rememberWidestCaptionWordDp(sectionLabels)
+    )
+}
+
+@Composable
+private fun WithCaptionGroup(group: WearCaptionGroup, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalWearCaptionGroup provides group, content = content)
+}
+
+@Composable
 private fun BoxScope.HomeSleepAffordance(minimizeApp: () -> Unit) {
     WearScreenOffAffordance(
         onClick = {
@@ -214,25 +267,30 @@ private fun homeViewportInset(): Dp = wearBoundedViewportInset()
 private fun ScalingLazyListScope.sectionItems(
     sections: List<HomeSection>,
     columns: Int,
+    captionGroup: WearCaptionGroup,
     getFaviconTile: suspend (Int?) -> Bitmap?,
     onSectionClick: (HomeSection) -> Unit
 ) {
     if (columns == SINGLE_COLUMN) {
         items(sections) { section ->
-            HomeSectionChip(
-                section = section,
-                getFaviconTile = getFaviconTile,
-                onClick = { onSectionClick(section) }
-            )
+            WithCaptionGroup(captionGroup) {
+                HomeSectionChip(
+                    section = section,
+                    getFaviconTile = getFaviconTile,
+                    onClick = { onSectionClick(section) }
+                )
+            }
         }
     } else {
         items(sections.chunked(columns)) { rowSections ->
-            HomeSectionRow(
-                sections = rowSections,
-                columns = columns,
-                getFaviconTile = getFaviconTile,
-                onSectionClick = onSectionClick
-            )
+            WithCaptionGroup(captionGroup) {
+                HomeSectionRow(
+                    sections = rowSections,
+                    columns = columns,
+                    getFaviconTile = getFaviconTile,
+                    onSectionClick = onSectionClick
+                )
+            }
         }
     }
 }
@@ -248,27 +306,32 @@ private fun ScalingLazyListScope.sectionItems(
 private fun ScalingLazyListScope.lastUsedItems(
     shortcuts: List<HomeSection>,
     columns: Int,
+    captionGroup: WearCaptionGroup,
     getFaviconTile: suspend (Int?) -> Bitmap?,
     onSectionClick: (HomeSection) -> Unit
 ) {
     if (columns == SINGLE_COLUMN) {
         items(shortcuts) { section ->
-            HomeSectionChip(
-                section = section,
-                getFaviconTile = getFaviconTile,
-                onClick = { onSectionClick(section) }
-            )
+            WithCaptionGroup(captionGroup) {
+                HomeSectionChip(
+                    section = section,
+                    getFaviconTile = getFaviconTile,
+                    onClick = { onSectionClick(section) }
+                )
+            }
         }
     } else {
         item {
-            HomeSectionRow(
-                // Never more cells than the row was measured for: GridColumnFit can refuse the mode's
-                // requested column count on a narrow round display (strategic ADR-2).
-                sections = shortcuts.take(columns),
-                columns = columns,
-                getFaviconTile = getFaviconTile,
-                onSectionClick = onSectionClick
-            )
+            WithCaptionGroup(captionGroup) {
+                HomeSectionRow(
+                    // Never more cells than the row was measured for: GridColumnFit can refuse the mode's
+                    // requested column count on a narrow round display (strategic ADR-2).
+                    sections = shortcuts.take(columns),
+                    columns = columns,
+                    getFaviconTile = getFaviconTile,
+                    onSectionClick = onSectionClick
+                )
+            }
         }
     }
 }
@@ -348,7 +411,8 @@ private fun HomeSectionCell(
         thumbnail = thumbnail,
         caption = label,
         onClick = onClick,
-        modifier = modifier.testTag(WearTestTags.homeSection(section.id))
+        modifier = modifier.testTag(WearTestTags.homeSection(section.id)),
+        captionLayout = CellCaption(maxLines = CELL_CAPTION_LINES)
     ) { glyphModifier ->
         val glyph = glyphFor(section)
         Icon(

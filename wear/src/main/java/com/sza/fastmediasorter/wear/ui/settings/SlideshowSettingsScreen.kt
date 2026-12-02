@@ -28,6 +28,7 @@ import com.sza.fastmediasorter.wear.ui.common.WearSettingsRow
 import com.sza.fastmediasorter.wear.ui.common.WearSettingsStepperCell
 import com.sza.fastmediasorter.wear.ui.common.packSettingsRows
 import com.sza.fastmediasorter.wear.ui.common.rememberWearListState
+import com.sza.fastmediasorter.wear.ui.common.wearListRowWidth
 import com.sza.fastmediasorter.wear.util.GridColumnFit
 
 private const val THREE_SECONDS = 3
@@ -90,7 +91,7 @@ fun SlideshowSettingsScreen(
         positionIndicator = { PositionIndicator(listState) }
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val columns = GridColumnFit.columnsFor(WearViewMode.GRID_2, maxWidth.value.toInt())
+            val columns = GridColumnFit.columnsFor(WearViewMode.GRID_2, wearListRowWidth(maxWidth).value.toInt())
             WearListColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = listState

@@ -301,4 +301,6 @@
     <string name="drive_channel_send_waiting_any">Waiting for one of your devices to receive it via Google Drive.</string>
     <string name="drive_channel_consent_required">Google Drive has not given this app its own folder yet. Allow it to send and receive files between your devices. Nothing was deleted.</string>
     <string name="drive_channel_consent_allow">Allow</string>
+    <string name="settings_profile_confirm_title">Switch to the \"%1$s\" profile?</string>
+    <string name="settings_profile_confirm_apply">Switch</string>
 </resources>

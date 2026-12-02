@@ -3,9 +3,11 @@ layout: doc
 title: "Автобэкап фото на ПК по расписанию - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-camera-backup-ru.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 📷 Автобэкап фото на ПК по расписанию
+<a id="-автобэкап-фото-на-пк-по-расписанию"></a>
+
+# Автобэкап фото на ПК по расписанию
 
 > **Уровень:** Начинающий &bull; **Время:** ~15 минут на настройку &bull; **Версия:** Standard, Photos, Legacy, VR, noLegal (нужны сетевые источники - в Lite их нет)
 

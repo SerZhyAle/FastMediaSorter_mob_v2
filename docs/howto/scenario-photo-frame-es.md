@@ -3,11 +3,13 @@ layout: doc
 title: "Marco de Fotos Digital en Tablet - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-photo-frame-es.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="es" dir="ltr" markdown="1">
 
-# 🖼️ Marco de Fotos Digital en Tablet
+<a id="️-marco-de-fotos-digital-en-tablet"></a>
+
+# Marco de Fotos Digital en Tablet
 
 > **Nivel:** Principiante &bull; **Tiempo:** ~15 minutos &bull; **Edición:** Standard, Photos, Legacy, VR, noLegal (para fotos en NAS/nube) o cualquier edición (para fotos locales)
 

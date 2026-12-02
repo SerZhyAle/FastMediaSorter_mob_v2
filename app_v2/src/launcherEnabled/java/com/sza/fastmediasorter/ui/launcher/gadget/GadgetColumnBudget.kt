@@ -25,4 +25,20 @@ object GadgetColumnBudget {
         }
         return kept
     }
+
+    /**
+     * S5011: how many leading lines of a multi-line caption fit [roomPx], at least one.
+     *
+     * [lineBottomsPx] holds each laid-out line's bottom edge as `Layout.getLineBottom` reports it, and
+     * [chromePx] the vertical padding and margins around the text. Never zero for a non-empty caption:
+     * whether even one line fits is [keptLines]'s question, answered on the height this result gives, so
+     * a caption that has no room at all is dropped whole rather than shown half cut.
+     */
+    fun fittingLines(roomPx: Int, lineBottomsPx: IntArray, chromePx: Int): Int {
+        var lines = lineBottomsPx.size
+        while (lines > 1 && lineBottomsPx[lines - 1] + chromePx > roomPx) {
+            lines--
+        }
+        return lines
+    }
 }

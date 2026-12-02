@@ -1,7 +1,6 @@
 package com.sza.fastmediasorter.ui.main.helpers
 
 import android.Manifest
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
@@ -14,14 +13,15 @@ import com.sza.fastmediasorter.core.compat.ChromeOsCompat
 import com.sza.fastmediasorter.core.util.PermissionHelper
 import com.sza.fastmediasorter.core.util.SettingsIntentLauncher
 import com.sza.fastmediasorter.core.util.StoragePermissionRule
-import com.sza.fastmediasorter.ui.common.permissions.permissionRationale
+import com.sza.fastmediasorter.ui.common.permissions.permissionRationaleNamed
 import com.sza.fastmediasorter.util.showBoundToHost
 import timber.log.Timber
 
 /**
  * Encapsulates the storage permission startup flow: checks current state, asks once per session,
- * persists "asked" flag, and launches the platform-appropriate permission UI (settings on R+,
- * runtime dialog otherwise).
+ * and launches the platform-appropriate permission UI (settings on R+, runtime dialog otherwise).
+ * It stores nothing: the former persisted "asked" flag had no reader, and its read and write were
+ * main-thread disk access on every resume of a screen without the permission (S4912).
  *
  * Extracted from MainActivity to keep the activity below the 1000-line cap.
  */
@@ -56,21 +56,8 @@ class MainStoragePermissionsHelper(
         if (permissionCheckDoneThisSession) return
         permissionCheckDoneThisSession = true
 
-        if (!wasStoragePermissionRequested()) {
-            markStoragePermissionRequested()
-        }
+        Timber.d("S4912: storage rationale shown with no persisted asked flag read or written")
         showStoragePermissionRequestDialog()
-    }
-
-    private fun wasStoragePermissionRequested(): Boolean =
-        activity.getSharedPreferences(PREFS_NAME_APP, Context.MODE_PRIVATE)
-            .getBoolean(KEY_STORAGE_PERMISSION_REQUESTED, false)
-
-    private fun markStoragePermissionRequested() {
-        activity.getSharedPreferences(PREFS_NAME_APP, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(KEY_STORAGE_PERMISSION_REQUESTED, true)
-            .apply()
     }
 
     private fun showStoragePermissionRequestDialog() {
@@ -89,7 +76,7 @@ class MainStoragePermissionsHelper(
             StoragePermissionRule.requiredPermissions().firstOrNull()
                 ?: Manifest.permission.READ_EXTERNAL_STORAGE
         }
-        val message = activity.permissionRationale(permission)
+        val message = activity.permissionRationaleNamed(permission)
         rationaleDialog = MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.permissions_required_title)
             .setMessage(message)
@@ -124,10 +111,5 @@ class MainStoragePermissionsHelper(
         } else {
             storagePermissionLauncher.launch(PermissionHelper.getStoragePermissionsArray())
         }
-    }
-
-    companion object {
-        private const val PREFS_NAME_APP = "app_prefs"
-        private const val KEY_STORAGE_PERMISSION_REQUESTED = "storage_permission_requested"
     }
 }

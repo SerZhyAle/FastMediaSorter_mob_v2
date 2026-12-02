@@ -344,3 +344,7 @@ docs/DEVICE_FLEET.md
 # off every commit, so a clean checkout ran their rules with no baseline at all.
 !scripts/quality/anonymous-typetoken-baseline.txt
 !scripts/quality/layout-m2-tokens-baseline.txt
+
+# S4980: out/ and *token* above hid hash-pinned identity assets from git, breaking fresh clones.
+!assets/identity/out/
+!assets/identity/family/tokens.json

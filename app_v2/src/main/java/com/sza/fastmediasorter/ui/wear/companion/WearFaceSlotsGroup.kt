@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -62,8 +63,8 @@ private const val DIALOG_MAX_HEIGHT_FRACTION = 0.85f
  * data or a system value.
  *
  * A picker dialog matching the gesture-action picker style: sectioned entries, vector icons, trailing
- * checkmarks and highlight on active choice, responsive sizing in portrait/landscape, and sticky header
- * with current selection preview.
+ * checkmarks and highlight on active choice, responsive sizing in portrait/landscape, and a title over a
+ * divider. The active choice is shown once, as its highlighted list row (S5050).
  */
 @Composable
 fun WearFaceSlotsGroup(viewModel: WearFaceSlotsViewModel) {
@@ -209,7 +210,7 @@ private fun FaceSlotPickerDialog(
                     .fillMaxSize()
                     .padding(SPACING_CARD)
             ) {
-                FaceSlotPickerHeader(slot = slot, selected = selected)
+                FaceSlotPickerHeader(slot = slot)
                 FaceSlotPickerList(
                     listState = listState,
                     selected = selected,
@@ -235,45 +236,16 @@ private fun FaceSlotPickerDialog(
 }
 
 @Composable
-private fun FaceSlotPickerHeader(slot: WearFaceSlot, selected: WearFaceSlotOption) {
+private fun FaceSlotPickerHeader(slot: WearFaceSlot) {
     Text(
         text = stringResource(slot.labelRes()),
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.padding(bottom = SPACING_TINY)
     )
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = SPACING_SMALL)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = SPACING_SMALL, vertical = SPACING_TINY),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                painter = painterResource(selected.iconRes()),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
-            )
-            Column(modifier = Modifier.padding(start = SPACING_TINY)) {
-                Text(
-                    text = stringResource(selected.labelRes()),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = stringResource(selected.behaviorRes()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-    }
+    // The list opens scrolled to the active row; at the end of the list that stops on a part-visible row,
+    // and without an edge its clipped text reads as a line of the dialog itself.
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable

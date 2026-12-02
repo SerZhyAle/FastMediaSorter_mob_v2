@@ -3,9 +3,11 @@ layout: doc
 title: "Порядок в загрузках (Quick Sort) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-download-organizer-ru.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 🧹 Порядок в загрузках - сортировка одним касанием
+<a id="-порядок-в-загрузках---сортировка-одним-касанием"></a>
+
+# Порядок в загрузках - сортировка одним касанием
 
 > **Уровень:** Начинающий &bull; **Версия:** Любая (Standard, Lite, Photos, Legacy, VR, noLegal)
 

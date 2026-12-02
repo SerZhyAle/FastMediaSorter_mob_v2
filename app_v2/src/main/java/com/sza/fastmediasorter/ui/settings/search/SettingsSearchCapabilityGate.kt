@@ -71,7 +71,7 @@ class SettingsSearchCapabilityGate @Inject constructor(
         // Mic recording - OperationsCaptureManager.
         "rowMicRecordingEnabled",
         "rowMicRecordingAskFilename",
-        "btnSelectMicRecordingDest" -> mediaCapabilities.supportsMicRecording
+        "rowMicRecordingDest" -> mediaCapabilities.supportsMicRecording
         // Background audio - PlaybackSettingsFragment (whole card hidden, header included).
         "rowEnablePersistentAudioPlayback",
         "rowShowNowPlayingPanel",

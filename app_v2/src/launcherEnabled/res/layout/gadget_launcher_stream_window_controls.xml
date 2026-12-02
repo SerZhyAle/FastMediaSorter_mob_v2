@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- S2230: the tap-invoked control overlay of a stream window's video face, inflated on top of the
-     player surface. Shown by a tap on the video, hidden by a repeat tap or by the auto-hide timeout
-     the owning manager runs; a tap on the layer outside a button is consumed here so it hides the
-     overlay instead of falling through to the player.
+<!-- S2230: the tap-invoked control overlay of a stream window's video face, inflated into the face
+     root after the poster and the title, so it is drawn above both. Shown by a tap on the video,
+     hidden by a repeat tap or by the auto-hide timeout the owning manager runs; a tap on the layer
+     outside a button is consumed here so it hides the overlay instead of falling through to the player.
 
      Corner placement mirrors the strategic capture: play/pause sits bottom-center, mute top-start,
-     stop top-end, PiP bottom-start, fullscreen bottom-end. Buttons are 40dp on a translucent rounded
-     plate (gadget_stream_window_overlay_plate) so they stay legible on a bright frame.
+     stop top-end, PiP bottom-start, fullscreen bottom-end. Buttons are 48dp on a translucent rounded
+     plate (gadget_stream_window_overlay_plate) so they stay legible on a bright frame. The glyphs are
+     white, not the desktop text colour: they sit over a video frame, not over the wallpaper, and that
+     colour is black in the light theme.
 
      Orientation-neutral like gadget_launcher_stream_window_player.xml: the launcher measures the cell
      exactly, so there is no layout-land counterpart. -->
@@ -29,7 +31,7 @@
         android:contentDescription="@string/launcher_stream_overlay_mute"
         android:foreground="?attr/selectableItemBackground"
         android:src="@drawable/ic_gesture_action_volume_mute"
-        app:tint="?attr/launcherDesktopText" />
+        app:tint="@color/white" />
 
     <ImageView
         android:id="@+id/streamWindowOverlayStop"
@@ -41,7 +43,7 @@
         android:contentDescription="@string/launcher_stream_overlay_stop"
         android:foreground="?attr/selectableItemBackground"
         android:src="@drawable/ic_stop"
-        app:tint="?attr/launcherDesktopText" />
+        app:tint="@color/white" />
 
     <ImageView
         android:id="@+id/streamWindowOverlayPlayPause"
@@ -53,7 +55,7 @@
         android:contentDescription="@string/launcher_stream_overlay_play_pause"
         android:foreground="?attr/selectableItemBackground"
         android:src="@drawable/ic_play"
-        app:tint="?attr/launcherDesktopText" />
+        app:tint="@color/white" />
 
     <ImageView
         android:id="@+id/streamWindowOverlayPip"
@@ -65,7 +67,7 @@
         android:contentDescription="@string/launcher_stream_overlay_pip"
         android:foreground="?attr/selectableItemBackground"
         android:src="@drawable/ic_picture_in_picture"
-        app:tint="?attr/launcherDesktopText" />
+        app:tint="@color/white" />
 
     <ImageView
         android:id="@+id/streamWindowOverlayFullscreen"
@@ -77,6 +79,6 @@
         android:contentDescription="@string/launcher_stream_overlay_fullscreen"
         android:foreground="?attr/selectableItemBackground"
         android:src="@drawable/ic_fullscreen"
-        app:tint="?attr/launcherDesktopText" />
+        app:tint="@color/white" />
 
 </FrameLayout>

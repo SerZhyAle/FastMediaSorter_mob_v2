@@ -389,6 +389,15 @@
         <item name="textAllCaps">false</item>
     </style>
 
+    <!-- Standalone reset / wipe action on a settings surface: the destructive role with settings metrics,
+         so it never reads as the neutral outlined buttons around it. -->
+    <style name="Widget.FastMediaSorter.SettingsButton.Destructive" parent="Widget.FastMediaSorter.Button.Destructive">
+        <item name="android:textSize">@dimen/toggler_title_text_size</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="textAllCaps">false</item>
+    </style>
+
     <style name="Widget.FastMediaSorter.SettingsButton.Text" parent="Widget.FastMediaSorter.Button.Text">
         <item name="android:textSize">@dimen/toggler_title_text_size</item>
         <item name="android:textStyle">normal</item>
@@ -651,6 +660,19 @@
         <item name="android:minHeight">@dimen/dialog_cancel_button_min_height</item>
     </style>
 
+    <!-- S5023: builder-bar variants of the confirm slots. Material's alert-dialog actions layout inflates each
+         button with style="?attr/buttonBar*ButtonStyle" and no margin of its own; the gap of a stock dialog is
+         the layout_marginStart of TextButton.Dialog, which the pair styles replace. The margin sits here and not
+         on the role styles, because custom layouts apply those and set their own start margin per tag. The
+         button-bar spacer is invisible (weight 1) in the Material3 overlay, so no margin is needed on cancel. -->
+    <style name="Widget.FastMediaSorter.Button.DialogConfirm.InBar" parent="Widget.FastMediaSorter.Button.DialogConfirm">
+        <item name="android:layout_marginStart">@dimen/dialog_action_button_gap</item>
+    </style>
+
+    <style name="Widget.FastMediaSorter.Button.DialogDestructive.InBar" parent="Widget.FastMediaSorter.Button.DialogDestructive">
+        <item name="android:layout_marginStart">@dimen/dialog_action_button_gap</item>
+    </style>
+
     <!-- S4835: Material widens the side background insets from 10dp to 24dp on screens at least 480dp
          tall, so the same dialog card was 28dp narrower in portrait. That is enough to push the wide
          confirm and the cancel button past the bar width, and the stacked bar puts confirm on top, so
@@ -666,7 +688,7 @@
          positive slot per-call (Phase 03). -->
     <style name="ThemeOverlay.FastMediaSorter.MaterialAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="alertDialogStyle">@style/MaterialAlertDialog.FastMediaSorter</item>
-        <item name="buttonBarPositiveButtonStyle">@style/Widget.FastMediaSorter.Button.DialogConfirm</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.FastMediaSorter.Button.DialogConfirm.InBar</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.FastMediaSorter.Button.DialogCancel</item>
         <item name="buttonBarNeutralButtonStyle">@style/Widget.FastMediaSorter.Button.DialogCancel</item>
     </style>
@@ -679,7 +701,7 @@
         <!-- S4051: marks the dialog destructive so Cancel, not the red confirm, holds the default focus. -->
         <item name="dialogDestructive">true</item>
         <item name="alertDialogStyle">@style/MaterialAlertDialog.FastMediaSorter</item>
-        <item name="buttonBarPositiveButtonStyle">@style/Widget.FastMediaSorter.Button.DialogDestructive</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.FastMediaSorter.Button.DialogDestructive.InBar</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.FastMediaSorter.Button.DialogCancel</item>
         <item name="buttonBarNeutralButtonStyle">@style/Widget.FastMediaSorter.Button.DialogCancel</item>
     </style>
@@ -705,6 +727,9 @@
     </style>
 
     <style name="ThemeOverlay.FastMediaSorter.Toolbar.Primary" parent="ThemeOverlay.Material3.ActionBar">
+        <!-- Keep vector menu icons (e.g. ic_help_outline) high-contrast on primary bars;
+             ThemeOverlay.FastMediaSorter.Toolbar.Popup restores colorOnSurface inside popups. -->
+        <item name="colorControlNormal">?attr/colorOnPrimary</item>
         <item name="actionMenuTextColor">?attr/colorOnPrimary</item>
         <item name="android:textColorPrimary">?attr/colorOnPrimary</item>
         <item name="actionBarItemBackground">@drawable/toolbar_action_item_focus_selector</item>
@@ -737,6 +762,7 @@
     </style>
 
     <style name="Widget.FastMediaSorter.Toolbar.Primary">
+        <item name="materialThemeOverlay">@style/ThemeOverlay.FastMediaSorter.Toolbar.Primary</item>
         <item name="android:background">?attr/colorPrimary</item>
         <item name="navigationIconTint">?attr/colorOnPrimary</item>
         <item name="titleTextColor">?attr/colorOnPrimary</item>

@@ -28,6 +28,7 @@ import com.sza.fastmediasorter.core.screencapture.ScreenshotGestureActionDispatc
 import com.sza.fastmediasorter.core.screencapture.gesture.GestureAccessibilityActions
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityLauncherHomeBinding
+import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.LauncherDesktopSwipeAction
 import com.sza.fastmediasorter.domain.model.ScreenshotGestureAction
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
@@ -43,6 +44,7 @@ import com.sza.fastmediasorter.ui.launcher.helpers.LauncherAllAppsGestureManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherAppActionMenuManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherCellActionMenuManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherCellScreenMenuManager
+import com.sza.fastmediasorter.ui.launcher.helpers.LauncherChargingHoldPolicy
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherContactPickManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherContactStepState
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherDesktopActions
@@ -55,6 +57,7 @@ import com.sza.fastmediasorter.ui.launcher.helpers.LauncherIdleScreenOffManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherInstantPhotoCaptureManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherModalSurfaceManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherOpenAllAppsRequest
+import com.sza.fastmediasorter.ui.launcher.helpers.LauncherPhoneStatePermissionManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherResizeManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherResourceActionManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherResourceCreateManager
@@ -108,6 +111,18 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
     protected open val isHomeSurface: Boolean get() = true
 
     private val viewModel: LauncherHomeViewModel by viewModels()
+
+    // S5000: the explicit charging hold is added to the global answer rather than replacing it, so a user
+    // whose prevent-sleep is on keeps today's behaviour. It wins over the power-saving level on purpose:
+    // the switch is a launcher-scoped choice and a connected charger removes the battery argument for
+    // standing the hold down. The charger is not a settings emission, so the charging collector in
+    // observeData re-applies this on a plug event.
+    override fun keepScreenAwakeFor(settings: AppSettings): Boolean =
+        super.keepScreenAwakeFor(settings) ||
+            LauncherChargingHoldPolicy.holdsScreen(
+                settings.launcherKeepScreenOnWhileCharging,
+                viewModel.chargingConnected.value,
+            )
 
     private val modalSurfaces by lazy { LauncherModalSurfaceManager(supportFragmentManager) }
 
@@ -163,9 +178,9 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
 
     // S1415: registered here for the same reason as contactPickManager below - a contract registered after
     // the Activity is STARTED throws. The activity only owns the launcher; whether and when to ask is the
-    // tray manager's decision (Rule 3).
-    private val requestPhoneStatePermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    // tray manager's decision (Rule 3). S5040: how the question is put - explanation first - is this
+    // manager's.
+    private val phoneStatePermissionManager = LauncherPhoneStatePermissionManager(this)
 
     private val requestBluetoothPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -296,6 +311,16 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
                         wallpaperManager.onStart()
                         wallpaperManager.onResume()
                     }
+                }
+                // The overlay's SystemBarsManager never saw the bar this activity hid itself, so its
+                // hide() restores the bar and the swipe behavior. Skipped below STARTED: onStop has
+                // already given the bar back and it must stay shown for whatever opens next.
+                if (!isVisible && statusBarHiddenByPolicy == true &&
+                    lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+                ) {
+                    statusBarController.systemBarsBehavior =
+                        WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    statusBarController.hide(WindowInsetsCompat.Type.statusBars())
                 }
             },
         )
@@ -744,6 +769,7 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
         }
         collectOnLifecycle(viewModel.chargingConnected) { charging ->
             idleScreenOffManager.onChargingChanged(charging)
+            refreshKeepScreenAwake()
         }
         // S1904: the backdrop is part of what a cell looks like, so a new opacity is a re-render - the
         // binder's render key carries it and skips the rebuild when the value did not actually change.
@@ -771,6 +797,7 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
                     showToast(R.string.launcher_edit_streams_enable_first, Toast.LENGTH_LONG)
                 }
                 is LauncherHomeEvent.PerformLauncherAction -> performLauncherAction(event.actionKey)
+                LauncherHomeEvent.DesktopReseeded -> pagingManager.show(0)
                 is LauncherHomeEvent.ConfirmScheduledOp -> {
                     // Buttons are theme-styled (S0538 confirm/cancel pair via materialAlertDialogTheme),
                     // not per-call, matching the launcher exit-confirm dialog.
@@ -993,7 +1020,7 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
         super.onStop()
         // S1087: symmetric with the policy applied while started - the status bar is hidden only for as
         // long as the launcher is the surface on screen, never for whatever the user opens next.
-        statusBarController().show(WindowInsetsCompat.Type.statusBars())
+        statusBarController.show(WindowInsetsCompat.Type.statusBars())
         // Symmetric with the long press that opened it: a popup must not survive the surface leaving
         // the foreground, or it reappears over whatever the user opened next.
         shortcutMenuManager.dismiss()
@@ -1020,7 +1047,7 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
         // hide has to be re-issued here or the bar stays until the launcher is stopped outright. A
         // transient reveal by swipe keeps focus, so the shade gesture is untouched by this.
         if (hasFocus && statusBarHiddenByPolicy == true) {
-            statusBarController().hide(WindowInsetsCompat.Type.statusBars())
+            statusBarController.hide(WindowInsetsCompat.Type.statusBars())
         }
     }
 
@@ -1029,9 +1056,7 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
      * a callback wired for one placement and forgotten for the other is the bug this shape prevents.
      */
     private fun trayCallbacks(): LauncherTrayCallbacks = LauncherTrayCallbacks(
-        onRequestPhoneStatePermission = {
-            requestPhoneStatePermission.launch(Manifest.permission.READ_PHONE_STATE)
-        },
+        onRequestPhoneStatePermission = { phoneStatePermissionManager.explainThenAsk() },
         onRequestBluetoothPermission = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 requestBluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
@@ -1140,7 +1165,7 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
     private fun applyStatusBarPolicy(replaceSystemStatusArea: Boolean) {
         statusBarHiddenByPolicy = replaceSystemStatusArea
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val controller = statusBarController()
+        val controller = statusBarController
         if (replaceSystemStatusArea) {
             // S1409 / S1766: transient bars by swipe preserve top notification shade gesture. When replacing
             // the system status area, top inset padding on launcherRoot is disabled (applyTop = false) so the
@@ -1164,7 +1189,8 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
         ViewCompat.requestApplyInsets(binding.launcherRoot)
     }
 
-    private fun statusBarController() = WindowCompat.getInsetsController(window, binding.launcherRoot)
+    // A computed property rather than a function: the class sits at detekt's TooManyFunctions ceiling.
+    private val statusBarController get() = WindowCompat.getInsetsController(window, binding.launcherRoot)
 
     override fun onLayoutConfigurationChanged(newConfig: Configuration) {
         // S1549: this screen absorbs the configuration change to keep an unfinished widget placement, so the

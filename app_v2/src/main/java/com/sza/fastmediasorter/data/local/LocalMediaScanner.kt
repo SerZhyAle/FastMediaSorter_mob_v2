@@ -142,6 +142,14 @@ class LocalMediaScanner @Inject constructor(
             }
         }
 
+    override suspend fun folderLastModified(path: String): Long? = withContext(Dispatchers.IO) {
+        when {
+            VirtualPathUtils.isVirtualPath(path) -> null
+            path.startsWith(SAF_URI_PREFIX) -> safScanner.folderLastModified(path)
+            else -> File(path).takeIf { it.isDirectory }?.lastModified()?.takeIf { it > 0L }
+        }
+    }
+
     /** List directory contents; returns files and folders (isDirectory=true for folders). */
     override suspend fun listDirectoryContents(
         path: String,

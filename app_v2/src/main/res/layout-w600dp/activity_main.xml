@@ -623,8 +623,6 @@
             android:paddingHorizontal="@dimen/margin_small"
             android:paddingVertical="@dimen/margin_tiny"
             android:gravity="center"
-            android:maxLines="2"
-            android:ellipsize="end"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textAppearance="@style/TextAppearance.FastMediaSorter.Item.Detail"
             android:visibility="gone"

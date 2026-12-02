@@ -128,13 +128,15 @@
              S4946: gated by <Condition> so [SECOND_MILLISECOND] transforms and <Gyro> sensor bindings exist
              only when backdrop == 0 AND the watch battery is above 25% (or charging). At yellow level
              (11..25% discharging) or backdrop == 1 (still), a static still frame renders with zero
-             animations and zero gyro; at red level (<= 10% discharging) or backdrop >= 2, nothing draws. -->
+             animations and zero gyro; at red level (<= 10% discharging) or backdrop >= 2, nothing draws.
+             The still frame sits outside the Condition, gated by an alpha Transform: as a Compare branch it
+             stayed blank after a live drop from the animated branch (0 lit px, drawn only after a face
+             reload), while alpha Transforms on [BATTERY_PERCENT] re-evaluate live on this face. -->
         <Group name="backdrop" x="0" y="0" width="480" height="480" alpha="255">
             <Variant mode="AMBIENT" target="alpha" value="0" />
             <Condition>
                 <Expressions>
                     <Expression name="animate_active"><![CDATA[([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25) && (clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) < 256]]></Expression>
-                    <Expression name="still_active"><![CDATA[([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 10) && (clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) < 512]]></Expression>
                 </Expressions>
                 <Compare expression="animate_active">
                     <!-- ========== motion direction (S4019) ==========
@@ -350,8 +352,19 @@
 
                     </Group>
                 </Compare>
-                <Compare expression="still_active">
-                    <Group name="motion_dir_still" x="0" y="0" width="480" height="480" pivotX="0.5" pivotY="0.5" angle="0">
+                <Default>
+                    <PartDraw x="0" y="0" width="1" height="1">
+                        <Rectangle x="0" y="0" width="1" height="1">
+                            <Fill color="#00000000" />
+                        </Rectangle>
+                    </PartDraw>
+                </Default>
+            </Condition>
+                    <!-- Visible exactly when the animated branch is off and the still one applies: backdrop digit 1
+                         while charging or above 10%, digit 0 at 11..25% discharging. Nested ternaries keep the
+                         attribute free of escaped && and <. -->
+                    <Group name="motion_dir_still" x="0" y="0" width="480" height="480" pivotX="0.5" pivotY="0.5" angle="0" alpha="0">
+                        <Transform target="alpha" value="([BATTERY_CHARGING_STATUS] || [BATTERY_PERCENT] > 25) ? ((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) >= 256 ? ((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) >= 512 ? 0 : 255) : 0) : ([BATTERY_PERCENT] > 10 ? ((clamp([REFERENCE.fmsStyleCode], 0, 262143) - floor(clamp([REFERENCE.fmsStyleCode], 0, 262143) / 1024) * 1024) >= 512 ? 0 : 255) : 0)" />
                         <Transform target="angle" value="360 * fract(([DAY_OF_YEAR] * 24 + [HOUR_0_23]) * 0.618034)" />
                         <Group name="waves_still" x="0" y="0" width="480" height="480" alpha="255">
                             <PartDraw x="0" y="0" width="480" height="480" tintColor="#ff0b82eb">
@@ -420,15 +433,6 @@
                             </PartDraw>
                         </Group>
                     </Group>
-                </Compare>
-                <Default>
-                    <PartDraw x="0" y="0" width="1" height="1">
-                        <Rectangle x="0" y="0" width="1" height="1">
-                            <Fill color="#00000000" />
-                        </Rectangle>
-                    </PartDraw>
-                </Default>
-            </Condition>
         </Group>
 
         <!-- ========== waves, ambient ========== -->

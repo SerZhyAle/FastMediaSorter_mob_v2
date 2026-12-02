@@ -3,11 +3,13 @@ layout: doc
 title: "平板上的数字相框 - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-photo-frame-zh-hans.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="zh-Hans" dir="ltr" markdown="1">
 
-# 🖼️ 平板上的数字相框
+<a id="️-平板上的数字相框"></a>
+
+# 平板上的数字相框
 
 > **难度：** 入门 &bull; **用时：** 约 15 分钟 &bull; **版本：** Standard、Photos、Legacy、VR、noLegal（用于 NAS/云端照片）或任意版本（用于本地照片）
 

@@ -3,9 +3,11 @@ layout: doc
 title: "Автобекап фото на ПК за розкладом - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-camera-backup-uk.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 📷 Автобекап фото на ПК за розкладом
+<a id="-автобекап-фото-на-пк-за-розкладом"></a>
+
+# Автобекап фото на ПК за розкладом
 
 > **Рівень:** Початківець &bull; **Час:** ~15 хвилин на налаштування &bull; **Версія:** Standard, Photos, Legacy, VR, noLegal (потрібні мережеві джерела - у Lite їх немає)
 

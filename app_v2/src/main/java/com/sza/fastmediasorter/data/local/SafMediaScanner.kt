@@ -74,6 +74,21 @@ internal class SafMediaScanner(private val context: Context) {
         folder != null && folder.exists() && folder.canWrite()
     }
 
+    /** One-row query of the tree root, so a cached listing can be checked without walking the tree. */
+    fun folderLastModified(uriString: String): Long? = runCatching {
+        val treeUri = SafHelper.parseUri(uriString)
+        val rootUri = DocumentsContract.buildDocumentUriUsingTree(
+            treeUri,
+            DocumentsContract.getTreeDocumentId(treeUri)
+        )
+        context.contentResolver.query(rootUri, MODIFIED_PROJECTION, null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getLong(0) else null
+        }
+    }.getOrElse { error ->
+        error.warnUnlessCancellation("SafMediaScanner: folder mtime failed for %s", uriString)
+        null
+    }?.takeIf { it > 0L }
+
     /** Directory listing for the browser: folders first, then supported files. */
     suspend fun listDirectoryContents(
         uriString: String,
@@ -351,6 +366,8 @@ internal class SafMediaScanner(private val context: Context) {
         )
 
         val COUNT_PROJECTION = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+
+        val MODIFIED_PROJECTION = arrayOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
 
         val DIRECTORY_FIRST: Comparator<MediaFile> =
             compareBy<MediaFile> { !it.isDirectory }

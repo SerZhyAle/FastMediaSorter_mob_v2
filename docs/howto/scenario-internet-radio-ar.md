@@ -3,11 +3,13 @@ layout: doc
 title: "راديو الإنترنت والبث - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-internet-radio-ar.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="ar" dir="rtl" markdown="1">
 
-# 📻 راديو الإنترنت والبث
+<a id="-راديو-الإنترنت-والبث"></a>
+
+# راديو الإنترنت والبث
 
 > **المستوى:** مبتدئ - **الوقت:** ~10 دقائق - **الإصدار:** Standard وLegacy وVR وnoLegal (البث غير متوفر في Lite وPhotos)
 

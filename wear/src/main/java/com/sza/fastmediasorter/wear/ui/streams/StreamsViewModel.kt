@@ -96,10 +96,15 @@ class StreamsViewModel @Inject constructor(
             projectionInputs
                 .debounce(PROJECTION_INPUT_PAUSE_MS)
                 .mapLatest { inputs ->
-                    withContext(Dispatchers.Default) { computeDisplayChannels(inputs) }
+                    withContext(Dispatchers.Default) { computeDisplayChannels(inputs) } to inputs.catalogLoaded
                 }
-                .collect { display ->
-                    _uiState.update { it.copy(displayChannels = display, isLoading = false) }
+                .collect { (display, catalogLoaded) ->
+                    // S4942: the initial inputs hold no catalogue and are projected after the debounce pause,
+                    // which a multi-megabyte catalogue read outlasts - clearing the flag there showed the
+                    // empty-catalogue prompt over a catalogue that was merely still being read.
+                    _uiState.update {
+                        it.copy(displayChannels = display, isLoading = it.isLoading && !catalogLoaded)
+                    }
                 }
         }
 
@@ -235,7 +240,7 @@ class StreamsViewModel @Inject constructor(
                 )
             }
             projectionInputs.update {
-                it.copy(channels = channels, pinnedIdentities = pinned, usageByIdentity = usage)
+                it.copy(channels = channels, catalogLoaded = true, pinnedIdentities = pinned, usageByIdentity = usage)
             }
             dropVanishedLanguageSelection(languages)
             if (firstEmission && channels.isEmpty()) {
@@ -464,6 +469,8 @@ class StreamsViewModel @Inject constructor(
  */
 internal data class ProjectionInputs(
     val channels: List<WearStreamChannel> = emptyList(),
+    /** S4942: false until the stored catalogue has been read, so an empty [channels] is not yet an answer. */
+    val catalogLoaded: Boolean = false,
     val query: String = "",
     val filterKind: StreamFilterKind = StreamFilterKind.ALL,
     val sortOrder: StreamSortOrder = StreamSortOrder.MOST_USED,

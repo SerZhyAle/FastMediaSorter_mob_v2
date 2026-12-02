@@ -3,11 +3,13 @@ layout: doc
 title: "NAS / Windows शेयर (SMB) से जुड़ें - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-smb-setup-hi.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="hi" dir="ltr" markdown="1">
 
-# 🖥️ होम NAS / Windows शेयर (SMB) से जुड़ें
+<a id="️-होम-nas--windows-शेयर-smb-से-जुड़ें"></a>
+
+# होम NAS / Windows शेयर (SMB) से जुड़ें
 
 > **लेवल:** शुरुआती &bull; **एडिशन:** Standard, Photos, Legacy, VR, noLegal (Lite में नेटवर्क सोर्स नहीं हैं)
 

@@ -52,6 +52,9 @@ class ReportWearSettingsUseCase @Inject constructor(
         // Marked here rather than at each caller, because this is the last step of both directions:
         // the button on the watch calls it, and a phone push is answered with it after the apply.
         preferencesRepository.markSettingsSynced(sentAt)
+        // S5021: recorded only after the Data Layer accepted the item, so a failed send leaves the
+        // version unreported and the next process start tries again.
+        gathered.appVersionName?.let { preferencesRepository.markAppVersionReported(it) }
     }.onFailure { e ->
         e.rethrowIfCancellation()
         // S2029: cancellation is the caller's outcome, not a delivery failure - swallowing it would

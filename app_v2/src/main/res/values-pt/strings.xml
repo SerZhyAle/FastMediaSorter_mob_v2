@@ -1529,7 +1529,6 @@
     <string name="tooltip_calculator_title">Calculadora</string>
     <string name="tooltip_calculator_message">Adiciona uma calculadora básica ao menu principal e ativa o widget da calculadora. A calculadora fica dentro do Fast Media Sorter &amp; Organizer.</string>
     <string name="profile_picker_title">Escolha o perfil do seu dispositivo.</string>
-    <string name="profile_picker_select">Selecione</string>
     <string name="system_info_copy_full_report">Copiar relatório completo</string>
     <string name="system_info_reveal_confirm_title">Copiar relatório completo?</string>
     <string name="system_info_reveal_confirm_message">A cópia incluirá valores sensíveis (hash da assinatura, endereços locais, caminhos de montagem). Continuar?</string>
@@ -3721,7 +3720,6 @@
     <string name="filedo_password_remember_leak">Qualquer pessoa com este celular desbloqueado pode abrir, sem digitá-la, todos os arquivos .fd-sec compatíveis com esta senha.</string>
     <string name="cd_help_audio_size_limits">Ajuda: limites de tamanho de arquivos de áudio</string>
     <string name="cd_help_video_size_limits">Ajuda: limites de tamanho de arquivos de vídeo</string>
-    <string name="cd_help_video_snapshot">Ajuda: destino para salvar quadro</string>
     <string name="cd_help_destinations">Ajuda: destinos</string>
     <string name="cd_help_wear_companion">Ajuda: Wear companion</string>
     <string name="cd_help_backup_info">Ajuda: backup</string>

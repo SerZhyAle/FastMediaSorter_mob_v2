@@ -120,7 +120,7 @@ steps:
     text: |
       Open **Mirror**. The front camera fills the screen inside a bright white field that lights your face, like the lamp around a make-up mirror. The picture is flipped the way a real mirror flips it.
 
-      - The zoom buttons **1x**, **2x**, **3x** and **5x** sit in the lower left corner. The mirror opens at 3x.
+      - The zoom buttons **1x**, **2x**, **3x** and **5x** sit in the lower left corner. The mirror opens at 2x.
       - **Flip image** in the corner turns the mirror flip off and on.
       - **Backlight** switches the bright field off and on without leaving the screen.
       - **Take photo** and **Record video** save a picture, or a video with sound, into the folder you chose for the in-app camera, or into the phone's own Camera folder if you chose none - see [Taking photos, videos and voice notes straight into a folder](page:storage.capture-to-destination).
@@ -130,11 +130,11 @@ steps:
     image_bookmark:
       shot_id: programs.mirror
       device_profile: phone
-      screen_state: mirror-open-zoom-3x
-      alt: The mirror - the front camera picture inside a bright white frame, zoom buttons 1x to 5x in the lower left corner with 3x chosen, and the photo, video, flip and backlight buttons
+      screen_state: mirror-open-zoom-2x
+      alt: The mirror - the front camera picture inside a bright white frame, zoom buttons 1x to 5x in the lower left corner with 2x chosen, and the photo, video, flip and backlight buttons
       caption: "The mirror with its light on."
       title: "Screenshot: Mirror"
-      desc: Mirror open at 3x, backlight on, flip on, portrait.
+      desc: Mirror open at 2x, backlight on, flip on, portrait.
   - number: 7
     id: sos
     title: Call for help - SOS emergency signal
@@ -183,6 +183,6 @@ next_recipes:
     description: Put the flashlights and the stopwatch on your home screen.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.01 22:13</sub>
 
 Fast Media Sorter & Organizer comes with a set of small [programs](term:program) you switch on only if you want them. This page shows where to switch them on, where to open them, and how to use the front flashlight, the water flashlight, the flashlight in the notification shade, the lit mirror and the SOS emergency signal.

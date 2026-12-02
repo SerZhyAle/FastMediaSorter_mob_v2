@@ -84,7 +84,6 @@ class EpubViewerManager(
     interface EpubViewerCallback {
         fun showError(message: String)
         fun displayTranslatedText(text: String)
-        fun onEnterFullscreenMode()
         fun onExitFullscreenMode()
     }
 
@@ -116,9 +115,6 @@ class EpubViewerManager(
     private var currentReaderTheme: EpubStyleManager.ReaderTheme = EpubStyleManager.ReaderTheme.LIGHT
     private var currentLineHeight: Float = 1.6f
     private var currentHorizontalMargin: Int = 16
-
-    // Fullscreen mode state
-    private var isFullscreenMode = false
 
     // Settings loading gate - await before first chapter render (C-3 fix)
     private val settingsReady = CompletableDeferred<Unit>()
@@ -271,9 +267,7 @@ class EpubViewerManager(
                         return true
                     } else if (!isHorizontalSwipe && kotlin.math.abs(diffY) > 100 && kotlin.math.abs(velocityY) > 100) {
                         if (diffY < 0) {
-                            if (!isFullscreenMode) safeViews.epubControlsLayout.isVisible = true
-                        } else if (isFullscreenMode) {
-                            checkAndExitFullscreenAtBottom()
+                            safeViews.epubControlsLayout.isVisible = true
                         } else {
                             checkAndHideControlsAtBottom()
                         }
@@ -334,7 +328,6 @@ class EpubViewerManager(
 
         safeViews.epubWebView.isVisible = true
         safeViews.epubControlsLayout.isVisible = true
-        safeViews.btnExitEpubFullscreen.isVisible = false // Hidden initially, shown in fullscreen
 
         closeEpubBook()
         val context = root.context
@@ -612,24 +605,13 @@ class EpubViewerManager(
     override fun onExitFullscreenRequest() {
         exitFullscreenMode()
     }
-    override fun isInFullscreenMode(): Boolean = isFullscreenMode
 
     // ── Fullscreen mode ───────────────────────────────────────────────────────
 
-    /** Enter fullscreen mode - hide controls and show exit button */
-    fun enterFullscreenMode() {
-        isFullscreenMode = true
-        callback.onEnterFullscreenMode()
-        safeViews.epubControlsLayout.isVisible = false
-        safeViews.btnExitEpubFullscreen.isVisible = true
-    }
-
-    /** Exit fullscreen mode - show controls and hide exit button */
+    /** Exit fullscreen mode - show controls */
     fun exitFullscreenMode() {
-        isFullscreenMode = false
         callback.onExitFullscreenMode()
         safeViews.epubControlsLayout.isVisible = true
-        safeViews.btnExitEpubFullscreen.isVisible = false
     }
 
     // ── WebView lifecycle ─────────────────────────────────────────────────────
@@ -1029,30 +1011,6 @@ class EpubViewerManager(
                 android.widget.Toast.makeText(
                     root.context,
                     root.context.getString(R.string.epub_controls_hidden),
-                    android.widget.Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
-    }
-
-    /** Check if WebView is scrolled to bottom and exit fullscreen if needed */
-    private fun checkAndExitFullscreenAtBottom() {
-        val webView = this.webView ?: return
-        webView.evaluateJavascript(
-            "(function() { " +
-                "  var scrollTop = window.pageYOffset || document.documentElement.scrollTop; " +
-                "  var scrollHeight = document.documentElement.scrollHeight; " +
-                "  var clientHeight = document.documentElement.clientHeight; " +
-                "  var isAtBottom = (scrollTop + clientHeight >= scrollHeight - 50); " +
-                "  return isAtBottom; " +
-                "})();"
-        ) { result ->
-            val isAtBottom = result?.toBoolean() == true
-            if (isAtBottom) {
-                exitFullscreenMode()
-                android.widget.Toast.makeText(
-                    root.context,
-                    root.context.getString(R.string.epub_exit_fullscreen),
                     android.widget.Toast.LENGTH_SHORT
                 ).show()
             }

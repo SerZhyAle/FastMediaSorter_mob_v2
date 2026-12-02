@@ -3,11 +3,13 @@ layout: doc
 title: "连接到 NAS / Windows 共享（SMB）- Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-smb-setup-zh-hans.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="zh-Hans" dir="ltr" markdown="1">
 
-# 🖥️ 连接到家庭 NAS / Windows 共享（SMB）
+<a id="️-连接到家庭-nas--windows-共享smb"></a>
+
+# 连接到家庭 NAS / Windows 共享（SMB）
 
 > **难度：** 入门 &bull; **版本：** Standard、Photos、Legacy、VR、noLegal（Lite 没有网络资源功能）
 

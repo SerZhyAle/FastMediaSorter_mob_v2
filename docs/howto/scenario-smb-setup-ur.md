@@ -3,11 +3,13 @@ layout: doc
 title: "NAS / ونڈوز شیئر (SMB) سے جڑیں - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-smb-setup-ur.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="ur" dir="rtl" markdown="1">
 
-# 🖥️ گھر کے NAS / Windows شیئر (SMB) سے جڑیں
+<a id="️-گھر-کے-nas--windows-شیئر-smb-سے-جڑیں"></a>
+
+# گھر کے NAS / Windows شیئر (SMB) سے جڑیں
 
 > **سطح:** ابتدائی &bull; **فلیور:** Standard, Photos, Legacy, VR, noLegal (Lite میں نیٹ ورک سورسز نہیں ہیں)
 

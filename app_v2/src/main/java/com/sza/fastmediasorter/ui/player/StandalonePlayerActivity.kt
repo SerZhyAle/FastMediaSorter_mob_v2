@@ -720,7 +720,6 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
         binding.btnEpubFontSizeDecrease.setOnClickListener { viewManager.decreaseEpubFontSize() }
         binding.btnEpubFontSizeIncrease.setOnClickListener { viewManager.increaseEpubFontSize() }
         binding.btnEpubTextSettingsCmd.setOnClickListener { viewManager.showEpubReaderSettings() }
-        binding.btnExitEpubFullscreen.setOnClickListener { viewManager.exitEpubFullscreen() }
         // btnTranslateEpubCmd listener is set by SearchControlsManager.setupSearchControls() (ADR-4)
     }
 

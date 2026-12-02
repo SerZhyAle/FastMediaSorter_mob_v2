@@ -34,7 +34,6 @@
     <string name="epub_controls_hidden">عناصر التحكم مخفية. اسحب لأعلى لإظهارها.</string>
     <string name="epub_display_error">تعذر عرض ملف EPUB هذا. حاول مرة أخرى.</string>
     <string name="epub_e">EPUB (E)</string>
-    <string name="epub_exit_fullscreen">تم الخروج من وضع ملء الشاشة</string>
     <string name="epub_file_not_found">هذا الملف بصيغة EPUB لم يعد متوفراً.</string>
     <string name="epub_go_to_chapter_cancel">إلغاء</string>
     <string name="epub_go_to_chapter_hint">رقم الفصل (1-%1$d)</string>

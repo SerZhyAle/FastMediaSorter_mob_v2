@@ -84,4 +84,15 @@ class WearSettingsSyncPreferencesImpl @Inject constructor(
             prefs[WearPreferenceKeys.LAST_SETTINGS_SYNC] = atEpochMillis
         }
     }
+
+    // S5021: absent reads as "never reported", which is what a fresh install is.
+    override val reportedAppVersion: Flow<String?> = store.data.map { prefs ->
+        prefs[WearPreferenceKeys.REPORTED_APP_VERSION]
+    }
+
+    override suspend fun markAppVersionReported(versionName: String) {
+        store.edit { prefs ->
+            prefs[WearPreferenceKeys.REPORTED_APP_VERSION] = versionName
+        }
+    }
 }

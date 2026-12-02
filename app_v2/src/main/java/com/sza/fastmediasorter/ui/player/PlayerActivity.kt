@@ -823,8 +823,7 @@ class PlayerActivity :
             showCommandPanel = showCommandPanel,
             isExplicitFullscreenMode = isExplicitFullscreenMode,
             settings = currentSettings,
-            isDocumentFullscreen = _pdfViewerManager?.isInFullscreenMode() == true ||
-                _epubViewerManager?.isInFullscreenMode() == true,
+            isDocumentFullscreen = _pdfViewerManager?.isInFullscreenMode() == true,
             isMediaSlideshow = viewModel.state.value.isPhotoSlideshowActive,
             isAudioSlideshowPhotoMode = audioSlideshowPhotoModeManager.isActive,
             topCommandPanel = binding.topCommandPanel

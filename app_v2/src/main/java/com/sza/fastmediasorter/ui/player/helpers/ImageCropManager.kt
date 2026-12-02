@@ -24,6 +24,7 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
+import com.sza.fastmediasorter.util.InPlaceFileReplacer
 import com.sza.fastmediasorter.util.showBoundToHost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -31,7 +32,6 @@ import timber.log.Timber
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.io.IOException
 
 
 /**
@@ -538,14 +538,12 @@ class ImageCropManager(
     }
 
     // copyTo truncates its target first, so a failure mid-copy would leave the user's original
-    // truncated; a sibling staging file keeps the rename on one filesystem, where it is atomic.
+    // truncated; delegate to InPlaceFileReplacer so public media folders (DCIM, Pictures) fall
+    // back cleanly when FUSE refuses hidden .tmp siblings.
     private fun replaceAtomically(sourceFile: File, destFile: File) {
-        val staging = File(destFile.parentFile, ".${destFile.name}.${System.nanoTime()}.tmp")
-        try {
-            sourceFile.copyTo(staging, overwrite = true)
-            if (!staging.renameTo(destFile)) throw IOException("Rename to ${destFile.path} failed")
-        } finally {
-            if (staging.exists()) staging.delete()
+        InPlaceFileReplacer.replace(destFile, "crop") { out ->
+            sourceFile.inputStream().use { input -> input.copyTo(out) }
+            true
         }
     }
 

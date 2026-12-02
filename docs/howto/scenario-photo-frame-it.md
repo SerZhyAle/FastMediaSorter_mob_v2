@@ -3,11 +3,13 @@ layout: doc
 title: "Cornice fotografica digitale su tablet - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-photo-frame-it.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="it" dir="ltr" markdown="1">
 
-# 🖼️ Cornice fotografica digitale su tablet
+<a id="️-cornice-fotografica-digitale-su-tablet"></a>
+
+# Cornice fotografica digitale su tablet
 
 > **Livello:** Principiante &bull; **Durata:** ~15 minuti &bull; **Edizione:** Standard, Photos, Legacy, VR, noLegal (per foto da NAS/cloud) oppure qualsiasi edizione (per foto locali)
 

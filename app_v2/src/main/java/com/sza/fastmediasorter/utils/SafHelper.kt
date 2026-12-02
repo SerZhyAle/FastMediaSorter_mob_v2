@@ -16,6 +16,8 @@ import java.util.Locale
  */
 object SafHelper {
 
+    private const val OCTET_STREAM_MIME_TYPE = "application/octet-stream"
+
     /**
      * Delete a file via SAF (Storage Access Framework).
      * Tries multiple methods in order: ContentResolver.delete, DocumentsContract, DocumentFile.
@@ -385,6 +387,67 @@ object SafHelper {
         }
 
         return root.createFile(mimeType, displayName)
+    }
+
+    /**
+     * Creates the document a copy writes into before it is renamed to its final name, so a process
+     * kill leaves a recognisable `*.temp_copy` instead of a truncated file under the real name.
+     * A stale one from an earlier killed run is removed first.
+     *
+     * The MIME type is octet-stream on purpose: with a typed MIME the provider appends that type's
+     * extension to a name whose own extension does not match it (`a.mp4.temp_copy.mp4`).
+     *
+     * @return null when the tree is unusable, the provider kept a different name, or the document
+     * cannot be renamed - the caller then writes the final name directly.
+     */
+    fun createPendingChildFile(context: Context, treeUriString: String, pendingName: String): DocumentFile? {
+        val root = getTreeRoot(context, treeUriString)
+        root?.findFile(pendingName)?.delete()
+        val pending = root?.createFile(OCTET_STREAM_MIME_TYPE, pendingName)
+        return if (pending != null && pending.name == pendingName && supportsRename(context, pending.uri)) {
+            pending
+        } else {
+            pending?.delete()
+            null
+        }
+    }
+
+    /**
+     * Gives a fully written [pending] document its final [displayName]. With [overwrite] the old
+     * document of that name is removed only now, so a copy that never finished cannot cost the user
+     * the file it was meant to replace.
+     *
+     * @return the document under its final name, or null when the rename was refused.
+     */
+    fun commitPendingChildFile(
+        context: Context,
+        treeUriString: String,
+        pending: DocumentFile,
+        displayName: String,
+        overwrite: Boolean
+    ): DocumentFile? {
+        if (overwrite) {
+            getTreeRoot(context, treeUriString)?.findFile(displayName)?.takeIf { it.isFile }?.delete()
+        }
+        return pending.takeIf { it.renameTo(displayName) }
+    }
+
+    /**
+     * True when the provider declares rename support for the document at [documentUri].
+     */
+    fun supportsRename(context: Context, documentUri: Uri): Boolean {
+        return runCatching {
+            context.contentResolver.query(
+                documentUri,
+                arrayOf(DocumentsContract.Document.COLUMN_FLAGS),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                cursor.moveToFirst() &&
+                    (cursor.getInt(0) and DocumentsContract.Document.FLAG_SUPPORTS_RENAME) != 0
+            } ?: false
+        }.getOrDefault(false)
     }
 
     /**

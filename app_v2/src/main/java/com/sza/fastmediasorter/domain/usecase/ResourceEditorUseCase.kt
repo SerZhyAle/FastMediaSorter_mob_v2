@@ -257,10 +257,14 @@ class ResourceEditorUseCase @Inject constructor(
                     // Invalidate caches when the saved settings reshape the list - a stale root-only
                     // list must not survive a scan-depth change, and a list built in the old
                     // subfolder mode must not survive a showSubfoldersAsItems change (S1315).
+                    // Cached rows also carry dot entries (or lack them) from the old hidden-files
+                    // visibility, so that flag invalidates them too.
                     val depthChanged = existing != null && existing.scanSubdirectories != model.scanSubdirectories
                     val itemModeChanged =
                         existing != null && existing.showSubfoldersAsItems != model.showSubfoldersAsItems
-                    if (depthChanged || itemModeChanged) {
+                    val hiddenVisibilityChanged =
+                        existing != null && existing.showHiddenFiles != model.showHiddenFiles
+                    if (depthChanged || itemModeChanged || hiddenVisibilityChanged) {
                         MediaFilesCacheManager.clearCache(existingId)
                         cachedFileListRepository.deleteCachedFiles(existingId)
                     }

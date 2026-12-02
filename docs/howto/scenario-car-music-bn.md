@@ -3,11 +3,13 @@ layout: doc
 title: "গাড়িতে মিউজিক প্লেয়ার (অ্যান্ড্রয়েড হেড ইউনিট) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-car-music-bn.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="bn" dir="ltr" markdown="1">
 
-# 🚗 গাড়িতে মিউজিক প্লেয়ার (অ্যান্ড্রয়েড হেড ইউনিট)
+<a id="-গাড়িতে-মিউজিক-প্লেয়ার-অ্যান্ড্রয়েড-হেড-ইউনিট"></a>
+
+# গাড়িতে মিউজিক প্লেয়ার (অ্যান্ড্রয়েড হেড ইউনিট)
 
 > **স্তর:** শিক্ষানবিস &bull; **সময়:** ~১০ মিনিট &bull; **ফ্লেভার:** Standard, Legacy, VR, noLegal (Lite স্থানীয় অডিও বাজায় কিন্তু এতে ব্যাকগ্রাউন্ড প্লেব্যাক ও Streams নেই; Photos-এ অডিও নেই)
 

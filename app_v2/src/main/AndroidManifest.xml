@@ -261,10 +261,14 @@
               <layout> provides the initial large landscape window size when the app is launched
               on a VR headset (Quest) in panel mode for any product flavor (standard/lite/photos/legacy).
               HorizonOS uses defaultWidth/defaultHeight as the first-launch default; subsequent
-              launches restore the last user-adjusted size natively. Has no visible effect on
-              phones/tablets in non-freeform mode.
+              launches restore the last user-adjusted size natively.
+              minWidth/minHeight are intentionally omitted: AOSP checks declared min sizes against
+              display size * config_minPercentageMultiWindowSupportHeight (0.3 on phones), so a
+              300dp minHeight or 400dp minWidth makes supportsMultiWindow=false and blocks split-screen
+              on phones (e.g., 411x914 dp Pixel 6). Omitting them lets the platform apply its own
+              per-device default minimum size, matching every other activity in this manifest.
             -->
-            <layout android:defaultWidth="1920dp" android:defaultHeight="1080dp" android:gravity="center" android:minWidth="400dp" android:minHeight="300dp" />
+            <layout android:defaultWidth="1920dp" android:defaultHeight="1080dp" android:gravity="center" />
             <!-- Android 15+ desktop windowing (Googlebook) offers "New Window" for this activity; older systems ignore it, and Browse/Player already open their own windows via FLAG_ACTIVITY_NEW_DOCUMENT. -->
             <property android:name="android.window.PROPERTY_SUPPORTS_MULTI_INSTANCE_SYSTEM_UI" android:value="true" />
             <intent-filter>
@@ -412,8 +416,10 @@
 
         <!-- S0623 Phase 05: transparent host that shows the quick-launch panel over the foreground app
              when triggered by a left-edge gesture. excludeFromRecents + transparent theme keep it from
-             appearing as a normal task. -->
-        <activity android:name=".ui.applaunchpanel.AppLaunchPanelActivity" android:exported="false" android:theme="@style/Theme.FMS.TransparentPanelHost" android:excludeFromRecents="true" android:launchMode="singleTask" />
+             appearing as a normal task. Empty taskAffinity: with the app's default affinity, NEW_TASK
+             pulls the app's own task forward and the panel floats over its last screen instead of the
+             foreground app. -->
+        <activity android:name=".ui.applaunchpanel.AppLaunchPanelActivity" android:exported="false" android:theme="@style/Theme.FMS.TransparentPanelHost" android:excludeFromRecents="true" android:launchMode="singleTask" android:taskAffinity="" />
 
         <!-- S0116 §5.1 pillar K: saved auth sessions sub-screen launched from PlaybackSettingsFragment. -->
         <!-- S1549: no orientation|screenSize - the session list is re-read from its ViewModel on recreation,
@@ -593,7 +599,7 @@
         </receiver>
 
         <!-- S1916: Stream launch widget - present wherever SUPPORT_STREAMS is, removed in lite/photos -->
-        <receiver android:name=".widget.StreamLaunchWidgetProvider" android:exported="true" android:label="@string/widget_stream_launch_label" android:icon="@drawable/ic_stream">
+        <receiver android:name=".widget.StreamLaunchWidgetProvider" android:exported="true" android:label="@string/widget_stream_launch_label" android:icon="@drawable/ic_widget_stream_accent">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -933,7 +939,7 @@
 
         <!-- S4155: exchange connection string intake receiver. VIEW (.fmsexch) + SEND (text/plain).
              Transparent host: shows the quick sign-in dialog over the calling app; invalid strings are rejected. -->
-        <activity android:name=".ui.exchange.ExchangeSignInActivity" android:exported="true" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|locale|layoutDirection|density" android:theme="@style/Theme.FastMediaSorter.Transparent">
+        <activity android:name=".ui.exchange.ExchangeSignInActivity" android:exported="true" android:icon="@drawable/ic_exchange_mark" android:label="@string/share_target_exchange_label" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|locale|layoutDirection|density" android:theme="@style/Theme.FastMediaSorter.Transparent">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -1165,8 +1171,10 @@
         </activity-alias>
 
         <!-- Text/Link share receiver: handles plain-text from Instagram, browsers, etc.
-             Creates a .txt file in temp cache, then shows the Copy-to dialog. -->
-        <activity-alias android:name=".StandaloneTextSender" android:enabled="false" android:exported="true" android:targetActivity=".ui.share.ReceiveShareActivity">
+             Creates a .txt file in temp cache, then shows the Copy-to dialog.
+             S5059: own label and colour-literal icon - it shares text/plain with ExchangeSignInActivity, so
+             inheriting the app label would give the share sheet two identical rows. -->
+        <activity-alias android:name=".StandaloneTextSender" android:enabled="false" android:exported="true" android:icon="@drawable/ic_share_target_text" android:label="@string/share_target_text_label" android:targetActivity=".ui.share.ReceiveShareActivity">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

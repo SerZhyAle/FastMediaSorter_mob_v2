@@ -12,6 +12,7 @@ import com.sza.fastmediasorter.wear.domain.repository.WearNowPlayingRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
 import com.sza.fastmediasorter.wear.domain.usecase.DrainPendingVoiceNotesUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.RefreshVoiceNoteTitlesUseCase
+import com.sza.fastmediasorter.wear.domain.usecase.ReportWearVersionIfChangedUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.RequestWearComplicationRefreshUseCase
 import com.sza.fastmediasorter.wear.service.helpers.WearExchangeRuntime
 import dagger.Lazy
@@ -72,6 +73,9 @@ class FastMediaSorterWearApp : Application() {
 
     /** Lazy, so nothing is built for it on the main thread during process start. */
     @Inject lateinit var requestComplicationRefresh: Lazy<RequestWearComplicationRefreshUseCase>
+
+    /** S5021: Lazy, so the Data Layer client and the settings reads it uses stay off the process-start path. */
+    @Inject lateinit var reportVersionIfChanged: Lazy<ReportWearVersionIfChangedUseCase>
 
     /**
      * Outlives every screen by construction: the drain must finish even if the user closes the app
@@ -140,6 +144,9 @@ class FastMediaSorterWearApp : Application() {
 
         // S4939: a button whose tap record the system dropped heals at the next process start.
         applicationScope.launch { requestComplicationRefresh.get().restoreDroppedTapActions() }
+
+        // S5021: a freshly updated watch build tells the phone its version without waiting for a sync.
+        applicationScope.launch { reportVersionIfChanged.get().invoke() }
 
         Timber.d("FastMediaSorter Wear OS app started")
     }

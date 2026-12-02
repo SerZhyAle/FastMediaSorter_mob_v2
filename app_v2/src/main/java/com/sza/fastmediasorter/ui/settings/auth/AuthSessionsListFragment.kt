@@ -27,7 +27,9 @@ import com.sza.fastmediasorter.data.browser.GoogleDomainBrowserLauncher
 import com.sza.fastmediasorter.data.link.auth.KnownAuthResources
 import com.sza.fastmediasorter.databinding.FragmentAuthSessionsListBinding
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
+import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
 import com.sza.fastmediasorter.ui.common.input.UiSurface
+import com.sza.fastmediasorter.ui.common.widget.StandardToolbar
 import com.sza.fastmediasorter.ui.share.auth.WebViewAuthDialogFragment
 import com.sza.fastmediasorter.util.showBoundTo
 import dagger.hilt.android.AndroidEntryPoint
@@ -104,6 +106,8 @@ class AuthSessionsListFragment : Fragment(), MenuProvider {
 
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
         menuInflater.inflate(R.menu.auth_sessions_menu, menu)
+        val toolbar = requireActivity().findViewById<StandardToolbar>(R.id.toolbar) ?: return
+        HelpToolbarEntryManager.tintHelpAction(toolbar, menu)
     }
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {

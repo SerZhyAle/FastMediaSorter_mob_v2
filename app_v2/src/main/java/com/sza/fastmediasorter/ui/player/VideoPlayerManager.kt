@@ -330,10 +330,10 @@ class VideoPlayerManager(
     internal val retryHandler = Handler(Looper.getMainLooper())
     internal var retryRunnable: Runnable? = null
 
-    // Wall-clock accumulator for "player time": counts time the video player is on screen with media
-    // loaded, including paused/buffering, and excluding time spent in the background. elapsedRealtime
-    // is monotonic so wall-clock changes can't corrupt it. 0 = not running. Banked as
-    // StatsEvent.PlaybackTime on pause/release/destroy.
+    // Wall-clock accumulator for "player time": counts active playback while isPlaying == true,
+    // excluding paused, buffering, ended, and background time. elapsedRealtime is monotonic so
+    // wall-clock changes cannot corrupt it. 0 = not running. Banked as StatsEvent.PlaybackTime on
+    // isPlaying=false, pause, release, or destroy.
     internal var watchClockStartMs = 0L
 
     // Playback position saving
@@ -610,7 +610,6 @@ class VideoPlayerManager(
                         scenarioTag = currentFilePath?.let(::scenarioTagFor),
                     )
                     playbackRetryCount = 0
-                    startWatchClock()
                     currentFilePath?.let(VideoPlaybackFailureSessionCache::clear)
                     // S0213 Pillar A: any source playing successfully proves the native graph
                     // recovered, so prior cooldown entries are no longer needed.
@@ -655,6 +654,11 @@ class VideoPlayerManager(
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) {
+                startWatchClock()
+            } else {
+                flushWatchClock()
+            }
             playerCallback.onPlaybackStateChanged(isPlaying)
         }
 
@@ -1011,7 +1015,7 @@ class VideoPlayerManager(
     // Player-time accounting (S0473 follow-up)
     // ═══════════════════════════════════════════════════════════════════════
 
-    /** Start the watch clock if a media player is loaded and the clock is not already running. */
+    /** Start the watch clock when active playback begins (`isPlaying == true`) and clock is idle. */
     internal fun startWatchClock() {
         if (watchClockStartMs == 0L && exoPlayer != null) {
             watchClockStartMs = SystemClock.elapsedRealtime()

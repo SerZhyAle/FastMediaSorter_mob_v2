@@ -530,6 +530,29 @@ class BackupMapperTest {
     }
 
     @Test
+    fun `charging hold round-trips through the launcher extra group`() {
+        val current = createAppSettings().withLauncher { copy(keepScreenOnWhileCharging = true) }
+
+        val backup = BackupMapper.toBackupSettings(current)
+        val restored = BackupMapper.toAppSettings(backup, createAppSettings(), BackupPayload.CURRENT_VERSION)
+
+        assertEquals(true, restored.launcherKeepScreenOnWhileCharging)
+    }
+
+    // S5000: a backup written before the field existed carries no key, which Gson reads as null - the
+    // restore must keep what the device already has instead of switching the hold off.
+    @Test
+    fun `older backup without charging hold field preserves the current launcher setting`() {
+        val current = createAppSettings().withLauncher { copy(keepScreenOnWhileCharging = true) }
+        val full = BackupMapper.toBackupSettings(current)
+        val backup = full.copy(launcherExtra = full.launcherExtra?.copy(keepScreenOnWhileCharging = null))
+
+        val restored = BackupMapper.toAppSettings(backup, current, BackupPayload.CURRENT_VERSION)
+
+        assertEquals(true, restored.launcherKeepScreenOnWhileCharging)
+    }
+
+    @Test
     fun `launcher cell round-trips through backup mapper`() {
         val cellEntity = com.sza.fastmediasorter.data.local.db.LauncherCellEntity(
             id = 100L,

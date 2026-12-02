@@ -3,11 +3,13 @@ layout: doc
 title: "ইন্টারনেট রেডিও ও স্ট্রিম - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-internet-radio-bn.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="bn" dir="ltr" markdown="1">
 
-# 📻 ইন্টারনেট রেডিও ও স্ট্রিম
+<a id="-ইন্টারনেট-রেডিও-ও-স্ট্রিম"></a>
+
+# ইন্টারনেট রেডিও ও স্ট্রিম
 
 > **স্তর:** শিক্ষানবিস - **সময়:** ~১০ মিনিট - **ফ্লেভার:** Standard, Legacy, VR, noLegal (Lite এবং Photos-এ Streams নেই)
 

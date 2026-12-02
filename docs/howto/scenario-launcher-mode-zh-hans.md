@@ -3,11 +3,13 @@ layout: doc
 title: "把本应用用作主屏幕 - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-launcher-mode-zh-hans.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="zh-Hans" dir="ltr" markdown="1">
 
-# 🖥️ 把本应用用作主屏幕
+<a id="️-把本应用用作主屏幕"></a>
+
+# 把本应用用作主屏幕
 
 > **难度：** 入门 &bull; **版本：** Standard / noLegal
 

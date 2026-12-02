@@ -98,6 +98,13 @@ interface MediaScanner {
     ): Int
     
     suspend fun isWritable(path: String, credentialsId: String? = null): Boolean
+
+    /**
+     * Last-modified time (epoch ms) of the folder at [path], or null when it cannot be read cheaply.
+     * Lets a cached list be checked against the folder without listing it; a remote scanner keeps
+     * the null default because reading it would cost a connection.
+     */
+    suspend fun folderLastModified(path: String): Long? = null
 }
 
 

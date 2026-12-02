@@ -3,11 +3,13 @@ layout: doc
 title: "پی سی پر شیڈول شدہ کیمرہ بیک اپ - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-camera-backup-ur.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="ur" dir="rtl" markdown="1">
 
-# 📷 پی سی پر شیڈول شدہ کیمرہ بیک اپ
+<a id="-پی-سی-پر-شیڈول-شدہ-کیمرہ-بیک-اپ"></a>
+
+# پی سی پر شیڈول شدہ کیمرہ بیک اپ
 
 > **سطح:** ابتدائی &bull; **وقت:** ~15 منٹ سیٹ اپ &bull; **فلیور:** Standard, Photos, Legacy, VR, noLegal (نیٹ ورک سورسز درکار ہیں - Lite میں کوئی نہیں)
 

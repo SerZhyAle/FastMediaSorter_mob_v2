@@ -5,16 +5,26 @@ import androidx.annotation.StringRes
 /**
  * The right-hand side of one report line.
  *
- * Two shapes, because the two kinds of value are produced in different places. A measured fact is
- * already formatted by the collector, which is the only code that knows what unit a number carries. A
- * fixed word like "Connected" cannot be formatted there at all: the collector holds no Context, and
- * holding one would make it untestable on the plain JVM this module runs its unit tests on.
+ * Three shapes plus the counted set, because the kinds of value are produced in different places. A
+ * measured fact is already formatted by the collector, which is the only code that knows what unit a
+ * number carries. A fixed word like "Connected" cannot be formatted there at all: the collector holds no
+ * Context, and holding one would make it untestable on the plain JVM this module runs its unit tests on.
+ * A number whose unit must follow the interface language ([Formatted]) is neither: the collector names
+ * the format resource and the number, and the screen resolves both with the resource locale (S5035).
  */
 sealed interface WearSystemInfoValue {
 
     data class Text(val text: String) : WearSystemInfoValue
 
     data class Label(@StringRes val res: Int) : WearSystemInfoValue
+
+    /**
+     * A measurement whose unit and decimal separator belong to the interface language.
+     *
+     * [res] is a format string holding the number and its unit together, with the number as `%1$`;
+     * keeping them in one string lets a language reorder or respell the unit without code changes.
+     */
+    data class Formatted(@StringRes val res: Int, val value: Float) : WearSystemInfoValue
 
     /**
      * A set the user counts more often than reads - the sensors this watch carries, the capabilities

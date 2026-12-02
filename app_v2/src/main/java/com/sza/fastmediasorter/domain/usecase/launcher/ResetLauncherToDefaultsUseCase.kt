@@ -38,6 +38,9 @@ import javax.inject.Inject
  * 9. S2859: the once-flag of the Add-resource tile backfill. Cleared together with the baselines,
  *    so the re-seeded desktop gets the tile again - a surviving flag would leave the fresh desktop
  *    without it, because the backfill reads the flag before it reads the grid.
+ * 10. S5010: the dim-screen clock and status toggle. It sits in the launcher's "Screens and wallpaper"
+ *    dialog but is a top-level [AppSettings] field, outside the nested [LauncherSettings] group, so the
+ *    group replacement alone never reached it.
  *
  * A ticket that introduces a new launcher-owned store must extend this list, otherwise the reset goes
  * silently incomplete.
@@ -108,7 +111,8 @@ class ResetLauncherToDefaultsUseCase @Inject constructor(
     }
 
     /**
-     * Replaces the launcher group with its defaults, leaving every other setting untouched.
+     * Replaces the launcher group with its defaults and restores the launcher-hosted toggles that live
+     * outside it, leaving every other setting untouched.
      *
      * S2300: the group is one nested field, so the reset is a single assignment - it can no longer fall
      * behind by missing a launcher setting added later.
@@ -124,6 +128,8 @@ class ResetLauncherToDefaultsUseCase @Inject constructor(
                     allAppsSortDescending = current.launcher.allAppsSortDescending,
                     weatherLastLocation = current.launcher.weatherLastLocation,
                 ),
+                // S5010: read off a default instance so the reset follows the field's declared default.
+                dimClockOverlayEnabled = AppSettings().dimClockOverlayEnabled,
             )
         }
     }

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.launcher.AppCategory
 import com.sza.fastmediasorter.domain.model.launcher.AppCategoryCatalog
+import com.sza.fastmediasorter.domain.model.launcher.AppCategoryColor
 import com.sza.fastmediasorter.domain.model.launcher.AppCategoryNameTakenException
 import com.sza.fastmediasorter.domain.model.launcher.InstalledApp
 import com.sza.fastmediasorter.domain.model.launcher.InstalledAppSortOrder
@@ -125,9 +126,9 @@ class LauncherAllAppsViewModel @Inject constructor(
         }
     }
 
-    fun createCategory(name: String, onCreated: (String) -> Unit) {
+    fun createCategory(name: String, color: AppCategoryColor?, onCreated: (String) -> Unit) {
         viewModelScope.launch {
-            val result = createAppCategory(name)
+            val result = createAppCategory(name, color)
             result.onSuccess(onCreated)
             reportFailure(result)
         }

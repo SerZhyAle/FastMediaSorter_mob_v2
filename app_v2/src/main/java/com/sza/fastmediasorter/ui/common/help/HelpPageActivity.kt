@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.common.help
 
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebChromeClient
@@ -24,6 +25,7 @@ import com.sza.fastmediasorter.ui.common.support.DocsPageOpenManager
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.HelpPageBodyLoader
 import com.sza.fastmediasorter.utils.getStatusBarHeightSafe
+import com.sza.fastmediasorter.utils.matchStatusBarIconsToHeader
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -53,6 +55,12 @@ class HelpPageActivity : BaseActivity<ActivityHelpPageBinding>() {
     }
 
     override fun getViewBinding(): ActivityHelpPageBinding = ActivityHelpPageBinding.inflate(layoutInflater)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // The header paints colorPrimary behind the status bar; BaseActivity's shade follows the night mode.
+        matchStatusBarIconsToHeader()
+    }
 
     override fun setupViews() {
         applyEdgeToEdgeInsets()

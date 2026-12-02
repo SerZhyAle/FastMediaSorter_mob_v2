@@ -3,11 +3,13 @@ layout: doc
 title: "Player de Música no Carro (Rádio Android) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-car-music-pt.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="pt" dir="ltr" markdown="1">
 
-# 🚗 Player de Música no Carro (Rádio Android)
+<a id="-player-de-música-no-carro-rádio-android"></a>
+
+# Player de Música no Carro (Rádio Android)
 
 > **Nível:** Iniciante &bull; **Tempo:** ~10 minutos &bull; **Edição:** Standard, Legacy, VR, noLegal (Lite toca áudio local, mas não tem reprodução em segundo plano nem Streams; Photos não tem áudio)
 

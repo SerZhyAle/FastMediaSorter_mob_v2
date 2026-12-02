@@ -23,7 +23,7 @@ steps:
       shot_id: launcher.settings-collapsible-groups
       device_profile: phone
       screen_state: launcher-settings-groups-overview
-      alt: The System launcher settings dialog with its collapsible groups - Taskbar, Top bar, Desktop, System, Gestures, Appearance and System tray
+      alt: The System launcher settings dialog with its collapsible groups - Taskbar, System tray, Top bar, Desktop, Gestures, Appearance and System
       caption: "The launcher settings, folded into groups."
       title: "Screenshot: Launcher settings groups"
       desc: System launcher settings dialog, several groups expanded and collapsed, scroll position near the top.

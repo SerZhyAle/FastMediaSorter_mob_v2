@@ -249,7 +249,8 @@ class BrowseResourceLoadManager(
             // TTL-based RAM cache check
             when (val cacheResult = cacheManager.checkCache(
                 filter = restoredFilter ?: FileFilter(),
-                lastBrowseDate = resource.lastBrowseDate
+                lastBrowseDate = resource.lastBrowseDate,
+                folderChangedSinceBrowse = isFolderChangedSinceBrowse(resource)
             )) {
                 is BrowseCacheManager.CacheCheckResult.UseCache -> {
                     if (cacheResult.files.isNotEmpty()) {
@@ -396,6 +397,24 @@ class BrowseResourceLoadManager(
     }
 
     // ── Private helpers ───────────────────────────────────────────────────────
+
+    /**
+     * Only the root folder's mtime is read: a change inside a sub-folder of a recursive resource does
+     * not move it. Remote types return null from the scanner and keep the cache as before.
+     */
+    private suspend fun isFolderChangedSinceBrowse(resource: MediaResource): Boolean {
+        val lastBrowse = resource.lastBrowseDate
+        if (resource.type != ResourceType.LOCAL || lastBrowse == null) return false
+        val modified = try {
+            mediaScannerFactory.getScanner(resource.type).folderLastModified(resource.path)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "BrowseResourceLoadManager: folder mtime probe failed")
+            null
+        }
+        return modified != null && modified > lastBrowse
+    }
 
     /**
      * The cleanup runs beside the scan, never in front of it: on a dead network host its listing waits

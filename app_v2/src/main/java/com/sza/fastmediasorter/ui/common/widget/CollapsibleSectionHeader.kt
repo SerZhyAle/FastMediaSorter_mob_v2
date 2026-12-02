@@ -235,6 +235,14 @@ class CollapsibleSectionHeader @JvmOverloads constructor(
         headerRow.nextFocusDownId = id
     }
 
+    /**
+     * Sets where D-pad right leaves the header. A trailing control lies inside the header row's own bounds, so
+     * the geometric focus search never counts it as lying to the right and only an explicit id reaches it.
+     */
+    fun setHeaderNextFocusRightId(id: Int) {
+        headerRow.nextFocusRightId = id
+    }
+
     private fun forwardNextFocusIds() {
         if (nextFocusUpId != NO_ID) headerRow.nextFocusUpId = nextFocusUpId
         if (nextFocusDownId != NO_ID) headerRow.nextFocusDownId = nextFocusDownId

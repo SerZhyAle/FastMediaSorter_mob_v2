@@ -302,4 +302,6 @@
     <string name="drive_channel_send_waiting_any">Чекає, поки один із ваших пристроїв отримає його через Google Drive.</string>
     <string name="drive_channel_consent_required">Google Drive ще не надав застосунку його власну теку. Дозвольте її, щоб передавати файли між пристроями. Нічого не видалено.</string>
     <string name="drive_channel_consent_allow">Дозволити</string>
+    <string name="settings_profile_confirm_title">Перейти на профіль «%1$s»?</string>
+    <string name="settings_profile_confirm_apply">Перемкнути</string>
 </resources>

@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.databinding.ItemLauncherAppCategoryTileBinding
 import com.sza.fastmediasorter.databinding.ItemLauncherAppGridCellBinding
 import com.sza.fastmediasorter.databinding.ItemLauncherAppGroupHeaderBinding
 import com.sza.fastmediasorter.databinding.ItemLauncherAppGroupTileBinding
+import com.sza.fastmediasorter.domain.model.launcher.AppCategoryColor
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleMarker
 import com.sza.fastmediasorter.ui.common.widget.MediaItemThumbnailBinder
 import java.io.File
@@ -66,7 +67,7 @@ class LauncherAppGridAdapter(
                     add(DisplayItem.Header(group))
                 }
                 if (!group.isSingleApp && (group.isPreview || group.isExpanded)) {
-                    group.apps.forEach { add(DisplayItem.App(group.key, it)) }
+                    group.apps.forEach { add(DisplayItem.App(group.key, it, group.color)) }
                 }
             }
         }
@@ -131,7 +132,7 @@ class LauncherAppGridAdapter(
                 else -> error("Unexpected holder for an app group")
             }
 
-            is DisplayItem.App -> (holder as AppViewHolder).bind(item.app)
+            is DisplayItem.App -> (holder as AppViewHolder).bind(item.app, item.color)
         }
     }
 
@@ -176,8 +177,12 @@ class LauncherAppGridAdapter(
 
     fun getSpanSizeLookup(spanCount: Int): GridLayoutManager.SpanSizeLookup =
         object : GridLayoutManager.SpanSizeLookup() {
-            override fun getSpanSize(position: Int): Int =
-                if (getItemViewType(position) == VIEW_TYPE_PREVIEW_HEADER) spanCount else 1
+            // S4976: a category tile takes two cells, so ten icons and an unbroken title fit.
+            override fun getSpanSize(position: Int): Int = when (getItemViewType(position)) {
+                VIEW_TYPE_PREVIEW_HEADER -> spanCount
+                VIEW_TYPE_CATEGORY_TILE -> minOf(CATEGORY_TILE_SPAN, spanCount)
+                else -> 1
+            }
         }
 
     inner class PreviewHeaderViewHolder(
@@ -209,16 +214,19 @@ class LauncherAppGridAdapter(
     }
 
     /** Restores the ripple a reorder highlight replaced; a recycled header must not keep the highlight. */
-    private fun selectableBackgroundOf(view: View): Int {
+    private fun selectableBackgroundOf(view: View, attr: Int = android.R.attr.selectableItemBackground): Int {
         val value = TypedValue()
-        view.context.theme.resolveAttribute(android.R.attr.selectableItemBackground, value, true)
+        view.context.theme.resolveAttribute(attr, value, true)
         return value.resourceId
     }
 
     inner class CategoryTileViewHolder(
         private val binding: ItemLauncherAppCategoryTileBinding,
     ) : RecyclerView.ViewHolder(binding.root) {
-        private val icons = listOf(binding.icon1, binding.icon2, binding.icon3, binding.icon4)
+        private val icons = listOf(
+            binding.icon1, binding.icon2, binding.icon3, binding.icon4, binding.icon5,
+            binding.icon6, binding.icon7, binding.icon8, binding.icon9, binding.icon10,
+        )
 
         fun bind(group: LauncherAppGroupSection) {
             clear()
@@ -236,12 +244,19 @@ class LauncherAppGridAdapter(
             CollapsibleMarker.apply(binding.groupIndicator, group.isExpanded)
             CollapsibleMarker.describe(binding.root, "${group.title}, ${group.apps.size}", group.isExpanded)
             binding.root.isActivated = group.isReorderTarget
-            if (group.isReorderTarget) {
-                binding.root.setBackgroundColor(
-                    MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorSecondaryContainer)
-                )
-            } else {
-                binding.root.setBackgroundResource(selectableBackgroundOf(binding.root))
+            val color = group.color
+            when {
+                group.isReorderTarget -> {
+                    val highlight = com.google.android.material.R.attr.colorSecondaryContainer
+                    binding.root.setBackgroundColor(MaterialColors.getColor(binding.root, highlight))
+                }
+
+                color != null -> {
+                    binding.root.background =
+                        AppCategoryColorResources.groupBackground(binding.root, color, isBody = false)
+                }
+
+                else -> binding.root.setBackgroundResource(selectableBackgroundOf(binding.root))
             }
             binding.root.setOnClickListener { onGroupToggle(group.key) }
             binding.root.setOnLongClickListener { onGroupLongClick(group.key) }
@@ -282,7 +297,15 @@ class LauncherAppGridAdapter(
     inner class AppViewHolder(private val binding: ItemLauncherAppGridCellBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(item: AppItem) {
+        /** [color] paints the cell as part of an expanded category group; null restores the plain ripple. */
+        fun bind(item: AppItem, color: AppCategoryColor?) {
+            if (color != null) {
+                binding.root.background = AppCategoryColorResources.groupBackground(binding.root, color, isBody = true)
+            } else {
+                binding.root.setBackgroundResource(
+                    selectableBackgroundOf(binding.root, android.R.attr.selectableItemBackgroundBorderless)
+                )
+            }
             thumbnailBinder.bindIcon(
                 view = binding.appIcon,
                 iconFile = item.iconFile,
@@ -308,7 +331,7 @@ class LauncherAppGridAdapter(
             override val stableKey: String get() = "header:${group.key}"
         }
 
-        data class App(val sectionKey: String, val app: AppItem) : DisplayItem {
+        data class App(val sectionKey: String, val app: AppItem, val color: AppCategoryColor? = null) : DisplayItem {
             override val stableKey: String get() = "app:$sectionKey:${app.id}"
         }
     }
@@ -318,6 +341,7 @@ class LauncherAppGridAdapter(
         const val VIEW_TYPE_GROUP_TILE = 1
         const val VIEW_TYPE_APP = 2
         const val VIEW_TYPE_CATEGORY_TILE = 3
+        const val CATEGORY_TILE_SPAN = 2
         const val SYMBOL_GROUP = "#"
 
         val VOWEL_GROUPS = setOf(

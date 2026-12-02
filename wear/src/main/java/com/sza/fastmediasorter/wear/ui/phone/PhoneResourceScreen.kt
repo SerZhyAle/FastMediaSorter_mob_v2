@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -90,6 +89,8 @@ import com.sza.fastmediasorter.wear.ui.common.playerRouteFor
 import com.sza.fastmediasorter.wear.ui.common.rememberOverlayVisibleOnIdle
 import com.sza.fastmediasorter.wear.ui.common.rememberWearListState
 import com.sza.fastmediasorter.wear.ui.common.rememberWearRenameInput
+import com.sza.fastmediasorter.wear.ui.common.wearListContentPadding
+import com.sza.fastmediasorter.wear.ui.common.wearListRowWidth
 import com.sza.fastmediasorter.wear.ui.common.wearScreenInsets
 import com.sza.fastmediasorter.wear.ui.navigation.WearRoutes
 import com.sza.fastmediasorter.wear.util.GridColumnFit
@@ -609,7 +610,7 @@ private fun PhoneResourceList(
     // The column count comes from the width this composable actually gets, so this browser answers
     // the geometry question exactly as the general file list does.
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val columns = GridColumnFit.columnsFor(presentation.viewMode, maxWidth.value.toInt())
+        val columns = GridColumnFit.columnsFor(presentation.viewMode, wearListRowWidth(maxWidth).value.toInt())
         val screenInsets = wearScreenInsets()
         // Decided here, for the whole loaded page, rather than per row: a picture that lands mid-scroll
         // must not re-size the glyph under the reading finger (strategic ADR-3). Only the cell path
@@ -619,11 +620,8 @@ private fun PhoneResourceList(
             state = listState,
             // S3190: the refine header is laid over this list, exactly as on the device browser
             // (S2136), so the list gives back the height it covers or the first row sits under it.
-            contentPadding = PaddingValues(
-                start = screenInsets.calculateLeftPadding(LayoutDirection.Ltr),
-                top = screenInsets.calculateTopPadding() + WearRefineHeaderHeight,
-                end = screenInsets.calculateRightPadding(LayoutDirection.Ltr),
-                bottom = screenInsets.calculateBottomPadding() + GridColumnFit.DEFAULT_MIN_TARGET_DP.dp
+            contentPadding = wearListContentPadding(
+                top = screenInsets.calculateTopPadding() + WearRefineHeaderHeight
             )
         ) {
             item {

@@ -62,7 +62,7 @@
         <receiver
             android:name="com.sza.fastmediasorter.widget.networkmonitor.NetworkMonitorWidgetProvider"
             android:exported="true"
-            android:icon="@drawable/ic_network_monitor"
+            android:icon="@drawable/ic_widget_network_monitor_accent"
             android:label="@string/widget_network_monitor_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

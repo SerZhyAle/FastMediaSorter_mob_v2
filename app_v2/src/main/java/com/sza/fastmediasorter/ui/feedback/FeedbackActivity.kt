@@ -26,7 +26,7 @@ import com.sza.fastmediasorter.ui.settings.ticket.TicketRowAdapter
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketAttachmentPickerManager
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketVoiceRecordManager
 import com.sza.fastmediasorter.ui.share.SendToMenuManager
-import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
+import com.sza.fastmediasorter.utils.applySystemBarAndKeyboardInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -76,7 +76,7 @@ class FeedbackActivity : AppCompatActivity() {
         ColorThemePrefs.applyThemeOverlay(this)
         binding = ActivityFeedbackBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.root.applySystemBarInsetPadding()
+        binding.root.applySystemBarAndKeyboardInsetPadding()
         images = FeedbackImageInputManager(this)
         voice = TicketVoiceRecordManager(this)
 

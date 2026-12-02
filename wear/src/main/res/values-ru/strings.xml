@@ -1177,4 +1177,16 @@
     <string name="about_help">Справка</string>
     <string name="about_phone_app_mention">Приложение для телефона: Fast Media Sorter &amp; Organizer, для Android.</string>
     <string name="about_watch_face_mention">Циферблат: FastMediaSorter, для Wear OS 6 и новее.</string>
+    <string name="system_info_environment_value_lux">%1$.0f лк</string>
+    <string name="system_info_environment_value_pressure">%1$.1f гПа</string>
+    <string name="system_info_environment_value_magnetic">%1$.1f мкТл</string>
+    <string name="wear_tourist_detail_max_speed">Макс.: %1$s %2$s</string>
+    <string name="wear_tourist_cardinal_n">С</string>
+    <string name="wear_tourist_cardinal_ne">СВ</string>
+    <string name="wear_tourist_cardinal_e">В</string>
+    <string name="wear_tourist_cardinal_se">ЮВ</string>
+    <string name="wear_tourist_cardinal_s">Ю</string>
+    <string name="wear_tourist_cardinal_sw">ЮЗ</string>
+    <string name="wear_tourist_cardinal_w">З</string>
+    <string name="wear_tourist_cardinal_nw">СЗ</string>
 </resources>

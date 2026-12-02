@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onStart
 import javax.inject.Inject
 
 /**
@@ -34,13 +35,26 @@ class ResolveLastUsedResourceUseCase @Inject constructor(
     private val streamChannelRepository: WearStreamChannelRepository
 ) {
 
-    operator fun invoke(): Flow<List<LastUsedResource>> = combine(
+    /** The first value already carries every channel entry, so it waits for the catalog to be read. */
+    operator fun invoke(): Flow<List<LastUsedResource>> = resolve(streamChannelRepository.observeChannels())
+
+    /**
+     * S4942: the screen's form - the sources resolve at once and the channel entries join when the catalog
+     * has been read. The catalog runs to megabytes on a watch, and a screen that waited for its first
+     * value showed nothing at all for as long as that read took.
+     */
+    fun observeProgressively(): Flow<List<LastUsedResource>> =
+        resolve(streamChannelRepository.observeChannels().onStart<List<WearStreamChannel>?> { emit(null) })
+
+    // A null catalog means "not read yet": channel entries are left out rather than shown unproven, since
+    // a shortcut is only offered for a target the store lists.
+    private fun resolve(catalog: Flow<List<WearStreamChannel>?>): Flow<List<LastUsedResource>> = combine(
         preferencesRepository.lastUsedResources,
         networkSourceRepository.observeSources(),
-        streamChannelRepository.observeChannels()
+        catalog
     ) { remembered, sources, channels ->
         val wanted = remembered.filter { it.kind == LastUsedKind.STREAM }.mapTo(HashSet()) { it.id }
-        val streams = findByAddress(channels, wanted)
+        val streams = channels?.let { findByAddress(it, wanted) }.orEmpty()
         remembered.mapNotNull { target ->
             when (target.kind) {
                 LastUsedKind.RESOURCE -> target.resolveAgainstSources(sources)

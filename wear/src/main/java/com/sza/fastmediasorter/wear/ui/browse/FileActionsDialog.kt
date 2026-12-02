@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.wear.ui.browse
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
@@ -15,6 +16,7 @@ import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Text
+import androidx.wear.compose.material.dialog.Dialog
 import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.domain.model.WearFileOperationKind
 import com.sza.fastmediasorter.wear.ui.common.StandardWearAlertDialog
@@ -138,23 +140,33 @@ internal fun FileActionsDialog(
         addAll(operationActions)
     }
 
-    // S2754: this menu is raised beside the screen's Scaffold rather than inside it, so nothing else
-    // can mark its scroll - it draws the indicator over itself.
-    val menuScrollState = rememberScrollState()
-    Box(modifier = Modifier.fillMaxSize()) {
-        WearActionColumn(
-            actions = actions,
-            onDismiss = callbacks.onDismiss,
-            scrollState = menuScrollState,
-            header = {
-                Text(
-                    text = stringResource(R.string.wear_file_op_title, state.selectedCount),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.title3
-                )
-            }
-        )
-        PositionIndicator(menuScrollState)
+    // Modal Dialog with an opaque theme background isolates this menu from the underlying list
+    // controls and thumbnails, matching WearFileActionsDialog and PlayerOverflowMenu.
+    Dialog(
+        showDialog = true,
+        onDismissRequest = callbacks.onDismiss
+    ) {
+        val menuScrollState = rememberScrollState()
+        // S2754: a dialog has no Scaffold to hand the indicator to, so it draws its own over the menu.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colors.background)
+        ) {
+            WearActionColumn(
+                actions = actions,
+                onDismiss = callbacks.onDismiss,
+                scrollState = menuScrollState,
+                header = {
+                    Text(
+                        text = stringResource(R.string.wear_file_op_title, state.selectedCount),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.title3
+                    )
+                }
+            )
+            PositionIndicator(menuScrollState)
+        }
     }
 }
 

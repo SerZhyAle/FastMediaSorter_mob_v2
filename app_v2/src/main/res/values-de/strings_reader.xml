@@ -34,7 +34,6 @@
     <string name="epub_controls_hidden">Bedienelemente ausgeblendet. Nach oben wischen, um sie anzuzeigen.</string>
     <string name="epub_display_error">Diese EPUB-Datei konnte nicht angezeigt werden. Bitte versuchen Sie es erneut.</string>
     <string name="epub_e">EPUB (E)</string>
-    <string name="epub_exit_fullscreen">Vollbildmodus beendet</string>
     <string name="epub_file_not_found">Diese EPUB-Datei ist nicht mehr verfügbar.</string>
     <string name="epub_go_to_chapter_cancel">Abbrechen</string>
     <string name="epub_go_to_chapter_hint">Kapitelnummer (1-%1$d)</string>

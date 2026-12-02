@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.LayerDrawable
 import androidx.annotation.DrawableRes
-import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
 import com.sza.fastmediasorter.R
@@ -111,7 +110,7 @@ object ResourceIconComposer {
     private fun isNotesFolder(resource: MediaResource): Boolean =
         resource.type == ResourceType.LOCAL && NotesFolderPolicy.isNotesDirectory(resource.path)
 
-    @VisibleForTesting
+    // S5038: production caller too - the app-launch panel draws the same glyph as the desktop for a virtual resource.
     @DrawableRes
     internal fun themeDrawableFor(resource: MediaResource): Int = resolveThemeDrawable(resource)
 

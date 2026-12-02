@@ -375,7 +375,10 @@ data class BackupSettings(
         // S3224: nullable for the same reason - a file written before S3131 carries no key, and a
         // non-null default would flatten a taller bar the user chose. Restored through the same
         // MIN_LAUNCHER_TASKBAR_ROWS..MAX_LAUNCHER_TASKBAR_ROWS clamp the store reads with.
-        val taskbarRows: Int? = null
+        val taskbarRows: Int? = null,
+        // S5000: nullable for the same reason - an existing backup file carries no key, and a non-null
+        // default would switch off a charging hold the user had turned on.
+        val keepScreenOnWhileCharging: Boolean? = null
     )
 
     /**

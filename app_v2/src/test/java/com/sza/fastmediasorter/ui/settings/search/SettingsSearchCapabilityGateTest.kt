@@ -49,7 +49,7 @@ class SettingsSearchCapabilityGateTest {
 
         assertFalse(gate.isAvailable(entry(key = "rowMicRecordingEnabled")))
         assertFalse(gate.isAvailable(entry(key = "rowMicRecordingAskFilename")))
-        assertFalse(gate.isAvailable(entry(key = "btnSelectMicRecordingDest")))
+        assertFalse(gate.isAvailable(entry(key = "rowMicRecordingDest")))
     }
 
     @Test

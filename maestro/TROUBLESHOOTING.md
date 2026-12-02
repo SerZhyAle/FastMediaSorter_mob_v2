@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.10.30 13:04</sub>
+<sub class="doc-stamp">26.12.01 20:04</sub>
 
 # Maestro Testing - Troubleshooting Guide
 
@@ -63,6 +63,25 @@ adb kill-server
 adb start-server
 adb devices
 ```
+
+#### Maestro MCP with multiple emulators
+
+1. Call Maestro MCP `list_devices` and copy the `device_id` of the emulator you intend to use.
+2. Pass that same ID to every `inspect_screen`, `take_screenshot`, and `run` call. For example,
+   call `inspect_screen` with `{"device_id":"emulator-5556"}`.
+3. If an explicitly targeted call returns `UNAVAILABLE`, refresh `list_devices`. If the emulator
+   is still connected, reconnect the Maestro MCP session and retry on the same ID. If it still
+   fails, use the ADB wrapper with the same serial.
+
+```powershell
+pwsh -NoProfile -File scripts/devtest/adb.ps1 uidump -DeviceId emulator-5556 -Ids
+pwsh -NoProfile -File scripts/devtest/adb.ps1 shot -DeviceId emulator-5556
+```
+
+`could not get idle state` comes from Android's accessibility idle wait. It can occur when the
+screen keeps generating accessibility events. With Android CLI installed (`winget install --id
+Google.AndroidCLI`), `uidump` automatically retries the read with `android layout --no-idle`. If
+the tree is still unavailable, capture a screenshot on the same emulator.
 
 ### 3. "App not installed: com.sza.fastmediasorter.debug"
 

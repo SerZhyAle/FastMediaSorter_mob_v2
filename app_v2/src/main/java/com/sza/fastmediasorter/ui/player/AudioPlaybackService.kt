@@ -315,9 +315,9 @@ class AudioPlaybackService : MediaSessionService() {
         devices.filter { it.isSink }
             .joinToString(prefix = "[", postfix = "]") { "type=${it.type} name=${it.productName}" }
 
-    // "Player time" accounting: the service lifetime is the audio-open window, so wall-clock accrues
-    // from the first ready track until the service is destroyed, including paused/buffering. A periodic
-    // bank caps the loss to one interval if the process is killed mid-session (e.g. swipe-away). 0 = off.
+    // "Player time" accounting: counts only active playback (isPlaying == true), excluding paused,
+    // buffering, ended, and idle windows. A periodic bank caps the loss to one interval if the
+    // process is killed mid-session (e.g. swipe-away). 0 = off.
     private var listenClockStartMs = 0L
     private val listenBankHandler = Handler(Looper.getMainLooper())
     private val listenBankRunnable = object : Runnable {
@@ -455,7 +455,6 @@ class AudioPlaybackService : MediaSessionService() {
                         // New track loaded - cancel auto-stop, start position save loop
                         liveWhilePlaying = isLiveOrDurationUnknown()
                         consecutiveSkipCount = 0
-                        startListenClock()
                         autoStopHandler.removeCallbacks(autoStopRunnable)
                         // S0172: begin periodic save once player is ready
                         startPositionSaving()
@@ -477,7 +476,10 @@ class AudioPlaybackService : MediaSessionService() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 LoggingHelper.recordAudioServicePlayback(isPlaying)
-                if (!isPlaying) {
+                if (isPlaying) {
+                    startListenClock()
+                } else {
+                    stopListenClock()
                     // S0172: persist position on pause so it survives a kill
                     saveCurrentPosition()
                 }
@@ -501,6 +503,13 @@ class AudioPlaybackService : MediaSessionService() {
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                // Multi-item playlists advance (AUTO) or repeat (REPEAT) without STATE_ENDED,
+                // so settleEndedTrack only fires when a non-repeating queue ends.
+                val completedNaturally = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+                    reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
+                if (completedNaturally && !liveWhilePlaying) {
+                    statsSink.record(StatsEvent.View(ViewKind.AUDIO))
+                }
                 // S1142: a new station may legitimately repeat a previous track string - forget the last.
                 lastIcyTitle = null
                 val itemUrl = mediaItem?.localConfiguration?.uri?.toString()
@@ -746,10 +755,11 @@ class AudioPlaybackService : MediaSessionService() {
 
     // ─── Player-time accounting (S0473 follow-up) ───────────────────────────
 
-    /** Start the listen clock and the periodic bank loop on the first ready track. */
+    /** Start the listen clock and periodic bank loop when active playback starts (`isPlaying == true`). */
     private fun startListenClock() {
         if (listenClockStartMs != 0L) return
         listenClockStartMs = SystemClock.elapsedRealtime()
+        listenBankHandler.removeCallbacks(listenBankRunnable)
         listenBankHandler.postDelayed(listenBankRunnable, LISTEN_BANK_INTERVAL_MS)
     }
 
@@ -764,7 +774,7 @@ class AudioPlaybackService : MediaSessionService() {
         statsSink.record(StatsEvent.PlaybackTime(ViewKind.AUDIO, elapsed))
     }
 
-    /** Bank the final partial interval and stop the clock; called on service destroy. */
+    /** Bank the final partial interval and stop the clock; called on pause/stop (`!isPlaying`) and destroy. */
     private fun stopListenClock() {
         listenBankHandler.removeCallbacks(listenBankRunnable)
         bankListenTime()

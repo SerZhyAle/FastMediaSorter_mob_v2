@@ -743,7 +743,6 @@ class StandaloneViewManager(
     fun increaseEpubFontSize()    { _epubViewerManager?.increaseFontSize() }
     fun showEpubReaderSettings()  { _epubViewerManager?.showReaderSettingsDialog() }
     fun showEpubCrossSearch()     { _epubViewerManager?.showCrossChapterSearch() }
-    fun exitEpubFullscreen()      { _epubViewerManager?.exitFullscreenMode() }
     fun toggleEpubTranslation()   { _epubViewerManager?.toggleTranslation() }
     fun togglePdfTranslation()    { _pdfViewerManager?.toggleTranslation() }
 
@@ -952,7 +951,6 @@ class StandaloneViewManager(
             callback = object : EpubViewerManager.EpubViewerCallback {
                 override fun showError(message: String) = showToastError(message)
                 override fun displayTranslatedText(text: String) = showTranslatedTextDialog(text)
-                override fun onEnterFullscreenMode() { onDocumentEnterFullscreen?.invoke() }
                 override fun onExitFullscreenMode() { onDocumentExitFullscreen?.invoke() }
             },
             playbackPositionRepository = playbackPositionRepository,

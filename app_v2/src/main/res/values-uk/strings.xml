@@ -281,7 +281,7 @@
     <string name="restart_required_message">Налаштування імпортовано. Перезапустіть додаток для застосування змін.</string>
     <string name="restart_now">Перезапустити</string>
     <string name="restart_later">Пізніше</string>
-    <string name="reset_settings_to_defaults">СКИД налаштувань</string>
+    <string name="reset_settings_to_defaults">Скинути всі налаштування</string>
     <string name="reset_settings_title">Скинути всі налаштування?</string>
     <string name="reset_settings_message">Це скине всі налаштування на значення за замовчуванням. Ваші ресурси та папки будуть збережені. Продовжити?</string>
     <string name="reset_settings_success">Налаштування успішно скинуто на значення за замовчуванням</string>
@@ -1874,7 +1874,6 @@
 
     <!-- Device Profile Onboarding (S0327) -->
     <string name="profile_picker_title">Виберіть профіль пристрою</string>
-    <string name="profile_picker_select">Вибрати</string>
     <string name="system_info_copy_full_report">Скопіювати повний звіт</string>
     <string name="system_info_reveal_confirm_title">Скопіювати повний звіт?</string>
     <string name="system_info_reveal_confirm_message">До копії увійдуть чутливі дані (хеш підпису, локальні адреси, точки монтування). Продовжити?</string>
@@ -2369,7 +2368,7 @@
     <string name="screen_recording_card_title">Триває запис екрана</string>
     <string name="screen_recording_stop">Зупинити запис</string>
     <string name="screen_recording_disclosure_title">Відеозапис екрана</string>
-    <string name="screen_recording_disclosure_message">Fast Media Sorter &amp; Organizer записуватиме все, що показано на екрані, включно з іншими застосунками, у відеофайл зі звуком мікрофона, доки ви не зупините запис. Запис триває у фоні. На початку кожного запису Android просить вибрати цей застосунок або весь екран, і цей крок не можна пропустити.</string>
+    <string name="screen_recording_disclosure_message">Fast Media Sorter &amp; Organizer записуватиме все, що показано на екрані, включно з іншими застосунками, у відеофайл зі звуком мікрофона, доки ви не зупините запис. Запис триває у фоні. На початку кожного запису Android показує власне підтвердження, і цей крок не можна пропустити. На Android 14 і новіших у ньому можна також вибрати цей застосунок або весь екран.</string>
     <string name="screen_recording_disclosure_start">Почати запис</string>
     <string name="screen_recording_saved">Запис екрана збережено: %1$s</string>
     <string name="screen_recording_error">Не вдалося зберегти запис екрана.</string>
@@ -4139,7 +4138,6 @@
     <string name="filedo_password_remember_leak">Той, у кого цей телефон розблоковано, зможе без введення відкрити кожен файл .fd-sec, до якого підходить цей пароль.</string>
     <string name="cd_help_audio_size_limits">Довідка: обмеження розміру аудіо</string>
     <string name="cd_help_video_size_limits">Довідка: обмеження розміру відео</string>
-    <string name="cd_help_video_snapshot">Довідка: призначення для збереження кадру</string>
     <string name="cd_help_destinations">Довідка: призначення</string>
     <string name="cd_help_wear_companion">Довідка: Wear-супутник</string>
     <string name="cd_help_backup_info">Довідка: резервна копія</string>
@@ -4689,16 +4687,16 @@
     <string name="notes_selection_cancel">Скасувати вибір</string>
     <string name="notes_error_delete_selected">Не вдалося видалити частину вибраних нотаток.</string>
     <string name="s4874_broadcast_ended_text">Трансляція завершилася.</string>
-    <string name="main_destination_legend">Кольорова рамка і → позначають призначення швидкого сортування: туди потрапляють файли, які ви сортуєте.</string>
+    <string name="main_destination_legend">Призначення швидкого сортування позначені кольоровою рамкою та значком →. Туди потрапляють файли, які ви сортуєте.</string>
     <string name="main_first_step_hint_text">Додайте папку, щоб почати: виберіть папку пристрою, мережеву папку або хмарну папку з вашими файлами.</string>
     <string name="main_first_step_hint_action">Додати папку</string>
     <string name="share_to_none_enabled">Для цього типу даних не ввімкнено жодної цілі «Надіслати до..». Увімкніть її: Налаштування - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">Станцію додано до «Власні»</string>
-    <string name="companion_import_fingerprint_error">У цій конфігурації немає правильного відбитка ключа сервера. Експортуйте її знову на пристрої, що ділиться доступом, та імпортуйте нову копію.</string>
+    <string name="companion_import_fingerprint_error">Нічого не імпортовано: у файлі немає відбитка ключа сервера або він хибний. Експортуйте файл знову на пристрої, що ділиться доступом, та імпортуйте нову копію.</string>
     <string name="wear_face_slot_top_left">Верхня ліва кнопка</string>
     <string name="wear_face_slot_top_right">Верхня права кнопка</string>
     <string name="wear_face_slot_opt_screen_off">Вимкнути екран</string>
-    <string name="wear_face_slot_group_overview">6 налаштовуваних кнопкових зон навколо циферблата. Натискання на час і дату в центрі відкриває застосунок на годиннику; верхня смуга заряду годинника, нижня смуга заряду телефону та фонові хвилі або фото працюють лише на відображення.</string>
+    <string name="wear_face_slot_group_overview">6 налаштовуваних кнопкових зон навколо циферблата. Натискання на час і дату в центрі відкриває застосунок на годиннику; верхня смуга заряду годинника, нижня смуга заряду телефону та фонові хвилі або фото працюють лише на відображення. Якщо верхня ліва зона на годиннику залишається порожньою, утримуйте циферблат, натисніть «Змінити» й виберіть для цієї зони «Кнопка циферблата 5».</string>
     <string name="wear_face_slot_behavior_shortcut">Показує значок - натискання відкриває цей екран на годиннику</string>
     <string name="wear_face_slot_behavior_favourites_count">Показує значок і кількість - натискання відкриває «Обране»</string>
     <string name="wear_face_slot_behavior_last_resource">Показує значок і назву - натискання відкриває останній ресурс або канал</string>
@@ -4713,4 +4711,28 @@
     <string name="about_author_line">Автор: %1$s</string>
     <string name="about_official_site">Офіційний сайт</string>
     <string name="about_watch_app_mention">Версія для годинника: FastMedia Wear, застосунок для годинників на Wear OS.</string>
+    <string name="launcher_app_category_color_label">Колір</string>
+    <string name="launcher_app_category_color_green">Зелений</string>
+    <string name="launcher_app_category_color_purple">Фіолетовий</string>
+    <string name="launcher_app_category_color_orange">Помаранчевий</string>
+    <string name="launcher_app_category_color_red">Червоний</string>
+    <string name="launcher_app_category_color_pink">Рожевий</string>
+    <string name="launcher_app_category_color_blue_grey">Сіро-блакитний</string>
+    <string name="launcher_app_category_color_teal">Бірюзовий</string>
+    <string name="launcher_app_category_color_blue">Синій</string>
+    <string name="launcher_app_category_color_amber">Бурштиновий</string>
+    <string name="launcher_app_category_color_light_blue">Блакитний</string>
+    <string name="launcher_app_category_color_indigo">Індиго</string>
+    <string name="launcher_app_category_color_lime">Лаймовий</string>
+    <string name="launcher_app_category_color_brown">Коричневий</string>
+    <string name="camera_capture_error_video_no_data">Запис не збережено - немає відеоданих. Спробуйте знову.</string>
+    <string name="camera_capture_error_video_storage">Недостатньо місця для збереження запису.</string>
+    <string name="camera_capture_error_video_failed">Не вдалося зберегти запис - спробуйте знову.</string>
+    <string name="launcher_settings_keep_screen_on_charging_title">Не гасити екран під час заряджання</string>
+    <string name="launcher_settings_keep_screen_on_charging_subtitle">Доки підключено зарядку, екран робочого столу не гасне, навіть якщо вимкнено «Заборонити сон пристрою». Таймаут екрана під час заряджання вище в цей час не використовується</string>
+    <string name="launcher_edit_resize_blocked">Тут не можна змінити розмір: заважає інший ґаджет або заголовок розділу. Звільніть місце або виберіть менший розмір.</string>
+    <string name="permission_dialog_name_line">Дозвіл: %1$s</string>
+    <string name="companion_import_failed_title">Імпорт не вдався</string>
+    <string name="share_target_text_label">Зберегти текст або посилання</string>
+    <string name="share_target_exchange_label">Додати сервер обміну</string>
 </resources>

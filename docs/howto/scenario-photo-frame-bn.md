@@ -3,11 +3,13 @@ layout: doc
 title: "ট্যাবলেটে ডিজিটাল ফটো ফ্রেম - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-photo-frame-bn.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="bn" dir="ltr" markdown="1">
 
-# 🖼️ ট্যাবলেটে ডিজিটাল ফটো ফ্রেম
+<a id="️-ট্যাবলেটে-ডিজিটাল-ফটো-ফ্রেম"></a>
+
+# ট্যাবলেটে ডিজিটাল ফটো ফ্রেম
 
 > **স্তর:** শিক্ষানবিস &bull; **সময়:** ~১৫ মিনিট &bull; **ফ্লেভার:** Standard, Photos, Legacy, VR, noLegal (NAS/cloud ছবির জন্য) অথবা যেকোনো ফ্লেভার (স্থানীয় ছবির জন্য)
 

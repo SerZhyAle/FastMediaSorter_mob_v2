@@ -2,12 +2,15 @@ package com.sza.fastmediasorter.ui.common.widget
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.widget.LinearLayout
 import androidx.annotation.DrawableRes
 import androidx.annotation.IdRes
 import androidx.annotation.StringRes
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
 import com.sza.fastmediasorter.R
@@ -74,6 +77,16 @@ class ActionBarView @JvmOverloads constructor(
         itemTint = tint
         itemBackgroundTint = backgroundTint
         itemSize = size
+        if (placement == Placement.FLOATING) {
+            val gap = resources.getDimensionPixelSize(R.dimen.action_bar_floating_item_gap)
+            // A transparent divider is the only gap that follows a hidden child: a child margin would
+            // keep the space of a button that setActionVisible removed.
+            dividerDrawable = GradientDrawable().apply {
+                setColor(Color.TRANSPARENT)
+                setSize(gap, gap)
+            }
+            showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+        }
     }
 
     /**
@@ -116,6 +129,8 @@ class ActionBarView @JvmOverloads constructor(
             // A floating control draws over content, so it needs a pill of its own; a docked one
             // inherits the bar's surface and must stay square-cornered with it.
             button.cornerRadius = itemSize / CIRCULAR_RADIUS_DIVISOR
+            // A round icon has no room for a caption, so the label lives behind a long press / hover.
+            TooltipCompat.setTooltipText(button, button.contentDescription)
         }
         button.layoutParams = LayoutParams(itemSize, itemSize)
     }

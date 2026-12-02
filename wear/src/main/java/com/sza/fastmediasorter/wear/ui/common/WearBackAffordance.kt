@@ -44,6 +44,7 @@ import com.sza.fastmediasorter.wear.domain.model.WearGeometryMode
 // exempts a constant declaration but not a property one.
 private const val AFFORDANCE_TOUCH_TARGET_DP = 40
 private const val AFFORDANCE_GLYPH_DP = 24
+private const val AFFORDANCE_CONTENT_GAP_DP = 2
 private val AFFORDANCE_EDGE_SHIFT = 6.dp
 private val AFFORDANCE_HALF_GLYPH_DP = (AFFORDANCE_GLYPH_DP / 2).dp
 private val AFFORDANCE_EXTRA_OUTWARD_SHIFT = 8.dp
@@ -53,6 +54,28 @@ private val AFFORDANCE_EXTRA_OUTWARD_SHIFT = 8.dp
  * the rim is a function of its height, so a caller that guesses the height mis-places it (S2472).
  */
 val WearBackAffordanceSize = AFFORDANCE_TOUCH_TARGET_DP.dp
+
+/**
+ * Width of the visible glyph drawn inside [WearBackAffordance] and [WearScreenOffAffordance].
+ * Published beside [WearBackAffordanceSize] so scrolling containers can compute exact horizontal
+ * clearance from the drawn rim icons without duplicating the size (S4986).
+ */
+val WearBackAffordanceGlyphSize = AFFORDANCE_GLYPH_DP.dp
+
+/**
+ * Pure clearance calculation from the screen edge to the start of scrolling content beside a rim
+ * control: the control's rim inset plus its drawn glyph width plus a small visual gap (S4986).
+ */
+internal fun wearEdgeAffordanceClearance(rimInset: Dp): Dp =
+    rimInset + WearBackAffordanceGlyphSize + AFFORDANCE_CONTENT_GAP_DP.dp
+
+/**
+ * Horizontal clearance from each side of the display that keeps scrolling content clear of the
+ * drawn [WearBackAffordance] (left) and [WearScreenOffAffordance] (right) glyphs (S4986).
+ */
+@Composable
+fun wearEdgeAffordanceClearance(): Dp =
+    wearEdgeAffordanceClearance(wearBackAffordanceInset())
 
 /**
  * The rim inset shared by the navigation affordance (left) and the screen-off command (right).

@@ -392,10 +392,6 @@ class PlayerLifecycleManager(
                     activity.pdfViewerManager.exitFullscreenMode()
                     return
                 }
-                if (activity._epubViewerManager != null && activity.epubViewerManager.isInFullscreenMode()) {
-                    activity.epubViewerManager.onExitFullscreenRequest()
-                    return
-                }
                 if (activity.isOverlayBlocking()) {
                     val binding = activity.activityBinding
                     when {

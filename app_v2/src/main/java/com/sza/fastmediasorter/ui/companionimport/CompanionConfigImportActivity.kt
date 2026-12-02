@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
@@ -99,10 +100,18 @@ class CompanionConfigImportActivity : AppCompatActivity() {
                 if (importManager.hasAcceptableFingerprint(dto)) {
                     showConfirmDialog(dto)
                 } else {
-                    showResultAndFinish(getString(R.string.companion_import_fingerprint_error))
+                    showResultAndFinish(
+                        getString(R.string.companion_import_fingerprint_error),
+                        R.string.companion_import_failed_title
+                    )
                 }
             },
-            onFailure = { e -> showResultAndFinish(getString(importManager.rejectionMessageRes(e))) }
+            onFailure = { e ->
+                showResultAndFinish(
+                    getString(importManager.rejectionMessageRes(e)),
+                    R.string.companion_import_failed_title
+                )
+            }
         )
     }
 
@@ -143,22 +152,28 @@ class CompanionConfigImportActivity : AppCompatActivity() {
 
     private fun runImport(dto: CompanionConfigDto) {
         lifecycleScope.launch {
-            val message = importManager.import(dto).fold(
+            importManager.import(dto).fold(
                 onSuccess = { result ->
-                    getString(R.string.companion_import_success, result.resourceNames.joinToString(), result.host)
+                    showResultAndFinish(
+                        getString(R.string.companion_import_success, result.resourceNames.joinToString(), result.host),
+                        R.string.companion_import_title
+                    )
                 },
                 onFailure = { e ->
                     Timber.e(e, "Companion import from incoming intent failed")
-                    getString(importManager.failureMessageRes(e))
+                    showResultAndFinish(
+                        getString(importManager.failureMessageRes(e)),
+                        R.string.companion_import_failed_title
+                    )
                 }
             )
-            showResultAndFinish(message)
         }
     }
 
-    private fun showResultAndFinish(message: String) {
+    // The title is the outcome: a refusal under the confirm dialog's own title read as no result at all.
+    private fun showResultAndFinish(message: String, @StringRes titleRes: Int) {
         val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.companion_import_title)
+            .setTitle(titleRes)
             .setMessage(message)
             .setPositiveButton(R.string.ok) { _, _ -> finish() }
             .setOnCancelListener { finish() }

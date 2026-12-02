@@ -39,7 +39,7 @@ class ResetLauncherToDefaultsUseCaseTest {
     private val settings = FakeSettingsRepository(
         AppSettings().withLauncher {
             copy(densityFactor = STALE_DENSITY, desktopLocked = true)
-        },
+        }.copy(dimClockOverlayEnabled = true),
     )
 
     private val useCase = ResetLauncherToDefaultsUseCase(
@@ -62,6 +62,18 @@ class ResetLauncherToDefaultsUseCaseTest {
         assertEquals(
             AppSettings().launcherDesktopLocked,
             settings.currentSettings.launcherDesktopLocked,
+        )
+    }
+
+    // S5010: the dim-clock toggle sits in the launcher dialog but outside the nested launcher group, so
+    // replacing the group alone left a value the user turned on surviving the reset.
+    @Test
+    fun `reset returns the dim clock overlay toggle to its default`() = runBlocking {
+        useCase(CHOSEN_DENSITY)
+
+        assertEquals(
+            AppSettings().dimClockOverlayEnabled,
+            settings.currentSettings.dimClockOverlayEnabled,
         )
     }
 

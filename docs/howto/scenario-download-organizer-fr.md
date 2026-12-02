@@ -3,11 +3,13 @@ layout: doc
 title: "Organisateur de téléchargements (tri rapide) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-download-organizer-fr.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="fr" dir="ltr" markdown="1">
 
-# 🧹 Organisateur de téléchargements - trier les fichiers en un geste
+<a id="-organisateur-de-téléchargements---trier-les-fichiers-en-un-geste"></a>
+
+# Organisateur de téléchargements - trier les fichiers en un geste
 
 > **Niveau :** Débutant &bull; **Édition :** Toutes (Standard, Lite, Photos, Legacy, VR, noLegal)
 

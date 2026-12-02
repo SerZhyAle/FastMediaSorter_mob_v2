@@ -3,9 +3,11 @@ layout: doc
 title: "Connect to NAS / Windows Share (SMB) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-smb-setup.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 🖥️ Connect to Home NAS / Windows Share (SMB)
+<a id="️-connect-to-home-nas--windows-share-smb"></a>
+
+# Connect to Home NAS / Windows Share (SMB)
 
 > **Level:** Beginner &bull; **Flavor:** Standard, Photos, Legacy, VR, noLegal (Lite has no network sources)
 

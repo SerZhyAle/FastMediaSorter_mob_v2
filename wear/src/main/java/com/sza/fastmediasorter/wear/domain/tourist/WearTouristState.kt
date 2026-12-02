@@ -18,7 +18,7 @@ data class WearTouristState(
     val altitudeMeters: Double? = null,
     val gpsAltitudeIsEllipsoid: Boolean = false,
     val azimuthDegrees: Float? = null,
-    val cardinalDirection: String? = null,
+    val cardinalDirection: WearCardinalPoint? = null,
     val compassAccuracy: Int = 0,
     val latitude: Double? = null,
     val longitude: Double? = null,

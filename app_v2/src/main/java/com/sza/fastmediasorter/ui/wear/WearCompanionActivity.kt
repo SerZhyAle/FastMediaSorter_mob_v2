@@ -15,6 +15,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.databinding.ActivityWearCompanionBinding
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
+import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
 import com.sza.fastmediasorter.ui.common.input.UiSurface
 import com.sza.fastmediasorter.ui.settings.fragments.WearSyncSettingsFragment
 import com.sza.fastmediasorter.ui.wear.helpers.WearCompanionHeaderHost
@@ -73,6 +74,7 @@ class WearCompanionActivity : AppCompatActivity(), WearCompanionHeaderHost {
     // own route instead of the BaseActivity one - same help map, same surface id.
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_help_action, menu)
+        HelpToolbarEntryManager.tintHelpAction(binding.toolbar, menu)
         return true
     }
 

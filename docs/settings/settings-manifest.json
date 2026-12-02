@@ -3261,6 +3261,16 @@
       "titleUk": "Сповіщення інших застосунків на верхній смузі"
     },
     {
+      "key": "rowLauncherKeepScreenOnWhileCharging",
+      "sectionId": "launcher",
+      "destination": "GENERAL",
+      "layout": "dialog_launcher_settings",
+      "kind": "TOGGLE_ROW",
+      "titleEn": "Keep screen on while charging",
+      "titleRu": "Не гасить экран при зарядке",
+      "titleUk": "Не гасити екран під час заряджання"
+    },
+    {
       "key": "rowLauncherLockDesktop",
       "sectionId": "launcher",
       "destination": "GENERAL",

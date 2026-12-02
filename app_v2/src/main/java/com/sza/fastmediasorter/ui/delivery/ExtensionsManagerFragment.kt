@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
@@ -32,6 +33,7 @@ import com.sza.fastmediasorter.domain.delivery.ExtensionSection
 import com.sza.fastmediasorter.domain.delivery.ExtensionStatus
 import com.sza.fastmediasorter.ui.common.OverlayFocusTrap
 import com.sza.fastmediasorter.util.showBoundTo
+import com.sza.fastmediasorter.utils.matchStatusBarIconsToHeader
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -55,6 +57,10 @@ class ExtensionsManagerFragment : Fragment() {
 
     private var hiddenSiblings: List<View> = emptyList()
 
+    // The host window keeps its own shade (the Welcome wizard has page colours, not the Primary header),
+    // so the overlay puts back what it found.
+    private var hostLightStatusBars: Boolean? = null
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -71,6 +77,11 @@ class ExtensionsManagerFragment : Fragment() {
         hiddenSiblings = OverlayFocusTrap.hideSiblings(view)
 
         applyWindowInsets()
+        activity?.window?.let { window ->
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            hostLightStatusBars = controller.isAppearanceLightStatusBars
+            window.matchStatusBarIconsToHeader()
+        }
 
         binding.btnBack.setOnClickListener {
             parentFragmentManager.popBackStack()
@@ -197,6 +208,12 @@ class ExtensionsManagerFragment : Fragment() {
     override fun onDestroyView() {
         OverlayFocusTrap.restore(hiddenSiblings)
         hiddenSiblings = emptyList()
+        hostLightStatusBars?.let { light ->
+            activity?.window?.let { window ->
+                WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = light
+            }
+        }
+        hostLightStatusBars = null
         super.onDestroyView()
         _binding = null
     }

@@ -5,14 +5,19 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.text.TextPaint
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
 import com.sza.fastmediasorter.core.di.IoDispatcher
@@ -27,6 +32,8 @@ import com.sza.fastmediasorter.ui.systeminfo.adapter.SystemInfoAdapter
 import com.sza.fastmediasorter.ui.systeminfo.model.SystemInfoListItem
 import com.sza.fastmediasorter.util.queryIntentActivitiesCompat
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
+import com.sza.fastmediasorter.utils.dimenIgnoringFontScale
+import com.sza.fastmediasorter.utils.keepHintOnOneLine
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
@@ -37,6 +44,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
+import kotlin.math.ceil
 
 /** Keeps report gathering, rendering and export behaviour out of the screen host. */
 class SystemInfoWindowManager @Inject constructor(
@@ -49,6 +57,8 @@ class SystemInfoWindowManager @Inject constructor(
     private var systemInfoAdapter: SystemInfoAdapter? = null
     private val expansionState = SystemInfoExpansionState(groupStateRepository)
     private var currentQuery: String = ""
+    private var gridLayoutManager: GridLayoutManager? = null
+    private var recyclerView: RecyclerView? = null
 
     suspend fun gather(context: Context): SystemInfoReport = systemInfoDialogManager.gather(context)
 
@@ -57,32 +67,40 @@ class SystemInfoWindowManager @Inject constructor(
         binding.systemInfoToolbar.setUpNavigation(activity)
         binding.systemInfoToolbar.setOnMenuItemClickListener { item -> onAction(activity, binding, item.itemId) }
 
+        // S5045: at a large font scale the title wraps and the search hint shrinks, so neither is cut.
+        val fitFloorPx = activity.resources.dimenIgnoringFontScale(R.dimen.text_size_small)
+        binding.systemInfoToolbar.wrapTitle(maxLines = 2)
+        binding.systemInfoSearchView.findViewById<TextView>(androidx.appcompat.R.id.search_src_text)
+            ?.keepHintOnOneLine(fitFloorPx)
+
         systemInfoAdapter = SystemInfoAdapter(
             onToggleSection = { stateKey ->
+                val anchorTop = headerTop(stateKey)
                 expansionState.toggle(stateKey)
                 updateExpandCollapseIcon(binding)
-                filterAndSubmit(currentQuery)
+                filterAndSubmit(currentQuery) { restoreHeaderAnchor(stateKey, anchorTop) }
             },
             onCopySection = { stateKey -> onCopySection(stateKey) },
             onCopyField = { label, value -> onCopyField(label, value) },
         )
 
-        val spanCount = resolveSpanCount(activity.resources)
-        val gridLayoutManager = GridLayoutManager(activity, spanCount).apply {
-            spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-                override fun getSpanSize(position: Int): Int {
-                    val item = systemInfoAdapter?.currentList?.getOrNull(position) ?: return spanCount
-                    return when (item) {
-                        is SystemInfoListItem.SectionHeader -> if (item.isExpanded) spanCount else 1
-                        is SystemInfoListItem.Field -> spanCount
-                        is SystemInfoListItem.EmptyState -> spanCount
-                    }
+        // Titles are unknown until the report is rendered; render() lowers the count once they are measured.
+        val grid = GridLayoutManager(activity, resolveSpanCount(activity.resources, longestWordPx = 0))
+        grid.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            override fun getSpanSize(position: Int): Int {
+                val fullWidth = grid.spanCount
+                val item = systemInfoAdapter?.currentList?.getOrNull(position) ?: return fullWidth
+                return when (item) {
+                    is SystemInfoListItem.SectionHeader -> if (item.isExpanded) fullWidth else 1
+                    is SystemInfoListItem.Field -> fullWidth
+                    is SystemInfoListItem.EmptyState -> fullWidth
                 }
             }
         }
+        gridLayoutManager = grid
 
-        binding.systemInfoRecyclerView.apply {
-            layoutManager = gridLayoutManager
+        recyclerView = binding.systemInfoRecyclerView.apply {
+            layoutManager = grid
             adapter = systemInfoAdapter
         }
 
@@ -121,6 +139,7 @@ class SystemInfoWindowManager @Inject constructor(
 
     fun render(binding: ActivitySystemInfoBinding, report: SystemInfoReport) {
         currentReport = report
+        applySpanCount(binding.root.resources, report)
         binding.systemInfoToolbar.menu.findItem(R.id.action_system_info_copy_full)?.isVisible = report.hasSensitive
         updateExpandCollapseIcon(binding)
         filterAndSubmit(currentQuery)
@@ -148,7 +167,7 @@ class SystemInfoWindowManager @Inject constructor(
         }
     }
 
-    private fun filterAndSubmit(query: String) {
+    private fun filterAndSubmit(query: String, onCommitted: (() -> Unit)? = null) {
         val report = currentReport ?: return
         val items = mutableListOf<SystemInfoListItem>()
         val trimmedQuery = query.trim()
@@ -201,7 +220,30 @@ class SystemInfoWindowManager @Inject constructor(
             )
         }
 
-        systemInfoAdapter?.submitList(items)
+        systemInfoAdapter?.submitList(items) { onCommitted?.invoke() }
+    }
+
+    private fun headerPosition(stateKey: String): Int =
+        systemInfoAdapter?.currentList
+            ?.indexOfFirst { it is SystemInfoListItem.SectionHeader && it.stateKey == stateKey }
+            ?: -1
+
+    /** The decorated top is the coordinate [GridLayoutManager.scrollToPositionWithOffset] measures from. */
+    private fun headerTop(stateKey: String): Int? {
+        val position = headerPosition(stateKey).takeIf { it >= 0 } ?: return null
+        val view = recyclerView?.findViewHolderForAdapterPosition(position)?.itemView
+        return view?.let { gridLayoutManager?.getDecoratedTop(it) }
+    }
+
+    /**
+     * An expanded group takes a full grid line, so a tile in the last column or near the bottom edge would
+     * jump below the viewport; re-pinning the header at its old offset keeps it and its fields in sight.
+     * The layout manager clamps the offset when the list is too short to honour it.
+     */
+    private fun restoreHeaderAnchor(stateKey: String, top: Int?) {
+        val position = headerPosition(stateKey)
+        if (top == null || position < 0) return
+        gridLayoutManager?.scrollToPositionWithOffset(position, top)
     }
 
     private fun onCopySection(stateKey: String) {
@@ -270,11 +312,34 @@ class SystemInfoWindowManager @Inject constructor(
         }
     }
 
+    private fun applySpanCount(resources: Resources, report: SystemInfoReport) {
+        val grid = gridLayoutManager ?: return
+        val spanCount = resolveSpanCount(resources, longestCaptionWordPx(resources, report))
+        if (grid.spanCount != spanCount) grid.spanCount = spanCount
+    }
+
     /**
-     * Orientation sets the ceiling; the window width and the text scale (through the sp caption minimum) can
-     * only lower it, so a tile always fits its caption, the chevron, the icon and the 48 dp copy target.
+     * The caption column cannot be a fixed width: the system text scale is non-linear above the default, so
+     * a dimension in sp stops tracking the 14 sp caption and words broke mid-word at the largest scale. The
+     * longest word of the real titles, measured at the caption's own size and weight, is the column's floor.
      */
-    private fun resolveSpanCount(resources: Resources): Int {
+    private fun longestCaptionWordPx(resources: Resources, report: SystemInfoReport): Int {
+        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = resources.getDimension(R.dimen.system_info_group_title_text_size)
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        val longest = report.sections
+            .filter { it.fields.isNotEmpty() }
+            .flatMap { it.title.split(WHITESPACE) }
+            .maxOfOrNull { paint.measureText(it) } ?: 0f
+        return ceil(longest).toInt()
+    }
+
+    /**
+     * Orientation sets the ceiling; the window width and the measured caption can only lower it, so a tile
+     * always fits its longest caption word, the chevron, the icon and the 48 dp copy target.
+     */
+    private fun resolveSpanCount(resources: Resources, longestWordPx: Int): Int {
         val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         val maxColumns = if (isLandscape) SPAN_COUNT_LANDSCAPE else SPAN_COUNT_PORTRAIT
         val leadingSlot = resources.getDimensionPixelSize(R.dimen.settings_help_icon_size) +
@@ -283,13 +348,17 @@ class SystemInfoWindowManager @Inject constructor(
             2 * resources.getDimensionPixelSize(R.dimen.system_info_group_padding_horizontal) +
             2 * leadingSlot +
             resources.getDimensionPixelSize(R.dimen.touch_target_min_height)
-        val minTileWidth = fixedParts + resources.getDimensionPixelSize(R.dimen.system_info_group_caption_min_width)
+        val captionWidth = maxOf(
+            resources.getDimensionPixelSize(R.dimen.system_info_group_caption_min_width),
+            longestWordPx,
+        )
         val windowWidth = resources.configuration.screenWidthDp * resources.displayMetrics.density
-        return (windowWidth / minTileWidth).toInt().coerceIn(1, maxColumns)
+        return (windowWidth / (fixedParts + captionWidth)).toInt().coerceIn(1, maxColumns)
     }
 
     private companion object {
         const val SPAN_COUNT_PORTRAIT = 2
         const val SPAN_COUNT_LANDSCAPE = 4
+        val WHITESPACE = Regex("\\s+")
     }
 }

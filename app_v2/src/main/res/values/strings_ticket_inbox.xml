@@ -35,4 +35,12 @@
     <string name="ticket_inbox_drive_access_declined">Access was not granted - the tickets stay in the list until you allow it</string>
     <string name="ticket_inbox_drive_access_failed">Google could not show the access screen - try again in a moment</string>
     <string name="ticket_inbox_attach_logs">Attach logs</string>
+    <string name="ticket_inbox_refusal_damaged">data got damaged on the way - send it again</string>
+    <string name="ticket_inbox_refusal_too_big">too much data - remove some attachments</string>
+    <string name="ticket_inbox_refusal_empty">there is no text - write something and send it again</string>
+    <string name="ticket_inbox_refusal_file_name">an attachment has a name Windows cannot store - rename it</string>
+    <string name="ticket_inbox_refusal_project">the chosen project is not valid - pick another one</string>
+    <string name="ticket_inbox_refusal_version">the program there is too old for this - update it</string>
+    <string name="ticket_inbox_refusal_filing">it could not be filed this time - try again later</string>
+    <string name="ticket_inbox_refusal_generic">it could not be read - send it again</string>
 </resources>

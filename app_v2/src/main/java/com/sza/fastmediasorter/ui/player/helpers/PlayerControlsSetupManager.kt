@@ -331,25 +331,23 @@ class PlayerControlsSetupManager(
             epubViewerManagerProvider().increaseFontSize()
             activity.scheduleHideControls()
         }
-
-        // EPUB Exit Fullscreen Button. S4910: same floating-over-media placement as its sibling
-        // btnDocumentFullscreenExit (S4305), same inset treatment.
-        binding.btnExitEpubFullscreen.applyTopSystemBarInsetMargin()
-        binding.btnExitEpubFullscreen.setOnClickListener {
-            UserActionLogger.logButtonClick("ExitEpubFullscreen", "PlayerActivity")
-            epubViewerManagerProvider().exitFullscreenMode()
-        }
     }
 
     /**
      * Setup translation controls (image, PDF, EPUB, text translation buttons).
      */
     private fun setupTranslationControls() {
+        // S4977: on a device class the licence forbids, the toast installed by TranslationButtonManager
+        // owns these clicks; a listener set here would replace it with a run that cannot succeed.
+        val translationRunnable = translationButtonManager.canRunTranslation()
+
         // Image Translation Button (deprecated - kept for compatibility)
-        safeViews.btnTranslateImage.setOnClickListener {
-            UserActionLogger.logButtonClick("TranslateImage", "PlayerActivity (deprecated)")
-            activity.translateCurrentImage()
-            activity.scheduleHideControls()
+        if (translationRunnable) {
+            safeViews.btnTranslateImage.setOnClickListener {
+                UserActionLogger.logButtonClick("TranslateImage", "PlayerActivity (deprecated)")
+                activity.translateCurrentImage()
+                activity.scheduleHideControls()
+            }
         }
         safeViews.btnTranslateImage.setOnLongClickListener {
             Timber.d("PlayerActivity: btnTranslateImage long-clicked (deprecated)")
@@ -358,10 +356,12 @@ class PlayerControlsSetupManager(
         }
 
         // Image Translation Button (command panel)
-        binding.btnTranslateImageCmd.setOnClickListener {
-            UserActionLogger.logButtonClick("TranslateImageCmd", "PlayerActivity")
-            activity.translateCurrentImage()
-            activity.scheduleHideControls()
+        if (translationRunnable) {
+            binding.btnTranslateImageCmd.setOnClickListener {
+                UserActionLogger.logButtonClick("TranslateImageCmd", "PlayerActivity")
+                activity.translateCurrentImage()
+                activity.scheduleHideControls()
+            }
         }
         binding.btnTranslateImageCmd.setOnLongClickListener {
             Timber.d("PlayerActivity: btnTranslateImageCmd long-clicked")

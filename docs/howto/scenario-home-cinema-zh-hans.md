@@ -3,11 +3,13 @@ layout: doc
 title: "家庭影院与 VR 串流 - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-home-cinema-zh-hans.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="zh-Hans" dir="ltr" markdown="1">
 
-# 🍿 家庭影院与 VR 串流
+<a id="-家庭影院与-vr-串流"></a>
+
+# 家庭影院与 VR 串流
 
 > **难度：** 入门 &bull; **用时：** 约 15 分钟 &bull; **版本：** Standard、Legacy、VR、noLegal（Lite 没有网络资源功能，Photos 没有视频功能）
 

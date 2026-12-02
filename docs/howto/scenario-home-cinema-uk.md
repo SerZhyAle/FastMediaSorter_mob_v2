@@ -3,9 +3,11 @@ layout: doc
 title: "Домашній кінотеатр та VR-стримінг - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-home-cinema-uk.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 🍿 Домашній кінотеатр та VR-стримінг
+<a id="-домашній-кінотеатр-та-vr-стримінг"></a>
+
+# Домашній кінотеатр та VR-стримінг
 
 > **Рівень:** Початківець &bull; **Час:** ~15 хвилин &bull; **Версія:** Standard, Legacy, VR, noLegal (у Lite немає мережевих джерел, у Photos немає відео)
 

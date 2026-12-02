@@ -1529,7 +1529,6 @@
     <string name="tooltip_calculator_title">Calculatrice</string>
     <string name="tooltip_calculator_message">Ajoute une calculatrice de base au menu principal et active le widget calculatrice. La calculatrice reste au sein de Fast Media Sorter &amp; Organizer.</string>
     <string name="profile_picker_title">Choisissez le profil de votre appareil</string>
-    <string name="profile_picker_select">Sélectionner</string>
     <string name="system_info_copy_full_report">Copier le rapport complet</string>
     <string name="system_info_reveal_confirm_title">Copier le rapport complet ?</string>
     <string name="system_info_reveal_confirm_message">La copie inclura des valeurs sensibles (hachage de signature, adresses locales, chemins de montage). Continuer ?</string>
@@ -3720,7 +3719,6 @@
     <string name="filedo_password_remember_leak">Toute personne tenant ce téléphone déverrouillé peut ouvrir, sans la saisir, chaque fichier .fd-sec que ce mot de passe permet de déchiffrer.</string>
     <string name="cd_help_audio_size_limits">Aide : limites de taille des fichiers audio</string>
     <string name="cd_help_video_size_limits">Aide : limites de taille des fichiers vidéo</string>
-    <string name="cd_help_video_snapshot">Aide : destination de l\'image enregistrée</string>
     <string name="cd_help_destinations">Aide : destinations</string>
     <string name="cd_help_wear_companion">Aide : Wear companion</string>
     <string name="cd_help_backup_info">Aide : sauvegarde</string>

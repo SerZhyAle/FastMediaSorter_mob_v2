@@ -20,6 +20,7 @@ import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.common.showSoftInputImplicitly
 import com.sza.fastmediasorter.ui.dialog.RenameDialog
 import com.sza.fastmediasorter.util.showBoundToHost
+import com.sza.fastmediasorter.utils.SafHelper
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -205,7 +206,9 @@ internal class BrowseRenameDialogManager(
     }
 
     private fun createDisplayFile(path: String, displayName: String): File {
-        if (!isVirtualPath(path)) {
+        // A SAF document uri keeps its `/` percent-encoded, so File(path).name would be the whole
+        // encoded document id instead of the file name.
+        if (!isVirtualPath(path) && !SafHelper.isContentUri(path)) {
             return File(path)
         }
         return object : File(path) {

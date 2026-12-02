@@ -3,11 +3,13 @@ layout: doc
 title: "Sauvegarde photo programmée vers le PC - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-camera-backup-fr.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="fr" dir="ltr" markdown="1">
 
-# 📷 Sauvegarde photo programmée vers le PC
+<a id="-sauvegarde-photo-programmée-vers-le-pc"></a>
+
+# Sauvegarde photo programmée vers le PC
 
 > **Niveau :** Débutant &bull; **Durée :** ~15 minutes de configuration &bull; **Édition :** Standard, Photos, Legacy, VR, noLegal (nécessite des sources réseau - Lite n'en a pas)
 

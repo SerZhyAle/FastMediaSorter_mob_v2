@@ -152,6 +152,7 @@ class LauncherSettingsDialogFragment : DialogFragment() {
         // with the bare inset, which left the content flush against the side edge.
         binding.root.applySystemBarInsetPadding()
         binding.btnClose.setOnClickListener { dismiss() }
+        binding.btnBack.setOnClickListener { dismiss() }
         desktopSwipeSettingsManager = LauncherDesktopSwipeSettingsManager(
             host = this,
             binding = binding,

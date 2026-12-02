@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S4976: category group backgrounds of the All apps screen, one per stored palette key. Muted
+     container tones so ?attr/colorOnSurface keeps at least 4.5:1; the night twin lives in values-night/. -->
+<resources>
+    <color name="launcher_category_green">#C8E6C9</color>
+    <color name="launcher_category_purple">#E1BEE7</color>
+    <color name="launcher_category_orange">#FFE0B2</color>
+    <color name="launcher_category_red">#FFCDD2</color>
+    <color name="launcher_category_pink">#F8BBD0</color>
+    <color name="launcher_category_blue_grey">#CFD8DC</color>
+    <color name="launcher_category_teal">#B2DFDB</color>
+    <color name="launcher_category_blue">#BBDEFB</color>
+    <color name="launcher_category_amber">#FFECB3</color>
+    <color name="launcher_category_light_blue">#B3E5FC</color>
+    <color name="launcher_category_indigo">#C5CAE9</color>
+    <color name="launcher_category_lime">#F0F4C3</color>
+    <color name="launcher_category_brown">#D7CCC8</color>
+</resources>

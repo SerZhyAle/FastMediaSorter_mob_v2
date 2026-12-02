@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -13,8 +14,10 @@ import androidx.annotation.StringRes
 import androidx.camera.core.CameraSelector
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -133,6 +136,7 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
 
     override fun setupViews() {
         applyControlInsets()
+        applyControlTint()
         zoomManager = MirrorZoomManager(
             container = binding.mirrorCornerBottomStart,
             sessionManager = sessionManager,
@@ -157,7 +161,7 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
     override fun observeData() {
         collectOnLifecycle(viewModel.backlightOn) { on ->
             binding.mirrorGlowField.isVisible = on
-            applyControlTint(on)
+            applySystemBarContrast(on)
             applyBrightness(on)
         }
         collectOnLifecycle(viewModel.horizontallyFlipped) { flipped ->
@@ -386,6 +390,7 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
     }
 
     private fun applyControlInsets() {
+        val glowFieldWidth = resources.getDimensionPixelSize(R.dimen.mirror_glow_field_width)
         ViewCompat.setOnApplyWindowInsetsListener(binding.mirrorRoot) { _, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
@@ -401,6 +406,23 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
             binding.mirrorCornerTopEnd.updatePaddingRelative(top = bars.top, end = endInset)
             binding.mirrorCornerBottomStart.updatePaddingRelative(bottom = bars.bottom, start = startInset)
             binding.mirrorCornerBottomEnd.updatePaddingRelative(bottom = bars.bottom, end = endInset)
+            // Keep mirrorPreviewFlipHost (and PreviewView's black letterbox) clear of systemBars
+            // and displayCutout while preserving at least mirror_glow_field_width on every side.
+            val previewLeft = maxOf(glowFieldWidth, bars.left)
+            val previewTop = maxOf(glowFieldWidth, bars.top)
+            val previewRight = maxOf(glowFieldWidth, bars.right)
+            val previewBottom = maxOf(glowFieldWidth, bars.bottom)
+            val previewLp = binding.mirrorPreviewFlipHost.layoutParams as ViewGroup.MarginLayoutParams
+            val horizontalChanged = previewLp.leftMargin != previewLeft || previewLp.rightMargin != previewRight
+            val verticalChanged = previewLp.topMargin != previewTop || previewLp.bottomMargin != previewBottom
+            if (horizontalChanged || verticalChanged) {
+                binding.mirrorPreviewFlipHost.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    leftMargin = previewLeft
+                    topMargin = previewTop
+                    rightMargin = previewRight
+                    bottomMargin = previewBottom
+                }
+            }
             insets
         }
         // BaseActivity defers setupViews to binding.root.post, which is after the window's first insets
@@ -412,6 +434,13 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
             ?: ViewCompat.requestApplyInsets(root)
     }
 
+    private fun applySystemBarContrast(backlightOn: Boolean) {
+        WindowCompat.getInsetsController(window, binding.mirrorRoot).apply {
+            isAppearanceLightStatusBars = backlightOn
+            isAppearanceLightNavigationBars = backlightOn
+        }
+    }
+
     /**
      * The icon controls sit on an opaque dark circle (S2847), so their tint is fixed white:
      * white on dark reads on both the white glow field and the black root, and the orange ring
@@ -420,12 +449,13 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
      * The zoom row is deliberately out of this: it carries an opaque body of its own, so it reads on
      * either state of the field without being repainted.
      */
-    private fun applyControlTint(@Suppress("UNUSED_PARAMETER") backlightOn: Boolean) {
+    private fun applyControlTint() {
         val tint = ContextCompat.getColor(this, R.color.white)
         listOf(
             binding.btnMirrorClose,
             binding.btnMirrorBacklight,
             binding.btnMirrorFlip,
+            binding.btnHelpHeader,
             binding.btnMirrorPhoto,
             binding.btnMirrorVideo,
         ).forEach { it.imageTintList = ColorStateList.valueOf(tint) }
@@ -434,7 +464,7 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
     /**
      * Re-applies the chosen preset after a mode switch. `applyMode` rebinds the session, and a rebind
      * resets the digital zoom while restoring only the optical ratio - and a front lens usually reports
-     * an optical maximum of 1.0, so every preset above x1 is entirely digital. Without this the x3 the
+     * an optical maximum of 1.0, so every preset above x1 is entirely digital. Without this the x2 the
      * mirror opens at would silently drop to x1 on the first tap of the record button.
      */
     private fun restoreZoom() {

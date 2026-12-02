@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.launcher.grid
 
+import android.view.MotionEvent
 import android.view.View
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -79,6 +80,27 @@ class LauncherScrollThumbGeometryTest {
         view.onScrollPositionChanged(scrollY = 3000, contentHeight = 4000, viewportHeight = 1000)
 
         assertEquals(TRACK_HEIGHT - view.thumbHeightPx(), view.thumbTopPx())
+    }
+
+    private fun touchDown(y: Float): MotionEvent =
+        MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, TOUCH_WIDTH / 2f, y, 0)
+
+    @Test
+    fun `a touch on the thumb starts a drag when no control owns the point`() {
+        val view = thumb()
+        view.onScrollPositionChanged(scrollY = 0, contentHeight = 4000, viewportHeight = 1000)
+        view.yieldsTouchAt = { _, _ -> false }
+
+        assertTrue(view.onTouchEvent(touchDown(y = 10f)))
+    }
+
+    @Test
+    fun `a touch on the thumb passes through when a cell control owns the point`() {
+        val view = thumb()
+        view.onScrollPositionChanged(scrollY = 0, contentHeight = 4000, viewportHeight = 1000)
+        view.yieldsTouchAt = { _, _ -> true }
+
+        assertFalse(view.onTouchEvent(touchDown(y = 10f)))
     }
 
     private companion object {

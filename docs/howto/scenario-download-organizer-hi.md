@@ -3,11 +3,13 @@ layout: doc
 title: "डाउनलोड ऑर्गनाइज़र (क्विक सॉर्ट) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-download-organizer-hi.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="hi" dir="ltr" markdown="1">
 
-# 🧹 डाउनलोड ऑर्गनाइज़र - एक टैप से फ़ाइलें छांटें
+<a id="-डाउनलोड-ऑर्गनाइज़र---एक-टैप-से-फ़ाइलें-छांटें"></a>
+
+# डाउनलोड ऑर्गनाइज़र - एक टैप से फ़ाइलें छांटें
 
 > **लेवल:** शुरुआती &bull; **एडिशन:** कोई भी (Standard, Lite, Photos, Legacy, VR, noLegal)
 

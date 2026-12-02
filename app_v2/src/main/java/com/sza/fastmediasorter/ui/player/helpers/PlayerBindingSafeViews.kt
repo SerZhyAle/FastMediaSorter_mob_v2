@@ -201,7 +201,6 @@ class PlayerBindingSafeViews private constructor(
     val audioInfoOverlayOrNull: View? get() = root.findViewById(R.id.audioInfoOverlay)
     val epubWebViewOrNull: View? get() = root.findViewById(R.id.epubWebView)
     val progressBarOrNull: View? get() = root.findViewById(R.id.progressBar)
-    val btnExitEpubFullscreenOrNull: View? get() = root.findViewById(R.id.btnExitEpubFullscreen)
 
     // S0380: typed required accessors for the PDF/EPUB/Office document viewer paths. Resolved via
     // the generated binding on the full unified layout (fast path) and via id lookup on a trimmed
@@ -213,7 +212,6 @@ class PlayerBindingSafeViews private constructor(
     val officeDocumentViewerContainer: FrameLayout get() = required(R.id.officeDocumentViewerContainer)
     val audioCoverArtView: ImageView get() = required(R.id.audioCoverArtView)
     val audioInfoOverlay: LinearLayout get() = required(R.id.audioInfoOverlay)
-    val btnExitEpubFullscreen: ImageButton get() = required(R.id.btnExitEpubFullscreen)
     val translationLensOverlay: com.sza.fastmediasorter.ui.player.views.TranslationOverlayView
         get() = required(R.id.translationLensOverlay)
 

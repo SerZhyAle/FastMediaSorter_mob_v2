@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -77,6 +76,8 @@ import com.sza.fastmediasorter.wear.ui.common.playerRouteFor
 import com.sza.fastmediasorter.wear.ui.common.rememberOverlayVisibleOnIdle
 import com.sza.fastmediasorter.wear.ui.common.rememberWearListState
 import com.sza.fastmediasorter.wear.ui.common.rememberWearRenameInput
+import com.sza.fastmediasorter.wear.ui.common.wearListContentPadding
+import com.sza.fastmediasorter.wear.ui.common.wearListRowWidth
 import com.sza.fastmediasorter.wear.ui.common.wearScreenInsets
 import com.sza.fastmediasorter.wear.ui.navigation.WearRoutes
 import com.sza.fastmediasorter.wear.ui.player.common.VolumeIndicatorSideBar
@@ -167,7 +168,6 @@ fun BrowseScreen(
             viewModel = viewModel,
             navController = navController,
             mediaType = mediaType,
-            selectedIds = operations.selectedIds,
             running = operations.run.running,
             onShowActions = { showActions = true }
         ),
@@ -624,18 +624,15 @@ private fun MediaListContent(
     // The column count comes from the width this composable actually gets, never from the mode name -
     // the same rule the Resources page applies, so the two lists cannot drift apart.
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val columns = GridColumnFit.columnsFor(viewMode, maxWidth.value.toInt())
+        val columns = GridColumnFit.columnsFor(viewMode, wearListRowWidth(maxWidth).value.toInt())
         val screenInsets = wearScreenInsets()
         WearListColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
             // S2136: the refine header is laid over this list rather than in it, so the list has to
             // give back the height it covers - otherwise the first row starts under the icons.
-            contentPadding = PaddingValues(
-                start = screenInsets.calculateLeftPadding(LayoutDirection.Ltr),
-                top = screenInsets.calculateTopPadding() + WearRefineHeaderHeight,
-                end = screenInsets.calculateRightPadding(LayoutDirection.Ltr),
-                bottom = screenInsets.calculateBottomPadding() + GridColumnFit.DEFAULT_MIN_TARGET_DP.dp
+            contentPadding = wearListContentPadding(
+                top = screenInsets.calculateTopPadding() + WearRefineHeaderHeight
             )
         ) {
             item {
@@ -832,7 +829,6 @@ private fun browseFileActions(
     viewModel: BrowseViewModel,
     navController: NavController,
     mediaType: MediaType,
-    selectedIds: Set<Long>,
     running: Boolean,
     onShowActions: () -> Unit
 ): MediaFileActions = MediaFileActions(
@@ -841,7 +837,7 @@ private fun browseFileActions(
     onFileClick = { file ->
         if (running) {
             Timber.d("Browse: tap ignored while a file operation is running")
-        } else if (selectedIds.isEmpty()) {
+        } else if (viewModel.fileOperations.selectedFileIds.value.isEmpty()) {
             viewModel.selectFile(file)
             // S3383: a container is opened like any other file, only it asks for a credential first.
             // Recognised here, at the point of opening, because it is not media until it is opened -
@@ -858,7 +854,9 @@ private fun browseFileActions(
     onFileLongClick = { file ->
         if (!running) {
             viewModel.fileOperations.enterSelection(file)
-            onShowActions()
+            if (viewModel.fileOperations.selectedFileIds.value.isNotEmpty()) {
+                onShowActions()
+            }
         }
     },
     onThumbnailNeeded = viewModel::thumbnailFor

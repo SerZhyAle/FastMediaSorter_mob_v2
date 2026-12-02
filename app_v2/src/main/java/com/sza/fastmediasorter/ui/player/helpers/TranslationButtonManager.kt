@@ -215,6 +215,13 @@ class TranslationButtonManager(
 
     
     /**
+     * A caller that installs a translate click action checks this first. On a device class the licence
+     * forbids, the toast from showTranslationButtonsUnlicensed() is the only click the button may keep.
+     */
+    fun canRunTranslation(): Boolean =
+        capabilityAvailability.translationSupport(context) !is CapabilityAvailability.TranslationSupport.Unsupported
+
+    /**
      * Show translation settings dialog.
      * Allows user to configure:
      * - Source/target languages

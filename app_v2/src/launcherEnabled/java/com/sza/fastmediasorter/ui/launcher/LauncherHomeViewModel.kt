@@ -37,6 +37,7 @@ import com.sza.fastmediasorter.domain.usecase.panel.ResolvePanelRouteAvailabilit
 import com.sza.fastmediasorter.domain.usecase.streams.ObserveStreamSourcesUseCase
 import com.sza.fastmediasorter.ui.launcher.grid.LauncherGridGeometry
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherCellMenuManager
+import com.sza.fastmediasorter.ui.launcher.helpers.LauncherChargingHoldPolicy
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherSectionCollapseManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTaskbarComposition
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTaskbarEdge
@@ -86,6 +87,12 @@ sealed interface LauncherHomeEvent {
      * flips it itself.
      */
     data class PerformLauncherAction(val actionKey: String) : LauncherHomeEvent
+
+    /**
+     * S5010: the starter desktop was laid out from empty (fresh install or a launcher reset). The screen
+     * that was active belongs to the desktop that is gone, so the activity returns to the first one.
+     */
+    data object DesktopReseeded : LauncherHomeEvent
 }
 
 @Suppress("LongParameterList", "TooManyFunctions")
@@ -405,9 +412,15 @@ class LauncherHomeViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     // S3284: the same timeout for a plugged-in device; it replaces the one above whenever
-    // [chargingConnected] is true, 0 included.
+    // [chargingConnected] is true, 0 included. S5000: the charging-hold switch forces it to 0 here, so
+    // the idle manager stays unaware of the switch and the countdown never fires behind a held screen.
     val screenBlackoutTimeoutOnChargeSeconds: StateFlow<Int> = settingsRepository.getSettings()
-        .map { it.launcherScreenBlackoutTimeoutOnChargeSeconds }
+        .map {
+            LauncherChargingHoldPolicy.effectiveOnChargeTimeoutSeconds(
+                it.launcherScreenBlackoutTimeoutOnChargeSeconds,
+                it.launcherKeepScreenOnWhileCharging,
+            )
+        }
         .distinctUntilChanged()
         .stateIn(
             viewModelScope,
@@ -614,10 +627,16 @@ class LauncherHomeViewModel @Inject constructor(
      *
      * S2599: [columns] caps the growth at the right edge, so a width the renderer would have to narrow
      * is never stored in the first place.
+     *
+     * The preview is drawn over the neighbour by design, so a refusal on release would otherwise look
+     * like a dropped touch; the message tells the user the size was refused and not lost.
      */
     fun resizeCell(id: Long, spanW: Int, spanH: Int, columns: Int) {
         viewModelScope.launch {
-            desktopDependencies.desktopRepository.resizeCell(id, spanW, spanH, columns)
+            val resized = desktopDependencies.desktopRepository.resizeCell(id, spanW, spanH, columns)
+            if (!resized) {
+                _events.send(LauncherHomeEvent.Message(R.string.launcher_edit_resize_blocked))
+            }
         }
     }
 
@@ -935,7 +954,8 @@ class LauncherHomeViewModel @Inject constructor(
             val heightColumns = LauncherGridGeometry.columns(heightDp, density)
             val portraitColumns = if (startedPortrait) widthColumns else heightColumns
             val landscapeColumns = if (startedPortrait) heightColumns else widthColumns
-            desktopDependencies.seedLauncherDesktop(portraitColumns, landscapeColumns)
+            val seededFromEmpty = desktopDependencies.seedLauncherDesktop(portraitColumns, landscapeColumns)
+            if (seededFromEmpty) _events.send(LauncherHomeEvent.DesktopReseeded)
             // S2859: the once-only Add-resource tile backfill, after the seed for the same reason
             // the syncs below wait - the flag's first pass must find the desktop the seed made.
             viewModelScope.launch {
