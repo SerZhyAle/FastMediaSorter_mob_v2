@@ -1,0 +1,8 @@
+{
+  "type": "settings_save_standard",
+  "schemaVersion": 2,
+  "appId": "fms_web",
+  "formatVersion": 2,
+  "settingsPayload": "{\"version\":2,\"sealed\":{\"v\":1,\"from\":\"dev-web-a\",\"fromKey\":\"BLsFOv1iiyddXnNtzpqF050HBwJsqT9BPUwH2i4psj6SBifrMrw9lWXBWVgKQJ6vW3Tzp3men1CEdAzsmi1Gsh0\",\"n\":\"-SJMObUTZpTYLhji\",\"ct\":\"QUOgXAnd_fO2ZB7dE6GSmDNr9CFLS00tGhkAd0XxxlPEWFmpePG7WwDJkHFdAnIL2t9HshYDXYZqKbdCl1PhU2Ts46D-Yvg57xQAgs7VrMcwPETEPo4YpqIwYODYzMvmAlM0Uo1CJEqUl4fdqEXJOn57\",\"keys\":[{\"to\":\"dev-web-a\",\"enc\":\"BPtqoXmytWtj4QoAqKRK5iGjgPDhEJJ3nSJLazq_LDtRvj4VcHygAImV5vKsSX53TEw5pl8lmqCgwRWHqpRdugQ\",\"wk\":\"OoJSbnGmu2vYoHWnx64C4MWNoj9h6VslmMfn2fARCsJjl2CFE7YGASqzOAbHgRIQ\"},{\"to\":\"dev-web-b\",\"enc\":\"BAMxynugIVanWygyjGjwwRK6ntYUoDuyO-c4X6xQVSB0cKN5HheSvsi8jO_01bSoDCz3pVovbjWy2bL2_nKI9ew\",\"wk\":\"Uvx2Hh3H5sFccWV3WKZeZz79AFz8-BZZEosLHNhW0nkdMDaRdRbJ3pJLPfsYRJoT\"}]}}",
+  "timestamp": "2026-12-02T00:00:00Z"
+}

@@ -188,7 +188,6 @@ data class AppSettings(
     // Playback and Sorting settings
     val defaultSortMode: SortMode = SortMode.NAME_ASC,
     val slideshowInterval: Int = 10, // seconds (default 10, range 1-3600)
-    val slideshowMusicUri: String? = null, // URI of background music file for slideshow (legacy - unused)
     val enableSlideshowBackgroundMusic: Boolean = false, // Enable background music during image/GIF slideshows
     val slideshowMusicResourceId: Long? = null, // ID of resource containing music files for slideshow background
     val playToEndInSlideshow: Boolean = true,

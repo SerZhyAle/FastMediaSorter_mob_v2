@@ -436,9 +436,6 @@
     <string name="slideshow_settings">Настройки слайд-шоу</string>
     <string name="play_video_audio_to_end">Проигрывать видео/аудио до конца</string>
     <string name="play_to_end_hint">Переопределяет интервал для медиа с длительностью</string>
-    <string name="background_music">Фоновая музыка</string>
-    <string name="no_music_selected">Музыка не выбрана</string>
-    <string name="select_music_file">Выбрать музыкальный файл</string>
     <string name="action_clear">Очистить</string>
     <string name="allow_rename">Разрешить переименование</string>
     <string name="allow_delete">Разрешить удаление</string>
@@ -1617,8 +1614,6 @@
     <string name="action_read_aloud_selection">Читать вслух</string>
 
     <!-- Background Music errors -->
-    <string name="music_restarted_after_error">Музыка перезапущена после ошибки</string>
-    <string name="music_restore_failed">Не удалось восстановить воспроизведение музыки</string>
     <string name="music_resource_unavailable">Ресурс с музыкой недоступен</string>
     <string name="no_music_files">Нет музыкальных файлов</string>
 
@@ -4588,10 +4583,8 @@
     <string name="launcher_app_category_new_hint">Название категории</string>
     <string name="launcher_app_category_unknown">Другое</string>
     <string name="launcher_app_category_save_failed">Не удалось сохранить категории. Попробуйте ещё раз.</string>
-    <string name="launcher_app_category_reorder_title">Перемещение: %1$s</string>
     <string name="launcher_app_category_move_up">Выше</string>
     <string name="launcher_app_category_move_down">Ниже</string>
-    <string name="launcher_app_category_reorder_done">Готово</string>
     <string name="launcher_app_category_game">Игры</string>
     <string name="launcher_app_category_audio">Музыка и аудио</string>
     <string name="launcher_app_category_video">Видео</string>
@@ -4702,7 +4695,7 @@
     <string name="notes_selection_cancel">Отменить выбор</string>
     <string name="notes_error_delete_selected">Не удалось удалить часть выбранных заметок.</string>
     <string name="s4874_broadcast_ended_text">Трансляция закончилась.</string>
-    <string name="main_destination_legend">Назначения быстрой сортировки отмечены цветной рамкой и значком →. Туда попадают сортируемые файлы.</string>
+    <string name="main_destination_legend">Назначения быстрой сортировки отмечены цветной рамкой, номером и значком →. Туда попадают сортируемые файлы, а номер - порядок в списке быстрой сортировки.</string>
     <string name="main_first_step_hint_text">Добавьте папку, чтобы начать: выберите папку устройства, сетевую папку или облачную папку с вашими файлами.</string>
     <string name="main_first_step_hint_action">Добавить папку</string>
     <string name="share_to_none_enabled">Для этого типа данных не включена ни одна цель «Отправить в..». Включите её: Настройки - %1$s - %2$s</string>
@@ -4748,6 +4741,27 @@
     <string name="launcher_edit_resize_blocked">Здесь нельзя изменить размер: мешает другой гаджет или заголовок раздела. Освободите место или выберите размер поменьше.</string>
     <string name="permission_dialog_name_line">Разрешение: %1$s</string>
     <string name="companion_import_failed_title">Импорт не удался</string>
-    <string name="share_target_text_label">Сохранить текст или ссылку</string>
     <string name="share_target_exchange_label">Добавить сервер обмена</string>
+    <string name="perm_rationale_bluetooth_connect">Строка состояния рабочего стола и монитор сети читают состояние Bluetooth и то, какие из сопряжённых устройств подключены, чтобы показать вам. Приложение не ищет новые устройства, и ничего никуда не отправляется.</string>
+    <string name="launcher_cell_caption_app_launch_panel">Быстрый доступ</string>
+    <string name="launcher_cell_caption_clipboard_send">Отправить буфер</string>
+    <string name="launcher_cell_caption_clipboard_get">Получить буфер</string>
+    <string name="launcher_cell_caption_ocr">Перевод с камеры</string>
+    <string name="launcher_cell_caption_link_download">Загрузить по ссылке</string>
+    <string name="launcher_cell_caption_sos">Сигнал SOS</string>
+    <string name="launcher_cell_caption_take_photo_send_to">Фото и отправка</string>
+    <string name="launcher_cell_caption_take_photo_edit">Фото и правка</string>
+    <string name="launcher_cell_caption_take_photo_ocr_translate">Фото и перевод</string>
+    <string name="exchange_standard_settings_disclosure_sealed">Стандартные настройки шифруются на вашем устройстве для других ваших устройств с этой программой. Тот, кто управляет сервером обмена, видит только время сохранения и размер, но не сами настройки.</string>
+    <string name="exchange_standard_settings_disclosure_plain">Стандартные настройки хранятся на сервере обмена в открытом виде. Тот, кто управляет сервером, может их прочитать.</string>
+    <string name="main_destination_badge_description">Номер назначения быстрой сортировки: %1$d</string>
+    <string name="launcher_cell_caption_os_accessibility">Специальные возможности</string>
+    <string name="launcher_cell_caption_os_dev_options">Параметры разработки</string>
+    <string name="launcher_cell_caption_os_battery_saver">Экономия заряда</string>
+    <string name="launcher_cell_caption_os_auto_rotate">Автоповорот</string>
+    <string name="launcher_cell_caption_edit_desktop">Изменить рабочий стол</string>
+    <string name="launcher_cell_caption_exit_launcher">Выйти из лаунчера</string>
+    <string name="perm_rationale_nearby_wifi_devices">Монитор сети читает данные Wi-Fi-сети, к которой вы подключены, и показывает их. Данные читаются на устройстве, ничего не сохраняется и никуда не отправляется. Это разрешение можно не давать: остальное приложение работает и без него.</string>
+    <string name="launcher_app_category_change_color">Изменить цвет</string>
+    <string name="music_all_tracks_failed">Музыка остановлена: ни один трек не играет (файлы повреждены или не поддерживаются)</string>
 </resources>

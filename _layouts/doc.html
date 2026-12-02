@@ -75,6 +75,8 @@
   {%- assign t_terms = 'Условия использования' -%}
   {%- assign t_support = 'Поддержка' -%}
   {%- assign t_issues = 'Сообщить о проблеме' -%}
+  {%- assign t_theme_to_light = 'Переключить на светлую тему' -%}
+  {%- assign t_theme_to_dark = 'Переключить на тёмную тему' -%}
   {%- assign t_footer = 'Fast Media Sorter &copy; 2026 SerZhyAle. Бесплатный органайзер с открытым исходным кодом.' -%}
 {%- elsif doc_lang == 'uk' -%}
   {%- assign doc_suffix = '-uk' -%}
@@ -93,6 +95,8 @@
   {%- assign t_terms = 'Умови використання' -%}
   {%- assign t_support = 'Підтримка' -%}
   {%- assign t_issues = 'Повідомити про проблему' -%}
+  {%- assign t_theme_to_light = 'Перемкнути на світлу тему' -%}
+  {%- assign t_theme_to_dark = 'Перемкнути на темну тему' -%}
   {%- assign t_footer = 'Fast Media Sorter &copy; 2026 SerZhyAle. Безкоштовний органайзер із відкритим вихідним кодом.' -%}
 {%- else -%}
   {%- assign doc_suffix = '' -%}
@@ -111,6 +115,8 @@
   {%- assign t_terms = 'Terms of Service' -%}
   {%- assign t_support = 'Support' -%}
   {%- assign t_issues = 'Issues' -%}
+  {%- assign t_theme_to_light = 'Switch to light theme' -%}
+  {%- assign t_theme_to_dark = 'Switch to dark theme' -%}
   {%- assign t_footer = 'Fast Media Sorter &copy; 2026 SerZhyAle. Free and open-source Android organizer.' -%}
 {%- endif -%}
 {%- assign doc_portal = '/documentation/' -%}
@@ -241,7 +247,7 @@
                 </div>
 
                 <a href="{{ '/index' | append: doc_suffix | append: '.html' | relative_url }}" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="{{ '/apple-touch-icon.png' | relative_url }}" alt="Fast Media Sorter &amp; Organizer Icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Theme</span></button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="{{ t_theme_to_light }}" title="{{ t_theme_to_light }}"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
     </header>
@@ -322,10 +328,17 @@
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? '{{ t_theme_to_dark }}' : '{{ t_theme_to_light }}';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

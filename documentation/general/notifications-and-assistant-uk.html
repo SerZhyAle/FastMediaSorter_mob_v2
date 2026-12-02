@@ -152,7 +152,7 @@ layout: null
                 </div>
 
                 <a href="../../index-uk.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Тема</span></button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Перемкнути на світлу тему" title="Перемкнути на світлу тему"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
     </header>
@@ -461,14 +461,10 @@ layout: null
                         <p>Кожне сповіщення Fast Media Sorter & Organizer несе логотип застосунку в рядку стану, тож ви завжди знаєте, звідки воно - копіювання файлів чи пошук дублікатів більше не показує музичну ноту <span class="doc-link-term" data-term="audio-player">аудіоплеєра</span>. Android групує сповіщення за категоріями, і ви можете вимкнути кожну категорію окремо. Категорії такі:</p>
                         <ul><li><strong>Відтворення аудіо</strong> - що зараз грає, з кнопками відтворення, паузи й перемикання.</li><li><strong>Операції за розкладом</strong> - прогрес <span class="doc-link-term" data-term="scheduled-operation">операції за розкладом</span>.</li><li><strong>Налаштування синхронізації мережі</strong> - фонова синхронізація <span class="doc-link-term" data-term="network-resource">мережевого ресурсу</span>.</li><li><strong>Сканер дублікатів</strong> - прогрес пошуку дублікатів.</li><li><strong>Завантаження за посиланням</strong> - файли, завантажені за спільним чи вставленим посиланням; вони спливають вгорі екрана.</li><li><strong>Перенесення файлів</strong> - копіювання чи переміщення, що триває у фоні.</li><li><strong>Завантаження елементів</strong> - завантажувані частини застосунку, наприклад <span class="doc-link-term" data-term="extension">розширення</span>.</li><li><strong>Файли з годинника</strong> - файл, отриманий зі спареного <span class="doc-link-term" data-term="watch">годинника</span>, зберігається.</li><li><strong>Запис голосу</strong> - швидкий диктофон працює.</li><li><strong>Запасне збереження</strong> - файл не вдалося зберегти у звичному місці, і його збережено деінде.</li><li><strong>Ярлик ліхтаря</strong> - сповіщення, що вмикає й вимикає ліхтарик.</li><li><strong>Сигнал SOS</strong> - працює <span class="doc-link-term" data-term="program">програма</span> SOS.</li><li><strong>SFTP-сервер</strong> - працює власний SFTP-сервер застосунку.</li></ul>
                         <p>Щоб вимкнути категорію, довго натисніть будь-яке сповіщення Fast Media Sorter & Organizer і торкніться іконки налаштувань, або відкрийте <strong>Налаштування</strong> телефона, <strong>Застосунки</strong>, <strong>Fast Media Sorter & Organizer</strong>, <strong>Сповіщення</strong>. <a href="https://support.google.com/android/answer/9079661" target="_blank" rel="noopener" class="doc-link-external">Довідка Google про сповіщення</a> показує те саме на вашій моделі телефона.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="general.notification-categories"
-                             data-device-profile="phone"
-                             data-screen-state="android-app-notification-categories"
-                             data-alt="Налаштування сповіщень Android для Fast Media Sorter & Organizer зі списком категорій сповіщень, кожна зі своїм перемикачем"
-                             data-caption="Кожен вид сповіщення має свій перемикач в Android."
-                             data-title="Скриншот: категорії сповіщень"
-                             data-desc="Налаштування Android, Застосунки, Fast Media Sorter & Organizer, Сповіщення, список категорій із перемикачами."></div>
+                        <figure class="doc-figure" data-shot-id="general.notification-categories">
+                            <img src="../assets/images/general/notification-categories.png" alt="Налаштування сповіщень Android для Fast Media Sorter & Organizer зі списком категорій сповіщень, кожна зі своїм перемикачем" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Кожен вид сповіщення має свій перемикач в Android.</figcaption>
+                        </figure>
                         <div class="doc-callout doc-callout-tip">
                             <div class="doc-callout-title">
                                 Лишіть ті, що про прогрес
@@ -596,10 +592,17 @@ layout: null
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? 'Перемкнути на темну тему' : 'Перемкнути на світлу тему';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

@@ -15,6 +15,10 @@
   Catalog-only mode replaces the old standalone liveness checker: probe the current catalog,
   write a maintenance report, and optionally prune confirmed-dead rows.
 
+  Browser route (STREAM-BANK 2.16): -Publish to the delivery-so-v1 tag also mirrors the uploaded ZIP to the
+  one commit of branch delivery-web-v1, which a web page can read with CORS, and fails unless the raw URL
+  serves those bytes. -SyncBrowserRoute mirrors the asset currently on the release, to seed or repair it.
+
   Probe behavior (header liveness, default):
     - Uses .NET HttpClient with ResponseHeadersRead, so endless live bodies are NOT downloaded.
     - HEAD first, then GET fallback for media servers that reject HEAD.
@@ -61,6 +65,7 @@
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly -DeepSignal -PruneDead
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly -DeepSignal -PruneDead -Publish
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly -Publish   # just (re)upload current streams.csv
+  pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -SyncBrowserRoute        # S5088 mirror the release asset to the browser route
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -WithChannelPreviews -PreviewLimit 40   # S1154 atlas smoke run
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -WithChannelPreviews -PublishPreviewAtlas   # full atlas build + upload
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -WithChannelPreviews -PreviewFromCacheOnly  # S1831 repack from cached frames, no network
@@ -96,6 +101,9 @@ param(
     # run mutates (or, in catalog mode, after maintenance over) the catalog on disk.
     [switch]$Publish,
     [string]$PublishTag = 'delivery-so-v1',
+    # S5088: mirror the stream-catalog.zip currently on delivery-so-v1 to the browser route (STREAM-BANK
+    # item AH.3) and exit. Seeds the route and repairs a publication whose route step failed.
+    [switch]$SyncBrowserRoute,
     # S0925 guard: publishing a CSV that carries favicon_index values WITHOUT bundling the atlas ships a
     # broken artifact - the app's null-atlas import path wipes favicons for everyone (portrait then shows
     # text, not icons). Publish refuses that combination unless this switch acknowledges it (intentional
@@ -330,11 +338,18 @@ $Schema = @(
 . (Join-Path $PSScriptRoot 'modules/StreamPublisher.Discovery.ps1')
 . (Join-Path $PSScriptRoot 'modules/StreamPublisher.Artwork.ps1')
 . (Join-Path $PSScriptRoot 'modules/StreamPublisher.Collections.ps1')
+. (Join-Path $PSScriptRoot 'modules/StreamPublisher.BrowserRoute.ps1')
 . (Join-Path $PSScriptRoot 'modules/StreamPublisher.Delivery.ps1')
 
 # Must follow the dot-sources: Normalize-PruneStatuses is defined in StreamPublisher.Common.ps1, and
 # calling it above them aborted every run of this script under ErrorActionPreference='Stop'.
 $PruneStatuses = Normalize-PruneStatuses -Statuses $PruneStatuses
+
+if ($SyncBrowserRoute) {
+    if ($Publish) { throw '-SyncBrowserRoute is its own mode; -Publish already writes the browser route.' }
+    Sync-StreamBrowserRoute | Out-Null
+    return
+}
 
 if ($BuildCollections -and -not $Publish) {
     Build-StreamCollections -CsvPath $ExistingCsv -OutPath $CollectionsPath | Out-Null

@@ -25,7 +25,6 @@ class LauncherCategoryAppGroupManagerTest {
         apps,
         catalog,
         expanded,
-        null,
         { it.name.orEmpty() },
         "Other",
     )

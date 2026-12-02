@@ -637,9 +637,6 @@
     <string name="slideshow_settings">Definições da apresentação</string>
     <string name="play_video_audio_to_end">Reproduzir vídeos/áudio até o final</string>
     <string name="play_to_end_hint">Substitui o intervalo para mídias com duração</string>
-    <string name="background_music">Música de Fundo</string>
-    <string name="no_music_selected">Nenhuma música selecionada</string>
-    <string name="select_music_file">Selecionar Arquivo de Música</string>
     <string name="action_clear">Limpar</string>
     <string name="exif_info_section">Metadados EXIF</string>
     <string name="exif_datetime_label">Tirada em: %1$s</string>
@@ -1374,8 +1371,6 @@
     <string name="action_translate_selection">Traduzir</string>
     <string name="action_search_google">Pesquisar no Google</string>
     <string name="action_read_aloud_selection">Ler em voz alta</string>
-    <string name="music_restarted_after_error">A música reiniciou após o erro.</string>
-    <string name="music_restore_failed">Falha ao restaurar a reprodução de música</string>
     <string name="music_resource_unavailable">Recurso musical indisponível</string>
     <string name="no_music_files">Nenhum arquivo de música encontrado</string>
     <string name="duplicate_delete_title">Excluir selecionados</string>
@@ -4122,10 +4117,8 @@
     <string name="launcher_app_category_new_hint">Nome da categoria</string>
     <string name="launcher_app_category_unknown">Outros</string>
     <string name="launcher_app_category_save_failed">Não foi possível salvar as categorias. Tente novamente.</string>
-    <string name="launcher_app_category_reorder_title">Movendo %1$s</string>
     <string name="launcher_app_category_move_up">Mover para cima</string>
     <string name="launcher_app_category_move_down">Mover para baixo</string>
-    <string name="launcher_app_category_reorder_done">Concluído</string>
     <string name="launcher_app_category_game">Jogos</string>
     <string name="launcher_app_category_audio">Música e áudio</string>
     <string name="launcher_app_category_video">Vídeo</string>

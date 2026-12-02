@@ -152,7 +152,7 @@ layout: null
                 </div>
 
                 <a href="../../index.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Theme</span></button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Switch to light theme" title="Switch to light theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
     </header>
@@ -444,7 +444,7 @@ layout: null
                         <h2 class="doc-step-title">Start recording from the Programs menu</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>Open the Programs menu and tap <strong>Screen video recording</strong>. A one-time notice, <strong>"Screen video recording"</strong>, explains what is about to happen: "Fast Media Sorter & Organizer will record everything shown on your screen, including other apps, to a video file with microphone audio until you stop it. Recording continues in the background." Tap <strong>Start recording</strong>, then choose what to share with Android's own screen-recording prompt - this step cannot be skipped, and it appears at the start of every recording, not only the first.</p>
+                        <p>Open the Programs menu and tap <strong>Screen video recording</strong>. A one-time notice, <strong>"Screen video recording"</strong>, explains what is about to happen: "Fast Media Sorter & Organizer will record everything shown on your screen, including other apps, to a video file with microphone audio until you stop it. Recording continues in the background." Tap <strong>Start recording</strong>, then confirm Android's own screen-recording prompt - this step cannot be skipped, and it appears at the start of every recording, not only the first. On Android 14 and newer that prompt also lets you choose between this app and the entire screen.</p>
                         <figure class="doc-figure" data-shot-id="capture.screen-recording-disclosure">
                             <img src="../assets/images/capture/screen-recording-disclosure.png" alt="The Screen video recording disclosure dialog with its Start recording button, just before Android's own screen-recording prompt" class="doc-screenshot" loading="lazy" />
                             <figcaption>The one-time disclosure before Android's own screen-recording prompt.</figcaption>
@@ -585,10 +585,17 @@ layout: null
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

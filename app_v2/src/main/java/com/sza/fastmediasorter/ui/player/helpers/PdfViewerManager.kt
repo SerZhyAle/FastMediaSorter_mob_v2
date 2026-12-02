@@ -1076,19 +1076,6 @@ class PdfViewerManager(
         )
     }
 
-    /** Implementation of BaseDocumentViewerManager abstract methods for touch zone handling */
-    override fun onPreviousPageRequest() {
-        showPreviousPage()
-    }
-
-    override fun onNextPageRequest() {
-        showNextPage()
-    }
-
-    override fun onExitFullscreenRequest() {
-        exitFullscreenMode()
-    }
-
     /**
      * S3996: every PDF translation result lands in the card over the page. The generic text viewer
      * hid the PhotoView, and in the standalone document host its callback is a no-op. The selection

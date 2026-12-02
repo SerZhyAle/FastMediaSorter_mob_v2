@@ -518,6 +518,14 @@
         <item name="tint">@color/selector_player_button_tint</item>
     </style>
 
+    <!-- S5063: the icon-only destructive role (delete) inside a player or viewer panel. The tint turns
+         white on focus, the reverse of its neighbours, so the stroke foreground is what marks D-pad
+         focus unambiguously. -->
+    <style name="Widget.FastMediaSorter.Button.Icon.Overlay.Destructive">
+        <item name="tint">@color/selector_player_button_destructive_tint</item>
+        <item name="android:foreground">@drawable/focus_button_background</item>
+    </style>
+
     <!-- S3241: the list/grid item family of docs/ui/PHONE_UI_COMPONENT_PATTERNS.md section 2.2.
          The row style is what closes the background hole in one place - 26 of the 64 item layouts
          declare no root background at all, and the correct two-drawable idiom (selector as background,

@@ -636,9 +636,6 @@
     <string name="slideshow_settings">স্লাইডশো সেটিংস</string>
     <string name="play_video_audio_to_end">ভিডিও/অডিও শেষ পর্যন্ত চালান</string>
     <string name="play_to_end_hint">সময়কালযুক্ত মিডিয়ার জন্য ব্যবধান উপেক্ষা করে</string>
-    <string name="background_music">ব্যাকগ্রাউন্ড গান</string>
-    <string name="no_music_selected">কোনো মিউজিক নির্বাচিত নেই</string>
-    <string name="select_music_file">গানের ফাইল নির্বাচন করুন</string>
     <string name="action_clear">পরিষ্কার করুন</string>
     <string name="exif_info_section">EXIF মেটাডেটা</string>
     <string name="exif_datetime_label">তোলা হয়েছে: %1$s</string>
@@ -1370,8 +1367,6 @@
     <string name="action_translate_selection">অনুবাদ করুন</string>
     <string name="action_search_google">গুগলে অনুসন্ধান করুন</string>
     <string name="action_read_aloud_selection">উচ্চস্বরে পড়ুন</string>
-    <string name="music_restarted_after_error">ত্রুটির পর সঙ্গীত পুনরায় চালু হয়েছে</string>
-    <string name="music_restore_failed">সঙ্গীত প্লেব্যাক পুনরুদ্ধার করতে ব্যর্থ হয়েছে</string>
     <string name="music_resource_unavailable">সঙ্গীতের উৎস অনুপলব্ধ</string>
     <string name="no_music_files">কোনো মিউজিক ফাইল পাওয়া যায়নি</string>
     <string name="duplicate_delete_title">নির্বাচিতগুলি মুছুন</string>
@@ -4122,10 +4117,8 @@
     <string name="launcher_app_category_new_hint">বিভাগের নাম</string>
     <string name="launcher_app_category_unknown">অন্যান্য</string>
     <string name="launcher_app_category_save_failed">বিভাগগুলো সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।</string>
-    <string name="launcher_app_category_reorder_title">%1$s সরানো হচ্ছে</string>
     <string name="launcher_app_category_move_up">উপরে সরান</string>
     <string name="launcher_app_category_move_down">নিচে সরান</string>
-    <string name="launcher_app_category_reorder_done">সম্পন্ন</string>
     <string name="launcher_app_category_game">গেম</string>
     <string name="launcher_app_category_audio">সঙ্গীত ও অডিও</string>
     <string name="launcher_app_category_video">ভিডিও</string>

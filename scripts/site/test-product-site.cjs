@@ -196,16 +196,20 @@ async function test(name, action) {
             await opener.click(); await page.locator('#detailDrawerOverlay').click({ position: { x: 10, y: 10 } });
             assert.equal(await page.locator('#detailDrawer').evaluate(e => e.inert), true);
         });
-        await test('theme labels initialize accurately without creating a preference', async () => {
+        await test('theme toggle is icon-only and updates aria-label and title without creating a preference', async () => {
             await page.setViewportSize({ width: 1280, height: 900 });
             for (const file of ['index.html', 'index-ru.html', 'index-uk.html', 'nolegal.html']) {
                 await page.goto(base); await page.evaluate(() => localStorage.removeItem('sza-theme'));
                 await page.emulateMedia({ colorScheme: 'light' }); await page.goto(base + file);
+                assert.equal((await page.locator('#themeBtn').innerText()).trim(), '');
                 const before = await page.locator('#themeBtn').getAttribute('aria-label');
+                assert.equal(await page.locator('#themeBtn').getAttribute('title'), before);
                 assert.equal(await page.evaluate(() => localStorage.getItem('sza-theme')), null);
                 assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), '#eef3ea');
                 await page.locator('#themeBtn').click();
-                assert.notEqual(await page.locator('#themeBtn').getAttribute('aria-label'), before);
+                const after = await page.locator('#themeBtn').getAttribute('aria-label');
+                assert.notEqual(after, before);
+                assert.equal(await page.locator('#themeBtn').getAttribute('title'), after);
                 assert.equal(await page.evaluate(() => localStorage.getItem('sza-theme')), 'dark');
             }
         });

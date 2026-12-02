@@ -16,19 +16,22 @@
             error: 'Documentation search could not be loaded.', retry: 'Retry', empty: 'No guides match “{query}”.',
             emptyIndex: 'Browse the subject index',
             close: 'Close search', navigate: 'Navigate', select: 'Open', fallback: 'Other language',
-            language: 'Documentation language', menu: 'Documentation navigation' },
+            language: 'Documentation language', menu: 'Documentation navigation',
+            toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
         ru: { title: 'Поиск по документации', placeholder: 'Найти руководство, кнопку или функцию...',
             prompt: 'Введите функцию, название кнопки или вопрос.', loading: 'Загрузка документации...',
             error: 'Не удалось загрузить поиск по документации.', retry: 'Повторить', empty: 'Нет руководств по запросу «{query}».',
             emptyIndex: 'Открыть предметный указатель',
             close: 'Закрыть поиск', navigate: 'Выбрать', select: 'Открыть', fallback: 'Другой язык',
-            language: 'Язык документации', menu: 'Навигация по документации' },
+            language: 'Язык документации', menu: 'Навигация по документации',
+            toLight: 'Переключить на светлую тему', toDark: 'Переключить на тёмную тему' },
         uk: { title: 'Пошук у документації', placeholder: 'Знайти посібник, кнопку або функцію...',
             prompt: 'Введіть функцію, назву кнопки або запитання.', loading: 'Завантаження документації...',
             error: 'Не вдалося завантажити пошук у документації.', retry: 'Повторити', empty: 'Немає посібників за запитом «{query}».',
             emptyIndex: 'Відкрити предметний покажчик',
             close: 'Закрити пошук', navigate: 'Вибрати', select: 'Відкрити', fallback: 'Інша мова',
-            language: 'Мова документації', menu: 'Навігація документації' }
+            language: 'Мова документації', menu: 'Навігація документації',
+            toLight: 'Перемкнути на світлу тему', toDark: 'Перемкнути на темну тему' }
     };
     var text = messages[lang];
     function getDocRelativePrefix() {
@@ -300,12 +303,21 @@
             });
         }
         var themeButton = document.getElementById('themeBtn');
-        if (themeButton) themeButton.addEventListener('click', function (e) {
-            e.stopImmediatePropagation();
-            var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-            document.documentElement.dataset.theme = next;
-            try { localStorage.setItem('sza-theme', next); } catch (ignore) { /* Theme still changes. */ }
-        }, true);
+        if (themeButton) {
+            function syncThemeLabel(theme) {
+                var label = theme === 'light' ? text.toDark : text.toLight;
+                themeButton.setAttribute('aria-label', label);
+                themeButton.setAttribute('title', label);
+            }
+            syncThemeLabel(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+            themeButton.addEventListener('click', function (e) {
+                e.stopImmediatePropagation();
+                var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+                document.documentElement.dataset.theme = next;
+                syncThemeLabel(next);
+                try { localStorage.setItem('sza-theme', next); } catch (ignore) { /* Theme still changes. */ }
+            }, true);
+        }
         drawer = document.querySelector('.doc-sidebar');
         menuButton = document.getElementById('mobileMenuBtn');
         backdrop = document.getElementById('docSidebarBackdrop');

@@ -152,7 +152,7 @@ layout: null
                 </div>
 
                 <a href="../../index-uk.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Тема</span></button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Перемкнути на світлу тему" title="Перемкнути на світлу тему"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
     </header>
@@ -512,14 +512,10 @@ layout: null
                         <p>Ці ґаджети використовують датчики та місцезнаходження вашого пристрою:</p>
                         <ul><li><strong>Компас</strong> - напрямок у градусах зі стороною світу словами (наприклад <strong>Північ</strong>), і висота над рівнем моря. Якщо він просить <strong>Опишіть телефоном вісімку</strong>, зробіть це один раз для калібрування.</li><li><strong>Швидкість</strong> - як швидко ви рухаєтеся, в км/год.</li><li><strong>Графік швидкості</strong> і <strong>Графік висоти</strong> - як змінювалися швидкість і висота з часом. Кожен графік збирає показники з моменту останнього натискання кнопки <strong>Скинути</strong> і зберігає їх після перезапуску. Графік висоти також показує пройдену відстань.</li><li><strong>Висота</strong> і <strong>Супутники</strong> - сама висота, і скільки супутників використовується з тих, що видно.</li><li><strong>Кроки</strong> - кроки, підраховані вашим пристроєм за його власним крокоміром. Лише в sideload-версії (<span class="doc-link-term" data-term="nolegal-edition">редакції noLegal</span>), бо лише ця редакція запитує дозвіл на фізичну активність, потрібний цій клітинці - див. <a href="../flavors/overview-and-comparison-uk.html" class="doc-link">Сім редакцій Fast Media Sorter & Organizer</a>.</li></ul>
                         <p>Поки пристрій шукає позицію, клітинка каже <strong>Чекаємо координати..</strong>. Якщо ви відмовили в дозволі, клітинка лишається на робочому столі й каже <strong>Геодані вимкнено. Дозвольте їх у правах застосунку.</strong> Місцезнаходження та кроки зчитуються, лише поки клітинка на екрані, ніколи у фоні, і нікуди не надсилаються.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="launcher.gadgets-sensors"
-                             data-device-profile="phone"
-                             data-screen-state="launcher-compass-speed-chart"
-                             data-alt="Ґаджет «Компас» показує напрямок і висоту, ґаджет «Швидкість» у км/год і «Графік висоти» з кнопкою «Скинути»"
-                             data-caption="Компас, швидкість і графік висоти."
-                             data-title="Знімок екрана: ґаджети датчиків"
-                             data-desc="Робочий стіл із ґаджетами «Компас», «Швидкість» і «Графік висоти» під час прогулянки, портретна орієнтація."></div>
+                        <figure class="doc-figure" data-shot-id="launcher.gadgets-sensors">
+                            <img src="../assets/images/launcher/gadgets-sensors.png" alt="Ґаджет «Компас» показує напрямок і висоту, ґаджет «Швидкість» у км/год і «Графік висоти» з кнопкою «Скинути»" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Компас, швидкість і графік висоти.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -648,10 +644,17 @@ layout: null
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? 'Перемкнути на темну тему' : 'Перемкнути на світлу тему';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

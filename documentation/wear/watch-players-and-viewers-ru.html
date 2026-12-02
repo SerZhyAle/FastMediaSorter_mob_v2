@@ -152,7 +152,7 @@ layout: null
                 </div>
 
                 <a href="../../index-ru.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Тема</span></button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Переключить на светлую тему" title="Переключить на светлую тему"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
     </header>
@@ -532,14 +532,10 @@ layout: null
                         <p>Все три плеера подстраивают раскладку кнопок под физический диаметр дисплея. На небольших круглых часах отображаются 3 основные и 2 дополнительные кнопки, а позиция воспроизведения рисуется кольцом вокруг кнопки Play. На больших часах выводятся 3 основные и 3 дополнительные кнопки плюс отдельная шкала времени. Все кнопки сохраняют удобный для пальца размер не менее 48 dp.</p>
                         <p>Переключатель <strong>Оригинальный макет</strong> (описан в руководстве по <a href="watch-home-and-appearance-ru.html" class="doc-link">навигации и оформлению часов</a>) возвращает классическую компоновку плееров: два ряда по 4 кнопки в каждом.</p>
                         <p>Панель управления автоматически скрывается через заданное время бездействия - интервал настраивается кнопками <strong>-</strong>/<strong>+</strong> или через окно Wear-компаньона на смартфоне.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="wear.player-control-grid"
-                             data-device-profile="watch"
-                             data-screen-state="wear-player-control-grid-small-watch"
-                             data-alt="Панель управления видеоплеера на небольших круглых часах с 3 основными и 2 дополнительными кнопками и кольцом вокруг кнопки play"
-                             data-caption="Три основные команды, две дополнительные - идеальный размер под стекло."
-                             data-title="Скриншот: Сетка кнопок плеера"
-                             data-desc="Круглые часы, небольшой дисплей, видеоплеер, компоновка 3+2, кольцевой индикатор позиции."></div>
+                        <figure class="doc-figure" data-shot-id="wear.player-control-grid">
+                            <img src="../assets/images/wear/player-control-grid.png" alt="Панель управления видеоплеера на небольших круглых часах с 3 основными и 2 дополнительными кнопками и кольцом вокруг кнопки play" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Три основные команды, две дополнительные - идеальный размер под стекло.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -658,10 +654,17 @@ layout: null
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? 'Переключить на тёмную тему' : 'Переключить на светлую тему';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

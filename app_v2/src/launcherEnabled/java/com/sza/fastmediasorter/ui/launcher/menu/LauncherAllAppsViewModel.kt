@@ -15,7 +15,6 @@ import com.sza.fastmediasorter.domain.usecase.apps.CreateAppCategoryUseCase
 import com.sza.fastmediasorter.domain.usecase.apps.MoveAppCategoryUseCase
 import com.sza.fastmediasorter.domain.usecase.apps.ObserveAppCategoryCatalogUseCase
 import com.sza.fastmediasorter.domain.usecase.apps.QueryAllAppsUseCase
-import com.sza.fastmediasorter.domain.usecase.apps.RenameAppCategoryUseCase
 import com.sza.fastmediasorter.domain.usecase.apps.SeedAppCategoriesUseCase
 import com.sza.fastmediasorter.domain.usecase.apps.SetAppCategoriesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -48,7 +47,7 @@ class LauncherAllAppsViewModel @Inject constructor(
     private val setAppCategoriesUseCase: SetAppCategoriesUseCase,
     private val createAppCategory: CreateAppCategoryUseCase,
     private val moveAppCategory: MoveAppCategoryUseCase,
-    private val renameAppCategory: RenameAppCategoryUseCase,
+    private val editCategory: AppCategoryEditUseCases,
 ) : ViewModel() {
 
     init {
@@ -142,12 +141,18 @@ class LauncherAllAppsViewModel @Inject constructor(
 
     fun renameCategory(categoryId: String, name: String, labelOf: (AppCategory) -> String) {
         viewModelScope.launch {
-            val result = renameAppCategory(categoryId, name, labelOf)
+            val result = editCategory.rename(categoryId, name, labelOf)
             if (result.exceptionOrNull() is AppCategoryNameTakenException) {
                 _categoryNameTaken.tryEmit(Unit)
             } else {
                 reportFailure(result)
             }
+        }
+    }
+
+    fun changeCategoryColor(categoryId: String, color: AppCategoryColor) {
+        viewModelScope.launch {
+            reportFailure(editCategory.changeColor(categoryId, color))
         }
     }
 

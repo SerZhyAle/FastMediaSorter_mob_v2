@@ -36,6 +36,7 @@ import com.sza.fastmediasorter.ui.common.MediaTypeColorCatalog
 import com.sza.fastmediasorter.ui.common.RowTouchTarget
 import com.sza.fastmediasorter.ui.common.tintIconsFromTheme
 import com.sza.fastmediasorter.ui.icon.ResourceIconComposer
+import com.sza.fastmediasorter.ui.main.helpers.ResourceRowPathPlacementManager
 import com.sza.fastmediasorter.util.LimitedStorageReach
 import com.sza.fastmediasorter.util.VirtualPathUtils
 import com.sza.fastmediasorter.utils.SafHelper
@@ -822,6 +823,15 @@ class ResourceAdapter(
             listOf(binding.btnEdit, binding.btnCopy, binding.btnMoveUp, binding.btnMoveDown, binding.btnDelete)
         }
 
+        init {
+            ResourceRowPathPlacementManager(
+                binding.rootLayout,
+                binding.tvResourcePath,
+                binding.ivResourceTypeIcon,
+                binding.barrierRight
+            ).attach()
+        }
+
         fun bind(resource: MediaResource, selectedId: Long?) {
             binding.apply {
                 tvResourceName.text = resource.name
@@ -961,6 +971,11 @@ class ResourceAdapter(
                     if (resource.destinationOrder != null) {
                         binding.tvDestinationBadge.visibility = android.view.View.VISIBLE
                         binding.tvDestinationBadge.text = (resource.destinationOrder + 1).toString()
+                        // A bare digit reads as just a number in TalkBack; name what it counts.
+                        binding.tvDestinationBadge.contentDescription = binding.root.context.getString(
+                            R.string.main_destination_badge_description,
+                            resource.destinationOrder + 1,
+                        )
 
                         val badgeDrawable = ContextCompat.getDrawable(
                             binding.root.context,

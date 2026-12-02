@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
+import com.sza.fastmediasorter.domain.ticket.RestoredTicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketDeliveryReport
 import com.sza.fastmediasorter.domain.ticket.TicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketInboxRepository
@@ -49,6 +50,19 @@ class TicketInboxRepositoryImpl @Inject constructor(
             .onFailure { it.rethrowIfCancellation() }
             .onSuccess { TicketInboxDeliveryWorker.enqueue(context) }
             .also { publish() }
+    }
+
+    override suspend fun resend(packetId: String): Result<String> = locked {
+        runCatching { store.restage(packetId).manifest.packetId }
+            .onFailure { it.rethrowIfCancellation() }
+            .onSuccess { TicketInboxDeliveryWorker.enqueue(context) }
+            .also { publish() }
+    }
+
+    override suspend fun restore(packetId: String): Result<RestoredTicketDraft> = locked {
+        runCatching {
+            store.readDraft(packetId) ?: throw IOException("ticket content is no longer on this device")
+        }.onFailure { it.rethrowIfCancellation() }
     }
 
     override fun scheduleDelivery() = TicketInboxDeliveryWorker.enqueue(context)

@@ -11,8 +11,6 @@
     "<a class=\"brand\" href=\"index.html\">Fast Media Sorter<span class=\"dot\">.</span></a> <a class=\"btn btn-ghost btn-sm\" href=\"documentation/\">Docs</a>",
     "<a href=\"index-ru.html\" data-lang=\"ru\">RU</a> <a href=\"index.html\" class=\"on\" aria-current=\"page\" data-lang=\"en\">EN</a> <a href=\"index-uk.html\" data-lang=\"ua\">UA</a>",
     "Switch to light theme",
-    "Toggle theme",
-    "<span>Theme</span>",
     "<a class=\"btn btn-primary btn-sm\" href=\"#get\">Install</a>",
     "View source on GitHub",
     "Fast Media Sorter &amp; Organizer",

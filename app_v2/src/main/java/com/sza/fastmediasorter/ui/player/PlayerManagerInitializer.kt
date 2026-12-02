@@ -897,12 +897,8 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
                 ftpClientLazy = activity.ftpClientLazy,
                 credentialsRepositoryLazy = activity.playerHostFactory.credentialsRepository,
                 unifiedCacheLazy = activity.unifiedCacheLazy,
-                cloudClients = mapOf(
-                    "googledrive" to activity.googleDriveClientLazy,
-                    "onedrive" to activity.oneDriveClientLazy,
-                    "dropbox" to activity.dropboxClientLazy
-            ),
-            playbackPositionRepository = activity.playerHostFactory.playbackPositionRepository,
+                downloadCloudFileToCacheLazy = activity.playerHostFactory.downloadCloudFileToCache,
+                playbackPositionRepository = activity.playerHostFactory.playbackPositionRepository,
             // S0213 Pillar A: cooldown gate at playVideo entry - short-circuits decoder-error replays.
             decoderFailureTracker = activity.recentDecoderFailureTracker,
             // S0391: source-availability gate for the Favorites mixed-source playback path.

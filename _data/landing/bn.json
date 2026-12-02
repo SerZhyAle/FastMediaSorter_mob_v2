@@ -8,7 +8,6 @@
     "A complete shell for an Android device: home screen launcher, media player, internet radio and TV streams, app launching, a replacement for stock apps, a Wear OS companion, device monitoring and a full file manager for local storage, SMB/NAS, SFTP/FTP and cloud. Free, with slideshow, EPUB reader and OCR translation.": "একটি Android ডিভাইসের জন্য সম্পূর্ণ শেল: হোম স্ক্রিন লঞ্চার, মিডিয়া প্লেয়ার, ইন্টারনেট রেডিও ও টিভি স্ট্রিম, অ্যাপ চালু করা, স্টক অ্যাপের বিকল্প, একটি Wear OS কম্প্যানিয়ন, ডিভাইস মনিটরিং এবং স্থানীয় স্টোরেজ, SMB/NAS, SFTP/FTP ও ক্লাউডের জন্য একটি সম্পূর্ণ ফাইল ম্যানেজার। বিনামূল্যে, সঙ্গে স্লাইডশো, EPUB রিডার এবং OCR অনুবাদ।",
     "Language": "ভাষা",
     "Switch to light theme": "লাইট থিমে পরিবর্তন করুন",
-    "Toggle theme": "থিম পরিবর্তন করুন",
     "<a class=\"btn btn-primary btn-sm\" href=\"#get\">Install</a>": "<a class=\"btn btn-primary btn-sm\" href=\"#get\">ইনস্টল করুন</a>",
     "View source on GitHub": "GitHub-এ সোর্স দেখুন",
     "Android - device shell": "Android - ডিভাইস শেল",

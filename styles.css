@@ -2193,7 +2193,7 @@ html[data-theme="light"] .seg {
 .theme-btn {
     min-width: 32px;
     height: 32px;
-    padding: 0 0.7rem;
+    padding: 0;
     border: 1px solid var(--border);
     border-radius: var(--radius-pill);
     background: transparent;
@@ -2201,17 +2201,13 @@ html[data-theme="light"] .seg {
     cursor: pointer;
     display: inline-flex;
     align-items: center;
-    gap: 0.35em;
-    font-family: var(--font-body);
-    font-size: 0.82rem;
-    font-weight: 600;
-    white-space: nowrap;
+    justify-content: center;
     flex-shrink: 0;
 }
 
 .theme-btn svg {
-    width: 1.1em;
-    height: 1.1em;
+    width: 16px;
+    height: 16px;
     flex: none;
     fill: currentColor;
 }

@@ -360,6 +360,16 @@ object SafHelper {
     }
 
     /**
+     * Lists the direct file children (directories excluded) of the tree folder at [treeUriString].
+     *
+     * @return null when the tree is unusable, so a caller can tell "nothing there" from "could not look".
+     */
+    fun listChildFiles(context: Context, treeUriString: String): List<DocumentFile>? {
+        val root = getTreeRoot(context, treeUriString) ?: return null
+        return root.listFiles().filter { it.isFile }
+    }
+
+    /**
      * Find or create a writable child file under a tree URI.
      */
     fun getOrCreateWritableChildFile(

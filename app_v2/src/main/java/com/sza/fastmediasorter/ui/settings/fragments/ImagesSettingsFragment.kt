@@ -10,11 +10,13 @@ import androidx.lifecycle.lifecycleScope
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.letterbox.LetterboxFillMath
 import com.sza.fastmediasorter.databinding.FragmentSettingsImagesBinding
+import com.sza.fastmediasorter.di.MediaCapabilitiesEntryPoint
 import com.sza.fastmediasorter.domain.model.LetterboxHaloSettings
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.ui.settings.exitAllFilesForManualSupportToggle
 import com.sza.fastmediasorter.ui.settings.helpers.DefaultPlayerHelper
 import com.sza.fastmediasorter.utils.collectOnLifecycle
+import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -28,6 +30,14 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
     private var musicSourceLabelJob: Job? = null
 
     private val viewModel: SettingsViewModel by activityViewModels()
+
+    // BaseSettingsFragment is not @AndroidEntryPoint; resolve capabilities via Hilt entry point (Rule 14).
+    private val supportsAudio: Boolean by lazy {
+        EntryPointAccessors.fromApplication(
+            requireContext().applicationContext,
+            MediaCapabilitiesEntryPoint::class.java
+        ).mediaCapabilities().supportsAudio
+    }
 
     companion object {
         private const val KB_TO_BYTES = 1024L
@@ -133,6 +143,7 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
         })
 
         // Slideshow background music toggle - help payload folded into the row
+        binding.rowSlideshowBackgroundMusic.isVisible = supportsAudio
         bindSwitch(binding.rowSlideshowBackgroundMusic) { isChecked ->
             viewModel.updateSettings { it.copy(enableSlideshowBackgroundMusic = isChecked) }
             binding.rowMusicSource.isVisible = isChecked
@@ -211,7 +222,7 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
 
                 // Slideshow background music
                 setSwitchChecked(binding.rowSlideshowBackgroundMusic, settings.enableSlideshowBackgroundMusic)
-                binding.rowMusicSource.isVisible = settings.enableSlideshowBackgroundMusic
+                binding.rowMusicSource.isVisible = supportsAudio && settings.enableSlideshowBackgroundMusic
 
                 musicSourceLabelJob?.cancel()
                 if (settings.slideshowMusicResourceId != null) {

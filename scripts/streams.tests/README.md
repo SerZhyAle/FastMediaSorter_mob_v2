@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.09.09 14:54</sub>
+<sub class="doc-stamp">26.12.02 22:18</sub>
 
 # Stream publisher tests
 
@@ -8,6 +8,6 @@ Run the deterministic publisher suite from the repository root with PowerShell 7
 Invoke-Pester -Path scripts/streams.tests -PassThru
 ```
 
-The suite covers schema and URL rules, prune/probe seams, atlas budgets, favicon-index pairing, ZIP entry contracts and the curated-collections builder (S2669: rule+overlay composition, member refusal gates). It writes only to Pester's temporary test directory and does not call network services, ffmpeg, GDI+ or GitHub upload.
+The suite covers schema and URL rules, prune/probe seams, atlas budgets, favicon-index pairing, ZIP entry contracts, the curated-collections builder (S2669: rule+overlay composition, member refusal gates) and the browser route (S5088: parentless commit, CORS and digest refusals, publication wiring). It writes only to Pester's temporary test directory and does not call network services, ffmpeg, GDI+ or GitHub upload.
 
 The production entry point remains `scripts/streams/collect-stream-candidates.ps1`. The tests dot-source the implementation modules directly so contract failures can be diagnosed without running a full catalog collection.

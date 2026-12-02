@@ -28,6 +28,7 @@ class ResourceTicketInboxDataSource @Inject constructor(
 
     /** Write the packet staged in [folder] into `<resource root>/new/<packetId>/`. */
     suspend fun upload(resourceId: Long, folder: File, manifest: TicketPacketManifest) {
+        verifyLocalPayloads(folder, manifest)
         val root = rootOf(resourceId)
         val strategy = strategyFor(root)
         val packet = join(join(root, NEW_DIR), manifest.packetId)
@@ -35,6 +36,18 @@ class ResourceTicketInboxDataSource @Inject constructor(
         (manifest.fileNames + TicketPacketManifest.MANIFEST_FILE_NAME).forEach { name ->
             transfer.copyFile(File(folder, name).absolutePath, join(packet, name))
                 .getOrElse { throw IOException("cannot write $name: ${it.message}", it) }
+        }
+    }
+
+    private fun verifyLocalPayloads(folder: File, manifest: TicketPacketManifest) {
+        manifest.files.forEach { entry ->
+            val file = File(folder, entry.name)
+            if (!file.isFile || file.length() != entry.size) {
+                throw IOException("staged payload file ${entry.name} is missing or incomplete")
+            }
+        }
+        if (!File(folder, TicketPacketManifest.MANIFEST_FILE_NAME).isFile) {
+            throw IOException("staged manifest.json is missing")
         }
     }
 

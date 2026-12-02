@@ -115,7 +115,7 @@ layout: null
 </head>
 
 <body class="doc-body">
-<div class="doc-stamp">26.10.19 16:16</div>
+<div class="doc-stamp">26.12.02 19:03</div>
     <a class="doc-skip-link" href="#main-content">Перейти к содержимому</a>
 
     <!-- Header Chrome -->
@@ -152,7 +152,7 @@ layout: null
                 </div>
 
                 <a href="../../index-ru.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Тема</span></button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Переключить на светлую тему" title="Переключить на светлую тему"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
     </header>
@@ -493,12 +493,12 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Нажмите и удерживайте кнопку <strong>Слайдшоу</strong>. Откроется диалог <strong>Настройки слайдшоу</strong>:</p>
-                        <ul><li><strong>Слайдшоу по умолчанию (сек.)</strong> - ползунок от 1 до 60 секунд для текущего сеанса.</li><li><strong>Доигрывать видео/аудио до конца</strong> - при включении видеоролики и песни в папке воспроизводятся полностью до переключения к следующему файлу, а обратный отсчет для них скрывается.</li><li><strong>Фоновая музыка</strong> - выберите один музыкальный трек на смартфоне для воспроизведения во время этого слайд-шоу; имя файла появится ниже, а кнопка очистки позволяет удалить выбор.</li></ul>
+                        <ul><li><strong>Слайдшоу по умолчанию (сек.)</strong> - ползунок от 1 до 60 секунд для текущего сеанса.</li><li><strong>Доигрывать видео/аудио до конца</strong> - при включении видеоролики и песни в папке воспроизводятся полностью до переключения к следующему файлу, а обратный отсчет для них скрывается.</li></ul>
                         <div class="doc-img-bookmark" hidden
                              data-shot-id="images.slideshow-settings-dialog"
                              data-device-profile="phone"
                              data-screen-state="slideshow-settings-dialog-open"
-                             data-alt="Окно Настройки слайдшоу с ползунком интервала, переключателем Доигрывать видео и аудио до конца и кнопкой Фоновая музыка"
+                             data-alt="Окно Настройки слайдшоу с ползунком интервала и переключателем Доигрывать видео и аудио до конца"
                              data-caption="Окно настроек слайд-шоу открывается долгим нажатием на кнопку «Слайдшоу»."
                              data-title="Скриншот: Окно настроек слайд-шоу"
                              data-desc="Диалог настроек слайд-шоу поверх фото, интервал 5 с, доигрывание включено."></div>
@@ -617,10 +617,17 @@ layout: null
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? 'Переключить на тёмную тему' : 'Переключить на светлую тему';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

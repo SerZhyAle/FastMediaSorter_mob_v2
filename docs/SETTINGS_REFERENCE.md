@@ -248,7 +248,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Allow rename | Allows renaming the current file directly from inside the player. |
 | Always show touch zones overlay | Keeps the touch zone grid permanently visible over the player instead of showing it only on tap. |
 | Big Buttons Mode | Enlarges the player control buttons for easier tapping on large or touch-only screens. |
-| Confirm delete | Shows a confirmation dialog before deleting a file from inside the player. |
+| Confirm delete | Shows a confirmation dialog before deleting a file, in the file list and in the player. Works only while Safe Mode is on. |
 | Disable 9-zone tracking | Turns off the 9-zone touch grid; the fullscreen player switches to a simpler 3-zone layout (previous / zoom / next) with a left-edge command-panel area. |
 | Background Playback | Keeps audio playing when you leave the app or lock the screen. |
 | Enable Picture-in-Picture | Enables Picture-in-Picture mode so the video continues in a floating window when you leave the player. |
@@ -308,7 +308,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Camera OCR translation | Recognizes and translates text in the photo taken with the built-in camera. |
 | Open captured photo for editing | Opens the captured photo in an image editor immediately after shooting. |
 | Enable photo capture | Enables the built-in camera button so you can capture photos directly into the app. |
-| Confirm before delete | Shows a confirmation dialog before deleting a file from inside the player. |
+| Confirm before delete | Shows a confirmation dialog before deleting a file, in the file list and in the player. Works only while Safe Mode is on. |
 | Confirm before move | Shows a confirmation dialog before moving a file to a different destination. |
 | Controls & Keybindings | Opens the controls and key-binding configuration for navigation and playback. |
 | Remember file lists (default for new resources) | Pre-enables the "remember file list" option for newly added resources by default. |

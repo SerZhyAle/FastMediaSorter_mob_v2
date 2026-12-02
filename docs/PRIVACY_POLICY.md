@@ -4,7 +4,7 @@ title: "Privacy Policy for Fast Media Sorter & Organizer"
 description: "How Fast Media Sorter & Organizer handles your data: what it reads on the device, network and cloud access, the permissions it asks for and this website."
 permalink: /docs/PRIVACY_POLICY.html
 ---
-<sub class="doc-stamp">26.12.01 18:20</sub>
+<sub class="doc-stamp">26.12.02 05:04</sub>
 
 # Privacy Policy for Fast Media Sorter & Organizer {#privacy-policy-for-fastmediasorter}
 
@@ -271,6 +271,8 @@ Your build may show fewer of these than the list: a permission appears only when
 ### Network
 
 - `ACCESS_LOCAL_NETWORK`: Optional. Reach SMB, SFTP, FTP and DLNA servers on your own network, and find them by looking for devices on it. Android introduces this permission in a release later than any shipped today, so no current Android version asks you for it
+- `BLUETOOTH_CONNECT`: Optional. Android 12 and newer, in the editions that have the Network Monitor. Shows the Bluetooth adapter state and which paired devices are connected, in the Network Monitor and in the launcher's status area. The app does not search for new devices, and nothing is stored or sent. Denying it hides the connected-device count.
+- `NEARBY_WIFI_DEVICES`: Optional. Android 13 and newer, in the editions that have the Network Monitor. Shows the details of the Wi-Fi network you are connected to, in the Network Monitor. The details are read on the device and never leave it - nothing is stored or sent.
 
 ### Camera, microphone and location
 

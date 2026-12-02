@@ -129,6 +129,21 @@ async function test(name, action) {
                 assert.equal(await page.locator('#categories').count(), 1);
             }
         });
+        await test('theme toggle is icon-only and syncs localized aria-label and title', async () => {
+            for (const suffix of ['', '-ru', '-uk']) {
+                await page.goto(base + 'index' + suffix + '.html');
+                await page.evaluate(() => localStorage.removeItem('sza-theme'));
+                await page.reload();
+                assert.equal((await page.locator('#themeBtn').innerText()).trim(), '');
+                const before = await page.locator('#themeBtn').getAttribute('aria-label');
+                assert.ok(before && before.length > 0);
+                assert.equal(await page.locator('#themeBtn').getAttribute('title'), before);
+                await page.locator('#themeBtn').click();
+                const after = await page.locator('#themeBtn').getAttribute('aria-label');
+                assert.notEqual(after, before);
+                assert.equal(await page.locator('#themeBtn').getAttribute('title'), after);
+            }
+        });
     } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
     console.log('Summary: ' + passed + ' passed, ' + failures.length + ' failed');
     if (failures.length) { failures.forEach(failure => console.error(failure)); process.exit(1); }

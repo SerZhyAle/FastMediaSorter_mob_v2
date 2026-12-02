@@ -130,10 +130,7 @@ fun StandardWearAlertDialog(
 
 @Composable
 private fun confirmChipColors(isDestructive: Boolean): ChipColors = if (isDestructive) {
-    ChipDefaults.chipColors(
-        backgroundColor = MaterialTheme.colors.error,
-        contentColor = MaterialTheme.colors.onError
-    )
+    wearDestructiveChipColors()
 } else {
     ChipDefaults.primaryChipColors()
 }

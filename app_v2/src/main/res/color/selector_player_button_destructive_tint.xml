@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S5063: icon-only delete on the dark player and viewer panels. Red at rest so it reads as
+     irreversible; pressed and focused flip to the ordinary white, because the ordinary family already
+     uses red for those states and the delete would otherwise show no state change at all. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true" android:color="@color/white" />
+    <item android:state_focused="true" android:color="@color/white" />
+    <item android:color="@color/icon_destructive_on_media" />
+</selector>

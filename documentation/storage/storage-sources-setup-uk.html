@@ -152,7 +152,7 @@ layout: null
                 </div>
 
                 <a href="../../index-uk.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Тема</span></button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Перемкнути на світлу тему" title="Перемкнути на світлу тему"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
     </header>
@@ -481,14 +481,10 @@ layout: null
                         <ul><li><strong>Сканувати пристрій</strong> - застосунок шукає на пристрої папки з медіа і показує їх списком. Позначте потрібні.</li><li><strong>Додати вручну</strong> - відкриває вікно <strong>Вибрати папку</strong>, де ви обираєте папку самі.</li></ul>
                         <p>У вікні <strong>Вибрати папку</strong> ви знайдете:</p>
                         <ul><li>Швидкі кнопки для готових колекцій, сірі, якщо їх уже додано.</li><li>Швидкі кнопки для відомих папок: корінь внутрішньої пам'яті, <strong>DCIM</strong>, <strong>Pictures</strong>, <strong>Download</strong>, <strong>Documents</strong> та папки медіа WhatsApp, Telegram і Instagram.</li><li>Окрему кнопку для кожної карти пам'яті чи USB-накопичувача, підключеного просто зараз, з її назвою і вільним місцем.</li><li><strong>Переглянути через системний менеджер</strong> - відкриває власне вікно вибору папок Android, де можна дійти до будь-якої папки і торкнутися <strong>Використати цю папку</strong>.</li></ul>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="storage.select-folder-dialog"
-                             data-device-profile="phone"
-                             data-screen-state="add-local-select-folder-dialog"
-                             data-alt="Вікно Вибрати папку зі швидкими кнопками для DCIM, Pictures і Download, кнопкою карти SD із вільним місцем та кнопкою Переглянути через системний менеджер"
-                             data-caption="Вікно вибору папки."
-                             data-title="Скріншот: вікно вибору папки"
-                             data-desc="Відкрито діалог вибору папки, вставлено карту SD, тому показано її кнопку."></div>
+                        <figure class="doc-figure" data-shot-id="storage.select-folder-dialog">
+                            <img src="../assets/images/storage/select-folder-dialog.png" alt="Вікно Вибрати папку зі швидкими кнопками для DCIM, Pictures і Download, кнопкою карти SD із вільним місцем та кнопкою Переглянути через системний менеджер" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Вікно вибору папки.</figcaption>
+                        </figure>
                         <div class="doc-callout doc-callout-tip">
                             <div class="doc-callout-title">
                                 Карта пам'яті чи USB-накопичувач
@@ -624,10 +620,17 @@ layout: null
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? 'Перемкнути на темну тему' : 'Перемкнути на світлу тему';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

@@ -152,7 +152,7 @@ layout: null
                 </div>
 
                 <a href="../../index-ru.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Тема</span></button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Переключить на светлую тему" title="Переключить на светлую тему"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
     </header>
@@ -436,14 +436,10 @@ layout: null
                     <div class="doc-step-body">
                         <p>После включения опции <strong>Мини-игра</strong> игра <strong>«Крывавица и чудовище»</strong> появляется в меню программ, на <span class="doc-link-term" data-term="programs-panel">панели программ</span> и (в редакциях Standard и noLegal) на <span class="doc-link-term" data-term="desktop">рабочем столе</span> встроенного <span class="doc-link-term" data-term="launcher">лаунчера</span>. Вы также можете вынести <span class="doc-link-term" data-term="widget">виджет</span> <strong>Крывавица</strong> на домашний экран: он открывает игру в одно касание.</p>
                         <p>Кнопка <strong>Как играть?</strong> открывает правила игры и обозначения всех элементов игрового поля.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="programs.game-board"
-                             data-device-profile="phone"
-                             data-screen-state="game-classic-level-start"
-                             data-alt="Игровое поле мини-игры в классическом стиле с синим Чудовищем, красными и фиолетовыми врагами, серыми стенами, зеленым выходом, стрелкой к выходу и счетчиками"
-                             data-caption="Начало нового уровня - стрелка указывает кратчайший путь к выходу."
-                             data-title="Скриншот: Поле мини-игры"
-                             data-desc="Игра открыта в начале 3 уровня, классический стиль, стрелка выхода видна."></div>
+                        <figure class="doc-figure" data-shot-id="programs.game-board">
+                            <img src="../assets/images/programs/game-board.png" alt="Игровое поле мини-игры в классическом стиле с синим Чудовищем, красными и фиолетовыми врагами, серыми стенами, зеленым выходом, стрелкой к выходу и счетчиками" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Начало нового уровня - стрелка указывает кратчайший путь к выходу.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -495,14 +491,10 @@ layout: null
                         <p>Кнопка выбора режима на верхней панели открывает меню <strong>Режим игры</strong> с тремя графическими стилями (правила во всех режимах одинаковы):</p>
                         <ul><li><strong>Классический</strong> - абстрактные цветные геометрические фигуры: синее Чудовище, красные и фиолетовые враги, серые блоки стен и зеленый выход.</li><li><strong>Крывавица</strong> - атмосферное светло-серое поле с черными стенами и персонажами: вы ведете человека к двери, женщина с автоматом охотится за ним, а ее помощницы с ножами бродят вокруг.</li><li><strong>Контрастный</strong> - яркие монолитные контрастные плитки, идеальные для небольших дисплеев. Перемещенная фигура оставляет плавный затухающий след, наглядно показывая направление движения.</li></ul>
                         <p>Выбранный стиль сохраняется автоматически, а раздел <strong>Как играть?</strong> адаптирует легенду под активное оформление.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="programs.game-kryvavitsa-mode"
-                             data-device-profile="phone"
-                             data-screen-state="game-kryvavitsa-mode"
-                             data-alt="Мини-игра в стиле Крывавица со светло-серым полем, черными стенами, человеком, женщиной с автоматом и дверью выхода"
-                             data-caption="Оформление игры в стиле «Крывавица»."
-                             data-title="Скриншот: Стиль «Крывавица»"
-                             data-desc="Игра в режиме Крывавица в процессе прохождения уровня."></div>
+                        <figure class="doc-figure" data-shot-id="programs.game-kryvavitsa-mode">
+                            <img src="../assets/images/programs/game-kryvavitsa-mode.png" alt="Мини-игра в стиле Крывавица со светло-серым полем, черными стенами, человеком, женщиной с автоматом и дверью выхода" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Оформление игры в стиле «Крывавица».</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -598,10 +590,17 @@ layout: null
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? 'Переключить на тёмную тему' : 'Переключить на светлую тему';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

@@ -71,12 +71,11 @@ steps:
 
       - **Default slideshow (sec.)** - a slider from 1 to 60 seconds for the current session.
       - **Play videos/audio to end** - when this is on, a video or a song in the folder plays to its end before the slideshow moves on, and no countdown is shown for it.
-      - **Background Music** - tap to pick one music file from your phone to play during this slideshow; the name of the chosen track is shown below, and a clear button removes it.
     image_bookmark:
       shot_id: images.slideshow-settings-dialog
       device_profile: phone
       screen_state: slideshow-settings-dialog-open
-      alt: The Slideshow Settings window with the interval slider, the Play videos and audio to end switch and the Background Music button
+      alt: The Slideshow Settings window with the interval slider and the Play videos and audio to end switch
       caption: "The Slideshow Settings window opens with a long press on Slideshow."
       title: "Screenshot: Slideshow Settings window"
       desc: Slideshow Settings dialog over a photo, interval at 5 s, play-to-end on.
@@ -129,6 +128,6 @@ next_recipes:
     description: Keep the screen on, choose colors and tune how the app looks.
 ---
 
-<sub class="doc-stamp">26.10.19 16:16</sub>
+<sub class="doc-stamp">26.12.02 19:03</sub>
 
 A [slideshow](term:slideshow) moves from one photo to the next by itself. Choose how long each photo stays, add background music, and let the app keep the screen on - a phone or tablet becomes a photo frame in a minute.

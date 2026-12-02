@@ -431,9 +431,6 @@
     <string name="slideshow_settings">Налаштування слайдшоу</string>
     <string name="play_video_audio_to_end">Відтворювати відео/аудіо до кінця</string>
     <string name="play_to_end_hint">Перевизначає інтервал для медіа з тривалістю</string>
-    <string name="background_music">Фонова музика</string>
-    <string name="no_music_selected">Музику не вибрано</string>
-    <string name="select_music_file">Вибрати музичний файл</string>
     <string name="action_clear">Очистити</string>
     <string name="allow_rename">Дозволити перейменування</string>
     <string name="allow_delete">Дозволити видалення</string>
@@ -2696,8 +2693,6 @@
     <string name="download">Завантажити</string>
     <string name="failed_to_request_permission">Не вдалося запитати дозвіл</string>
     <string name="files_scanned_count">Проскановано %1$d файлів</string>
-    <string name="music_restarted_after_error">Музику перезапущено після помилки</string>
-    <string name="music_restore_failed">Не вдалося відновити відтворення музики</string>
     <string name="no_music_files">Немає музичних файлів</string>
     <string name="permission_denied">Доступ заборонено</string>
     <string name="permission_error_retry">Помилка дозволів - повторіть спробу</string>
@@ -4573,10 +4568,8 @@
     <string name="launcher_app_category_new_hint">Назва категорії</string>
     <string name="launcher_app_category_unknown">Інше</string>
     <string name="launcher_app_category_save_failed">Не вдалося зберегти категорії. Спробуйте ще раз.</string>
-    <string name="launcher_app_category_reorder_title">Переміщення: %1$s</string>
     <string name="launcher_app_category_move_up">Вище</string>
     <string name="launcher_app_category_move_down">Нижче</string>
-    <string name="launcher_app_category_reorder_done">Готово</string>
     <string name="launcher_app_category_game">Ігри</string>
     <string name="launcher_app_category_audio">Музика та аудіо</string>
     <string name="launcher_app_category_video">Відео</string>
@@ -4687,7 +4680,7 @@
     <string name="notes_selection_cancel">Скасувати вибір</string>
     <string name="notes_error_delete_selected">Не вдалося видалити частину вибраних нотаток.</string>
     <string name="s4874_broadcast_ended_text">Трансляція завершилася.</string>
-    <string name="main_destination_legend">Призначення швидкого сортування позначені кольоровою рамкою та значком →. Туди потрапляють файли, які ви сортуєте.</string>
+    <string name="main_destination_legend">Призначення швидкого сортування позначені кольоровою рамкою, номером і значком →. Туди потрапляють файли, які ви сортуєте, а номер - порядок у списку швидкого сортування.</string>
     <string name="main_first_step_hint_text">Додайте папку, щоб почати: виберіть папку пристрою, мережеву папку або хмарну папку з вашими файлами.</string>
     <string name="main_first_step_hint_action">Додати папку</string>
     <string name="share_to_none_enabled">Для цього типу даних не ввімкнено жодної цілі «Надіслати до..». Увімкніть її: Налаштування - %1$s - %2$s</string>
@@ -4733,6 +4726,27 @@
     <string name="launcher_edit_resize_blocked">Тут не можна змінити розмір: заважає інший ґаджет або заголовок розділу. Звільніть місце або виберіть менший розмір.</string>
     <string name="permission_dialog_name_line">Дозвіл: %1$s</string>
     <string name="companion_import_failed_title">Імпорт не вдався</string>
-    <string name="share_target_text_label">Зберегти текст або посилання</string>
     <string name="share_target_exchange_label">Додати сервер обміну</string>
+    <string name="perm_rationale_bluetooth_connect">Рядок стану робочого столу й монітор мережі читають стан Bluetooth і те, які зі сполучених пристроїв підключено, щоб показати вам. Застосунок не шукає нові пристрої, і нічого нікуди не надсилається.</string>
+    <string name="launcher_cell_caption_app_launch_panel">Швидкий доступ</string>
+    <string name="launcher_cell_caption_clipboard_send">Надіслати буфер</string>
+    <string name="launcher_cell_caption_clipboard_get">Отримати буфер</string>
+    <string name="launcher_cell_caption_ocr">Переклад з камери</string>
+    <string name="launcher_cell_caption_link_download">Файл за посиланням</string>
+    <string name="launcher_cell_caption_sos">Сигнал SOS</string>
+    <string name="launcher_cell_caption_take_photo_send_to">Фото і надсилання</string>
+    <string name="launcher_cell_caption_take_photo_edit">Фото і правка</string>
+    <string name="launcher_cell_caption_take_photo_ocr_translate">Фото і переклад</string>
+    <string name="exchange_standard_settings_disclosure_sealed">Стандартні налаштування шифруються на вашому пристрої для інших ваших пристроїв із цією программою. Той, хто керує сервером обміну, бачить лише час збереження й розмір, але не самі налаштування.</string>
+    <string name="exchange_standard_settings_disclosure_plain">Стандартні налаштування зберігаються на сервері обміну у відкритому вигляді. Той, хто керує сервером, може їх прочитати.</string>
+    <string name="main_destination_badge_description">Номер призначення швидкого сортування: %1$d</string>
+    <string name="launcher_cell_caption_os_accessibility">Спеціальні можливості</string>
+    <string name="launcher_cell_caption_os_dev_options">Для розробників</string>
+    <string name="launcher_cell_caption_os_battery_saver">Економія заряду</string>
+    <string name="launcher_cell_caption_os_auto_rotate">Автоповорот</string>
+    <string name="launcher_cell_caption_edit_desktop">Змінити робочий стіл</string>
+    <string name="launcher_cell_caption_exit_launcher">Вийти з лаунчера</string>
+    <string name="perm_rationale_nearby_wifi_devices">Монітор мережі читає дані Wi-Fi-мережі, до якої ви підключені, і показує їх. Дані читаються на пристрої, нічого не зберігається і нікуди не надсилається. Цей дозвіл можна не надавати: решта застосунку працює і без нього.</string>
+    <string name="launcher_app_category_change_color">Змінити колір</string>
+    <string name="music_all_tracks_failed">Музику зупинено: жоден трек не грає (файли пошкоджені або не підтримуються)</string>
 </resources>

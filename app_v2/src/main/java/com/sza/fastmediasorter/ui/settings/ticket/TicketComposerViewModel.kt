@@ -43,7 +43,16 @@ sealed interface TicketComposerNotice {
     /** S4975: attaching diagnostic logs found no log files or failed to package the archive. */
     data object NoLogs : TicketComposerNotice
     data object LogsFailed : TicketComposerNotice
+
+    /** S5090: outbox resend and draft restoration outcomes. */
+    data object Resent : TicketComposerNotice
+    data class ResendFailed(val reason: String) : TicketComposerNotice
+    data object Restored : TicketComposerNotice
+    data class RestoreFailed(val reason: String) : TicketComposerNotice
 }
+
+/** S5090: one-shot form content payload when restoring an outbox packet into the composer. */
+data class RestoredComposerForm(val token: Long, val text: String, val project: String?)
 
 /** S4554: what the composer shows; [projects] null means `projects.json` is not available. */
 data class TicketComposerUiState(
@@ -58,7 +67,9 @@ data class TicketComposerUiState(
     /** S4663: the chosen destination's resource; null is Google Drive, the default on every open. */
     val destinationId: Long? = null,
     /** S4765: a Drive packet waits only for the consent no worker can ask for. */
-    val driveAccessNeeded: Boolean = false
+    val driveAccessNeeded: Boolean = false,
+    /** S5090: one-shot text and project restored from an outbox row. */
+    val restoredForm: RestoredComposerForm? = null
 )
 
 @HiltViewModel
@@ -73,6 +84,7 @@ class TicketComposerViewModel @Inject constructor(
 
     private val mutableState = MutableStateFlow(TicketComposerUiState())
     val state: StateFlow<TicketComposerUiState> = mutableState.asStateFlow()
+    private var restoreCounter = 0L
 
     val outbox: StateFlow<List<TicketOutboxEntry>> = observeOutbox()
 
@@ -220,6 +232,56 @@ class TicketComposerViewModel @Inject constructor(
 
     fun discard(packetId: String) {
         viewModelScope.launch { observeOutbox.discard(packetId) }
+    }
+
+    /** S5090: restage an existing outbox packet under a fresh packetId and queue delivery. */
+    fun resend(packetId: String) {
+        if (mutableState.value.busy || mutableState.value.buildingLogs) return
+        mutableState.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            val result = observeOutbox.resend(packetId)
+            mutableState.update { state ->
+                result.fold(
+                    onSuccess = { state.copy(busy = false, notice = TicketComposerNotice.Resent) },
+                    onFailure = { error ->
+                        val reason = error.message ?: error.javaClass.simpleName
+                        state.copy(busy = false, notice = TicketComposerNotice.ResendFailed(reason))
+                    }
+                )
+            }
+        }
+    }
+
+    /** S5090: load text, project, destination and attachments of [packetId] back into the form. */
+    fun restore(packetId: String) {
+        if (mutableState.value.busy || mutableState.value.buildingLogs) return
+        mutableState.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            val result = observeOutbox.restore(packetId)
+            mutableState.update { state ->
+                result.fold(
+                    onSuccess = { draft ->
+                        val destId = (draft.destination as? TicketDestination.Folder)?.resourceId
+                        state.copy(
+                            busy = false,
+                            attachments = draft.attachments,
+                            logArchiveUri = null,
+                            destinationId = destId,
+                            restoredForm = RestoredComposerForm(++restoreCounter, draft.text, draft.project),
+                            notice = TicketComposerNotice.Restored
+                        )
+                    },
+                    onFailure = { error ->
+                        val reason = error.message ?: error.javaClass.simpleName
+                        state.copy(busy = false, notice = TicketComposerNotice.RestoreFailed(reason))
+                    }
+                )
+            }
+        }
+    }
+
+    fun consumeRestoredForm() {
+        mutableState.update { it.copy(restoredForm = null) }
     }
 
     fun consumeNotice() {

@@ -74,7 +74,7 @@
                 android:minWidth="@dimen/button_height"
                 android:paddingTop="@dimen/padding_small"
                 android:paddingBottom="@dimen/padding_small"
-                android:text="@string/game_reset" />
+                android:text="@string/game_new_game" />
         </LinearLayout>
 
         <TextView

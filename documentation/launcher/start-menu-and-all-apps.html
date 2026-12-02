@@ -152,7 +152,7 @@ layout: null
                 </div>
 
                 <a href="../../index.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Theme</span></button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Switch to light theme" title="Switch to light theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
     </header>
@@ -513,7 +513,7 @@ layout: null
                         <p><strong>All apps</strong> opens on <strong>By category</strong>: every app sits in a group such as Games, Social or Productivity, each with its own tile. Groups start collapsed; tap a tile to open or close it. All apps remembers the open groups and your scroll position when you return. Pick any other order in the sort menu and All apps opens on that order next time; pick <strong>By category</strong> to return to the groups.</p>
                         <p>The groups start from the type each app declares about itself, both on the first start and for every app you install later. Apps that declare nothing are in <strong>Other</strong>, which is always the last group.</p>
                         <p>Long press an app and choose <strong>Set category..</strong> to tick every group it belongs to - one app can be in several, for example Slack in Work and in Messengers. <strong>New category..</strong> in the same window names a new group and ticks it at once. A group with no apps is hidden from the list but stays in that window, ready to be chosen.</p>
-                        <p>To change the order of the groups, long press a group tile: it is highlighted, and <strong>Move up</strong> and <strong>Move down</strong> move it one place at a time; <strong>Rename</strong> in the same mode opens a window with the group's name, ready to type over; a name that another group already shows is refused. <strong>Done</strong> ends the mode. The groups start in alphabetical order, and <strong>Other</strong> stays last.</p>
+                        <p>Long press a group tile to open its menu. Choose <strong>Move up</strong> or <strong>Move down</strong> to move the group one place. Choose <strong>Rename category</strong> to edit the name, or <strong>Change color</strong> to pick a color and confirm with <strong>OK</strong>. Choose a name that another group does not already use. The groups start in alphabetical order, and <strong>Other</strong> stays last.</p>
                         <p>Your groups, the apps in them, their order and the chosen sort order stay in place after an update and travel with the settings backup.</p>
                     </div>
                 </div>
@@ -599,10 +599,17 @@ layout: null
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

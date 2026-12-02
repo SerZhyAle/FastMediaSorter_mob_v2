@@ -35,6 +35,7 @@ import com.sza.fastmediasorter.domain.model.FileOperationType
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferCoordinator
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferRequest
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferSource
+import com.sza.fastmediasorter.ui.exchange.ExchangeSignInActivity
 import com.sza.fastmediasorter.ui.share.auth.WebViewAuthDialogFragment
 import com.sza.fastmediasorter.ui.share.helpers.AccountSelectionManager
 import com.sza.fastmediasorter.ui.share.helpers.ReceiveShareUiFactory
@@ -201,6 +202,14 @@ class ReceiveShareActivity : AppCompatActivity() {
                 val streams = withContext(Dispatchers.IO) { extractStreams(intent) }
                 if (streams.isEmpty()) {
                     val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+                    // S5093: this is the app's one text row while the receiver is on, so a server string
+                    // arrives here too. It is never logged - an invitation string is a secret.
+                    if (viewModel.opensExchangeSignIn(text)) {
+                        loadingDialog.dismiss()
+                        startActivity(ExchangeSignInActivity.createIntent(this@ReceiveShareActivity, text))
+                        cleanupAndFinish()
+                        return@launch
+                    }
                     val urls = UrlInTextDetector.httpUrls(text)
                     if (urls.isNotEmpty() && viewModel.isLinkAutoDownloadEnabled()) {
                         loadingDialog.dismiss()

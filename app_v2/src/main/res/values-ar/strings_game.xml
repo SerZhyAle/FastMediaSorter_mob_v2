@@ -25,7 +25,6 @@
     <string name="game_move_up">انتقل إلى مستوى أعلى</string>
     <string name="game_new_game">لعبة جديدة</string>
     <string name="game_next_level">المستوى التالي</string>
-    <string name="game_reset">إعادة ضبط</string>
     <string name="game_restart_level">إعادة تشغيل المستوى</string>
     <string name="game_score">النتيجة: %1$d</string>
     <string name="game_settings_help_message">يُتيح هذا الخيار حل لغز محلي يعتمد على الأدوار. وتبقى اللعبة متوقفة حتى تقوم بتشغيله.</string>

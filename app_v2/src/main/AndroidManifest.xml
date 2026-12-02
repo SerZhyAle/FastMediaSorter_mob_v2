@@ -937,7 +937,8 @@
             </intent-filter>
         </activity>
 
-        <!-- S4155: exchange connection string intake receiver. VIEW (.fmsexch) + SEND (text/plain).
+        <!-- S4155: exchange connection string intake receiver. VIEW (.fmsexch); shared text arrives through
+             the .ExchangeTextSender alias below or is forwarded by ReceiveShareActivity (S5093).
              Transparent host: shows the quick sign-in dialog over the calling app; invalid strings are rejected. -->
         <activity android:name=".ui.exchange.ExchangeSignInActivity" android:exported="true" android:icon="@drawable/ic_exchange_mark" android:label="@string/share_target_exchange_label" android:excludeFromRecents="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|locale|layoutDirection|density" android:theme="@style/Theme.FastMediaSorter.Transparent">
             <intent-filter>
@@ -962,16 +963,6 @@
                 <data android:host="*" />
                 <data android:pathPattern=".*\\.fmsexch" />
                 <data android:mimeType="*/*" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/*" />
             </intent-filter>
         </activity>
 
@@ -1171,10 +1162,23 @@
         </activity-alias>
 
         <!-- Text/Link share receiver: handles plain-text from Instagram, browsers, etc.
-             Creates a .txt file in temp cache, then shows the Copy-to dialog.
-             S5059: own label and colour-literal icon - it shares text/plain with ExchangeSignInActivity, so
-             inheriting the app label would give the share sheet two identical rows. -->
-        <activity-alias android:name=".StandaloneTextSender" android:enabled="false" android:exported="true" android:icon="@drawable/ic_share_target_text" android:label="@string/share_target_text_label" android:targetActivity=".ui.share.ReceiveShareActivity">
+             Downloads a shared link, otherwise creates a .txt file in temp cache and shows the Copy-to dialog.
+             S5093: no label or icon of its own - while it is enabled it is the one text row of the application
+             and must look like the application. -->
+        <activity-alias android:name=".StandaloneTextSender" android:enabled="false" android:exported="true" android:targetActivity=".ui.share.ReceiveShareActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/*" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- S5093: the exchange connection string as shared text (S4155) while the share receiver is off.
+             Android cannot filter a share target by content, so an always-on row would be offered for every
+             shared link; with the receiver on, StandaloneTextSender forwards such a string itself.
+             Toggled by DefaultPlayerManager.applyShareReceiverState(). -->
+        <activity-alias android:name=".ExchangeTextSender" android:enabled="false" android:exported="true" android:icon="@drawable/ic_exchange_mark" android:label="@string/share_target_exchange_label" android:targetActivity=".ui.exchange.ExchangeSignInActivity">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

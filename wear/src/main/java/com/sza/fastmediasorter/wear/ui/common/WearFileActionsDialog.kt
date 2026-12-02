@@ -63,6 +63,7 @@ fun WearFileActionsDialog(
                                 contentDescription = null
                             )
                         },
+                        destructive = kind == WearFileOperationKind.DELETE,
                         onClick = { onPick(kind) }
                     )
                 )

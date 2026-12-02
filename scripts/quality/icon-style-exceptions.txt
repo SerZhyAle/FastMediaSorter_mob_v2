@@ -63,7 +63,6 @@ ic_widget_network_monitor_accent | tint | fixed: the widget's accent in the OS w
 ic_widget_quick_audio_recorder_recording | tint | fixed: the recording state's red on the widget, swapped in by the provider
 ic_exchange_mono | tint | one-tone glyph without theme tint per EXCHANGE-MARK 0.3 rule 3
 ic_share_target_place | tint | fixed: the system share sheet loads the alias icon without the app theme, so a theme-tinted white glyph renders blank on its white sheet
-ic_share_target_text | tint | fixed: the system share sheet loads the alias icon without the app theme, so a theme-tinted white glyph renders blank on its white sheet
 
 # Owned by another ticket, which replaces the drawing.
 ic_youtube | paint | S3477: a hand-drawn YouTube mark, replaced there by the owner's asset (ICON-EXTERNAL rule 1)

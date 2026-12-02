@@ -267,10 +267,6 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
             callback = object : EpubViewerManager.EpubViewerCallback {
                 override fun showError(message: String) = showToastError(message)
                 override fun displayTranslatedText(text: String) { /* shown inline in the EPUB overlay */ }
-                override fun onExitFullscreenMode() {
-                    binding.topCommandPanel.isVisible = true
-                    setDestinationPanelsSuppressed(false)
-                }
             },
             translationManager = translationManager
         )

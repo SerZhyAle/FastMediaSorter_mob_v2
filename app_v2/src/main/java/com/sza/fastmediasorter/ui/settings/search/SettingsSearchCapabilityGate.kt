@@ -78,6 +78,9 @@ class SettingsSearchCapabilityGate @Inject constructor(
         "headerBackgroundAudio" -> capabilityAvailability.isPersistentAudioPlaybackAvailable()
         // Cloud source - GeneralSettingsViewSetupHelper (isCloudGroupSupported aliases supportsCloud).
         "rowSourceCloud" -> mediaCapabilities.supportsCloud
+        // Slideshow background music - ImagesSettingsFragment.
+        "rowSlideshowBackgroundMusic",
+        "rowMusicSource" -> mediaCapabilities.supportsAudio
         // OCR/translation - OtherMediaSettingsFragment + OperationsSettingsFragment, compile axis.
         // The OCR spinners and TextView language pickers (S0603) share this gate: their parent
         // layouts are GONE on flavors without the translation capability.

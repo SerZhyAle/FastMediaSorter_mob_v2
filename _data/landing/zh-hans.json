@@ -8,7 +8,6 @@
     "A complete shell for an Android device: home screen launcher, media player, internet radio and TV streams, app launching, a replacement for stock apps, a Wear OS companion, device monitoring and a full file manager for local storage, SMB/NAS, SFTP/FTP and cloud. Free, with slideshow, EPUB reader and OCR translation.": "Android 设备的完整外壳：主屏幕启动器、媒体播放器、网络电台与电视直播流、应用启动、系统自带应用的替代品、Wear OS 伴侣应用、设备监控，以及支持本地存储、SMB/NAS、SFTP/FTP 和云存储的完整文件管理器。免费提供，并附带幻灯片播放、EPUB 阅读器和 OCR 翻译功能。",
     "Language": "语言",
     "Switch to light theme": "切换到浅色主题",
-    "Toggle theme": "切换主题",
     "<a class=\"btn btn-primary btn-sm\" href=\"#get\">Install</a>": "<a class=\"btn btn-primary btn-sm\" href=\"#get\">安装</a>",
     "View source on GitHub": "在 GitHub 上查看源代码",
     "Android - device shell": "Android - 设备外壳",

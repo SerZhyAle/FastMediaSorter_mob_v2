@@ -131,15 +131,10 @@ class LauncherAllAppsFragment : DialogFragment() {
             true
         },
         onGroupToggle = ::toggleGroup,
-        onGroupLongClick = ::enterCategoryReorder,
+        onCategoryEdit = ::showCategoryEditMenu,
     )
 
-    private val reorderManager = LauncherCategoryReorderManager(
-        onModeChanged = ::renderGroups,
-        onMove = { categoryId, offset ->
-            viewModel.moveCategory(categoryId, categoryManager.displayedCategoryIds(currentSections), offset)
-        },
-    )
+    private val categoryEditMenu = LauncherCategoryEditMenuManager()
 
     // Built on first use and closed in onDestroyView, so no chooser outlives the view it was opened from.
     private val categoryDialog by lazy {
@@ -259,18 +254,24 @@ class LauncherAllAppsFragment : DialogFragment() {
         collectOnLifecycle(viewModel.categoryNameTaken) {
             Toast.makeText(requireContext(), R.string.launcher_app_category_name_taken, Toast.LENGTH_SHORT).show()
         }
-        binding.allAppsReorderUp.setOnClickListener { reorderManager.moveUp() }
-        binding.allAppsReorderDown.setOnClickListener { reorderManager.moveDown() }
-        binding.allAppsReorderRename.setOnClickListener { renameTargetCategory() }
-        binding.allAppsReorderDone.setOnClickListener { reorderManager.exit() }
     }
 
-    private fun enterCategoryReorder(key: String): Boolean = isCategoryMode() && reorderManager.enter(key)
-
-    private fun renameTargetCategory() {
-        val categoryId = reorderManager.targetCategoryId ?: return
-        val label = currentSections.firstOrNull { it.isReorderTarget }?.title ?: return
-        categoryDialog.showRename(categoryId, label)
+    private fun showCategoryEditMenu(anchor: View, key: String): Boolean {
+        val categoryId = key.removePrefix(LauncherCategoryAppGroupManager.KEY_PREFIX)
+        val order = categoryManager.displayedCategoryIds(currentSections)
+        val index = order.indexOf(categoryId)
+        val category = latestCatalog.categories.firstOrNull { it.id == categoryId }
+        if (!isCategoryMode() || index < 0 || category == null) return false
+        return categoryEditMenu.show(
+            anchor = anchor,
+            canMoveUp = index > 0,
+            canMoveDown = index < order.lastIndex,
+            onMove = { viewModel.moveCategory(categoryId, order, it) },
+            onRename = { categoryDialog.showRename(categoryId, categoryLabels.labelOf(category)) },
+            onChangeColor = {
+                categoryDialog.showChangeColor(category.color) { viewModel.changeCategoryColor(categoryId, it) }
+            },
+        )
     }
 
     override fun onStart() {
@@ -281,6 +282,7 @@ class LauncherAllAppsFragment : DialogFragment() {
     }
 
     override fun onStop() {
+        categoryEditMenu.dismiss()
         saveCategoryAnchor()
         super.onStop()
     }
@@ -289,6 +291,7 @@ class LauncherAllAppsFragment : DialogFragment() {
         super.onDestroyView()
         // The popup anchors inside this screen and must not outlive it.
         actionMenuManager.dismiss()
+        categoryEditMenu.dismiss()
         categoryDialog.dismiss()
         requireContext().unregisterReceiver(systemDialogsReceiver)
         swipeTouchListener?.let { binding.allAppsGrid.removeOnItemTouchListener(it) }
@@ -409,14 +412,12 @@ class LauncherAllAppsFragment : DialogFragment() {
         val layoutManager = binding.allAppsGrid.layoutManager as GridLayoutManager
         layoutManager.spanCount = spanCount
         layoutManager.spanSizeLookup = appsAdapter.getSpanSizeLookup(spanCount)
-        // The reorder mode belongs to the category view; switching the order away ends it.
-        if (!isCategoryMode() && reorderManager.isActive) reorderManager.exit()
+        categoryEditMenu.dismiss()
         val groups = if (isCategoryMode()) {
             categoryManager.groupApps(
                 apps = latestApps,
                 catalog = latestCatalog,
                 expandedKeys = expandedCategoryKeys,
-                reorderTargetKey = reorderManager.targetKey,
                 labelOf = categoryLabels::labelOf,
                 unknownLabel = categoryLabels.unknownLabel(),
             )
@@ -428,8 +429,6 @@ class LauncherAllAppsFragment : DialogFragment() {
         currentSections = groups
         appsAdapter.submitGroups(groups)
         restoreCategoryAnchor(layoutManager)
-        val targetTitle = groups.firstOrNull { it.isReorderTarget }?.title
-        reorderManager.bind(binding.allAppsReorderBar, binding.allAppsReorderTitle, targetTitle)
     }
 
     private fun restoreCategoryAnchor(layoutManager: GridLayoutManager) {

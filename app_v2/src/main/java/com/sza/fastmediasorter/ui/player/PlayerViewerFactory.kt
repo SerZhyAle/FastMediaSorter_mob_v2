@@ -116,10 +116,6 @@ internal class PlayerViewerFactory(private val activity: PlayerActivity) {
                 override fun displayTranslatedText(text: String) {
                     activity.textViewerManager.displayTranslatedText(text)
                 }
-
-                override fun onExitFullscreenMode() {
-                    activity.systemBarsManager.exitFullscreenMode()
-                }
             },
             playbackPositionRepository = activity.playerHostFactory.playbackPositionRepository,
             translationManager = activity.translationManager,

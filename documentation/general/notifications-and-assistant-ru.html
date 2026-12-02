@@ -152,7 +152,7 @@ layout: null
                 </div>
 
                 <a href="../../index-ru.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Тема</span></button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Переключить на светлую тему" title="Переключить на светлую тему"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
     </header>
@@ -451,14 +451,10 @@ layout: null
                         <p>Каждое уведомление Fast Media Sorter & Organizer сопровождается логотипом приложения в строке состояния, поэтому вы всегда знаете источник события: копирование файлов или поиск дубликатов больше не показывают иконку ноты от <span class="doc-link-term" data-term="audio-player">аудиоплеера</span>. Android группирует уведомления по категориям, и вы можете отключить любую категорию отдельно. Доступны следующие категории:</p>
                         <ul><li><strong>Audio Playback</strong> - информация о текущем треке с кнопками воспроизведения, паузы и переключения.</li><li><strong>Scheduled operations</strong> - ход выполнения <span class="doc-link-term" data-term="scheduled-operation">запланированных операций</span>.</li><li><strong>Network Sync Settings</strong> - фоновая синхронизация <span class="doc-link-term" data-term="network-resource">сетевых ресурсов</span>.</li><li><strong>Duplicate scanner</strong> - ход поиска дубликатов файлов.</li><li><strong>Link downloads</strong> - загрузка файлов по переданной или вставленной ссылке (всплывают вверху экрана).</li><li><strong>Browse file transfers</strong> - фоновое копирование или перемещение файлов.</li><li><strong>Element Downloads</strong> - загрузка дополнительных компонентов приложения, например <span class="doc-link-term" data-term="extension">расширений</span>.</li><li><strong>Files from the watch</strong> - сохранение файла, принятого с сопряженных <span class="doc-link-term" data-term="watch">часов</span>.</li><li><strong>Voice recording</strong> - работа быстрого диктофона.</li><li><strong>Save fallback</strong> - файл не удалось сохранить в основную папку, и он сохранен в резервное место.</li><li><strong>Flashlight shortcut</strong> - переключатель для включения и выключения фонарика.</li><li><strong>SOS signal</strong> - работа <span class="doc-link-term" data-term="program">программы</span> сигнала SOS.</li><li><strong>SFTP server</strong> - работа встроенного SFTP-сервера приложения.</li></ul>
                         <p>Чтобы отключить ненужную категорию, удерживайте палец на любом уведомлении Fast Media Sorter & Organizer и нажмите значок настроек либо откройте системные <strong>Настройки</strong>, <strong>Приложения</strong>, <strong>Fast Media Sorter & Organizer</strong>, <strong>Уведомления</strong>. В <a href="https://support.google.com/android/answer/9079661" target="_blank" rel="noopener" class="doc-link-external">справке Google по уведомлениям</a> описан этот процесс для разных моделей смартфонов.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="general.notification-categories"
-                             data-device-profile="phone"
-                             data-screen-state="android-app-notification-categories"
-                             data-alt="Настройки уведомлений Fast Media Sorter & Organizer в Android со списком категорий и индивидуальными переключателями"
-                             data-caption="Для каждого типа уведомлений в Android предусмотрен отдельный переключатель."
-                             data-title="Скриншот: Категории уведомлений"
-                             data-desc="Системные настройки Android, Приложения, Fast Media Sorter & Organizer, Уведомления, список категорий с переключателями."></div>
+                        <figure class="doc-figure" data-shot-id="general.notification-categories">
+                            <img src="../assets/images/general/notification-categories.png" alt="Настройки уведомлений Fast Media Sorter & Organizer в Android со списком категорий и индивидуальными переключателями" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Для каждого типа уведомлений в Android предусмотрен отдельный переключатель.</figcaption>
+                        </figure>
                         <div class="doc-callout doc-callout-tip">
                             <div class="doc-callout-title">
                                 Оставляйте уведомления о прогрессе
@@ -586,10 +582,17 @@ layout: null
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? 'Переключить на тёмную тему' : 'Переключить на светлую тему';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

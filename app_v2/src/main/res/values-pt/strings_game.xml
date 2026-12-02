@@ -25,7 +25,6 @@
     <string name="game_move_up">Suba</string>
     <string name="game_new_game">Novo jogo</string>
     <string name="game_next_level">Próximo nível</string>
-    <string name="game_reset">Reiniciar</string>
     <string name="game_restart_level">Reiniciar nível</string>
     <string name="game_score">Pontuação: %1$d</string>
     <string name="game_settings_help_message">Ativa um jogo de quebra-cabeça local baseado em turnos. O jogo permanece desligado até que você o ligue.</string>

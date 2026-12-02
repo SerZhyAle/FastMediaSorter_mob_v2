@@ -815,9 +815,9 @@
     "uk": "Глобально зменшує відступи і розмір елементів списків, щоб на екрані вміщалося більше елементів."
   },
   "rowConfirmDelete": {
-    "en": "Shows a confirmation dialog before deleting a file from inside the player.",
-    "ru": "Показывает диалог подтверждения перед удалением файла из плеера.",
-    "uk": "Показує діалог підтвердження перед видаленням файлу з плеєра."
+    "en": "Shows a confirmation dialog before deleting a file, in the file list and in the player. Works only while Safe Mode is on.",
+    "ru": "Показывает диалог подтверждения перед удалением файла в списке и в плеере. Работает только при включённом безопасном режиме.",
+    "uk": "Показує діалог підтвердження перед видаленням файлу у списку та в плеєрі. Працює лише за ввімкненого безпечного режиму."
   },
   "rowConfirmMove": {
     "en": "Shows a confirmation dialog before moving a file to a different destination.",

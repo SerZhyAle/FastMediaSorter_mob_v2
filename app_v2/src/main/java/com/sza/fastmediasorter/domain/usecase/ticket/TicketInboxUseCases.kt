@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.usecase.ticket
 
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
+import com.sza.fastmediasorter.domain.ticket.RestoredTicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketDeliveryReport
 import com.sza.fastmediasorter.domain.ticket.TicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketInboxRepository
@@ -43,4 +44,8 @@ class ObserveTicketOutboxUseCase @Inject constructor(private val repository: Tic
     }
 
     suspend fun discard(packetId: String) = repository.discard(packetId)
+
+    suspend fun resend(packetId: String): Result<String> = repository.resend(packetId)
+
+    suspend fun restore(packetId: String): Result<RestoredTicketDraft> = repository.restore(packetId)
 }

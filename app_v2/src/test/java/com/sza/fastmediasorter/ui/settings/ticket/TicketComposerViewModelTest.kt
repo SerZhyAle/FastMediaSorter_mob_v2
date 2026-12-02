@@ -10,6 +10,7 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketAttachmentRole
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
+import com.sza.fastmediasorter.domain.ticket.RestoredTicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
 import com.sza.fastmediasorter.domain.usecase.feedback.AttachFeedbackLogsUseCase
 import com.sza.fastmediasorter.domain.usecase.feedback.ObserveFeedbackFoldersUseCase
@@ -231,5 +232,62 @@ class TicketComposerViewModelTest {
         assertEquals(TicketComposerNotice.LogsFailed, viewModel.state.value.notice)
         assertTrue(viewModel.state.value.attachments.isEmpty())
         assertFalse(viewModel.state.value.buildingLogs)
+    }
+
+    @Test
+    fun `resend posts Resent on success and ResendFailed on failure`() = runTest {
+        coEvery { observeOutbox.resend("p1") } returns Result.success("p2")
+        coEvery { observeOutbox.resend("bad") } returns Result.failure(IllegalStateException("missing"))
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.resend("p1")
+        advanceUntilIdle()
+        assertEquals(TicketComposerNotice.Resent, viewModel.state.value.notice)
+        assertFalse(viewModel.state.value.busy)
+
+        viewModel.resend("bad")
+        advanceUntilIdle()
+        assertEquals(TicketComposerNotice.ResendFailed("missing"), viewModel.state.value.notice)
+        assertFalse(viewModel.state.value.busy)
+    }
+
+    @Test
+    fun `restore loads text project destination and attachments into state`() = runTest {
+        val shot = TicketAttachmentSource("file:///tmp/a.png", "a.png", "image/png", TicketAttachmentRole.SCREENSHOT)
+        coEvery { observeOutbox.restore("p1") } returns Result.success(
+            RestoredTicketDraft(
+                packetId = "p1",
+                text = "Restored body",
+                project = "fms-a",
+                destination = TicketDestination.Folder(42L),
+                attachments = listOf(shot)
+            )
+        )
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.restore("p1")
+        advanceUntilIdle()
+
+        assertEquals(TicketComposerNotice.Restored, viewModel.state.value.notice)
+        assertEquals(listOf(shot), viewModel.state.value.attachments)
+        assertEquals(42L, viewModel.state.value.destinationId)
+        assertEquals("Restored body", viewModel.state.value.restoredForm?.text)
+        assertEquals("fms-a", viewModel.state.value.restoredForm?.project)
+        assertFalse(viewModel.state.value.busy)
+    }
+
+    @Test
+    fun `restore failure posts RestoreFailed notice`() = runTest {
+        coEvery { observeOutbox.restore("p1") } returns Result.failure(IllegalStateException("gone"))
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.restore("p1")
+        advanceUntilIdle()
+
+        assertEquals(TicketComposerNotice.RestoreFailed("gone"), viewModel.state.value.notice)
+        assertFalse(viewModel.state.value.busy)
     }
 }

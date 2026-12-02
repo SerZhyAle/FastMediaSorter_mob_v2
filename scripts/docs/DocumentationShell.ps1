@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Build locale navigation and shared shell metadata for documentation pages.
 .DESCRIPTION
@@ -35,13 +35,17 @@ function ConvertTo-DocumentationShell {
         param($match)
         return $match.Groups[1].Value + $locale.ToUpperInvariant() + '</button>'
     })
-    # PAGE-STYLE 4.3 (1.4): the theme control names itself in visible text beside the app.theme
-    # glyph; the bare glyph alone did not.
-    $themeLabels = @{ en = 'Theme'; ru = 'Тема'; uk = 'Тема' }
-    $themeBody = (Get-PortalGlyph -Meaning 'app.theme') + '<span>' + $themeLabels[$locale] + '</span>'
-    $Html = [regex]::Replace($Html, '(?s)(<button class="doc-theme-btn" id="themeBtn"[^>]*>).*?</button>', {
+    # PAGE-STYLE 4.3 (3.14): icon-only theme toggle with localized aria-label and title, no visible label.
+    $themeAction = @{
+        en = 'Switch to light theme'
+        ru = 'Переключить на светлую тему'
+        uk = 'Перемкнути на світлу тему'
+    }
+    $themeGlyph = Get-PortalGlyph -Meaning 'app.theme'
+    $Html = [regex]::Replace($Html, '(?s)<button\b[^>]*\bclass="doc-theme-btn"[^>]*\bid="themeBtn"[^>]*>.*?</button>', {
         param($match)
-        return $match.Groups[1].Value + $themeBody + '</button>'
+        $label = $themeAction[$locale]
+        return "<button type=`"button`" class=`"doc-theme-btn`" id=`"themeBtn`" aria-label=`"$label`" title=`"$label`">$themeGlyph</button>"
     })
     # Footer scope (PAGE-CONTENT 1.5, SITE-FAMILY-MAP 1.5, SITE-STRUCTURE 0.3, S4366): a portal page
     # footer carries the Support page, the one contact and the hub. Rewritten on every pass, so a

@@ -637,9 +637,6 @@
     <string name="slideshow_settings">Ajustes de presentación</string>
     <string name="play_video_audio_to_end">Reproducir vídeos/audio hasta el final</string>
     <string name="play_to_end_hint">Anula el intervalo en archivos multimedia con duración</string>
-    <string name="background_music">Música de fondo</string>
-    <string name="no_music_selected">No hay música seleccionada</string>
-    <string name="select_music_file">Seleccionar archivo de música</string>
     <string name="action_clear">Borrar</string>
     <string name="exif_info_section">Metadatos EXIF</string>
     <string name="exif_datetime_label">Tomada: %1$s</string>
@@ -1374,8 +1371,6 @@
     <string name="action_translate_selection">Traducir</string>
     <string name="action_search_google">Buscar en Google</string>
     <string name="action_read_aloud_selection">Leer en voz alta</string>
-    <string name="music_restarted_after_error">La música se reinició después del error.</string>
-    <string name="music_restore_failed">No se pudo restablecer la reproducción de música.</string>
     <string name="music_resource_unavailable">Recurso musical no disponible</string>
     <string name="no_music_files">No se encontraron archivos de música</string>
     <string name="duplicate_delete_title">Eliminar seleccionados</string>
@@ -4123,10 +4118,8 @@
     <string name="launcher_app_category_new_hint">Nombre de la categoría</string>
     <string name="launcher_app_category_unknown">Otros</string>
     <string name="launcher_app_category_save_failed">No se pudieron guardar las categorías. Inténtalo de nuevo.</string>
-    <string name="launcher_app_category_reorder_title">Moviendo %1$s</string>
     <string name="launcher_app_category_move_up">Subir</string>
     <string name="launcher_app_category_move_down">Bajar</string>
-    <string name="launcher_app_category_reorder_done">Listo</string>
     <string name="launcher_app_category_game">Juegos</string>
     <string name="launcher_app_category_audio">Música y audio</string>
     <string name="launcher_app_category_video">Vídeo</string>

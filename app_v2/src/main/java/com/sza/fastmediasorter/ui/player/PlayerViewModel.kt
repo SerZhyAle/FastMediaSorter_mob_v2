@@ -137,7 +137,6 @@ class PlayerViewModel @Inject constructor(
         val currentIndex: Int = 0,
         val isSlideShowActive: Boolean = false,
         val slideShowInterval: Long = AppConstants.DEFAULT_SLIDESHOW_INTERVAL_MS,
-        val slideshowMusicUri: String? = null,
         val slideshowMusicResourceId: Long? = null,
         val enableSlideshowBackgroundMusic: Boolean = false,
         val playToEndInSlideshow: Boolean = true,
@@ -598,7 +597,7 @@ class PlayerViewModel @Inject constructor(
     fun setSlideShowInterval(interval: Long) {
         storedSlideShowIntervalMs = null
         updateState { it.copy(slideShowInterval = interval) }
-        saveSlideshowSettings(interval, state.value.playToEndInSlideshow, state.value.slideshowMusicUri)
+        saveSlideshowSettings(interval, state.value.playToEndInSlideshow)
     }
 
     fun accelerateRunningSlideShow(interval: Long) {
@@ -609,24 +608,18 @@ class PlayerViewModel @Inject constructor(
 
     fun setPlayToEndInSlideshow(playToEnd: Boolean) {
         updateState { it.copy(playToEndInSlideshow = playToEnd) }
-        saveSlideshowSettings(persistedSlideShowInterval(), playToEnd, state.value.slideshowMusicUri)
-    }
-
-    fun setSlideshowMusic(uri: String?) {
-        updateState { it.copy(slideshowMusicUri = uri) }
-        saveSlideshowSettings(persistedSlideShowInterval(), state.value.playToEndInSlideshow, uri)
+        saveSlideshowSettings(persistedSlideShowInterval(), playToEnd)
     }
 
     private fun persistedSlideShowInterval(): Long = storedSlideShowIntervalMs ?: state.value.slideShowInterval
 
-    private fun saveSlideshowSettings(intervalMs: Long, playToEnd: Boolean, musicUri: String?) {
+    private fun saveSlideshowSettings(intervalMs: Long, playToEnd: Boolean) {
         viewModelScope.launch {
             try {
                 settingsRepository.updateSettings { settings ->
                     settings.copy(
                         slideshowInterval = (intervalMs / 1000).toInt(),
-                        playToEndInSlideshow = playToEnd,
-                        slideshowMusicUri = musicUri
+                        playToEndInSlideshow = playToEnd
                     )
                 }
             } catch (e: Exception) {

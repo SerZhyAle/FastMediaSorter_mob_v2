@@ -4,6 +4,7 @@
      S4663 added the destination selector; both orientations include this one file, so no layout-land
      twin exists. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
@@ -23,43 +24,52 @@
             android:nextFocusDown="@+id/btnTicketVoice" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <!-- Stacked, not side by side: in a horizontal row a long localized voice label took the whole
-         width and crushed the attach button into a tall empty sliver. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/margin_small"
-        android:orientation="vertical">
+        android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTicketVoice"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
+            style="@style/Widget.Material3.Button.IconButton"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:contentDescription="@string/ticket_inbox_record_voice"
+            android:minWidth="@dimen/touch_target_min_height"
             android:minHeight="@dimen/touch_target_min_height"
-            android:nextFocusUp="@+id/etTicketText"
-            android:nextFocusDown="@+id/btnTicketAttach"
-            android:text="@string/ticket_inbox_record_voice" />
+            android:nextFocusUp="@id/etTicketText"
+            android:nextFocusDown="@id/spinnerTicketProject"
+            android:nextFocusForward="@id/btnTicketAttach"
+            android:tooltipText="@string/ticket_inbox_record_voice"
+            app:icon="@drawable/ic_microphone" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTicketAttach"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
+            style="@style/Widget.Material3.Button.IconButton"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:contentDescription="@string/ticket_inbox_attach"
+            android:minWidth="@dimen/touch_target_min_height"
             android:minHeight="@dimen/touch_target_min_height"
-            android:nextFocusUp="@+id/btnTicketVoice"
-            android:nextFocusDown="@+id/btnTicketAttachLogs"
-            android:text="@string/ticket_inbox_attach" />
+            android:nextFocusUp="@id/etTicketText"
+            android:nextFocusDown="@id/spinnerTicketProject"
+            android:nextFocusForward="@id/btnTicketAttachLogs"
+            android:tooltipText="@string/ticket_inbox_attach"
+            app:icon="@drawable/ic_folder_open" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTicketAttachLogs"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
+            style="@style/Widget.Material3.Button.IconButton"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:contentDescription="@string/ticket_inbox_attach_logs"
+            android:minWidth="@dimen/touch_target_min_height"
             android:minHeight="@dimen/touch_target_min_height"
-            android:nextFocusUp="@+id/btnTicketAttach"
-            android:nextFocusDown="@+id/spinnerTicketProject"
-            android:text="@string/ticket_inbox_attach_logs" />
+            android:nextFocusUp="@id/etTicketText"
+            android:nextFocusDown="@id/spinnerTicketProject"
+            android:tooltipText="@string/ticket_inbox_attach_logs"
+            app:icon="@drawable/ic_diagnostic_logs" />
     </LinearLayout>
 
     <TextView

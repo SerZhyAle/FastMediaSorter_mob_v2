@@ -640,9 +640,6 @@
     <string name="slideshow_settings">إعدادات عرض الشرائح</string>
     <string name="play_video_audio_to_end">تشغيل الفيديو/الصوت حتى النهاية</string>
     <string name="play_to_end_hint">يتجاوز الفاصل الزمني للملفات ذات المدة</string>
-    <string name="background_music">موسيقى خلفية</string>
-    <string name="no_music_selected">لم يتم اختيار موسيقى</string>
-    <string name="select_music_file">اختيار ملف موسيقى</string>
     <string name="action_clear">مسح</string>
     <string name="exif_info_section">بيانات EXIF الوصفية</string>
     <string name="exif_datetime_label">التُقطت: %1$s</string>
@@ -1385,8 +1382,6 @@
     <string name="action_translate_selection">ترجمة</string>
     <string name="action_search_google">ابحث في جوجل</string>
     <string name="action_read_aloud_selection">اقرأ بصوت عالٍ</string>
-    <string name="music_restarted_after_error">تم استئناف تشغيل الموسيقى بعد حدوث خطأ</string>
-    <string name="music_restore_failed">فشل استعادة تشغيل الموسيقى</string>
     <string name="music_resource_unavailable">مصدر الموسيقى غير متوفر</string>
     <string name="no_music_files">لم يُعثر على أي ملفات موسيقى</string>
     <string name="duplicate_delete_title">حذف المحدد</string>
@@ -4145,10 +4140,8 @@
     <string name="launcher_app_category_new_hint">اسم الفئة</string>
     <string name="launcher_app_category_unknown">أخرى</string>
     <string name="launcher_app_category_save_failed">تعذر حفظ الفئات. حاول مرة أخرى.</string>
-    <string name="launcher_app_category_reorder_title">جارٍ نقل %1$s</string>
     <string name="launcher_app_category_move_up">نقل لأعلى</string>
     <string name="launcher_app_category_move_down">نقل لأسفل</string>
-    <string name="launcher_app_category_reorder_done">تم</string>
     <string name="launcher_app_category_game">الألعاب</string>
     <string name="launcher_app_category_audio">الموسيقى والصوت</string>
     <string name="launcher_app_category_video">الفيديو</string>

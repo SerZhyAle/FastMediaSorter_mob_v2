@@ -107,7 +107,11 @@
             tools:node="remove" />
 
         <!-- S4155: lite has no SFTP (SUPPORT_LOCAL_NETWORK=false), so an exchange server
-             entry would be dead - drop the exported intake receiver. -->
+             entry would be dead - drop the exported intake receiver and its share alias (S5093). -->
+        <activity-alias
+            android:name=".ExchangeTextSender"
+            tools:node="remove" />
+
         <activity
             android:name=".ui.exchange.ExchangeSignInActivity"
             tools:node="remove" />

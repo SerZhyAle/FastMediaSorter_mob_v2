@@ -401,4 +401,5 @@
     <string name="remote_control_log_verb_broadcast_start">запустити трансляцію</string>
     <string name="remote_control_log_verb_unknown">невідома команда</string>
     <string name="remote_control_outcome_refused">відмовлено</string>
+    <string name="exchange_failure_settings_not_addressed">Цей пристрій додали після збереження стандартних налаштувань, тому він не може їх відкрити. Збережіть стандартні налаштування знову з пристрою, на якому вони вже є.</string>
 </resources>

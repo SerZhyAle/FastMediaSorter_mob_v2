@@ -951,7 +951,6 @@ class StandaloneViewManager(
             callback = object : EpubViewerManager.EpubViewerCallback {
                 override fun showError(message: String) = showToastError(message)
                 override fun displayTranslatedText(text: String) = showTranslatedTextDialog(text)
-                override fun onExitFullscreenMode() { onDocumentExitFullscreen?.invoke() }
             },
             playbackPositionRepository = playbackPositionRepository,
             translationManager = translationManager

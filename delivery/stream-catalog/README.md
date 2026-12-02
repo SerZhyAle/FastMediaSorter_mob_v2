@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.01 04:43</sub>
+<sub class="doc-stamp">26.12.02 22:18</sub>
 
 # FastMediaSorter curated stream catalog
 
@@ -12,7 +12,7 @@ This is a downloadable resource distributed like the other on-demand extensions 
 [`../INVENTORY.md`](../INVENTORY.md), but it is intentionally **mutable** - we revise it periodically
 and the change ships to users without an app release.
 
-> **The format is `STREAM-BANK` 2.1 and is not defined here.** The CSV columns, the atlas and tile-pack
+> **The format is `STREAM-BANK` and is not defined here.** The CSV columns, the atlas and tile-pack
 > geometry, the ZIP container rules, the merge that never deletes a user's own rows and the shape of
 > `artwork-manifest.json` all live in the shared contracts catalog, because a second player reads them
 > and a copy in the producer's own tree is how two readers start to disagree.
@@ -50,6 +50,26 @@ pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly
 > app-wide (S0785 2026-07-03; recurred 2026-07-12). The command above (`Invoke-PublishCatalog`) carries
 > the S0925 guard - it bundles `streams.csv` (entry 0) **and** `favicon-atlas.png` (<= 30 MiB) and refuses
 > to publish a `favicon_index` CSV with no atlas. `-SkipLiveness` skips the URL probe without touching the CSV.
+
+### Browser route (S5088, `STREAM-BANK` 2.16 items AG to AI)
+
+A web page cannot read the release asset (no `Access-Control-Allow-Origin`), so FastMediaSorter for Web reads
+the same ZIP from:
+
+```
+https://raw.githubusercontent.com/SerZhyAle/FastMediaSorter_mob_v2/delivery-web-v1/stream-catalog.zip
+```
+
+- The publish command above writes it in the same run, after the release upload, and fails unless the URL
+  serves those exact bytes with CORS. Expect up to 5 minutes of cache wait on that step.
+- Repair or seed it from the asset currently on the release:
+
+  ```
+  pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -SyncBrowserRoute
+  ```
+
+- The branch `delivery-web-v1` holds exactly one parentless commit written by the publisher through the
+  GitHub API; never commit to it by hand and never merge it.
 
 ### Atlas byte ceiling - 31457280 B (30 MiB), shared with three consumers (S1827)
 

@@ -46,6 +46,31 @@ class WatchBroadcastStartUseCaseTest {
     }
 
     @Test
+    fun notFoundThenGone_waitsThenEndsAndForgetsTheWait() = runTest {
+        pending.rows[ROW] = FUTURE_MS
+        every { probe.relayStatus(any()) } returnsMany listOf(404, 410)
+        val watch = WatchBroadcastStartUseCase(probe, pending, StandardTestDispatcher(testScheduler))
+
+        val states = watch(ROW, ENDPOINTS).toList()
+
+        assertEquals(listOf(BroadcastStartState.Waiting(FUTURE_MS), BroadcastStartState.Ended), states)
+        assertEquals(emptyMap<String, Long>(), pending.rows)
+    }
+
+    @Test
+    fun goneAtTheFirstProbe_endsAtOnce() = runTest {
+        pending.rows[ROW] = FUTURE_MS
+        every { probe.relayStatus(any()) } returns 410
+        val watch = WatchBroadcastStartUseCase(probe, pending, StandardTestDispatcher(testScheduler))
+
+        val states = watch(ROW, ENDPOINTS).toList()
+
+        assertEquals(listOf(BroadcastStartState.Ended), states)
+        verify(exactly = 1) { probe.relayStatus(any()) }
+        assertEquals(emptyMap<String, Long>(), pending.rows)
+    }
+
+    @Test
     fun passedExpiry_expiresWithoutAProbe() = runTest {
         pending.rows[ROW] = PAST_MS
         val watch = WatchBroadcastStartUseCase(probe, pending, StandardTestDispatcher(testScheduler))

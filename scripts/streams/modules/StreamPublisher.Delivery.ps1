@@ -310,6 +310,15 @@ function Invoke-PublishCatalog {
     & $ghExe release upload $Tag $zip --clobber
     if ($LASTEXITCODE -ne 0) { throw "gh release upload failed (exit $LASTEXITCODE)" }
     Write-Host ("Published stream-catalog.zip -> {0} ({1} rows, {2:N1} KB, {3})." -f $Tag, $rowCount, $zipKb, $bundleNote) -ForegroundColor Green
+
+    # STREAM-BANK 2.16 item AH: the browser route carries the same bytes as the production asset, written in
+    # the same run. A publication to a test tag must never overwrite what web consumers read.
+    if ($Tag -ceq $script:BrowserRouteReleaseTag) {
+        Publish-StreamBrowserRoute -ZipPath $zip | Out-Null
+    }
+    else {
+        Write-Warning "Browser route left as it is: tag '$Tag' is not the production tag $script:BrowserRouteReleaseTag."
+    }
 }
 
 function Normalize-CatalogFacetRows {

@@ -84,7 +84,6 @@ class EpubViewerManager(
     interface EpubViewerCallback {
         fun showError(message: String)
         fun displayTranslatedText(text: String)
-        fun onExitFullscreenMode()
     }
 
     // EPUB state
@@ -598,21 +597,11 @@ class EpubViewerManager(
         }
     }
 
-    // ── BaseDocumentViewerManager overrides ──────────────────────────────────
+    // ── Page turn entry points ───────────────────────────────────────────────
 
-    override fun onPreviousPageRequest() { showPreviousChapter() }
-    override fun onNextPageRequest() { showNextChapter() }
-    override fun onExitFullscreenRequest() {
-        exitFullscreenMode()
-    }
-
-    // ── Fullscreen mode ───────────────────────────────────────────────────────
-
-    /** Exit fullscreen mode - show controls */
-    fun exitFullscreenMode() {
-        callback.onExitFullscreenMode()
-        safeViews.epubControlsLayout.isVisible = true
-    }
+    /** Chapter turn for the player's 3x3 touch-zone grid (`PlayerTouchZoneCallbackImpl.onPageUp`). */
+    fun onPreviousPageRequest() { showPreviousChapter() }
+    fun onNextPageRequest() { showNextChapter() }
 
     // ── WebView lifecycle ─────────────────────────────────────────────────────
 

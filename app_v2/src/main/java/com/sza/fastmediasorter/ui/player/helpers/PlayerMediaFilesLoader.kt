@@ -177,7 +177,6 @@ class PlayerMediaFilesLoader(
                             enableOcr = settings.enableOcr,
                             enableGoogleLens = isShareTargetEnabled("lens", settings),
                             slideShowInterval = settings.slideshowInterval * 1000L,
-                            slideshowMusicUri = settings.slideshowMusicUri,
                             slideshowMusicResourceId = settings.slideshowMusicResourceId,
                             enableSlideshowBackgroundMusic = settings.enableSlideshowBackgroundMusic,
                             playToEndInSlideshow = settings.playToEndInSlideshow,

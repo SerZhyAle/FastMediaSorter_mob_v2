@@ -57,7 +57,6 @@ import com.sza.fastmediasorter.ui.launcher.helpers.LauncherIdleScreenOffManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherInstantPhotoCaptureManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherModalSurfaceManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherOpenAllAppsRequest
-import com.sza.fastmediasorter.ui.launcher.helpers.LauncherPhoneStatePermissionManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherResizeManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherResourceActionManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherResourceCreateManager
@@ -74,6 +73,7 @@ import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTaskbarCallbacks
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTaskbarManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTaskbarPlacementManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTrayManager
+import com.sza.fastmediasorter.ui.launcher.helpers.LauncherTrayPermissionManager
 import com.sza.fastmediasorter.ui.launcher.helpers.LauncherWallpaperManager
 import com.sza.fastmediasorter.ui.launcher.helpers.resolveDesktopSwipeAction
 import com.sza.fastmediasorter.ui.launcher.tray.LauncherTrayCallbacks
@@ -178,12 +178,9 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
 
     // S1415: registered here for the same reason as contactPickManager below - a contract registered after
     // the Activity is STARTED throws. The activity only owns the launcher; whether and when to ask is the
-    // tray manager's decision (Rule 3). S5040: how the question is put - explanation first - is this
-    // manager's.
-    private val phoneStatePermissionManager = LauncherPhoneStatePermissionManager(this)
-
-    private val requestBluetoothPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    // tray manager's decision (Rule 3). S5040, S5067: how the question is put - explanation first, one
+    // permission at a time - is this manager's, for the SIM and the Bluetooth ask alike.
+    private val trayPermissionManager = LauncherTrayPermissionManager(this)
 
     // S1179: a field initialiser for the same reason as the two above - it registers a permission
     // contract. Which gadget needs which permission, and whether to ask at all, is the manager's
@@ -1056,10 +1053,12 @@ open class LauncherHomeActivity : BaseActivity<ActivityLauncherHomeBinding>() {
      * a callback wired for one placement and forgotten for the other is the bug this shape prevents.
      */
     private fun trayCallbacks(): LauncherTrayCallbacks = LauncherTrayCallbacks(
-        onRequestPhoneStatePermission = { phoneStatePermissionManager.explainThenAsk() },
+        onRequestPhoneStatePermission = {
+            trayPermissionManager.explainThenAsk(Manifest.permission.READ_PHONE_STATE)
+        },
         onRequestBluetoothPermission = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                requestBluetoothPermission.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                trayPermissionManager.explainThenAsk(Manifest.permission.BLUETOOTH_CONNECT)
             }
         },
         // Screen-only: an indicator reports on a section and opens it, never toggling the radio the

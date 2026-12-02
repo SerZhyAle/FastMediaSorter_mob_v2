@@ -152,7 +152,7 @@ layout: null
                 </div>
 
                 <a href="../../index-uk.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Тема</span></button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Перемкнути на світлу тему" title="Перемкнути на світлу тему"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
     </header>
@@ -496,14 +496,10 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Торкніться будь-де на видошукачі, і камера сфокусується та виміряє експозицію точно в цьому місці, а кільце фокусування намалюється саме там, де ви торкнулися, - не десь поруч. Це працює однаково в кожній редакції.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="capture.camera-tap-to-focus"
-                             data-device-profile="phone"
-                             data-screen-state="camera-tap-to-focus-ring"
-                             data-alt="Видошукач камери з кільцем фокусування, намальованим у точці, де торкнувся користувач"
-                             data-caption="Торкніться кадру, щоб сфокусуватися й виміряти там експозицію."
-                             data-title="Знімок екрана: фокусування дотиком"
-                             data-desc="Вбудована камера, кільце фокусування показане в точці дотику, зміщеній від центру кадру."></div>
+                        <figure class="doc-figure" data-shot-id="capture.camera-tap-to-focus">
+                            <img src="../assets/images/capture/camera-tap-to-focus.png" alt="Видошукач камери з кільцем фокусування, намальованим у точці, де торкнувся користувач" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Торкніться кадру, щоб сфокусуватися й виміряти там експозицію.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -661,10 +657,17 @@ layout: null
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? 'Перемкнути на темну тему' : 'Перемкнути на світлу тему';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

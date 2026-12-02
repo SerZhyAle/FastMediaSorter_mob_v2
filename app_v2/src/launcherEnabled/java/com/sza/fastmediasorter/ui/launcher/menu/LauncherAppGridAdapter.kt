@@ -4,6 +4,9 @@ import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.text.bold
+import androidx.core.text.buildSpannedString
+import androidx.core.text.color
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -29,8 +32,7 @@ class LauncherAppGridAdapter(
     // an ordinary un-long-pressable one.
     private val onAppLongClick: (View, AppItem) -> Boolean = { _, _ -> false },
     private val onGroupToggle: (String) -> Unit,
-    // S4530: a long press on a category header opens the reorder mode; false leaves the press unhandled.
-    private val onGroupLongClick: (String) -> Boolean = { false },
+    private val onCategoryEdit: (View, String) -> Boolean = { _, _ -> false },
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     /**
@@ -199,21 +201,15 @@ class LauncherAppGridAdapter(
                 group.title.ifBlank { binding.root.context.getString(R.string.launcher_menu_all_apps) }
             }
             CollapsibleMarker.describe(binding.root, caption, group.isExpanded)
-            binding.root.isActivated = group.isReorderTarget
             // The resting fill is what sets the header apart from the app cells (COLLAPSIBLE-GROUP section 3
             // rule 1); the ripple lives in the layout's foreground, so replacing the background keeps it.
-            val fillAttr = if (group.isReorderTarget) {
-                com.google.android.material.R.attr.colorSecondaryContainer
-            } else {
-                com.google.android.material.R.attr.colorSurfaceVariant
-            }
+            val fillAttr = com.google.android.material.R.attr.colorSurfaceVariant
             binding.root.setBackgroundColor(MaterialColors.getColor(binding.root, fillAttr))
             binding.root.setOnClickListener { onGroupToggle(group.key) }
-            binding.root.setOnLongClickListener { onGroupLongClick(group.key) }
         }
     }
 
-    /** Restores the ripple a reorder highlight replaced; a recycled header must not keep the highlight. */
+    /** A recycled tile can move from a colored category to the neutral Other group. */
     private fun selectableBackgroundOf(view: View, attr: Int = android.R.attr.selectableItemBackground): Int {
         val value = TypedValue()
         view.context.theme.resolveAttribute(attr, value, true)
@@ -239,27 +235,31 @@ class LauncherAppGridAdapter(
                     icon.setImageResource(R.drawable.ic_launcher_mode)
                 }
             }
-            binding.groupTitle.text = group.title
-            binding.groupCount.text = group.apps.size.toString()
+            val appCount = group.apps.size
+            val countColor = MaterialColors.getColor(
+                binding.groupTitle,
+                com.google.android.material.R.attr.colorOnSurfaceVariant,
+            )
+            // Keep the count with the last word when the caption wraps.
+            binding.groupTitle.text = buildSpannedString {
+                bold { append(group.title.trimEnd()) }
+                append('\u00A0')
+                color(countColor) { append("($appCount)") }
+            }
             CollapsibleMarker.apply(binding.groupIndicator, group.isExpanded)
-            CollapsibleMarker.describe(binding.root, "${group.title}, ${group.apps.size}", group.isExpanded)
-            binding.root.isActivated = group.isReorderTarget
+            CollapsibleMarker.describe(binding.root, "${group.title}, $appCount", group.isExpanded)
             val color = group.color
-            when {
-                group.isReorderTarget -> {
-                    val highlight = com.google.android.material.R.attr.colorSecondaryContainer
-                    binding.root.setBackgroundColor(MaterialColors.getColor(binding.root, highlight))
-                }
-
-                color != null -> {
-                    binding.root.background =
-                        AppCategoryColorResources.groupBackground(binding.root, color, isBody = false)
-                }
-
-                else -> binding.root.setBackgroundResource(selectableBackgroundOf(binding.root))
+            if (color != null) {
+                binding.root.background = AppCategoryColorResources.groupBackground(binding.root, color, isBody = false)
+            } else {
+                binding.root.setBackgroundResource(selectableBackgroundOf(binding.root))
             }
             binding.root.setOnClickListener { onGroupToggle(group.key) }
-            binding.root.setOnLongClickListener { onGroupLongClick(group.key) }
+            binding.root.setOnLongClickListener { onCategoryEdit(it, group.key) }
+            binding.root.setOnContextClickListener { onCategoryEdit(it, group.key) }
+            val canEdit = group.key != LauncherCategoryAppGroupManager.KEY_UNKNOWN
+            binding.root.isLongClickable = canEdit
+            binding.root.isContextClickable = canEdit
         }
 
         fun clear() {

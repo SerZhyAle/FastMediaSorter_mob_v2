@@ -107,6 +107,7 @@ internal fun fileOperationActions(
                     contentDescription = null
                 )
             },
+            destructive = kind == WearFileOperationKind.DELETE,
             onClick = onClick
         )
     }

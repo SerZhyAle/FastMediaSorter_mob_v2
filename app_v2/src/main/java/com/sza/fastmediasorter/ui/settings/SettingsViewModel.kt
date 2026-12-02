@@ -607,7 +607,6 @@ class SettingsViewModel @Inject constructor(
             current.copy(
                 defaultSortMode = defaults.defaultSortMode,
                 slideshowInterval = defaults.slideshowInterval,
-                slideshowMusicUri = defaults.slideshowMusicUri,
                 enableSlideshowBackgroundMusic = defaults.enableSlideshowBackgroundMusic,
                 slideshowMusicResourceId = defaults.slideshowMusicResourceId,
                 playToEndInSlideshow = defaults.playToEndInSlideshow,

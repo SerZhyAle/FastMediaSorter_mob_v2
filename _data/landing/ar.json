@@ -8,7 +8,6 @@
     "A complete shell for an Android device: home screen launcher, media player, internet radio and TV streams, app launching, a replacement for stock apps, a Wear OS companion, device monitoring and a full file manager for local storage, SMB/NAS, SFTP/FTP and cloud. Free, with slideshow, EPUB reader and OCR translation.": "غلاف متكامل لجهاز أندرويد: مشغل الشاشة الرئيسية، مشغل وسائط، راديو إنترنت وبث تلفزيوني، تشغيل التطبيقات، بديل لتطبيقات الجهاز الافتراضية، مرافق لساعة Wear OS، مراقبة الجهاز، ومدير ملفات كامل للتخزين المحلي وSMB/NAS وSFTP/FTP والسحابة. مجاني، ويشمل عرض الشرائح وقارئ EPUB وترجمة OCR.",
     "Language": "اللغة",
     "Switch to light theme": "التبديل إلى المظهر الفاتح",
-    "Toggle theme": "تبديل المظهر",
     "<a class=\"btn btn-primary btn-sm\" href=\"#get\">Install</a>": "<a class=\"btn btn-primary btn-sm\" href=\"#get\">تثبيت</a>",
     "View source on GitHub": "عرض الكود المصدري على GitHub",
     "Android - device shell": "أندرويد - غلاف الجهاز",

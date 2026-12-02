@@ -152,7 +152,7 @@ layout: null
                 </div>
 
                 <a href="../../index-uk.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Тема</span></button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Перемкнути на світлу тему" title="Перемкнути на світлу тему"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
     </header>
@@ -459,15 +459,11 @@ layout: null
                         <h2 class="doc-step-title">Почніть запис із меню «Програми»</h2>
                     </div>
                     <div class="doc-step-body">
-                        <p>Відкрийте меню «Програми» і торкніться <strong>Відеозапис екрана</strong>. Одноразове повідомлення <strong>«Відеозапис екрана»</strong> пояснює, що зараз станеться: «Fast Media Sorter & Organizer записуватиме все, що показано на екрані, включно з іншими застосунками, у відеофайл зі звуком мікрофона, доки ви не зупините запис. Запис триває у фоні». Торкніться <strong>Почати запис</strong>, а тоді оберіть, чим поділитися, у власному запиті Android на запис екрана - цей крок не можна пропустити, і він з'являється на початку кожного запису, а не лише першого.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="capture.screen-recording-disclosure"
-                             data-device-profile="phone"
-                             data-screen-state="screen-recording-disclosure-dialog"
-                             data-alt="Діалог розкриття «Відеозапис екрана» з кнопкою «Почати запис», прямо перед власним запитом Android на запис екрана"
-                             data-caption="Одноразове розкриття перед власним запитом Android на запис екрана."
-                             data-title="Знімок екрана: розкриття перед записом екрана"
-                             data-desc="Діалог розкриття відеозапису екрана, видно кнопку «Почати запис»."></div>
+                        <p>Відкрийте меню «Програми» і торкніться <strong>Відеозапис екрана</strong>. Одноразове повідомлення <strong>«Відеозапис екрана»</strong> пояснює, що зараз станеться: «Fast Media Sorter & Organizer записуватиме все, що показано на екрані, включно з іншими застосунками, у відеофайл зі звуком мікрофона, доки ви не зупините запис. Запис триває у фоні». Торкніться <strong>Почати запис</strong>, а тоді підтвердьте власний запит Android на запис екрана - цей крок не можна пропустити, і він з'являється на початку кожного запису, а не лише першого. На Android 14 і новіших цей запит також дає змогу вибрати між цим застосунком і всім екраном.</p>
+                        <figure class="doc-figure" data-shot-id="capture.screen-recording-disclosure">
+                            <img src="../assets/images/capture/screen-recording-disclosure.png" alt="Діалог розкриття «Відеозапис екрана» з кнопкою «Почати запис», прямо перед власним запитом Android на запис екрана" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Одноразове розкриття перед власним запитом Android на запис екрана.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -604,10 +600,17 @@ layout: null
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? 'Перемкнути на темну тему' : 'Перемкнути на світлу тему';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

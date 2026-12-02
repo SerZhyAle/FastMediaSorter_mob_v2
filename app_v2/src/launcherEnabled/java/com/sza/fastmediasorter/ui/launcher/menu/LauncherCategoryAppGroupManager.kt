@@ -17,7 +17,6 @@ class LauncherCategoryAppGroupManager {
         apps: List<InstalledApp>,
         catalog: AppCategoryCatalog,
         expandedKeys: Set<String>,
-        reorderTargetKey: String?,
         labelOf: (AppCategory) -> String,
         unknownLabel: String,
     ): List<LauncherAppGroupSection> {
@@ -30,11 +29,11 @@ class LauncherCategoryAppGroupManager {
         }
         val sections = catalog.orderedCategories(labelOf).mapNotNull { category ->
             val members = membersById[category.id] ?: return@mapNotNull null
-            section(KEY_PREFIX + category.id, labelOf(category), members, expandedKeys, reorderTargetKey)
+            section(KEY_PREFIX + category.id, labelOf(category), members, expandedKeys)
                 .copy(color = category.color)
         }
         val unknownSection = unknown.takeIf { it.isNotEmpty() }
-            ?.let { section(KEY_UNKNOWN, unknownLabel, it, expandedKeys, reorderTargetKey) }
+            ?.let { section(KEY_UNKNOWN, unknownLabel, it, expandedKeys) }
         return sections + listOfNotNull(unknownSection)
     }
 
@@ -48,14 +47,12 @@ class LauncherCategoryAppGroupManager {
         title: String,
         members: List<InstalledApp>,
         expandedKeys: Set<String>,
-        reorderTargetKey: String?,
     ) = LauncherAppGroupSection(
         key = key,
         title = title,
         apps = members.map(::toItem),
         isExpanded = key in expandedKeys,
         isCategory = true,
-        isReorderTarget = key == reorderTargetKey,
     )
 
     private fun toItem(app: InstalledApp) = LauncherAppGridAdapter.AppItem(

@@ -375,6 +375,9 @@ private fun TextView.shrinkHintToWidth(minTextSizePx: Float) {
     if (size < textSize) setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
 }
 
+/** Width in px of the widest run of [text] the line breaker cannot split, at this view's text size. */
+internal fun TextView.widestUnbreakableRunPx(text: CharSequence): Float = TextPaint(paint).widestUnbreakableRun(text)
+
 private fun TextPaint.widestUnbreakableRun(text: CharSequence): Float {
     val source = text.toString()
     val breaker = BreakIterator.getLineInstance().apply { setText(source) }

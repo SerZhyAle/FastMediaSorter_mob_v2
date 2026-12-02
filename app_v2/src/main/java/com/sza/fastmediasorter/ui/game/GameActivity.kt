@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.game
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -42,6 +43,8 @@ class GameActivity : BaseActivity<ActivityGameBinding>() {
     private lateinit var modeMenuManager: GameModeMenuManager
     private var previousStatus: GameStatus? = null
     private var autoAdvanceJob: Job? = null
+    private var defaultResetTint: ColorStateList? = null
+    private var defaultResetTextColors: ColorStateList? = null
 
     private val accessibilityLabels by lazy(LazyThreadSafetyMode.NONE) {
         GameBoardAccessibilityLabels(
@@ -69,6 +72,8 @@ class GameActivity : BaseActivity<ActivityGameBinding>() {
     }
 
     override fun setupViews() {
+        defaultResetTint = binding.btnGameReset.backgroundTintList
+        defaultResetTextColors = binding.btnGameReset.textColors
         boardView = GameBoardView(this)
         binding.gameBoardContainer.addView(
             boardView,
@@ -167,6 +172,7 @@ class GameActivity : BaseActivity<ActivityGameBinding>() {
         boardView.setRenderState(null)
         binding.btnGameReset.isEnabled = false
         binding.btnGameReset.setText(R.string.game_new_game)
+        applyResetButtonRole(destructive = false)
         binding.btnGameRestartLevel.isVisible = false
         cancelAutoAdvance()
         previousStatus = null
@@ -180,6 +186,7 @@ class GameActivity : BaseActivity<ActivityGameBinding>() {
         binding.txtGameTurns.text = getString(R.string.game_turns, ready.turns)
         binding.btnGameReset.isEnabled = true
         binding.btnGameReset.text = resetActionText(ready)
+        applyResetButtonRole(destructive = ready.levelState.status == GameStatus.PLAYING)
         binding.btnGameRestartLevel.isVisible = ready.levelState.status == GameStatus.PLAYING
         val modeLabel = getString(GameModeMenuManager.labelRes(ready.mode))
         binding.btnGameMode.text = modeLabel
@@ -195,6 +202,7 @@ class GameActivity : BaseActivity<ActivityGameBinding>() {
         boardView.setRenderState(null)
         binding.btnGameReset.isEnabled = false
         binding.btnGameReset.setText(R.string.game_new_game)
+        applyResetButtonRole(destructive = false)
         binding.btnGameRestartLevel.isVisible = false
         cancelAutoAdvance()
         previousStatus = null
@@ -206,6 +214,7 @@ class GameActivity : BaseActivity<ActivityGameBinding>() {
         boardView.setRenderState(null)
         binding.btnGameReset.isEnabled = true
         binding.btnGameReset.setText(R.string.game_new_game)
+        applyResetButtonRole(destructive = false)
         binding.btnGameRestartLevel.isVisible = false
         cancelAutoAdvance()
         previousStatus = null
@@ -214,7 +223,20 @@ class GameActivity : BaseActivity<ActivityGameBinding>() {
     private fun resetActionText(ready: GameUiState.Ready): String = when {
         ready.levelState.status == GameStatus.LEVEL_WON -> getString(R.string.game_next_level)
         ready.levelState.status == GameStatus.GAME_OVER -> getString(R.string.game_restart_level)
-        else -> getString(R.string.game_reset)
+        else -> getString(R.string.game_new_game)
+    }
+
+    // MaterialButton does not re-resolve its style after inflate, so the two tokens of
+    // Widget.FastMediaSorter.Button.Destructive are applied directly and only while the label discards the run.
+    private fun applyResetButtonRole(destructive: Boolean) {
+        val button = binding.btnGameReset
+        if (destructive) {
+            button.backgroundTintList = ColorStateList.valueOf(getColor(R.color.delete_button))
+            button.setTextColor(ColorStateList.valueOf(getColor(R.color.white)))
+        } else {
+            button.backgroundTintList = defaultResetTint
+            defaultResetTextColors?.let(button::setTextColor)
+        }
     }
 
     private fun maybeShowDefeatToast(ready: GameUiState.Ready) {

@@ -215,8 +215,16 @@ header.doc-header {
 .doc-theme-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.35em;
-    white-space: nowrap;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.doc-theme-btn .doc-glyph {
+    width: 16px;
+    height: 16px;
 }
 
 /* ICON-RENDER rule 5: a glyph-only control is at least 28 CSS px under a fine pointer. */

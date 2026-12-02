@@ -361,7 +361,7 @@ class FileOperationsHandler(
         }
         lifecycleScope.launch {
             val settings = settingsRepository.getSettings().first()
-            val shouldConfirm = settings.enableSafeMode || settings.confirmDelete
+            val shouldConfirm = settings.enableSafeMode && settings.confirmDelete
             Timber.d("FileOperationsHandler.deleteCurrentFile: shouldConfirm=$shouldConfirm")
             if (shouldConfirm) {
                 val activity = context as? android.app.Activity

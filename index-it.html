@@ -123,7 +123,7 @@
 </head>
 
 <body>
-<div class="doc-stamp" style="font-size:11px;opacity:.6;margin:0;padding:2px 8px;text-align:right">26.12.01 18:18</div>
+<div class="doc-stamp" style="font-size:11px;opacity:.6;margin:0;padding:2px 8px;text-align:right">26.12.01 20:15</div>
     <a class="skip-link" href="#main-content">Skip to content</a>
 
     <!-- SZA Web Kit sticky header -->
@@ -135,7 +135,7 @@
             <a href="index.html" data-lang="en">EN</a>
             <a href="index-uk.html" data-lang="ua">UA</a>
         </div>
-        <button class="theme-btn" id="themeBtn" aria-label="Passa al tema chiaro" title="Cambia tema"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Theme</span></button>
+        <button type="button" class="theme-btn" id="themeBtn" aria-label="Passa al tema chiaro" title="Passa al tema chiaro"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
         <a class="btn btn-primary btn-sm" href="#get">Installa</a>
     </header>
 
@@ -1263,6 +1263,7 @@
                 <a href="https://serzhyale.github.io/universal-agent-kit/"><b>Universal Agent Kit</b><span>Metodologia AI-dev</span></a>
                 <a href="https://serzhyale.github.io/DeviceInfo_Android/"><b>DeviceInfo</b><span>Info sul dispositivo per Android e Wear OS</span></a>
                 <a href="https://serzhyale.github.io/Tourist_Android/"><b>Tourist</b><span>Kit per escursioni per Android e Wear OS</span></a>
+                <a href="https://serzhyale.github.io/Filler_Android/"><b>Filler</b><span>Riempitore di archiviazione per Android e Wear OS</span></a>
                 <a href="https://sza.od.ua"><b>SZA</b><span>Hub del portfolio</span></a>
                 <!-- family-footer:end -->
             </div>
@@ -1317,7 +1318,9 @@
                 if (persist !== false) { try { localStorage.setItem('sza-theme', t); } catch (e) { } }
                 var dark = t === 'dark';
                 if (meta) meta.setAttribute('content', dark ? '#0a0f0a' : '#eef3ea');
-                btn.setAttribute('aria-label', dark ? 'Passa al tema chiaro' : 'Passa al tema scuro');
+                var label = dark ? 'Passa al tema chiaro' : 'Passa al tema scuro';
+                btn.setAttribute('aria-label', label);
+                btn.setAttribute('title', label);
             }
             window.SiteUI.initTheme(btn, meta, apply);
             btn.addEventListener('click', function () {

@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.ui.share
 
 import androidx.lifecycle.ViewModel
+import com.sza.fastmediasorter.core.capability.MediaCapabilities
+import com.sza.fastmediasorter.domain.model.ExchangeConnectionStringCodec
 import com.sza.fastmediasorter.domain.repository.AuthAccountDomain
 import com.sza.fastmediasorter.domain.repository.AuthSessionRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -21,7 +23,18 @@ import javax.inject.Inject
 class ReceiveShareViewModel @Inject constructor(
     private val authSessionRepository: AuthSessionRepository,
     private val settingsRepository: SettingsRepository,
+    private val mediaCapabilities: MediaCapabilities,
 ) : ViewModel() {
+
+    /**
+     * Whether a shared text is an exchange server string, which belongs to the sign-in form instead of the
+     * download or save paths. Recognised by content (DEVICE-EXCHANGE 5.5); a build without network sources
+     * declares no sign-in screen.
+     */
+    fun opensExchangeSignIn(text: String?): Boolean =
+        mediaCapabilities.supportsLocalNetworkSources &&
+            text != null &&
+            ExchangeConnectionStringCodec.looksLikeConnectionString(text)
 
     /** True when the user chose "don't ask again" for this host. */
     suspend fun isHostDismissed(host: String): Boolean =

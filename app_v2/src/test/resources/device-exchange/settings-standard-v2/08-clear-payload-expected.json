@@ -1,0 +1,40 @@
+{
+  "contract": "DEVICE-EXCHANGE",
+  "section": "52",
+  "version": "1.28",
+  "context": "settings:fms_web",
+  "from": "dev-web-a",
+  "recipients": [
+    "dev-web-a",
+    "dev-web-b"
+  ],
+  "clearPayload": {
+    "version": 1,
+    "groups": {
+      "preferences": {
+        "language": "en",
+        "theme": "dark"
+      },
+      "slideshow": {
+        "interval": 5
+      }
+    }
+  },
+  "negativeChecks": {
+    "unaddressedDevice": {
+      "deviceId": "dev-web-new",
+      "expectedState": "settings-not-addressed"
+    },
+    "wrongContext": {
+      "context": "settings:fms_win",
+      "expectedState": "sealed-failed"
+    },
+    "mismatchedFromKey": {
+      "trustedDeviceId": "dev-web-tampered",
+      "expectedState": "key-changed"
+    },
+    "tamperedCiphertext": {
+      "expectedState": "sealed-failed"
+    }
+  }
+}

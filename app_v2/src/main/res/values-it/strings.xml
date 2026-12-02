@@ -637,9 +637,6 @@
     <string name="slideshow_settings">Impostazioni presentazione</string>
     <string name="play_video_audio_to_end">Riproduci video/audio fino alla fine</string>
     <string name="play_to_end_hint">Sostituisce l\'intervallo per i contenuti con durata</string>
-    <string name="background_music">Musica di sottofondo</string>
-    <string name="no_music_selected">Nessuna musica selezionata</string>
-    <string name="select_music_file">Seleziona file musicale</string>
     <string name="action_clear">Cancella</string>
     <string name="exif_info_section">Metadati EXIF</string>
     <string name="exif_datetime_label">Scattata: %1$s</string>
@@ -1374,8 +1371,6 @@
     <string name="action_translate_selection">Tradurre</string>
     <string name="action_search_google">Cerca su Google</string>
     <string name="action_read_aloud_selection">Leggi ad alta voce</string>
-    <string name="music_restarted_after_error">La musica è ripartita dopo l\'errore</string>
-    <string name="music_restore_failed">Impossibile ripristinare la riproduzione musicale</string>
     <string name="music_resource_unavailable">Risorsa musicale non disponibile</string>
     <string name="no_music_files">Nessun file musicale trovato</string>
     <string name="duplicate_delete_title">Elimina selezionati</string>
@@ -4121,10 +4116,8 @@
     <string name="launcher_app_category_new_hint">Nome categoria</string>
     <string name="launcher_app_category_unknown">Altro</string>
     <string name="launcher_app_category_save_failed">Impossibile salvare le categorie. Riprova.</string>
-    <string name="launcher_app_category_reorder_title">Spostamento di %1$s</string>
     <string name="launcher_app_category_move_up">Sposta su</string>
     <string name="launcher_app_category_move_down">Sposta giù</string>
-    <string name="launcher_app_category_reorder_done">Fatto</string>
     <string name="launcher_app_category_game">Giochi</string>
     <string name="launcher_app_category_audio">Musica e audio</string>
     <string name="launcher_app_category_image">Foto e immagini</string>

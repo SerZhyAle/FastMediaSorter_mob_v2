@@ -34,8 +34,7 @@ class WatchBroadcastStartUseCase @Inject constructor(
         while (state is BroadcastStartState.Waiting) {
             state = when {
                 System.currentTimeMillis() >= state.untilMs -> BroadcastStartState.Expired
-                probe.relayStatus(requireNotNull(relay)) in ON_AIR_STATUSES -> BroadcastStartState.Started
-                else -> state
+                else -> stateAfter(probe.relayStatus(requireNotNull(relay)), state)
             }
             emit(state)
             if (state is BroadcastStartState.Waiting) delay(PROBE_PERIOD_MS)
@@ -44,8 +43,17 @@ class WatchBroadcastStartUseCase @Inject constructor(
         if (untilMs == null || relay == null) emit(state)
     }.flowOn(ioDispatcher)
 
+    // LIVE-BROADCAST item T: a relay `410` is a deliberate end with no question; only a `404` before the first play
+    // stays "not started", so every other status leaves the wait as it is.
+    private fun stateAfter(status: Int?, waiting: BroadcastStartState.Waiting): BroadcastStartState = when {
+        status in ON_AIR_STATUSES -> BroadcastStartState.Started
+        status == RELAY_GONE -> BroadcastStartState.Ended
+        else -> waiting
+    }
+
     companion object {
         const val PROBE_PERIOD_MS = 30_000L
+        private const val RELAY_GONE = 410
         private const val NO_FALLBACK_URL = ""
 
         // A protected relay answers 401 to a request without its pair: that broadcast is on air too.

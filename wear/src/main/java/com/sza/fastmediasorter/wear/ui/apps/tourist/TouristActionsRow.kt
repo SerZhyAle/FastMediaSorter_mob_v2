@@ -18,6 +18,7 @@ import androidx.wear.compose.material.CompactChip
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.sza.fastmediasorter.wear.R
+import com.sza.fastmediasorter.wear.ui.common.wearDestructiveChipColors
 
 private val ATHLETE_H_PADDING = 14.dp
 private val ATHLETE_V_PADDING = 6.dp
@@ -126,7 +127,7 @@ private fun RowScope.ResetChip(
                 maxLines = RESET_LABEL_MAX_LINES,
             )
         },
-        colors = ChipDefaults.secondaryChipColors(),
+        colors = wearDestructiveChipColors(),
         contentPadding = PaddingValues(horizontal = RESET_CHIP_H_PADDING),
         modifier = Modifier.weight(1f),
     )

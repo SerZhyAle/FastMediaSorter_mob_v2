@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S5063: icon-only delete on a theme surface (the Browse selection bar). The destructive twin of
+     selector_themed_button_tint: red at rest, the ordinary text colour when pressed or focused, since
+     the ordinary icons turn red in those states. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true" android:color="@color/text_color_primary" />
+    <item android:state_focused="true" android:color="@color/text_color_primary" />
+    <item android:color="@color/delete_button" />
+</selector>

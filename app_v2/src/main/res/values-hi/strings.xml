@@ -636,9 +636,6 @@
     <string name="slideshow_settings">स्लाइडशो सेटिंग</string>
     <string name="play_video_audio_to_end">वीडियो/ऑडियो को अंत तक चलाएं</string>
     <string name="play_to_end_hint">अवधि वाले मीडिया के लिए अंतराल को अनदेखा करता है</string>
-    <string name="background_music">पृष्ठभूमि संगीत</string>
-    <string name="no_music_selected">कोई संगीत चयनित नहीं</string>
-    <string name="select_music_file">संगीत फ़ाइल चुनें</string>
     <string name="action_clear">साफ़ करें</string>
     <string name="exif_info_section">EXIF मेटाडेटा</string>
     <string name="exif_datetime_label">लिया गया: %1$s</string>
@@ -1370,8 +1367,6 @@
     <string name="action_translate_selection">अनुवाद</string>
     <string name="action_search_google">गूगल में खोजें</string>
     <string name="action_read_aloud_selection">जोर से पढ़ें</string>
-    <string name="music_restarted_after_error">त्रुटि के बाद संगीत पुनः शुरू हो गया</string>
-    <string name="music_restore_failed">संगीत प्लेबैक बहाल करने में विफल</string>
     <string name="music_resource_unavailable">संगीत संसाधन अनुपलब्ध है</string>
     <string name="no_music_files">कोई संगीत फ़ाइल नहीं मिली</string>
     <string name="duplicate_delete_title">चयनित को हटाओ</string>
@@ -4119,10 +4114,8 @@
     <string name="launcher_app_category_new_hint">श्रेणी का नाम</string>
     <string name="launcher_app_category_unknown">अन्य</string>
     <string name="launcher_app_category_save_failed">श्रेणियाँ सहेजी नहीं जा सकीं। फिर से कोशिश करें।</string>
-    <string name="launcher_app_category_reorder_title">%1$s को ले जाया जा रहा है</string>
     <string name="launcher_app_category_move_up">ऊपर ले जाएँ</string>
     <string name="launcher_app_category_move_down">नीचे ले जाएँ</string>
-    <string name="launcher_app_category_reorder_done">हो गया</string>
     <string name="launcher_app_category_game">गेम</string>
     <string name="launcher_app_category_audio">संगीत और ऑडियो</string>
     <string name="launcher_app_category_video">वीडियो</string>

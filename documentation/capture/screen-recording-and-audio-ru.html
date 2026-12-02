@@ -152,7 +152,7 @@ layout: null
                 </div>
 
                 <a href="../../index-ru.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Тема</span></button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Переключить на светлую тему" title="Переключить на светлую тему"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
     </header>
@@ -450,14 +450,10 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>Откройте меню «Программы» и нажмите <strong>Запись видео с экрана</strong>. Информационное окно пояснит сценарий: «Fast Media Sorter & Organizer запишет все происходящее на экране, включая другие приложения, в видеофайл со звуком с микрофона до момента остановки. Запись продолжается в фоновом режиме». Нажмите <strong>Начать запись</strong> и подтвердите системный запрос Android на трансляцию экрана - это обязательный системный шаг, появляющийся при каждом новом запуске записи.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="capture.screen-recording-disclosure"
-                             data-device-profile="phone"
-                             data-screen-state="screen-recording-disclosure-dialog"
-                             data-alt="Предупреждающий диалог перед запуском записи экрана с кнопкой Начать запись"
-                             data-caption="Информационный диалог перед системным подтверждением записи экрана Android."
-                             data-title="Скриншот: Предупреждение о записи экрана"
-                             data-desc="Диалог предупреждения о записи видео с экрана, видна кнопка Начать запись."></div>
+                        <figure class="doc-figure" data-shot-id="capture.screen-recording-disclosure">
+                            <img src="../assets/images/capture/screen-recording-disclosure.png" alt="Предупреждающий диалог перед запуском записи экрана с кнопкой Начать запись" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Информационный диалог перед системным подтверждением записи экрана Android.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -594,10 +590,17 @@ layout: null
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? 'Переключить на тёмную тему' : 'Переключить на светлую тему';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

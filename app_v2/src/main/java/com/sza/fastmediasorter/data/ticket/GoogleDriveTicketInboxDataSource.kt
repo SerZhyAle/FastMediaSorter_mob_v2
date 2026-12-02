@@ -58,15 +58,36 @@ class GoogleDriveTicketInboxDataSource @Inject constructor(
     }
 
     private suspend fun uploadPacket(folder: File, manifest: TicketPacketManifest) {
+        verifyLocalPayloads(folder, manifest)
         val inbox = folderId(drive.ensureFolderExists(INBOX_DIR, folderId(drive.ensureFolderExists(ROOT_DIR))))
         val spool = folderId(drive.ensureFolderExists(NEW_DIR, inbox))
         val packet = folderId(drive.ensureFolderExists(manifest.packetId, spool))
         val existing = children(packet)
-        val names = manifest.fileNames + TicketPacketManifest.MANIFEST_FILE_NAME
-        names.forEach { name ->
+        manifest.fileNames.forEach { name ->
             existing.filter { it.name == name }.forEach { drive.deleteFile(it.id) }
             uploadOne(File(folder, name), packet, mimeTypeOf(manifest, name))
         }
+        if (manifest.fileNames.isNotEmpty()) {
+            val uploadedNames = children(packet).map { it.name }.toSet()
+            val missing = manifest.fileNames.filterNot { it in uploadedNames }
+            if (missing.isNotEmpty()) {
+                throw IOException("Drive did not list uploaded payload: ${missing.joinToString(", ")}")
+            }
+        }
+        val manifestName = TicketPacketManifest.MANIFEST_FILE_NAME
+        existing.filter { it.name == manifestName }.forEach { drive.deleteFile(it.id) }
+        uploadOne(File(folder, manifestName), packet, MANIFEST_MIME)
+    }
+
+    private fun verifyLocalPayloads(folder: File, manifest: TicketPacketManifest) {
+        manifest.files.forEach { entry ->
+            val file = File(folder, entry.name)
+            if (!file.isFile || file.length() != entry.size) {
+                throw IOException("staged payload file ${entry.name} is missing or incomplete")
+            }
+        }
+        val manifestFile = File(folder, TicketPacketManifest.MANIFEST_FILE_NAME)
+        if (!manifestFile.isFile) throw IOException("staged manifest.json is missing")
     }
 
     /** `projects.json` of the inbox root, null when the inbox or the file is absent or unreadable. */

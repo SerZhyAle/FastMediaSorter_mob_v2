@@ -77,6 +77,7 @@ internal class LocalCopyFileOperation(
 
                     val startTime = System.currentTimeMillis()
                     val destDoc = copyIntoSafTree(
+                        context = context,
                         input = sourceInput,
                         treeUri = normalizedTreeUri,
                         fileName = fileName,
@@ -193,68 +194,60 @@ internal class LocalCopyFileOperation(
         }
     }
 
-    /**
-     * Copies [input] into the document tree under [fileName] via a pending `*.temp_copy` document that
-     * is renamed only after the last byte, because a process kill runs no cleanup and would otherwise
-     * leave a truncated file under the real name that a retry then skips as "already exists".
-     * A provider that cannot rename gets the previous direct write.
-     */
-    private suspend fun copyIntoSafTree(
-        input: InputStream,
-        treeUri: String,
-        fileName: String,
-        overwrite: Boolean,
-        progressCallback: ByteProgressCallback?
-    ): DocumentFile = input.use { source ->
-        val pending = SafHelper.createPendingChildFile(context, treeUri, TempFileNamingStrategy.getTempPath(fileName))
-        val target = pending ?: SafHelper.getOrCreateWritableChildFile(
-            context = context,
-            treeUriString = treeUri,
-            displayName = fileName,
-            overwrite = overwrite
-        ) ?: throw IOException("Failed to create destination SAF document")
-        var committed = false
-        try {
-            streamIntoDocument(source, target, progressCallback)
-            val finished = if (pending != null) {
-                SafHelper.commitPendingChildFile(context, treeUri, pending, fileName, overwrite)
-                    ?: throw IOException("Failed to rename pending SAF document to $fileName")
-            } else {
-                target
-            }
-            committed = true
-            finished
-        } finally {
-            if (!committed) {
-                Timber.i("copyIntoSafTree: transfer did not finish, partial removed=${target.delete()}")
-            }
-        }
-    }
-
-    private suspend fun streamIntoDocument(
-        source: InputStream,
-        target: DocumentFile,
-        progressCallback: ByteProgressCallback?
-    ) {
-        context.contentResolver.openOutputStream(target.uri, "w")?.use { output ->
-            source.copyToWithProgress(output, progressCallback = progressCallback)
-        } ?: throw IOException("Failed to open destination SAF stream")
-    }
 }
 
 /**
- * Runs [block]; if the coroutine is cancelled meanwhile, removes the partly written destination
- * via [discard] before the cancellation propagates, so an interrupted transfer never leaves a
- * truncated file that looks like a finished one.
+ * Copies [input] into the document tree under [fileName] via a pending `*.temp_copy` document that
+ * is renamed only after the last byte, because a process kill runs no cleanup and would otherwise
+ * leave a truncated file under the real name that a retry then skips as "already exists".
+ * A provider that cannot rename gets the previous direct write.
+ *
+ * [input] must already be open: no destination document exists until the source is known to be
+ * readable, and any failure or cancel after that removes the document again.
  */
-internal suspend fun <T> discardPartialOnCancel(discard: () -> Boolean, block: suspend () -> T): T =
+internal suspend fun copyIntoSafTree(
+    context: Context,
+    input: InputStream,
+    treeUri: String,
+    fileName: String,
+    overwrite: Boolean,
+    progressCallback: ByteProgressCallback?
+): DocumentFile = input.use { source ->
+    val pending = SafHelper.createPendingChildFile(context, treeUri, TempFileNamingStrategy.getTempPath(fileName))
+    val target = pending ?: SafHelper.getOrCreateWritableChildFile(
+        context = context,
+        treeUriString = treeUri,
+        displayName = fileName,
+        overwrite = overwrite
+    ) ?: throw IOException("Failed to create destination SAF document")
+    var committed = false
     try {
-        block()
-    } catch (e: CancellationException) {
-        val removed = discard()
-        Timber.i("discardPartialOnCancel: transfer cancelled, partial destination removed=$removed")
-        throw e
+        streamIntoDocument(context, source, target, progressCallback)
+        val finished = if (pending != null) {
+            SafHelper.commitPendingChildFile(context, treeUri, pending, fileName, overwrite)
+                ?: throw IOException("Failed to rename pending SAF document to $fileName")
+        } else {
+            target
+        }
+        committed = true
+        finished
+    } finally {
+        if (!committed) {
+            Timber.i("copyIntoSafTree: transfer did not finish, partial removed=${target.delete()}")
+        }
     }
+}
+
+private suspend fun streamIntoDocument(
+    context: Context,
+    source: InputStream,
+    target: DocumentFile,
+    progressCallback: ByteProgressCallback?
+) {
+    context.contentResolver.openOutputStream(target.uri, "w")?.use { output ->
+        source.copyToWithProgress(output, progressCallback = progressCallback)
+    } ?: throw IOException("Failed to open destination SAF stream")
+}
 
 /**
  * Cancellable replacement for [File.copyTo] (which never checks the coroutine): overwrites

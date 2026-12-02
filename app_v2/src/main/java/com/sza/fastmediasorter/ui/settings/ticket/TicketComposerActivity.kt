@@ -18,6 +18,7 @@ import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.theme.ColorThemePrefs
@@ -62,6 +63,9 @@ class TicketComposerActivity : AppCompatActivity() {
     private var projectsBound = false
     private var shownDestinations: FeedbackFolderChoice? = null
     private var handledSends = 0
+    private var handledRestoreToken = 0L
+    private var pendingRestoredProject: String? = null
+    private var hasPendingRestoredProject = false
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.applyLocale(newBase))
@@ -107,7 +111,11 @@ class TicketComposerActivity : AppCompatActivity() {
         attachmentsAdapter = attachments
         form.listTicketAttachments.layoutManager = LinearLayoutManager(this)
         form.listTicketAttachments.adapter = attachments
-        val outbox = TicketRowAdapter { row -> viewModel.discard(row.id) }
+        val outbox = TicketRowAdapter(
+            onRemove = { row -> viewModel.discard(row.id) },
+            onRetry = { row -> viewModel.resend(row.id) },
+            onOpen = { row -> confirmOrRestore(row.id) }
+        )
         outboxAdapter = outbox
         binding.outbox.listTicketOutbox.layoutManager = LinearLayoutManager(this)
         binding.outbox.listTicketOutbox.adapter = outbox
@@ -210,21 +218,42 @@ class TicketComposerActivity : AppCompatActivity() {
             handledSends = state.sentCount
             form.etTicketText.text = null
         }
-        state.notice?.let { notice ->
-            snack(
-                when (notice) {
-                    TicketComposerNotice.Queued -> getString(R.string.ticket_inbox_queued_notice)
-                    TicketComposerNotice.EmptyDraft -> getString(R.string.ticket_inbox_empty_draft)
-                    is TicketComposerNotice.StageFailed -> getString(R.string.ticket_inbox_stage_failed, notice.reason)
-                    TicketComposerNotice.DriveAccessGranted -> getString(R.string.ticket_inbox_drive_access_granted)
-                    TicketComposerNotice.DriveAccessDeclined -> getString(R.string.ticket_inbox_drive_access_declined)
-                    TicketComposerNotice.DriveAccessFailed -> getString(R.string.ticket_inbox_drive_access_failed)
-                    TicketComposerNotice.NoLogs -> getString(R.string.feedback_no_logs)
-                    TicketComposerNotice.LogsFailed -> getString(R.string.feedback_logs_failed)
-                }
-            )
-            viewModel.consumeNotice()
+        state.restoredForm?.let(::applyRestoredForm)
+        state.notice?.let(::showNotice)
+    }
+
+    private fun applyRestoredForm(restored: RestoredComposerForm) {
+        if (restored.token != handledRestoreToken) {
+            handledRestoreToken = restored.token
+            binding.composer.etTicketText.setText(restored.text)
+            binding.composer.etTicketText.setSelection(restored.text.length)
+            if (projectsBound) {
+                selectProjectKey(restored.project)
+            } else {
+                pendingRestoredProject = restored.project
+                hasPendingRestoredProject = true
+            }
         }
+        viewModel.consumeRestoredForm()
+    }
+
+    private fun showNotice(notice: TicketComposerNotice) {
+        val message = when (notice) {
+            TicketComposerNotice.Queued -> getString(R.string.ticket_inbox_queued_notice)
+            TicketComposerNotice.EmptyDraft -> getString(R.string.ticket_inbox_empty_draft)
+            is TicketComposerNotice.StageFailed -> getString(R.string.ticket_inbox_stage_failed, notice.reason)
+            TicketComposerNotice.DriveAccessGranted -> getString(R.string.ticket_inbox_drive_access_granted)
+            TicketComposerNotice.DriveAccessDeclined -> getString(R.string.ticket_inbox_drive_access_declined)
+            TicketComposerNotice.DriveAccessFailed -> getString(R.string.ticket_inbox_drive_access_failed)
+            TicketComposerNotice.NoLogs -> getString(R.string.feedback_no_logs)
+            TicketComposerNotice.LogsFailed -> getString(R.string.feedback_logs_failed)
+            TicketComposerNotice.Resent -> getString(R.string.ticket_inbox_resent_notice)
+            is TicketComposerNotice.ResendFailed -> getString(R.string.ticket_inbox_resend_failed, notice.reason)
+            TicketComposerNotice.Restored -> getString(R.string.ticket_inbox_restored_notice)
+            is TicketComposerNotice.RestoreFailed -> getString(R.string.ticket_inbox_restore_failed, notice.reason)
+        }
+        snack(message)
+        viewModel.consumeNotice()
     }
 
     private fun renderDestinations(choice: FeedbackFolderChoice) {
@@ -240,6 +269,36 @@ class TicketComposerActivity : AppCompatActivity() {
         binding.composer.spinnerTicketProject.adapter =
             ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
         binding.composer.spinnerTicketProject.isEnabled = !projects.isNullOrEmpty()
+        if (hasPendingRestoredProject) {
+            selectProjectKey(pendingRestoredProject)
+            pendingRestoredProject = null
+            hasPendingRestoredProject = false
+        }
+    }
+
+    private fun selectProjectKey(projectKey: String?) {
+        val index = if (projectKey == null) {
+            0
+        } else {
+            val found = shownProjects?.indexOfFirst { it.key == projectKey } ?: -1
+            if (found >= 0) found + 1 else 0
+        }
+        binding.composer.spinnerTicketProject.setSelection(index, false)
+    }
+
+    private fun confirmOrRestore(packetId: String) {
+        val currentText = binding.composer.etTicketText.text?.toString().orEmpty()
+        val hasDraft = currentText.isNotBlank() || viewModel.state.value.attachments.isNotEmpty()
+        if (!hasDraft) {
+            viewModel.restore(packetId)
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.ticket_inbox_restore_confirm_title)
+            .setMessage(R.string.ticket_inbox_restore_confirm_message)
+            .setPositiveButton(R.string.ticket_inbox_restore_confirm_action) { _, _ -> viewModel.restore(packetId) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     private fun renderOutbox(all: List<TicketOutboxEntry>) {
@@ -257,7 +316,13 @@ class TicketComposerActivity : AppCompatActivity() {
                     id = entry.packetId,
                     title = title.ifBlank { entry.packetId },
                     subtitle = stateLine(entry),
-                    removeLabel = getString(R.string.ticket_inbox_discard)
+                    removeLabel = getString(R.string.ticket_inbox_discard),
+                    retryLabel = if (entry.state == TicketOutboxState.FAILED) {
+                        getString(R.string.ticket_inbox_resend)
+                    } else {
+                        null
+                    },
+                    restoreLabel = getString(R.string.ticket_inbox_restore)
                 )
             }
         )
@@ -306,9 +371,14 @@ class TicketComposerActivity : AppCompatActivity() {
 
     private fun renderRecording(recording: Boolean) {
         binding.composer.tvTicketRecording.isVisible = recording
-        binding.composer.btnTicketVoice.setText(
+        val label = getString(
             if (recording) R.string.ticket_inbox_stop_voice else R.string.ticket_inbox_record_voice
         )
+        binding.composer.btnTicketVoice.apply {
+            setIconResource(if (recording) R.drawable.ic_stop else R.drawable.ic_microphone)
+            contentDescription = label
+            tooltipText = label
+        }
     }
 
     private fun snack(message: String) {

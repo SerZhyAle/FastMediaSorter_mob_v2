@@ -403,6 +403,7 @@ class PermissionRegistryRepositoryImpl @Inject constructor(
             optional = true,
             minSdk = 33,
             buildGates = setOf("SUPPORT_NETWORK_MONITOR"),
+            rationaleRes = R.string.perm_rationale_nearby_wifi_devices,
         ),
         PermissionEntry(
             id = "bluetooth_connect",
@@ -413,6 +414,7 @@ class PermissionRegistryRepositoryImpl @Inject constructor(
             optional = true,
             minSdk = 31,
             buildGates = setOf("SUPPORT_NETWORK_MONITOR"),
+            rationaleRes = R.string.perm_rationale_bluetooth_connect,
         ),
         // S0241: VR group entries (hand_tracking, headset_camera) removed with the OpenXR stack.
     )

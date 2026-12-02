@@ -23,7 +23,6 @@ class TicketRefusalTextManager(private val context: Context) {
             "ManifestMissing",
             "ManifestInvalidJson",
             "FilesMemberMissing",
-            "FileMissing",
             "FileSizeMismatch",
             "FileHashMismatch",
             "UnexpectedFile",
@@ -44,6 +43,7 @@ class TicketRefusalTextManager(private val context: Context) {
                 in TOO_BIG -> R.string.ticket_inbox_refusal_too_big
                 in VERSION -> R.string.ticket_inbox_refusal_version
                 in FILING -> R.string.ticket_inbox_refusal_filing
+                "FileMissing" -> R.string.ticket_inbox_refusal_incomplete
                 "TextInvalid" -> R.string.ticket_inbox_refusal_empty
                 "FileNameUnsafe" -> R.string.ticket_inbox_refusal_file_name
                 "ProjectKeyInvalid" -> R.string.ticket_inbox_refusal_project

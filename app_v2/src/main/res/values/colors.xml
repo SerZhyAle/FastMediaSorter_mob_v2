@@ -146,6 +146,9 @@
 
     <!-- App specific colors -->
     <color name="delete_button">#FFD32F2F</color>
+    <!-- S5063: icon-only delete on the player and viewer panels. Theme-independent because those panels
+         stay dark in both themes; delete_button is too dark to reach 3:1 against them. -->
+    <color name="icon_destructive_on_media">#FFFF6E6E</color>
     <color name="calculator_plus_button_text">#FFE53935</color>
     <color name="item_selected">#FFE3F2FD</color>
     <color name="item_normal">#FFFFFFFF</color>

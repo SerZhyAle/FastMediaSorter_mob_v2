@@ -152,7 +152,7 @@ layout: null
                 </div>
 
                 <a href="../../index-ru.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Тема</span></button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Переключить на светлую тему" title="Переключить на светлую тему"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
     </header>
@@ -441,14 +441,10 @@ layout: null
                     <div class="doc-step-body">
                         <p>В <strong>Настройках</strong> на вкладке <strong>Общие</strong> разверните раздел <strong>Авторизация и аккаунты</strong>. Нажмите <strong>Сохранённые авторизации</strong>, чтобы просмотреть список сеансов встроенного браузера, сохранённых при автозагрузке с сайтов, требующих входа - проверьте их и удалите ненужные.</p>
                         <p>Кнопка <strong>Неиспользуемые учётные данные</strong> находится на той же вкладке <strong>Общие</strong> в группе <strong>Удалённые ресурсы (SMB/(S)FTP/Облако)</strong> и появляется, когда в системе накапливаются сохранённые пароли или ключи от ранее удалённых ресурсов: кнопка вида «Неиспользуемые учётные данные - 12» открывает полный список с указанием адреса, порта и имени пользователя (пароли никогда не выводятся открытым текстом), позволяя очистить их в одно касание.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="settings.saved-authorizations-and-unused-credentials"
-                             data-device-profile="phone"
-                             data-screen-state="settings-general-authorization-accounts-section"
-                             data-alt="Раздел Авторизация и аккаунты в общих настройках со строкой Сохранённые авторизации"
-                             data-caption="Сохранённые веб-сессии; неиспользуемые учётные данные отслеживаются в группе Удалённые ресурсы."
-                             data-title="Скриншот: Авторизация и аккаунты"
-                             data-desc="Настройки, вкладка Общие, развёрнутый раздел Авторизация и аккаунты, видна строка Сохранённые авторизации."></div>
+                        <figure class="doc-figure" data-shot-id="settings.saved-authorizations-and-unused-credentials">
+                            <img src="../assets/images/settings/saved-authorizations-and-unused-credentials.png" alt="Раздел Авторизация и аккаунты в общих настройках со строкой Сохранённые авторизации" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Сохранённые веб-сессии; неиспользуемые учётные данные отслеживаются в группе Удалённые ресурсы.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -521,14 +517,10 @@ layout: null
                     </div>
                     <div class="doc-step-body">
                         <p>*Редакции Standard и noLegal с <span class="doc-link-term" data-term="wear-companion">Компаньоном Wear</span>.* Журналы отладки, отправленные сопряжёнными <span class="doc-link-term" data-term="watch">часами</span>, сохраняются рядом с логами телефона. Кнопки <strong>Поделиться логами</strong> и <strong>Сохранить логи</strong> в <strong>Настройках</strong> на вкладке <strong>Общие</strong> в группе <strong>Резервные копии, восстановление и экспорт</strong> автоматически объединяют логи телефона и часов в единый архив.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="settings.watch-log-in-export"
-                             data-device-profile="phone"
-                             data-screen-state="settings-debug-logs-watch-report-included"
-                             data-alt="Группа Резервные копии, восстановление и экспорт на вкладке Общие с кнопками Поделиться логами и Сохранить логи"
-                             data-caption="Журналы часов, объединённые с логами телефона в общем архиве."
-                             data-title="Скриншот: Логи часов в экспорте"
-                             data-desc="Настройки, вкладка Общие, группа Резервные копии, восстановление и экспорт, видны кнопки Поделиться логами и Сохранить логи."></div>
+                        <figure class="doc-figure" data-shot-id="settings.watch-log-in-export">
+                            <img src="../assets/images/settings/watch-log-in-export.png" alt="Группа Резервные копии, восстановление и экспорт на вкладке Общие с кнопками Поделиться логами и Сохранить логи" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Журналы часов, объединённые с логами телефона в общем архиве.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -613,10 +605,17 @@ layout: null
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? 'Переключить на тёмную тему' : 'Переключить на светлую тему';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

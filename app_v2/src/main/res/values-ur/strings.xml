@@ -636,9 +636,6 @@
     <string name="slideshow_settings">سلائیڈ شو کی ترتیبات</string>
     <string name="play_video_audio_to_end">ویڈیوز/آڈیو کو آخر تک چلائیں</string>
     <string name="play_to_end_hint">مدت رکھنے والے میڈیا کے لیے وقفہ نظر انداز کرتا ہے</string>
-    <string name="background_music">پس منظر موسیقی</string>
-    <string name="no_music_selected">کوئی میوزک منتخب نہیں کیا گیا</string>
-    <string name="select_music_file">موسیقی کی فائل منتخب کریں</string>
     <string name="action_clear">صاف کریں</string>
     <string name="exif_info_section">EXIF میٹا ڈیٹا</string>
     <string name="exif_datetime_label">لیا گیا: %1$s</string>
@@ -1370,8 +1367,6 @@
     <string name="action_translate_selection">ترجمہ کریں۔</string>
     <string name="action_search_google">گوگل میں تلاش کریں۔</string>
     <string name="action_read_aloud_selection">بلند آواز سے پڑھیں</string>
-    <string name="music_restarted_after_error">غلطی کے بعد موسیقی دوبارہ شروع ہو گئی۔</string>
-    <string name="music_restore_failed">میوزک پلے بیک کو بحال کرنے میں ناکام</string>
     <string name="music_resource_unavailable">موسیقی کا وسیلہ دستیاب نہیں ہے۔</string>
     <string name="no_music_files">کوئی میوزک فائل نہیں ملی</string>
     <string name="duplicate_delete_title">منتخب کردہ کو حذف کریں۔</string>
@@ -4124,10 +4119,8 @@
     <string name="launcher_app_category_new_hint">زمرے کا نام</string>
     <string name="launcher_app_category_unknown">دیگر</string>
     <string name="launcher_app_category_save_failed">زمرے محفوظ نہیں ہو سکے۔ دوبارہ کوشش کریں۔</string>
-    <string name="launcher_app_category_reorder_title">%1$s منتقل ہو رہا ہے</string>
     <string name="launcher_app_category_move_up">اوپر منتقل کریں</string>
     <string name="launcher_app_category_move_down">نیچے منتقل کریں</string>
-    <string name="launcher_app_category_reorder_done">ہو گیا</string>
     <string name="launcher_app_category_game">گیمز</string>
     <string name="launcher_app_category_audio">موسیقی اور آڈیو</string>
     <string name="launcher_app_category_video">ویڈیو</string>

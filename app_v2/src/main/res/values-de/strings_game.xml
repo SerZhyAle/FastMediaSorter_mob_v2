@@ -25,7 +25,6 @@
     <string name="game_move_up">Aufsteigen</string>
     <string name="game_new_game">Neues Spiel</string>
     <string name="game_next_level">Nächstes Level</string>
-    <string name="game_reset">Zurücksetzen</string>
     <string name="game_restart_level">Neustart-Level</string>
     <string name="game_score">Ergebnis: %1$d</string>
     <string name="game_settings_help_message">Ermöglicht ein lokales, rundenbasiertes Puzzle. Das Spiel bleibt deaktiviert, bis Sie es einschalten.</string>

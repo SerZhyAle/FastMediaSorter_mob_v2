@@ -28,6 +28,7 @@ import com.sza.fastmediasorter.domain.model.WatchExchangeHandoverOutcome
 import com.sza.fastmediasorter.domain.usecase.exchange.ApplyStandardSettingsUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.DiagnoseExchangeFailureUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.ManageExchangeAccountsUseCase
+import com.sza.fastmediasorter.domain.usecase.exchange.ResolveStandardSettingsSealUseCase
 import com.sza.fastmediasorter.domain.usecase.exchange.SaveStandardSettingsUseCase
 import com.sza.fastmediasorter.domain.usecase.intake.DispatchIntakeTextUseCase
 import com.sza.fastmediasorter.domain.usecase.sftpserver.ExchangeProducerLeave
@@ -138,6 +139,7 @@ class MyDevicesViewModel @Inject constructor(
     private val dispatchIntakeText: DispatchIntakeTextUseCase,
     private val saveStandardSettingsUseCase: SaveStandardSettingsUseCase,
     private val applyStandardSettingsUseCase: ApplyStandardSettingsUseCase,
+    private val resolveStandardSettingsSeal: ResolveStandardSettingsSealUseCase,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
@@ -189,6 +191,10 @@ class MyDevicesViewModel @Inject constructor(
         entry: DeviceExchangeAccountEntry,
         groups: Set<String>,
     ): ExchangeSettingsGetResult = applyStandardSettingsUseCase(entry, groups)
+
+    /** Whether Save as STANDARD seals for [entry] (1.28 item GY); the dialog words its disclosure by it. */
+    suspend fun standardSettingsSealed(entry: DeviceExchangeAccountEntry): Boolean =
+        resolveStandardSettingsSeal(entry)
 
     fun intakeText(text: String): ExchangeIntakeOutcome = when (val kind = dispatchIntakeText.dispatch(text)) {
         is IntakeTextDispatch.ExchangeString -> ExchangeIntakeOutcome.Filled(kind.value)

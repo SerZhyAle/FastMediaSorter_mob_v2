@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Generator for the documentation A-Z subject index (S2969).
 
@@ -512,7 +512,7 @@ layout: null
                 </div>
 
                 <a href="../index.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme">◐</button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Switch to light theme" title="Switch to light theme"></button>
             </nav>
         </div>
     </header>
@@ -664,10 +664,17 @@ $null = $sb.AppendLine(@"
             // Theme toggle
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? '$(if ($Lang -eq 'ru') { 'Переключить на тёмную тему' } elseif ($Lang -eq 'uk') { 'Перемкнути на темну тему' } else { 'Switch to dark theme' })' : '$(if ($Lang -eq 'ru') { 'Переключить на светлую тему' } elseif ($Lang -eq 'uk') { 'Перемкнути на світлу тему' } else { 'Switch to light theme' })';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

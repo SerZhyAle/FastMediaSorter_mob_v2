@@ -91,6 +91,12 @@ class E2eRelayListener(private val broadcastId: String, private val groupKey: By
 }
 
 /**
+ * The relay answered a listen request with a status other than `200`. [code] lets a caller tell a refused password
+ * (`401`) from an ended broadcast (`404`, `410`) and from a dropped connection, which carries no status at all.
+ */
+class E2eRelayStatusException(val code: Int) : IOException("relay answered $code")
+
+/**
  * The few lines of HTTP/1.1 a sealed relay listener speaks over its own TLS stream (7.6): one `GET`, the status and
  * headers, and the body - de-chunked when the relay sends `Transfer-Encoding: chunked`, as it does.
  */
@@ -117,11 +123,14 @@ object E2eRelayHttp {
         while (header.isNotEmpty()) header = line(input)
     }
 
-    /** The body of a `200` answer; throws for any other status, so the caller tries the next endpoint. */
+    /**
+     * The body of a `200` answer; throws [E2eRelayStatusException] for any other status, so the caller tries the next
+     * endpoint.
+     */
     fun body(input: InputStream): InputStream {
         val status = line(input)
         val code = status.split(' ', limit = STATUS_PARTS).getOrNull(1)?.toIntOrNull()
-        if (code != HTTP_OK) throw IOException("relay answered $code")
+        if (code != HTTP_OK) throw E2eRelayStatusException(code ?: 0)
         var chunked = false
         var header = line(input)
         while (header.isNotEmpty()) {

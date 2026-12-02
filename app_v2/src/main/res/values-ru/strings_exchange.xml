@@ -401,4 +401,5 @@
     <string name="remote_control_log_verb_broadcast_start">запустить трансляцию</string>
     <string name="remote_control_log_verb_unknown">неизвестная команда</string>
     <string name="remote_control_outcome_refused">отказано</string>
+    <string name="exchange_failure_settings_not_addressed">Это устройство добавили после сохранения стандартных настроек, поэтому оно не может их открыть. Сохраните стандартные настройки заново с устройства, на котором они уже есть.</string>
 </resources>

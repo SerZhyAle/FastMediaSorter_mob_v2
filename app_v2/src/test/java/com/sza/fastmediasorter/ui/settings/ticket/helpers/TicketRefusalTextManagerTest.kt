@@ -9,9 +9,10 @@ class TicketRefusalTextManagerTest {
 
     private val groups = mapOf(
         R.string.ticket_inbox_refusal_damaged to listOf(
-            "FolderMissing", "ManifestMissing", "ManifestInvalidJson", "FilesMemberMissing", "FileMissing",
+            "FolderMissing", "ManifestMissing", "ManifestInvalidJson", "FilesMemberMissing",
             "FileSizeMismatch", "FileHashMismatch", "UnexpectedFile", "TotalSizeMismatch", "FileNamesMismatch"
         ),
+        R.string.ticket_inbox_refusal_incomplete to listOf("FileMissing"),
         R.string.ticket_inbox_refusal_too_big to listOf("PacketTooLarge", "TooManyFiles"),
         R.string.ticket_inbox_refusal_empty to listOf("TextInvalid"),
         R.string.ticket_inbox_refusal_file_name to listOf("FileNameUnsafe"),
@@ -41,8 +42,14 @@ class TicketRefusalTextManagerTest {
     }
 
     @Test
-    fun `a doubled reason name shows the damaged-data line`() {
+    fun `a doubled FileMissing reason shows the incomplete-transfer line`() {
         val raw = "FileMissing: FileMissing: the payload file 'text.md' is not in the folder"
+        assertEquals(R.string.ticket_inbox_refusal_incomplete, reasonRes(raw))
+    }
+
+    @Test
+    fun `a doubled FileHashMismatch reason shows the damaged-data line`() {
+        val raw = "FileHashMismatch: FileHashMismatch: sha256 mismatch"
         assertEquals(R.string.ticket_inbox_refusal_damaged, reasonRes(raw))
     }
 

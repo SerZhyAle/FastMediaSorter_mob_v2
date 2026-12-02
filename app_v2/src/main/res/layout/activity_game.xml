@@ -107,7 +107,7 @@
             android:minWidth="@dimen/button_height"
             android:paddingTop="@dimen/padding_small"
             android:paddingBottom="@dimen/padding_small"
-            android:text="@string/game_reset"
+            android:text="@string/game_new_game"
             app:layout_constraintBottom_toBottomOf="@id/btnGameHelp"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="@id/btnGameHelp" />

@@ -475,7 +475,6 @@ class SettingsRepositoryImpl @Inject constructor(
                         .firstOrNull { it.name == preferences[KEY_DEFAULT_SORT_MODE] }
                         ?: SortMode.NAME_ASC,
                     slideshowInterval = slideshow.slideshowInterval,
-                    slideshowMusicUri = slideshow.slideshowMusicUri,
                     enableSlideshowBackgroundMusic = slideshow.enableSlideshowBackgroundMusic,
                     slideshowMusicResourceId = slideshow.slideshowMusicResourceId,
                     playToEndInSlideshow = preferences[KEY_PLAY_TO_END] ?: true,

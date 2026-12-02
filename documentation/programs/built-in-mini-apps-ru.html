@@ -152,7 +152,7 @@ layout: null
                 </div>
 
                 <a href="../../index-ru.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Тема</span></button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Переключить на светлую тему" title="Переключить на светлую тему"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
     </header>
@@ -521,14 +521,10 @@ layout: null
                         <p>Откройте <strong>Зеркало</strong>. Фронтальная камера разворачивается на весь экран внутри светящейся белой рамки, которая мягко подсвечивает лицо, подобно лампам гримерного зеркала. Изображение зеркально отражено, как в настоящем зеркале.</p>
                         <ul><li>Кнопки масштабирования <strong>1x</strong>, <strong>2x</strong>, <strong>3x</strong> и <strong>5x</strong> расположены в нижнем левом углу (зеркало стартует с комфортного увеличения 2x).</li><li>Кнопка <strong>Отразить изображение</strong> переключает режим зеркального отражения.</li><li><strong>Подсветка</strong> включает и выключает светящуюся рамку на лету.</li><li><strong>Сделать снимок</strong> и <strong>Записать видео</strong> сохраняют фото или видео со звуком в папку камеры приложения (или в системную папку Camera) - см. <a href="../storage/capture-to-destination-ru.html" class="doc-link">Съемка фото, видео и аудиозаметок прямо в папку назначения</a>.</li><li><strong>Закрыть зеркало</strong> завершает работу.</li></ul>
                         <p>Масштаб, подсветка и отражение запоминаются. Повышение яркости действует только внутри этого экрана.</p>
-                        <div class="doc-img-bookmark" hidden
-                             data-shot-id="programs.mirror"
-                             data-device-profile="phone"
-                             data-screen-state="mirror-open-zoom-2x"
-                             data-alt="Зеркало с изображением с фронтальной камеры внутри белой рамки подсветки, кнопками зума от 1x до 5x и кнопками съемки"
-                             data-caption="Зеркало с мягкой круговой подсветкой лица."
-                             data-title="Скриншот: Зеркало"
-                             data-desc="Зеркало открыто с зумом 2x, подсветка и отражение активны."></div>
+                        <figure class="doc-figure" data-shot-id="programs.mirror">
+                            <img src="../assets/images/programs/mirror.png" alt="Зеркало с изображением с фронтальной камеры внутри белой рамки подсветки, кнопками зума от 1x до 5x и кнопками съемки" class="doc-screenshot" loading="lazy" />
+                            <figcaption>Зеркало с мягкой круговой подсветкой лица.</figcaption>
+                        </figure>
                     </div>
                 </div>
 
@@ -634,10 +630,17 @@ layout: null
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? 'Переключить на тёмную тему' : 'Переключить на светлую тему';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

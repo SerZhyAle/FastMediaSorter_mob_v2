@@ -8,9 +8,11 @@
     android:orientation="horizontal">
 
     <LinearLayout
+        android:id="@+id/ticketRowContent"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:background="?attr/selectableItemBackground"
         android:orientation="vertical">
 
         <TextView
@@ -26,6 +28,17 @@
             android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText" />
     </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/btnTicketRowRetry"
+        android:layout_width="@dimen/touch_target_min_height"
+        android:layout_height="@dimen/touch_target_min_height"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/ticket_inbox_resend"
+        android:focusable="true"
+        android:src="@drawable/ic_replay"
+        android:tooltipText="@string/ticket_inbox_resend"
+        android:visibility="gone" />
 
     <ImageButton
         android:id="@+id/btnTicketRowRemove"

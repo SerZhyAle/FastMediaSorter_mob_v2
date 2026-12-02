@@ -636,9 +636,6 @@
     <string name="slideshow_settings">幻灯片设置</string>
     <string name="play_video_audio_to_end">播放视频/音频至结束</string>
     <string name="play_to_end_hint">对有时长的媒体覆盖间隔设置</string>
-    <string name="background_music">背景音乐</string>
-    <string name="no_music_selected">未选择音乐</string>
-    <string name="select_music_file">选择音乐文件</string>
     <string name="action_clear">清除</string>
     <string name="exif_info_section">EXIF 元数据</string>
     <string name="exif_datetime_label">拍摄时间：%1$s</string>
@@ -1370,8 +1367,6 @@
     <string name="action_translate_selection">翻译</string>
     <string name="action_search_google">在谷歌中搜索</string>
     <string name="action_read_aloud_selection">朗读</string>
-    <string name="music_restarted_after_error">音乐在错误后重新开始播放</string>
-    <string name="music_restore_failed">音乐播放恢复失败</string>
     <string name="music_resource_unavailable">音乐资源不可用</string>
     <string name="no_music_files">未找到音乐文件</string>
     <string name="duplicate_delete_title">删除所选内容</string>
@@ -4120,10 +4115,8 @@
     <string name="launcher_app_category_new_hint">类别名称</string>
     <string name="launcher_app_category_unknown">其他</string>
     <string name="launcher_app_category_save_failed">无法保存类别。请重试。</string>
-    <string name="launcher_app_category_reorder_title">正在移动 %1$s</string>
     <string name="launcher_app_category_move_up">上移</string>
     <string name="launcher_app_category_move_down">下移</string>
-    <string name="launcher_app_category_reorder_done">完成</string>
     <string name="launcher_app_category_game">游戏</string>
     <string name="launcher_app_category_audio">音乐和音频</string>
     <string name="launcher_app_category_video">视频</string>

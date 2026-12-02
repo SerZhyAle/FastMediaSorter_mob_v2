@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.data.broadcast.exchange
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.sza.fastmediasorter.data.broadcast.auth.BroadcastDigest
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnection
 import com.sza.fastmediasorter.data.security.e2e.E2eBytes
 import org.junit.After
@@ -67,6 +68,23 @@ class SealedRelayProxyTest {
     }
 
     @Test
+    fun `a relay 401 reaches the player as a 401 with the broadcast challenge`() {
+        serveHead("401 Unauthorized")
+
+        val answer = String(playerAnswer(newProxy()), Charsets.US_ASCII)
+
+        assertTrue(answer, answer.startsWith("HTTP/1.1 401"))
+        assertTrue(answer, answer.contains("WWW-Authenticate: Basic realm=\"${BroadcastDigest.REALM}\""))
+    }
+
+    @Test
+    fun `a relay 410 closes the player connection without a status line`() {
+        serveHead("410 Gone")
+
+        assertEquals(0, playerAnswer(newProxy()).size)
+    }
+
+    @Test
     fun closeUnblocksSilentClientBeforeRequestHeadersComplete() {
         val groupKey = ByteArray(32)
         val proxy = SealedRelayProxy(
@@ -128,6 +146,41 @@ class SealedRelayProxyTest {
             val read = runCatching { client.getInputStream().read() }.getOrDefault(-1)
             assertEquals(-1, read)
             assertTrue(peerEOF.await(TIMEOUT_MS.toLong(), TimeUnit.MILLISECONDS))
+        }
+    }
+
+    private fun newProxy(): SealedRelayProxy = SealedRelayProxy(
+        label = "test",
+        path = "/v2/b/x/stream",
+        host = "exchange.example",
+        broadcastId = "b-1",
+        groupKey = ByteArray(32),
+    ) {
+        ExchangeConnection(Socket(InetAddress.getLoopbackAddress(), upstream.localPort), "")
+    }.also(closeables::add)
+
+    private fun playerAnswer(proxy: SealedRelayProxy): ByteArray =
+        Socket(BroadcastExchangeEndpoints.LOOPBACK_HOST, proxy.port).use { client ->
+            client.soTimeout = TIMEOUT_MS
+            client.getOutputStream().apply {
+                write("GET /v2/b/x/stream HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n".toByteArray(Charsets.US_ASCII))
+                flush()
+            }
+            client.getInputStream().readBytes()
+        }
+
+    private fun serveHead(status: String) {
+        thread(isDaemon = true) {
+            upstream.accept().use { peer ->
+                val input = peer.getInputStream()
+                var line = readLine(input)
+                while (line.isNotEmpty()) line = readLine(input)
+                val head = "HTTP/1.1 $status\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                peer.getOutputStream().apply {
+                    write(head.toByteArray(Charsets.US_ASCII))
+                    flush()
+                }
+            }
         }
     }
 

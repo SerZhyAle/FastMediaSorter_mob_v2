@@ -271,6 +271,24 @@
             app:barrierDirection="bottom"
             app:constraint_referenced_ids="ivResourceTypeIcon,tvResourcePath,tvFileCount,tvResourceType,tvMediaTypes,tvDestinationBadge,tvDestinationMark,tvWritableIndicator,tvAvailabilityIndicator,btnMoreActions" />
 
+        <!-- S5070: the address drops below the chip line when the column beside the chip cannot hold its widest
+             unbreakable run (ResourceRowPathPlacementManager); these two barriers are its top and end there. -->
+        <androidx.constraintlayout.widget.Barrier
+            android:id="@+id/barrierChipLineBottom"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:barrierAllowsGoneWidgets="false"
+            app:barrierDirection="bottom"
+            app:constraint_referenced_ids="tvResourceName,tvFileCount,tvResourceType,tvMediaTypes" />
+
+        <androidx.constraintlayout.widget.Barrier
+            android:id="@+id/barrierSideActionsStart"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:barrierAllowsGoneWidgets="false"
+            app:barrierDirection="start"
+            app:constraint_referenced_ids="layoutInlineActions,ivDragHandle,btnMoreActions" />
+
         <!-- S4040: the full address wraps; it is never cut to one ellipsized line. -->
         <TextView
             android:id="@+id/tvResourcePath"

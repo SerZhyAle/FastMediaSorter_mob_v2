@@ -11,6 +11,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.IdRes
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.TooltipCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import com.google.android.material.button.MaterialButton
 import com.sza.fastmediasorter.R
@@ -32,11 +33,15 @@ class ActionBarView @JvmOverloads constructor(
     defStyleAttr: Int = 0,
 ) : LinearLayout(context, attrs, defStyleAttr) {
 
-    /** One control of the strip. [contentDescription] doubles as the label a wide bar may show. */
+    /**
+     * One control of the strip. [contentDescription] doubles as the label a wide bar may show.
+     * [destructive] marks an irreversible action (delete), which must not read like its neighbours.
+     */
     data class Action(
         @IdRes val id: Int,
         @DrawableRes val icon: Int,
         @StringRes val contentDescription: Int,
+        val destructive: Boolean = false,
     )
 
     /** Where the strip sits, which is the only thing separating the three bar styles. */
@@ -45,6 +50,7 @@ class ActionBarView @JvmOverloads constructor(
     val placement: Placement
 
     private val itemTint: ColorStateList?
+    private val itemDestructiveTint: ColorStateList?
     private val itemBackgroundTint: ColorStateList?
     private val itemSize: Int
 
@@ -55,16 +61,19 @@ class ActionBarView @JvmOverloads constructor(
     private val actionViews = LinkedHashMap<Int, MaterialButton>()
 
     init {
-        // The four values are read into locals first: a lambda body cannot satisfy the compiler's
+        // The values are read into locals first: a lambda body cannot satisfy the compiler's
         // definite-assignment rule for a val property.
         val typed = context.obtainStyledAttributes(attrs, R.styleable.ActionBarView, defStyleAttr, 0)
         val ordinal: Int
         val tint: ColorStateList?
+        val destructiveTint: ColorStateList?
         val backgroundTint: ColorStateList?
         val size: Int
         try {
             ordinal = typed.getInt(R.styleable.ActionBarView_abvPlacement, Placement.TOP.ordinal)
             tint = typed.getColorStateList(R.styleable.ActionBarView_abvItemTint)
+            destructiveTint = typed.getColorStateList(R.styleable.ActionBarView_abvItemDestructiveTint)
+                ?: ContextCompat.getColorStateList(context, R.color.selector_themed_button_destructive_tint)
             backgroundTint = typed.getColorStateList(R.styleable.ActionBarView_abvItemBackgroundTint)
             size = typed.getDimensionPixelSize(
                 R.styleable.ActionBarView_abvItemSize,
@@ -75,6 +84,7 @@ class ActionBarView @JvmOverloads constructor(
         }
         placement = Placement.entries.getOrElse(ordinal) { Placement.TOP }
         itemTint = tint
+        itemDestructiveTint = destructiveTint
         itemBackgroundTint = backgroundTint
         itemSize = size
         if (placement == Placement.FLOATING) {
@@ -123,7 +133,13 @@ class ActionBarView @JvmOverloads constructor(
         button.id = action.id
         button.setIconResource(action.icon)
         button.contentDescription = context.getString(action.contentDescription)
-        itemTint?.let(button::setIconTint)
+        val tint = if (action.destructive) itemDestructiveTint else itemTint
+        tint?.let(button::setIconTint)
+        if (action.destructive) {
+            // The destructive tint leaves red on focus while its neighbours turn red, so a stroke is
+            // what tells the D-pad user where focus is.
+            button.foreground = ContextCompat.getDrawable(context, R.drawable.focus_button_background)
+        }
         itemBackgroundTint?.let(button::setBackgroundTintList)
         if (placement == Placement.FLOATING) {
             // A floating control draws over content, so it needs a pill of its own; a docked one

@@ -94,9 +94,7 @@ class BackupSettingsCoverageTest {
             // A content:// URI whose read permission was granted to this install and does not travel.
             "lastSelectedLocalFolder",
             // A row id in the local database; restore reassigns resource ids, so the number points nowhere.
-            "lastUsedResourceId",
-            // Marked legacy in the model and read by nothing.
-            "slideshowMusicUri"
+            "lastUsedResourceId"
         )
     }
 

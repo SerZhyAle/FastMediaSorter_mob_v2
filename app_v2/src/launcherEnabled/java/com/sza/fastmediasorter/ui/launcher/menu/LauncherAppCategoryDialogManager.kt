@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.ListAdapter
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
@@ -56,6 +57,17 @@ class LauncherAppCategoryDialogManager(
         input.requestFocus()
     }
 
+    fun showChangeColor(current: AppCategoryColor?, onSave: (AppCategoryColor) -> Unit) {
+        dismiss()
+        var chosen = current
+        dialog = MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.launcher_app_category_change_color)
+            .setView(colorRow(chosen, showLabel = false) { chosen = it })
+            .setPositiveButton(R.string.ok) { _, _ -> chosen?.let(onSave) }
+            .setNegativeButton(R.string.cancel, null)
+            .showBoundToHost(context)
+    }
+
     fun dismiss() {
         dialog?.dismiss()
         dialog = null
@@ -84,6 +96,20 @@ class LauncherAppCategoryDialogManager(
                 showNameInput(packageName, appLabel, catalog, kept)
             }
             .showBoundToHost(context)
+            ?.also { chooser ->
+                val list = chooser.listView
+                val rows = list.adapter
+                // Keep the dialog's native checked rows and decorate them as they are bound or recycled.
+                list.adapter = object : ListAdapter by rows {
+                    override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
+                        rows.getView(position, convertView, parent).apply {
+                            background = categories[position].color?.let { color ->
+                                AppCategoryColorResources.groupBackground(this, color, isBody = false)
+                            }
+                        }
+                }
+                checked.forEachIndexed { index, isChecked -> list.setItemChecked(index, isChecked) }
+            }
     }
 
     private fun showNameInput(
@@ -158,7 +184,11 @@ class LauncherAppCategoryDialogManager(
     }
 
     /** A caption over one scrollable row of round swatches, each a full 48dp target named for TalkBack. */
-    private fun colorRow(initial: AppCategoryColor, onPick: (AppCategoryColor) -> Unit): LinearLayout {
+    private fun colorRow(
+        initial: AppCategoryColor?,
+        showLabel: Boolean = true,
+        onPick: (AppCategoryColor) -> Unit,
+    ): LinearLayout {
         val padding = context.resources.getDimensionPixelSize(R.dimen.margin_normal)
         val target = (SWATCH_TARGET_DP * context.resources.displayMetrics.density).toInt()
         val swatches = LinkedHashMap<AppCategoryColor, View>()
@@ -179,7 +209,7 @@ class LauncherAppCategoryDialogManager(
         return LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(padding, padding, padding, 0)
-            addView(TextView(context).apply { setText(R.string.launcher_app_category_color_label) })
+            if (showLabel) addView(TextView(context).apply { setText(R.string.launcher_app_category_color_label) })
             addView(HorizontalScrollView(context).apply { addView(row) })
         }
     }
