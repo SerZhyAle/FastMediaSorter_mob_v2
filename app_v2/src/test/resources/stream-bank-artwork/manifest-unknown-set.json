@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-01T00:00:00Z",
+  "sets": {
+    "channelBanner": {
+      "stamp": "b306d0431c96447a3bc4b8c51bc19c2662b593640cd6dde4163a6f314ed2af90",
+      "files": [
+        {
+          "name": "channel-preview-tiles-valid.zip",
+          "size": 818,
+          "sha256": "b306d0431c96447a3bc4b8c51bc19c2662b593640cd6dde4163a6f314ed2af90"
+        },
+        {
+          "name": "channel-preview-coords-valid.json",
+          "size": 76,
+          "sha256": "eb11e3d6ebbaac5605f4705e908e428838546d49e0981e99c7318f88a7b9a062"
+        }
+      ]
+    },
+    "streamLogo": {
+      "stamp": "bd1a04a47f7c71b331f6487deada1ac3a1d5c1676e041a0f37fccd25de8df96a",
+      "files": [
+        {
+          "name": "stream-logo-tiles-valid.zip",
+          "size": 1560,
+          "sha256": "bd1a04a47f7c71b331f6487deada1ac3a1d5c1676e041a0f37fccd25de8df96a"
+        },
+        {
+          "name": "stream-logo-coords-valid.json",
+          "size": 107,
+          "sha256": "9dc50d5e233a895c8475f6aa542be33fd95236d6d3122078c484ccbadf020376"
+        }
+      ]
+    }
+  }
+}

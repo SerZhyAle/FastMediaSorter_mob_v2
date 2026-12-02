@@ -64,7 +64,8 @@
     "ic_widget_water_flashlight_accent": "feature.water-flashlight",
     "ic_widget_live_broadcast_accent": "feature.live-broadcast",
     "ic_widget_stream_accent": "content.stream",
-    "ic_widget_watch_listen_accent": "source.watch",
+    "ic_widget_watch_listen_accent": "feature.watch-listen",
+    "app_v2:ic_share_target_place": "action.pin",
     "ic_widget_network_monitor_accent": "feature.network-monitor",
     "ic_widget_resource_launch": "source.resource",
     "ic_widget_random_music": "media.random",
@@ -193,7 +194,8 @@
     "app.colour": { "en": ["color"] },
     "action.favorite": { "en": ["favorites"] },
     "action.reset": { "en": ["reset to default"] },
-    "feature.camera": { "ru": ["камеру"], "uk": ["камеру"] }
+    "feature.camera": { "ru": ["камеру"], "uk": ["камеру"] },
+    "content.folder": { "ru": ["папки"], "uk": ["папки"] }
   },  "exceptions": [
     { "key": "accessible-name|app_v2|app_v2/src/launcherEnabled/res/layout/gadget_launcher_youtube_music.xml|ic_open_in_browse|launcher_gadget_open_external", "why": "nav.open-external is named \"Open in new window\", which misnames opening a browser on Android - S3484, catalog proposal iconography/PROPOSAL-2026-09-24-fms-accessible-names.md" },
     { "key": "accessible-name|app_v2|app_v2/src/launcherEnabled/res/layout/gadget_launcher_youtube.xml|ic_open_in_browse|launcher_gadget_open_external", "why": "nav.open-external is named \"Open in new window\", which misnames opening a browser on Android - S3484, catalog proposal iconography/PROPOSAL-2026-09-24-fms-accessible-names.md" },

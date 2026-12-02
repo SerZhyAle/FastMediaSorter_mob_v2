@@ -110,11 +110,14 @@ class StreamLogoAtlasSlicer(
         }
     }
 
+    // STREAM-BANK rule 8: a sheet over this consumer's size cap yields no tile and is never opened.
+    internal fun isWithinByteCeiling(sheetBytes: Long): Boolean = sheetBytes <= MAX_SHEET_BYTES
+
     private suspend fun decoder(): BitmapRegionDecoder? = mutex.withLock {
         if (!opened) {
             opened = true
-            val file = atlasFileProvider()
-            decoder = if (file != null && file.isFile) openDecoder(file) else null
+            val file = atlasFileProvider()?.takeIf { it.isFile }
+            decoder = if (file != null && isWithinByteCeiling(file.length())) openDecoder(file) else null
         }
         decoder
     }
@@ -141,5 +144,8 @@ class StreamLogoAtlasSlicer(
         const val TILE_W = 136
         const val TILE_H = 136
         const val COLS = 59
+
+        // Equal to the packer's `$MaxLogoAtlasBytes`, so a conforming publication is never refused.
+        const val MAX_SHEET_BYTES = 48L * 1024 * 1024
     }
 }

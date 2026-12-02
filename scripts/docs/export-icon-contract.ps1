@@ -8,7 +8,8 @@
     iconography/vocabulary.jsonl - one meaning per line, hand-amended like any contract text.
     This product is the reference implementation, so the glyph of every meaning is exported from
     the drawable the record names in `ref.android`, or drawn from the record's own `glyph.svg`
-    where no product has the glyph yet. The script writes, inside iconography/:
+    where no product has the glyph yet; a state form is drawn from `glyph.states.<state>` the same
+    way, and otherwise resolved as the drawable `states.<state>` names. The script writes, inside iconography/:
 
       glyphs/<id>.svg            one glyph per meaning (and <id>--<state>.svg, <id>--level-N.svg,
                                  <id>--<variant>.svg for the extra forms a record declares);
@@ -159,6 +160,11 @@ foreach ($r in $records) {
     $hasSvg = $r['glyph'] -and $r['glyph']['svg']
     if (-not $hasRef -and -not $hasSvg) { $problems.Add("$id - neither ref.android nor glyph.svg") }
     if ($hasSvg -and -not $r['glyph']['source']) { $problems.Add("$id - glyph.svg without glyph.source") }
+    if ($r['glyph'] -and $r['glyph']['states']) {
+        foreach ($k in $r['glyph']['states'].Keys) {
+            if (-not ($r['states'] -and $r['states'].ContainsKey($k))) { $problems.Add("$id - glyph.states.$k names a state the record does not declare in states") }
+        }
+    }
     foreach ($lk in @($r['looks'])) { if ($lk -and @('colour', 'decorated') -notcontains $lk) { $problems.Add("$id - unknown look '$lk'") } }
     if ($r['looks'] -and -not $r['hue'] -and @('content', 'accent') -notcontains $r['colour']) {
         $problems.Add("$id - lists looks but has no hue, and its colour role '$($r['colour'])' does not default to accent")
@@ -216,7 +222,20 @@ foreach ($r in $records) {
             $r['glyph']['svg'] + "`n</svg>`n"
         $glyphOf[$id] = $name
     }
-    if ($r['states']) { foreach ($k in ($r['states'].Keys | Sort-Object)) { Add-Glyph $id "--$k" $r['states'][$k] $k $r } }
+    if ($r['states']) {
+        foreach ($k in ($r['states'].Keys | Sort-Object)) {
+            # A meaning no product draws yet carries its state drawing inline (ICON-SET 0.49 section 40);
+            # states.<k> then holds the exported file stem, not a drawable name.
+            if ($r['glyph'] -and $r['glyph']['states'] -and $r['glyph']['states'][$k]) {
+                $name = $id + "--$k.svg"
+                $files[$name] = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">' + "`n  " +
+                    $r['glyph']['states'][$k] + "`n</svg>`n"
+                if (-not $extraOf.ContainsKey($id)) { $extraOf[$id] = New-Object System.Collections.Generic.List[object] }
+                $extraOf[$id].Add(@($k, $name))
+            }
+            else { Add-Glyph $id "--$k" $r['states'][$k] $k $r }
+        }
+    }
     if ($r['variants']) { foreach ($k in ($r['variants'].Keys | Sort-Object)) { Add-Glyph $id "--$k" $r['variants'][$k] $k $r } }
     if ($r['levels']) { $n = 0; foreach ($lv in $r['levels']) { Add-Glyph $id "--level-$n" $lv "level $n" $r; $n++ } }
 }

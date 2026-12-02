@@ -1,0 +1,119 @@
+{
+  "contract": "STREAM-BANK",
+  "version": "2.14",
+  "generator": "pwsh -NoProfile -File scripts/streams/export-artwork-vectors.ps1",
+  "vectors": [
+    {
+      "file": "manifest-valid.json",
+      "group": "manifest",
+      "bytes": 1086,
+      "sha256": "44316d49d0962f19c1c13df24d5bd4d34f9cd1711bc103e55622833f56f4b90b",
+      "expected": "accepted: schemaVersion 1 with channelPreview and streamLogo stamps matching valid packs"
+    },
+    {
+      "file": "manifest-unparseable.json",
+      "group": "manifest-negative",
+      "bytes": 31,
+      "sha256": "323f362962a79e9e389ea0c1d47d8cafb150e8ed9bc3f66979e32ca85618b054",
+      "expected": "treated as nothing new (null): malformed JSON must never error or wipe held artwork"
+    },
+    {
+      "file": "manifest-higher-schema.json",
+      "group": "manifest-negative",
+      "bytes": 1086,
+      "sha256": "a3e9c2971133b9bfa95d18eb39174e5f6022b818be39f5a5fd810442dcfe5828",
+      "expected": "refused whole (nothing new): schemaVersion 2 > 1 must keep held artwork untouched"
+    },
+    {
+      "file": "manifest-unknown-set.json",
+      "group": "manifest-negative",
+      "bytes": 1085,
+      "sha256": "8fe26b131cf7a4daa21da6acff25a1cc51f5569672e737ab06ce203e6e50c6cc",
+      "expected": "unknown set channelBanner ignored cleanly; known streamLogo set remains accepted"
+    },
+    {
+      "file": "manifest-over-cap.json",
+      "group": "manifest-negative",
+      "bytes": 1095,
+      "sha256": "aa19e957df39397a5d34b1e5ca86a0ee9530c669906947538f5c9bce6b698aa7",
+      "expected": "refused before fetch or capped on read: declared size 67108865 exceeds consumer ceilings"
+    },
+    {
+      "file": "stream-logo-tiles-valid.zip",
+      "group": "tile-pack",
+      "bytes": 1560,
+      "sha256": "bd1a04a47f7c71b331f6487deada1ac3a1d5c1676e041a0f37fccd25de8df96a",
+      "expected": "accepted: STORED ZIP with decimal entries 0, 1, 2 decoding as valid RGBA WebP tiles"
+    },
+    {
+      "file": "channel-preview-tiles-valid.zip",
+      "group": "tile-pack",
+      "bytes": 818,
+      "sha256": "b306d0431c96447a3bc4b8c51bc19c2662b593640cd6dde4163a6f314ed2af90",
+      "expected": "accepted: STORED ZIP with decimal entries 0, 1 decoding as valid 240x135 WebP tiles"
+    },
+    {
+      "file": "tile-pack-non-decimal-entry.zip",
+      "group": "tile-pack-negative",
+      "bytes": 1044,
+      "sha256": "9fa9fef7fe879d4921d9f17fbe809119e5435accbb9ae1a204dc70d45571c7c3",
+      "expected": "rejected by structural check: contains non-decimal entry cover.webp"
+    },
+    {
+      "file": "tile-pack-truncated.zip",
+      "group": "tile-pack-negative",
+      "bytes": 780,
+      "sha256": "3e6410a46d983f77f050c6153d3d5a92e51f17c8433660debed2b1188746b282",
+      "expected": "rejected: truncated ZIP archive fails verification and keeps held artwork"
+    },
+    {
+      "file": "stream-logo-coords-valid.json",
+      "group": "sidecar",
+      "bytes": 107,
+      "sha256": "9dc50d5e233a895c8475f6aa542be33fd95236d6d3122078c484ccbadf020376",
+      "expected": "accepted: maps synthetic radio-a/b/c URLs to indices 0, 1, 2"
+    },
+    {
+      "file": "channel-preview-coords-valid.json",
+      "group": "sidecar",
+      "bytes": 76,
+      "sha256": "eb11e3d6ebbaac5605f4705e908e428838546d49e0981e99c7318f88a7b9a062",
+      "expected": "accepted: maps synthetic tv-a/b URLs to indices 0, 1"
+    },
+    {
+      "file": "coords-stale-index.json",
+      "group": "sidecar-negative",
+      "bytes": 175,
+      "sha256": "b2ed07ce2e51af0b701cb2dbad21b0f7b65d6d320cbbc9b9c9e8a5dbb154d82e",
+      "expected": "degrades to no-tile for out-of-range/negative/Int.MAX_VALUE indices; index 0 remains valid"
+    },
+    {
+      "file": "stream-logo-sheet-valid.webp",
+      "group": "sheet",
+      "bytes": 3154,
+      "sha256": "582b12ca6fdfd1a4a8fe49e6ffa9eff2e8dd91154fde2df101c435c8fd414dd1",
+      "expected": "accepted fallback sheet: 8024x136 RGBA WebP (136x136 tiles, 59 columns)"
+    },
+    {
+      "file": "channel-preview-sheet-valid.webp",
+      "group": "sheet",
+      "bytes": 2492,
+      "sha256": "40141f4860017f874a12090a0969a8aba4f7a60d447a7226ec87fc744e0b327b",
+      "expected": "accepted fallback sheet: 8160x135 WebP (240x135 tiles, 34 columns)"
+    },
+    {
+      "file": "catalog-sheet-over-cap.zip",
+      "group": "sheet-negative",
+      "bytes": 31711,
+      "sha256": "0e3ada29214f74db5e43d6fcb123b4fa5a47775f210563c6580c8c132e71fae0",
+      "expected": "streams.csv kept, favicon-atlas.png (31457281 B > 30 MiB) dropped/degraded to no-favicon"
+    },
+    {
+      "file": "sheet-over-cap-logo.webp.zip",
+      "group": "sheet-negative",
+      "bytes": 50575,
+      "sha256": "e6c8662564da9666fa18cf73aa42484e6c084e34c1aaf4f560a284f3e3713dab",
+      "expected": "decodable WebP (50331650 B > 48 MiB) refused/discarded for exceeding sheet byte ceiling"
+    }
+  ]
+}

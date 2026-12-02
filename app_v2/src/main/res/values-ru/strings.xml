@@ -1900,7 +1900,7 @@
 
     <!-- Device Profile Onboarding (S0327) -->
     <string name="profile_picker_title">Выберите профиль устройства</string>
-    <string name="system_info_copy_full_report">Скопировать полный отчёт</string>
+    <string name="system_info_copy_full_report">Копировать полный отчёт</string>
     <string name="system_info_reveal_confirm_title">Скопировать полный отчёт?</string>
     <string name="system_info_reveal_confirm_message">В копию войдут чувствительные данные (хэш подписи, локальные адреса, точки монтирования). Продолжить?</string>
     <string name="audio_next_track_loading">Загружается следующий трек..</string>

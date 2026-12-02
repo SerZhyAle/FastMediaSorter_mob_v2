@@ -12,6 +12,16 @@ import org.json.JSONObject
 object GoogleDriveRestClientUtils {
 
     private const val MIME_TYPE_FOLDER = "application/vnd.google-apps.folder"
+    const val WORKSPACE_MIME_PREFIX = "application/vnd.google-apps."
+
+    /**
+     * Virtual Google Workspace items (Docs, Sheets, Slides, Forms, Shortcuts) have no direct
+     * binary stream via `?alt=media` and must not be classified or downloaded as media.
+     */
+    fun isVirtualWorkspaceDocument(mimeType: String?): Boolean =
+        mimeType != null &&
+            mimeType.startsWith(WORKSPACE_MIME_PREFIX, ignoreCase = true) &&
+            !mimeType.equals(MIME_TYPE_FOLDER, ignoreCase = true)
 
     /**
      * The content fallback reads the whole body into the heap, so it is bounded far below the

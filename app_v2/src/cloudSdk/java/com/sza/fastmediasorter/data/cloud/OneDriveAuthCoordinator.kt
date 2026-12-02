@@ -25,7 +25,9 @@ import com.sza.fastmediasorter.util.getPackageInfoCompat
 import com.sza.fastmediasorter.util.queryIntentActivitiesCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
@@ -555,55 +557,107 @@ class OneDriveAuthCoordinator(
             }
 
             val responseCode = connection.responseCode
+            val locationHeader = connection.getHeaderField("Location")
+            val retryAfterSeconds = connection.getHeaderField("Retry-After")?.trim()?.toLongOrNull()
 
-            if (responseCode == 401 && retryCount < TOKEN_MAX_RETRY_ATTEMPTS) {
+            if ((responseCode == HTTP_TOO_MANY_REQUESTS || responseCode in HTTP_SERVER_MIN..HTTP_SERVER_MAX) &&
+                retryCount < TOKEN_MAX_RETRY_ATTEMPTS
+            ) {
                 connection.disconnect()
-                Timber.w("Received 401 Unauthorized (attempt ${retryCount + 1}/$TOKEN_MAX_RETRY_ATTEMPTS). Attempting silent token refresh..")
-
-                if (retryCount > 0) delay(TOKEN_RETRY_DELAY_MS)
-
-                val app = msalApp
-                val account = app?.currentAccount?.currentAccount
-                if (app != null && account != null) {
-                    val result = acquireTokenSilently(account)
-                    if (result != null) {
-                        storeToken(result, includeEmail = false)
-                        Timber.i("Silent token refresh successful. Retrying request (attempt ${retryCount + 2})..")
-                        return makeAuthenticatedRequest(url, method, result.accessToken, body, retryCount + 1)
-                    }
-                }
-
-                if (retryCount < TOKEN_MAX_RETRY_ATTEMPTS - 1) {
-                    Timber.w("Silent token refresh failed, but will retry again..")
-                    delay(TOKEN_RETRY_DELAY_MS)
-                    return makeAuthenticatedRequest(url, method, token, body, retryCount + 1)
-                }
-
-                Timber.e("All retry attempts exhausted ($TOKEN_MAX_RETRY_ATTEMPTS attempts). Returning 401 error.")
-                return OneDriveRestClientUtils.ApiResponse(
-                    isSuccess = false,
-                    data = null,
-                    errorMessage = context.getString(
-                        R.string.cloud_auth_required,
-                        context.getString(R.string.onedrive)
-                    )
-                )
+                currentCoroutineContext().ensureActive()
+                val delayMs = computeBackoffMs(retryAfterSeconds, retryCount)
+                Timber.w("OneDrive HTTP $responseCode; retrying in ${delayMs}ms (attempt ${retryCount + 1})")
+                delay(delayMs)
+                return makeAuthenticatedRequest(url, method, token, body, retryCount + 1)
             }
 
-            return if (responseCode in 200..299) {
-                val data = connection.inputStream.bufferedReader().use { it.readText() }
-                OneDriveRestClientUtils.ApiResponse(isSuccess = true, data = data, errorMessage = null)
-            } else {
-                val error = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP $responseCode"
-                OneDriveRestClientUtils.ApiResponse(isSuccess = false, data = null, errorMessage = error)
+            if (responseCode == HTTP_UNAUTHORIZED && retryCount < TOKEN_MAX_RETRY_ATTEMPTS) {
+                connection.disconnect()
+                return retryUnauthorizedRequest(url, method, token, body, retryCount)
             }
+
+            return buildApiResponse(connection, responseCode, locationHeader, retryAfterSeconds)
         } catch (e: Exception) {
             e.rethrowIfCancellation()
-            Timber.e(e, "Request failed: $method $url")
+            Timber.e(e, "Request failed: $method ${OneDriveRestClientUtils.redactUrlForLog(url)}")
             return OneDriveRestClientUtils.ApiResponse(isSuccess = false, data = null, errorMessage = e.message)
         } finally {
             connection?.disconnect()
         }
+    }
+
+    private suspend fun retryUnauthorizedRequest(
+        url: URL,
+        method: String,
+        token: String,
+        body: String?,
+        retryCount: Int
+    ): OneDriveRestClientUtils.ApiResponse {
+        Timber.w(
+            "Received 401 Unauthorized (attempt ${retryCount + 1}/$TOKEN_MAX_RETRY_ATTEMPTS). " +
+                "Attempting silent token refresh.."
+        )
+        if (retryCount > 0) delay(TOKEN_RETRY_DELAY_MS)
+        val app = msalApp
+        val account = app?.currentAccount?.currentAccount
+        val refreshedToken = if (app != null && account != null) {
+            acquireTokenSilently(account)?.also { storeToken(it, includeEmail = false) }?.accessToken
+        } else {
+            null
+        }
+        return if (refreshedToken != null) {
+            Timber.i("Silent token refresh successful. Retrying request (attempt ${retryCount + 2})..")
+            makeAuthenticatedRequest(url, method, refreshedToken, body, retryCount + 1)
+        } else if (retryCount < TOKEN_MAX_RETRY_ATTEMPTS - 1) {
+            Timber.w("Silent token refresh failed, but will retry again..")
+            delay(TOKEN_RETRY_DELAY_MS)
+            makeAuthenticatedRequest(url, method, token, body, retryCount + 1)
+        } else {
+            Timber.e("All retry attempts exhausted ($TOKEN_MAX_RETRY_ATTEMPTS attempts). Returning 401 error.")
+            OneDriveRestClientUtils.ApiResponse(
+                isSuccess = false,
+                data = null,
+                errorMessage = context.getString(R.string.cloud_auth_required, context.getString(R.string.onedrive)),
+                httpCode = HTTP_UNAUTHORIZED
+            )
+        }
+    }
+
+    private fun buildApiResponse(
+        connection: HttpURLConnection,
+        responseCode: Int,
+        locationHeader: String?,
+        retryAfterSeconds: Long?
+    ): OneDriveRestClientUtils.ApiResponse = if (responseCode in 200..299) {
+        val data = if (responseCode == HttpURLConnection.HTTP_NO_CONTENT) {
+            ""
+        } else {
+            connection.inputStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        }
+        OneDriveRestClientUtils.ApiResponse(
+            isSuccess = true,
+            data = data,
+            errorMessage = null,
+            httpCode = responseCode,
+            locationHeader = locationHeader,
+            retryAfterSeconds = retryAfterSeconds
+        )
+    } else {
+        val error = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP $responseCode"
+        OneDriveRestClientUtils.ApiResponse(
+            isSuccess = false,
+            data = null,
+            errorMessage = error,
+            httpCode = responseCode,
+            locationHeader = locationHeader,
+            retryAfterSeconds = retryAfterSeconds
+        )
+    }
+
+    private fun computeBackoffMs(retryAfterSeconds: Long?, retryCount: Int): Long {
+        val defaultDelay = (BACKOFF_BASE_MS shl retryCount).coerceAtMost(MAX_RETRY_DELAY_MS)
+        val headerMs = retryAfterSeconds?.takeIf { it > 0L }?.let { it * MS_PER_SECOND }
+        return (headerMs ?: defaultDelay).coerceIn(BACKOFF_BASE_MS, MAX_RETRY_DELAY_MS)
     }
 
     companion object {
@@ -611,6 +665,13 @@ class OneDriveAuthCoordinator(
         private const val TOKEN_REFRESH_THRESHOLD_MS = 50 * 60 * 1000L  // 50 minutes
         private const val TOKEN_MAX_RETRY_ATTEMPTS = 3
         private const val TOKEN_RETRY_DELAY_MS = 2000L
+        private const val BACKOFF_BASE_MS = 1000L
+        private const val MAX_RETRY_DELAY_MS = 30_000L
+        private const val MS_PER_SECOND = 1000L
+        private const val HTTP_UNAUTHORIZED = 401
+        private const val HTTP_TOO_MANY_REQUESTS = 429
+        private const val HTTP_SERVER_MIN = 500
+        private const val HTTP_SERVER_MAX = 599
         private const val MSAL_SIGNATURE_DIGEST = "SHA"
         private const val MSAL_REDIRECT_SCHEME = "msauth"
         private const val MSAL_REDIRECT_HOST = "com.sza.fastmediasorter"

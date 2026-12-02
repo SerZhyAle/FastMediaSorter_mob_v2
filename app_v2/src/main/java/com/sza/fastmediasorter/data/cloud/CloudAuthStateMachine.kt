@@ -81,70 +81,25 @@ class CloudAuthStateMachine @Inject constructor(
         accountEmail: String? = null
     ): CloudResult<String> {
         val stateFlow = mutableStateFor(provider)
+        val previousState = stateFlow.value
         stateFlow.value = AuthState.Authenticating
-        Timber.d("[AuthSM/$provider] → Authenticating (hint=$accountEmail)")
+        Timber.d("[AuthSM/$provider] -> Authenticating (hint=$accountEmail)")
 
         return try {
-            val result: CloudResult<String> = when (provider) {
-
-                CloudProvider.GOOGLE_DRIVE -> {
-                    val restored = if (!accountEmail.isNullOrEmpty()) {
-                        googleDriveClient.tryRestoreForAccount(accountEmail)
-                    } else {
-                        googleDriveClient.tryRestoreFromStorage()
-                    }
-                    if (restored) {
-                        val email = googleDriveClient.getAccountEmail() ?: accountEmail ?: ""
-                        CloudResult.Success(email)
-                    } else {
-                        when (val ar = googleDriveClient.authenticate()) {
-                            is AuthResult.Success  -> CloudResult.Success(ar.accountName)
-                            is AuthResult.Error    -> CloudResult.Error(ar.message)
-                            AuthResult.Cancelled   -> CloudResult.Error(authCancelledMessage(CloudProvider.GOOGLE_DRIVE))
-                        }
-                    }
-                }
-
-                CloudProvider.ONEDRIVE -> {
-                    // MSAL handles silent token acquisition in initialize()
-                    val initialized = oneDriveClient.initialize("{}")
-                    if (initialized) {
-                        CloudResult.Success(oneDriveClient.getAccountEmail() ?: "")
-                    } else {
-                        when (val ar = oneDriveClient.authenticate()) {
-                            is AuthResult.Success  -> CloudResult.Success(ar.accountName)
-                            is AuthResult.Error    -> CloudResult.Error(ar.message)
-                            AuthResult.Cancelled   -> CloudResult.Error(authCancelledMessage(CloudProvider.ONEDRIVE))
-                        }
-                    }
-                }
-
-                CloudProvider.DROPBOX -> {
-                    val restored = if (!accountEmail.isNullOrEmpty()) {
-                        dropboxClient.tryRestoreForAccount(accountEmail)
-                    } else {
-                        dropboxClient.tryRestoreFromStorage()
-                    }
-                    if (restored) {
-                        CloudResult.Success(dropboxClient.getAccountEmail() ?: accountEmail ?: "")
-                    } else {
-                        when (val ar = dropboxClient.authenticate()) {
-                            is AuthResult.Success  -> CloudResult.Success(ar.accountName)
-                            is AuthResult.Error    -> CloudResult.Error(ar.message)
-                            AuthResult.Cancelled   -> CloudResult.Error(authCancelledMessage(CloudProvider.DROPBOX))
-                        }
-                    }
-                }
-            }
-
+            val (result, wasCancelled) = restoreProvider(provider, accountEmail)
             when (result) {
                 is CloudResult.Success -> {
                     stateFlow.value = AuthState.Authenticated(result.data)
-                    Timber.i("[AuthSM/$provider] → Authenticated (${result.data})")
+                    Timber.i("[AuthSM/$provider] -> Authenticated (${result.data})")
                 }
                 is CloudResult.Error -> {
-                    stateFlow.value = AuthState.AuthFailed(result.message)
-                    Timber.w("[AuthSM/$provider] → AuthFailed: ${result.message}")
+                    if (wasCancelled) {
+                        stateFlow.value = previousState
+                        Timber.i("[AuthSM/$provider] -> Cancelled (restored prior state)")
+                    } else {
+                        stateFlow.value = AuthState.AuthFailed(result.message)
+                        Timber.w("[AuthSM/$provider] -> AuthFailed: ${result.message}")
+                    }
                 }
             }
             result
@@ -152,9 +107,70 @@ class CloudAuthStateMachine @Inject constructor(
             e.rethrowIfCancellation()
             val msg = e.message ?: "Unknown error"
             stateFlow.value = AuthState.AuthFailed(msg)
-            Timber.e(e, "[AuthSM/$provider] → AuthFailed (exception)")
+            Timber.e(e, "[AuthSM/$provider] -> AuthFailed (exception)")
             CloudResult.Error(msg, e)
         }
+    }
+
+    private suspend fun restoreProvider(
+        provider: CloudProvider,
+        accountEmail: String?
+    ): Pair<CloudResult<String>, Boolean> = when (provider) {
+        CloudProvider.GOOGLE_DRIVE -> {
+            val restored = if (!accountEmail.isNullOrEmpty()) {
+                googleDriveClient.tryRestoreForAccount(accountEmail)
+            } else {
+                googleDriveClient.tryRestoreFromStorage()
+            }
+            if (restored) {
+                CloudResult.Success(googleDriveClient.getAccountEmail() ?: accountEmail ?: "") to false
+            } else {
+                mapAuthResult(CloudProvider.GOOGLE_DRIVE, googleDriveClient.authenticate())
+            }
+        }
+        CloudProvider.ONEDRIVE -> {
+            val initialized = oneDriveClient.initialize("{}")
+            if (initialized) {
+                CloudResult.Success(oneDriveClient.getAccountEmail() ?: "") to false
+            } else {
+                mapAuthResult(CloudProvider.ONEDRIVE, oneDriveClient.authenticate())
+            }
+        }
+        CloudProvider.DROPBOX -> {
+            val restored = if (!accountEmail.isNullOrEmpty()) {
+                dropboxClient.tryRestoreForAccount(accountEmail)
+            } else {
+                dropboxClient.tryRestoreFromStorage()
+            }
+            if (restored) {
+                CloudResult.Success(dropboxClient.getAccountEmail() ?: accountEmail ?: "") to false
+            } else {
+                mapAuthResult(CloudProvider.DROPBOX, dropboxClient.authenticate())
+            }
+        }
+    }
+
+    private fun mapAuthResult(provider: CloudProvider, ar: AuthResult): Pair<CloudResult<String>, Boolean> =
+        when (ar) {
+            is AuthResult.Success -> CloudResult.Success(ar.accountName) to false
+            is AuthResult.Error -> CloudResult.Error(ar.message) to false
+            AuthResult.Cancelled -> CloudResult.Error(authCancelledMessage(provider)) to true
+        }
+
+    /**
+     * Mark the provider as authenticated after an interactive OAuth sign-in succeeds.
+     */
+    fun onAuthenticated(provider: CloudProvider, accountEmail: String) {
+        mutableStateFor(provider).value = AuthState.Authenticated(accountEmail)
+        Timber.i("[AuthSM/$provider] -> Authenticated (interactive: $accountEmail)")
+    }
+
+    /**
+     * Restore prior state cleanly when the user intentionally cancels interactive auth.
+     */
+    fun onAuthCancelled(provider: CloudProvider, priorState: AuthState = AuthState.Idle) {
+        mutableStateFor(provider).value = priorState
+        Timber.i("[AuthSM/$provider] -> Cancelled (restored $priorState)")
     }
 
     /**

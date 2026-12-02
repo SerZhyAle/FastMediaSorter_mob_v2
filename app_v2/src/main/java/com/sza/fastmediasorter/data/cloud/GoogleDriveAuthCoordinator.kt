@@ -7,7 +7,9 @@ import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
 import com.sza.fastmediasorter.domain.identity.GoogleScope
 import com.sza.fastmediasorter.domain.identity.GoogleTokenResult
 import com.sza.fastmediasorter.domain.identity.PrimaryGoogleAccountState
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
@@ -228,8 +230,19 @@ class GoogleDriveAuthCoordinator(
     ): GoogleDriveHttpClient.ApiResponse {
         val response = httpClient.makeAuthenticatedRequest(url, method, token, body)
 
-        if (response.httpCode == 401 && retryCount < TOKEN_MAX_RETRY_ATTEMPTS) {
-            Timber.w("Received 401 Unauthorized (attempt ${retryCount + 1}/$TOKEN_MAX_RETRY_ATTEMPTS). Attempting Google Drive token refresh..")
+        if (isRetryableRateOrServerError(response.httpCode) && retryCount < TOKEN_MAX_RETRY_ATTEMPTS) {
+            currentCoroutineContext().ensureActive()
+            val delayMs = computeBackoffMs(response.retryAfterSeconds, retryCount)
+            Timber.w("Drive HTTP ${response.httpCode}; retrying in ${delayMs}ms (attempt ${retryCount + 1})")
+            delay(delayMs)
+            return makeAuthenticatedRequest(url, method, token, webClientIdResId, body, retryCount + 1)
+        }
+
+        if (response.httpCode == HTTP_UNAUTHORIZED && retryCount < TOKEN_MAX_RETRY_ATTEMPTS) {
+            Timber.w(
+                "Received 401 Unauthorized (attempt ${retryCount + 1}/$TOKEN_MAX_RETRY_ATTEMPTS). " +
+                    "Attempting Google Drive token refresh.."
+            )
 
             if (retryCount > 0) delay(TOKEN_RETRY_DELAY_MS)
 
@@ -245,10 +258,10 @@ class GoogleDriveAuthCoordinator(
                 return makeAuthenticatedRequest(url, method, token, webClientIdResId, body, retryCount + 1)
             }
 
-            Timber.e("All retry attempts exhausted ($TOKEN_MAX_RETRY_ATTEMPTS attempts). Returning 401 with detailed error.")
+            Timber.e("All retry attempts exhausted ($TOKEN_MAX_RETRY_ATTEMPTS attempts). Returning 401.")
             return GoogleDriveHttpClient.ApiResponse(
                 isSuccess = false,
-                httpCode = 401,
+                httpCode = HTTP_UNAUTHORIZED,
                 data = null,
                 errorMessage = context.getString(
                     R.string.cloud_auth_required,
@@ -258,6 +271,15 @@ class GoogleDriveAuthCoordinator(
         }
 
         return response
+    }
+
+    private fun isRetryableRateOrServerError(httpCode: Int?): Boolean =
+        httpCode == HTTP_TOO_MANY_REQUESTS || (httpCode != null && httpCode in HTTP_SERVER_MIN..HTTP_SERVER_MAX)
+
+    private fun computeBackoffMs(retryAfterSeconds: Long?, retryCount: Int): Long {
+        val defaultDelay = (BACKOFF_BASE_MS shl retryCount).coerceAtMost(MAX_RETRY_DELAY_MS)
+        val headerMs = retryAfterSeconds?.takeIf { it > 0L }?.let { it * MS_PER_SECOND }
+        return (headerMs ?: defaultDelay).coerceIn(BACKOFF_BASE_MS, MAX_RETRY_DELAY_MS)
     }
 
     private suspend fun resolveAccessToken(): String? {
@@ -297,5 +319,12 @@ class GoogleDriveAuthCoordinator(
         private const val TOKEN_REFRESH_THRESHOLD_MS = 50 * 60 * 1000L  // 50 minutes
         private const val TOKEN_MAX_RETRY_ATTEMPTS = 3
         private const val TOKEN_RETRY_DELAY_MS = 2000L
+        private const val BACKOFF_BASE_MS = 1000L
+        private const val MAX_RETRY_DELAY_MS = 30_000L
+        private const val MS_PER_SECOND = 1000L
+        private const val HTTP_UNAUTHORIZED = 401
+        private const val HTTP_TOO_MANY_REQUESTS = 429
+        private const val HTTP_SERVER_MIN = 500
+        private const val HTTP_SERVER_MAX = 599
     }
 }

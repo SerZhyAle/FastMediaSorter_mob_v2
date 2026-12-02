@@ -170,6 +170,21 @@ try {
     Assert-That ((Get-Snapshot $domain) -eq $before) '-Check wrote nothing while refusing on the carrier'
     Write-Text (Join-Path $domain 'vocabulary.version') "ICON-SET 0.1`n"
 
+    Write-Host 'a state drawn inline, with no drawable behind it'
+    $three = '{"id":"view.demo-toggle","group":"view","status":"proposed","rtl":"fixed","colour":"content","name":{"en":"Toggle","ru":"Tumbler","uk":"Tumbler"},"means":"A demo toggle.","shape":"filled square","states":{"off":"view.demo-toggle--off"},"glyph":{"svg":"' + $squareAmended + '","source":"fixture","states":{"off":"' + $circle + '"}}}'
+    Write-Text (Join-Path $domain 'vocabulary.jsonl') ((Get-Vocabulary $square) + $three + "`n")
+    $inline = Invoke-Exporter $catalog
+    $offGlyph = Join-Path $domain 'glyphs/view.demo-toggle--off.svg'
+    Assert-That ($inline.Exit -eq 0) 'a record whose state is drawn inline exports, exit 0'
+    Assert-That ((Test-Path -LiteralPath $offGlyph) -and ([System.IO.File]::ReadAllText($offGlyph) -match '<circle')) 'the inline state is written as <id>--<state>.svg from its own drawing'
+    Assert-That ((Invoke-Exporter $catalog -Check).Exit -eq 0) '-Check exits 0 after the inline-state run'
+    $orphan = $three -replace '"states":\{"off":"view\.demo-toggle--off"\},', ''
+    Write-Text (Join-Path $domain 'vocabulary.jsonl') ((Get-Vocabulary $square) + $orphan + "`n")
+    $undeclared = Invoke-Exporter $catalog -Check
+    Assert-That ($undeclared.Exit -eq 1 -and $undeclared.Output -match 'glyph\.states\.off names a state the record does not declare') 'an inline state the record does not declare is refused'
+    Write-Text (Join-Path $domain 'vocabulary.jsonl') (Get-Vocabulary $square)
+    $null = Invoke-Exporter $catalog
+
     Write-Host 'a catalog the exporter cannot read'
     $empty = Join-Path ([System.IO.Path]::GetTempPath()) ('icon-export-check-empty-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
     $null = New-Item -ItemType Directory -Force $empty

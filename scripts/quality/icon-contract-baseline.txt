@@ -41,7 +41,6 @@ label-glyph|app_v2|app_v2/src/main/res/layout/item_folder.xml|ic_resource_local|
 label-glyph|app_v2|app_v2/src/main/res/layout/widget_capture_ocr_panel.xml|ic_image|widget_camera_photos_label
 label-glyph|app_v2|app_v2/src/main/res/layout/widget_resource_launch.xml|ic_resource_local|resource
 label-glyph|app_v2|app_v2/src/main/res/layout/widget_tourist_info.xml|ic_compass|widget_tourist_label
-label-glyph|app_v2|app_v2/src/wearGms/AndroidManifest.xml|ic_watch|watch_listen_widget_label
 name-substitution|app_v2|app_launch_panel_action_remove|ru
 name-substitution|app_v2|app_launch_panel_action_remove|uk
 name-substitution|app_v2|data_transfer_direction_export|ru

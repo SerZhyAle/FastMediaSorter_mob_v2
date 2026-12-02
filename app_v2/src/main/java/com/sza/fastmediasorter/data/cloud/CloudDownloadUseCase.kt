@@ -59,11 +59,29 @@ class CloudDownloadUseCase @Inject constructor(
         destPath: String,
         fileName: String,
         progressCallback: ByteProgressCallback? = null
+    ): Boolean = downloadToPublic(
+        cloudPath = cloudPath,
+        destPath = destPath,
+        fileName = fileName,
+        overwrite = false,
+        progressCallback = progressCallback
+    )
+
+    /**
+     * Universal cloud->any download with explicit [overwrite] policy (defaults to false).
+     */
+    suspend fun downloadToPublic(
+        cloudPath: String,
+        destPath: String,
+        fileName: String,
+        overwrite: Boolean,
+        progressCallback: ByteProgressCallback? = null
     ): Boolean = downloadFromCloudTo(
         cloudPath = cloudPath,
         destPath = destPath,
         fileName = fileName,
-        progressCallback = progressCallback,
+        overwrite = overwrite,
+        progressCallback = progressCallback
     )
 
     /** Universal cloud->any download. [destPath] may be local, smb://, sftp://, or ftp://. */
@@ -71,35 +89,47 @@ class CloudDownloadUseCase @Inject constructor(
         cloudPath: String,
         destPath: String,
         fileName: String,
+        overwrite: Boolean,
         progressCallback: ByteProgressCallback? = null
     ): Boolean {
         val normalizedDestPath = normalizeNetworkPath(destPath)
-        Timber.d("downloadFromCloudTo: $cloudPath → $normalizedDestPath (orig: $destPath)")
+        Timber.d("downloadFromCloudTo: $cloudPath -> $normalizedDestPath (orig: $destPath)")
         // S0266: build a scope bound to the current suspend context so the cloud progress adapter
         // can launch onProgress emissions concurrently with the download stream.
         val downloadScope = kotlinx.coroutines.CoroutineScope(kotlin.coroutines.coroutineContext)
         val cloudProgressEmitter = adaptCloudProgress(progressCallback, downloadScope)
 
         val pathInfo = cloudPathParser.parseCloudPath(cloudPath)
-        if (pathInfo == null) {
+        val resolvedFileName = pathInfo?.let { resolveDisplayName(it, fileName) }
+        val conflict = resolvedFileName != null &&
+            !overwrite &&
+            getResourceType(normalizedDestPath) == ResourceType.LOCAL &&
+            File(normalizedDestPath, resolvedFileName).exists()
+
+        return if (pathInfo == null) {
             Timber.e("downloadFromCloudTo: Failed to parse cloud path: $cloudPath")
-            return false
-        }
-
-        val resolvedFileName = resolveDisplayName(pathInfo, fileName)
-
-        // Download to temp file first
-        val tempFile = File.createTempFile("cloud_download_", ".tmp", context.cacheDir)
-        return try {
-            downloadToTempFile(pathInfo, tempFile, cloudProgressEmitter) &&
-                writeTempFileToDestination(
-                    tempFile = tempFile,
-                    normalizedDestPath = normalizedDestPath,
-                    resolvedFileName = resolvedFileName,
-                    progressCallback = progressCallback
-                )
-        } finally {
-            tempFile.delete()
+            false
+        } else if (conflict) {
+            Timber.w(
+                "downloadFromCloudTo: local destination exists and overwrite=false: %s/%s",
+                normalizedDestPath,
+                resolvedFileName
+            )
+            false
+        } else {
+            val tempFile = File.createTempFile("cloud_download_", ".tmp", context.cacheDir)
+            try {
+                downloadToTempFile(pathInfo, tempFile, cloudProgressEmitter) &&
+                    writeTempFileToDestination(
+                        tempFile = tempFile,
+                        normalizedDestPath = normalizedDestPath,
+                        resolvedFileName = resolvedFileName!!,
+                        overwrite = overwrite,
+                        progressCallback = progressCallback
+                    )
+            } finally {
+                tempFile.delete()
+            }
         }
     }
 
@@ -154,11 +184,12 @@ class CloudDownloadUseCase @Inject constructor(
         tempFile: File,
         normalizedDestPath: String,
         resolvedFileName: String,
+        overwrite: Boolean,
         progressCallback: ByteProgressCallback?
     ): Boolean {
         val destType = getResourceType(normalizedDestPath)
         return when (destType) {
-            ResourceType.LOCAL -> moveToLocal(tempFile, normalizedDestPath, resolvedFileName)
+            ResourceType.LOCAL -> moveToLocal(tempFile, normalizedDestPath, resolvedFileName, overwrite)
             ResourceType.SMB -> uploadToSmb(tempFile, normalizedDestPath, resolvedFileName, progressCallback)
             ResourceType.SFTP -> uploadToSftp(tempFile, normalizedDestPath, resolvedFileName)
             ResourceType.FTP -> uploadToFtp(tempFile, normalizedDestPath, resolvedFileName, progressCallback)
@@ -177,24 +208,32 @@ class CloudDownloadUseCase @Inject constructor(
         }
     }
 
-    /** Move temp file to local destination. */
-    private fun moveToLocal(tempFile: File, destDir: String, resolvedFileName: String): Boolean {
-        if (!tempFile.exists()) {
-            Timber.w("downloadFromCloudTo: downloaded temp copy vanished before cloud->local transfer")
-            return false
-        }
+    /** Move temp file to local destination, respecting [overwrite]. */
+    private fun moveToLocal(
+        tempFile: File,
+        destDir: String,
+        resolvedFileName: String,
+        overwrite: Boolean
+    ): Boolean {
         val localFile = File(destDir, resolvedFileName)
-        localFile.parentFile?.mkdirs()
-        if (localFile.exists()) {
-            localFile.delete()
+        val blockedByConflict = localFile.exists() && !overwrite
+        Timber.d("S5091: local download overwrite=$overwrite exists=${localFile.exists()}")
+        val moved = if (!tempFile.exists()) {
+            Timber.w("downloadFromCloudTo: downloaded temp copy vanished before cloud->local transfer")
+            false
+        } else if (blockedByConflict) {
+            Timber.w("downloadFromCloudTo: refusing silent overwrite of ${localFile.absolutePath}")
+            false
+        } else {
+            localFile.parentFile?.mkdirs()
+            if (localFile.exists()) localFile.delete()
+            moveOrCopy(tempFile, localFile, overwrite)
         }
-        return if (moveOrCopy(tempFile, localFile)) {
+        if (moved) {
             Timber.i("downloadFromCloudTo: SUCCESS - wrote to local ${localFile.absolutePath}")
             MediaStoreNotifier.notifyFile(context, localFile.absolutePath, "cloud-download")
-            true
-        } else {
-            false
         }
+        return moved
     }
 
     /**
@@ -203,10 +242,10 @@ class CloudDownloadUseCase @Inject constructor(
      * volume when large cloud APKs are classified. renameTo is atomic and same-volume only; fall back
      * to copy across volumes.
      */
-    private fun moveOrCopy(tempFile: File, localFile: File): Boolean {
+    private fun moveOrCopy(tempFile: File, localFile: File, overwrite: Boolean): Boolean {
         if (tempFile.renameTo(localFile)) return true
         return try {
-            tempFile.copyTo(localFile, overwrite = true)
+            tempFile.copyTo(localFile, overwrite = overwrite)
             true
         } catch (e: java.io.IOException) {
             Timber.w(e, "downloadFromCloudTo: cloud->local transfer failed")

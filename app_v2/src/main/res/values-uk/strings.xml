@@ -1871,7 +1871,7 @@
 
     <!-- Device Profile Onboarding (S0327) -->
     <string name="profile_picker_title">Виберіть профіль пристрою</string>
-    <string name="system_info_copy_full_report">Скопіювати повний звіт</string>
+    <string name="system_info_copy_full_report">Копіювати повний звіт</string>
     <string name="system_info_reveal_confirm_title">Скопіювати повний звіт?</string>
     <string name="system_info_reveal_confirm_message">До копії увійдуть чутливі дані (хеш підпису, локальні адреси, точки монтування). Продовжити?</string>
     <string name="audio_next_track_loading">Завантажується наступний трек..</string>

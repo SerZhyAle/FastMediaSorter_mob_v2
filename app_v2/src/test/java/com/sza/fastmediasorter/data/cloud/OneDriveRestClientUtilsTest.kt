@@ -120,4 +120,28 @@ class OneDriveRestClientUtilsTest {
         assertEquals(2, files.size)
         assertEquals("B", files[1].id)
     }
+
+    @Test
+    fun `upload session threshold and conflict behavior match CLOUD-SOURCES`() {
+        assertFalse(OneDriveRestClientUtils.shouldUseUploadSession(4L * 1024L * 1024L - 1L))
+        assertTrue(OneDriveRestClientUtils.shouldUseUploadSession(4L * 1024L * 1024L))
+        assertEquals("fail", OneDriveRestClientUtils.buildConflictBehavior(overwrite = false))
+        assertEquals("replace", OneDriveRestClientUtils.buildConflictBehavior(overwrite = true))
+    }
+
+    @Test
+    fun `redactUrlForLog removes query and parses retry-after and copy monitor state`() {
+        val redacted = OneDriveRestClientUtils.redactUrlForLog(
+            java.net.URL("https://graph.microsoft.com/v1.0/monitor/abc?secret=xyz&sig=123")
+        )
+        assertEquals("https://graph.microsoft.com/v1.0/monitor/abc", redacted)
+        assertEquals(5000L, OneDriveRestClientUtils.parseRetryAfterMs("5", 1000L, 30000L))
+        assertEquals(30000L, OneDriveRestClientUtils.parseRetryAfterMs("90", 1000L, 30000L))
+
+        val completed = OneDriveRestClientUtils.parseCopyMonitorStatus(
+            """{"status":"completed","resourceId":"item-99"}"""
+        )
+        assertTrue(completed is OneDriveRestClientUtils.CopyMonitorState.Completed)
+        assertEquals("item-99", (completed as OneDriveRestClientUtils.CopyMonitorState.Completed).resourceId)
+    }
 }

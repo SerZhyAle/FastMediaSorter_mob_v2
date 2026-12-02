@@ -128,4 +128,13 @@ class GoogleDriveRestClientUtilsTest {
         assertFalse(GoogleDriveRestClientUtils.shouldDownloadContentAsThumbnail(driveFile("image/jpeg", 0L)))
         assertFalse(GoogleDriveRestClientUtils.shouldDownloadContentAsThumbnail(driveFile(null, 2048L)))
     }
+
+    @Test
+    fun `isVirtualWorkspaceDocument distinguishes native workspace docs from normal blobs`() {
+        assertTrue(GoogleDriveRestClientUtils.isVirtualWorkspaceDocument("application/vnd.google-apps.document"))
+        assertTrue(GoogleDriveRestClientUtils.isVirtualWorkspaceDocument("application/vnd.google-apps.spreadsheet"))
+        assertFalse(GoogleDriveRestClientUtils.isVirtualWorkspaceDocument("application/vnd.google-apps.folder"))
+        assertFalse(GoogleDriveRestClientUtils.isVirtualWorkspaceDocument("image/jpeg"))
+        assertFalse(GoogleDriveRestClientUtils.isVirtualWorkspaceDocument(null))
+    }
 }

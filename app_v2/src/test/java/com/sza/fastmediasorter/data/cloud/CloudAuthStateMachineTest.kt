@@ -88,4 +88,27 @@ class CloudAuthStateMachineTest {
         val currentState = stateMachine.stateOf(CloudProvider.GOOGLE_DRIVE).value
         assertEquals(CloudAuthStateMachine.AuthState.Idle, currentState)
     }
+
+    @Test
+    fun `authenticateOrRestore preserves prior Authenticated state when user cancels`() = runTest {
+        val existingAccount = "owner@gmail.com"
+        stateMachine.onAuthenticated(CloudProvider.GOOGLE_DRIVE, existingAccount)
+        coEvery { googleDriveClient.tryRestoreFromStorage() } returns false
+        coEvery { googleDriveClient.authenticate() } returns AuthResult.Cancelled
+
+        val result = stateMachine.authenticateOrRestore(CloudProvider.GOOGLE_DRIVE)
+
+        assertTrue(result is CloudResult.Error)
+        val currentState = stateMachine.stateOf(CloudProvider.GOOGLE_DRIVE).value
+        assertTrue(currentState is CloudAuthStateMachine.AuthState.Authenticated)
+        assertEquals(existingAccount, (currentState as CloudAuthStateMachine.AuthState.Authenticated).accountEmail)
+    }
+
+    @Test
+    fun `onAuthCancelled restores prior state without failing`() = runTest {
+        val prior = CloudAuthStateMachine.AuthState.Authenticated("user@dropbox.com")
+        stateMachine.onAuthCancelled(CloudProvider.DROPBOX, prior)
+
+        assertEquals(prior, stateMachine.stateOf(CloudProvider.DROPBOX).value)
+    }
 }
