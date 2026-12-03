@@ -40,19 +40,31 @@ class WelcomeTvNavigationManager(
     fun handleHorizontal(direction: Int, forward: Boolean): Boolean {
         val focused = focusedView()
         val scope = horizontalScope(focused)
-        // Focus on the pager container (typical after the very first D-pad key): pull it into the page
-        // instead of flipping, so the in-page pickers become reachable without a TAB key.
-        if (scope == null && enterPageFromContainer()) return true
-        val neighbour = if (focused != null && scope != null) {
-            FocusFinder.getInstance().findNextFocus(scope, focused, direction)
-        } else {
-            null
-        }
-        return if (neighbour != null && neighbour !== focused) {
-            neighbour.requestFocus()
-            true
-        } else {
-            flipPage(forward)
+        return when {
+            focused === binding.btnSkip && forward -> {
+                binding.btnWelcomeHelp.requestFocus()
+                true
+            }
+            focused === binding.btnWelcomeHelp && !forward -> {
+                binding.btnSkip.requestFocus()
+                true
+            }
+            // Focus on the pager container (typical after the very first D-pad key): pull it into the page
+            // instead of flipping, so the in-page pickers become reachable without a TAB key.
+            scope == null && enterPageFromContainer() -> true
+            else -> {
+                val neighbour = if (focused != null && scope != null) {
+                    FocusFinder.getInstance().findNextFocus(scope, focused, direction)
+                } else {
+                    null
+                }
+                if (neighbour != null && neighbour !== focused) {
+                    neighbour.requestFocus()
+                    true
+                } else {
+                    flipPage(forward)
+                }
+            }
         }
     }
 
@@ -62,6 +74,12 @@ class WelcomeTvNavigationManager(
      */
     fun handleVertical(direction: Int): Boolean {
         val focused = focusedView()
+        if (focused === binding.btnSkip || focused === binding.btnWelcomeHelp) {
+            if (direction == View.FOCUS_DOWN) {
+                enterPageFromContainer()
+            }
+            return true
+        }
         val bar = binding.layoutBottomNav
         val page = currentPageGroup()
         val inBar = focused != null && isDescendantOf(focused, bar)
@@ -201,9 +219,10 @@ class WelcomeTvNavigationManager(
         target.requestFocus()
     }
 
-    /** Visible, focusable controls of the slider in TAB order: help action, page content, bottom bar. */
+    /** Visible, focusable controls of the slider in TAB order: skip, help action, page content, bottom bar. */
     private fun sliderFocusables(): List<View> {
         val list = ArrayList<View>()
+        list.add(binding.btnSkip)
         list.add(binding.btnWelcomeHelp)
         currentPageGroup()?.addFocusables(list, View.FOCUS_FORWARD)
         binding.layoutBottomNav.addFocusables(list, View.FOCUS_FORWARD)

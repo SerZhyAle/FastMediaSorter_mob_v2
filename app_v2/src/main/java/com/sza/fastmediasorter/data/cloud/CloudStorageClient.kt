@@ -49,7 +49,13 @@ sealed class AuthResult {
  */
 sealed class CloudResult<out T> {
     data class Success<T>(val data: T) : CloudResult<T>()
-    data class Error(val message: String, val cause: Throwable? = null) : CloudResult<Nothing>()
+
+    /** [isNotFound] marks a provider's own "no such item"; any other error leaves existence unknown. */
+    data class Error(
+        val message: String,
+        val cause: Throwable? = null,
+        val isNotFound: Boolean = false
+    ) : CloudResult<Nothing>()
 }
 
 /**

@@ -64,6 +64,12 @@ internal class StreamQualityStepDownController {
 
     private var probeState: ProbeState = ProbeState.Idle
 
+    // S5110: playback-episode classification moved here from StreamPlaybackHelper so startup
+    // buffering, paused buffering, and seek-induced rebuffers are excluded in pure Kotlin.
+    private var hadFirstFrame = false
+    private var stallOpen = false
+    private var lastSeekAtMs: Long? = null
+
     val isProbeOpen: Boolean get() = probeState is ProbeState.Open
 
     val renditionCount: Int get() = ladder.size
@@ -128,6 +134,56 @@ internal class StreamQualityStepDownController {
             ladder.indexOfLast { it.bitrateBps in 1..remembered.bitrateBps }
         }
         return resolved.takeIf { it >= 0 }
+    }
+
+    /** S5110: mark that the first video frame has rendered; only later buffering can be a stall. */
+    fun onFirstFrame() {
+        hadFirstFrame = true
+    }
+
+    /**
+     * S5110: record a seek discontinuity at [nowMs]. Clears any open stall episode and arms the
+     * short seek-rebuffer grace window so the buffering immediately following the seek is ignored.
+     */
+    fun onSeek(nowMs: Long) {
+        lastSeekAtMs = nowMs
+        stallOpen = false
+    }
+
+    /**
+     * S5110: classify a `STATE_BUFFERING` entry at [nowMs]. Startup buffering (before the first
+     * frame), paused buffering (`!playWhenReady`), and buffering triggered right after a seek are
+     * excluded per `STREAM-PLAYBACK` 0.1 F100 rule 2.2.2.
+     */
+    fun onBuffering(nowMs: Long, playWhenReady: Boolean = true) {
+        if (!hadFirstFrame || !playWhenReady) return
+        val seekAt = lastSeekAtMs
+        if (seekAt != null) {
+            lastSeekAtMs = null
+            val sinceSeekMs = nowMs - seekAt
+            if (sinceSeekMs >= 0 && sinceSeekMs <= SEEK_REBUFFER_GRACE_MS) {
+                stallOpen = false
+                return
+            }
+        }
+        stallOpen = true
+    }
+
+    /**
+     * S5110: handle a `STATE_READY` transition at [nowMs]. Clears any pending seek marker and
+     * forwards only genuine post-first-frame stalls to [registerStall].
+     */
+    fun onReady(nowMs: Long, playing: Rendition? = null): Cap? {
+        lastSeekAtMs = null
+        if (!stallOpen) return null
+        stallOpen = false
+        return registerStall(nowMs, playing)
+    }
+
+    /** S5110: clear transient buffering/seek state when playback stops or ends. */
+    fun onPlaybackReset() {
+        stallOpen = false
+        lastSeekAtMs = null
     }
 
     /**
@@ -292,5 +348,9 @@ internal class StreamQualityStepDownController {
         // A probe must outlive the window a stall cluster needs to form, or "it survived" would only mean
         // "nothing had time to go wrong yet" - hence the same span the step-down rule already decays over.
         const val PROBE_OBSERVATION_WINDOW_MS = STALL_DECAY_WINDOW_MS
+
+        // Media3 emits DISCONTINUITY_REASON_SEEK right before STATE_BUFFERING when a seek stalls;
+        // bounding the association prevents an in-buffer seek from masking a real stall minutes later.
+        const val SEEK_REBUFFER_GRACE_MS = 2_000L
     }
 }

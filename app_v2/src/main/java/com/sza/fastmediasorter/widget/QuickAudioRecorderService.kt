@@ -274,15 +274,16 @@ class QuickAudioRecorderService : Service() {
     /** Mirrors the Browse mic upload routing: copy the clip to a network/cloud resource. */
     private suspend fun uploadToResource(tempFile: File, name: String, resource: MediaResource): Boolean {
         val sourceUri = Uri.fromFile(tempFile)
-        val destUri = Uri.parse(resource.path.trimEnd('/') + '/' + Uri.encode(name))
+        // The strategies read Uri.toString() undecoded, so the name goes in raw.
+        val destUri = Uri.parse(resource.path.trimEnd('/') + '/' + name)
         return when (resource.type) {
-            ResourceType.FTP -> localToFtpStrategy.copy(sourceUri, destUri, true, null, null)
-            ResourceType.SMB -> localToSmbStrategy.copy(sourceUri, destUri, true, null, null)
-            ResourceType.SFTP -> localToSftpStrategy.copy(sourceUri, destUri, true, null, null)
+            ResourceType.FTP -> localToFtpStrategy.copy(sourceUri, destUri, false, null, null)
+            ResourceType.SMB -> localToSmbStrategy.copy(sourceUri, destUri, false, null, null)
+            ResourceType.SFTP -> localToSftpStrategy.copy(sourceUri, destUri, false, null, null)
             ResourceType.CLOUD -> cloudOperationStrategy.copyFile(
                 tempFile.absolutePath,
                 resource.path.trimEnd('/') + '/' + name,
-                true,
+                false,
                 null,
             ).isSuccess
             else -> false

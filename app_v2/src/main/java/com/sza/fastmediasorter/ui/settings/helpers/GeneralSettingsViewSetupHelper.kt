@@ -24,6 +24,7 @@ import com.sza.fastmediasorter.domain.model.PowerSavingTrigger
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.UnitSystem
 import com.sza.fastmediasorter.domain.usecase.EnsureAllFilesPredefinedResourceUseCase
+import com.sza.fastmediasorter.ui.common.dialog.AppDialog
 import com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
 import com.sza.fastmediasorter.ui.statistics.StatisticsActivity
 import com.sza.fastmediasorter.util.showBoundTo
@@ -79,18 +80,35 @@ class GeneralSettingsViewSetupHelper(
         setupActionButtons()
     }
 
+    // The switch goes back to on before the dialog opens: the shared destructive dialog has no cancel
+    // callback, so a dismissed confirmation must never leave the switch showing off.
+    private fun confirmStatisticsSwitchOff() {
+        binding.rowEnableStatistics.setCheckedSilently(true)
+        AppDialog.destructive(
+            owner = fragment,
+            context = fragment.requireContext(),
+            title = fragment.getString(R.string.statistics_switch_off_title),
+            message = fragment.getString(R.string.statistics_switch_off_body),
+            confirmLabel = fragment.getString(R.string.statistics_switch_off_confirm),
+        ) { viewModel.setStatisticsCollectionEnabled(false) }
+    }
+
     private fun setupSwitches() {
         setupAllFilesResourceButton()
         binding.rowEnableFavorites.setOnCheckedChangeListener { isChecked ->
             if (isUpdatingSpinner.get()) return@setOnCheckedChangeListener
             viewModel.updateSettings { it.withPrograms { copy(enableFavorites = isChecked) } }
         }
-        // S0473: opt-in statistics. Routed through a dedicated VM method (not updateSettings) so the
-        // off-toggle also wipes detailed activity; the VM does the work off the UI thread.
+        // S0473: the statistics switch. Routed through a dedicated VM method (not updateSettings) so the
+        // switch-off scenario also erases detailed activity; the VM does the work off the UI thread.
         binding.rowEnableStatistics.setOnCheckedChangeListener { isChecked ->
             if (isUpdatingSpinner.get()) return@setOnCheckedChangeListener
             if (viewModel.settings.value.enableStatistics == isChecked) return@setOnCheckedChangeListener
-            viewModel.setStatisticsCollectionEnabled(isChecked)
+            if (isChecked) {
+                viewModel.setStatisticsCollectionEnabled(true)
+            } else {
+                confirmStatisticsSwitchOff()
+            }
         }
         // S1045: secure-sensitive-screens toggle (default ON) - plain settings write like enableFavorites.
         binding.rowSecureSensitiveScreens.setOnCheckedChangeListener { isChecked ->
@@ -227,17 +245,13 @@ class GeneralSettingsViewSetupHelper(
     }
 
     /**
-     * S0473 Phase 04: the "Statistics" navigation row sitting under the opt-in toggle. The row is
-     * only meaningful while collection is on (strategic ADR-3), so its visibility tracks
-     * [com.sza.fastmediasorter.domain.model.AppSettings.enableStatistics] reactively - turning the
-     * toggle off hides it again without a screen reload. Click opens the dashboard activity.
+     * The "Statistics" navigation row under the opt-in toggle. It stays visible with collection
+     * off, because the dashboard still presents the always-on Usage baseline (contract
+     * USAGE-STATISTICS 0.1 rule 2); this supersedes the earlier hide-when-off rule (S0473 ADR-3).
      */
     private fun setupStatisticsRow() {
         binding.rowOpenStatistics.setOnRowClickListener {
             fragment.startActivity(Intent(fragment.requireContext(), StatisticsActivity::class.java))
-        }
-        fragment.viewLifecycleOwner.collectOnLifecycle(viewModel.settings) { settings ->
-            binding.rowOpenStatistics.isVisible = settings.enableStatistics
         }
     }
 
@@ -510,7 +524,7 @@ class GeneralSettingsViewSetupHelper(
         }
 
         binding.btnExportSettings.setOnClickListener { importExportHelper.showExportSettingsConfirmation() }
-        binding.btnImportSettings.setOnClickListener { importExportHelper.showImportSettingsConfirmation() }
+        binding.btnImportSettings.setOnClickListener { importExportHelper.showImportSettingsChoice() }
 
         logHelper.setupButtons()
 

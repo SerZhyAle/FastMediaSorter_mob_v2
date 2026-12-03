@@ -5,7 +5,11 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import com.sza.fastmediasorter.wear.domain.model.SosMorseCadence
 import com.sza.fastmediasorter.wear.domain.model.SosSirenWaveform
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -27,25 +31,72 @@ import javax.inject.Singleton
  * sound through a silenced watch, and leaving the owner's alarm volume changed would be its own defect.
  */
 @Singleton
-class SosSoundGenerator @Inject constructor() {
+class SosSoundGenerator @Inject constructor(
+    private val signalClock: SosSignalClock,
+) {
 
     private var track: AudioTrack? = null
     private var restoreAlarmVolume: Int? = null
+    private val availableState = MutableStateFlow(true)
+
+    /**
+     * S5141: false once an attempt to open the siren failed, true again after one succeeded. Only an
+     * attempt can tell, so the arming screen names the failure after the fact and stops offering the
+     * sound-only mode.
+     */
+    val available: StateFlow<Boolean> = availableState.asStateFlow()
 
     /** Idempotent: a second call while the siren runs is a no-op rather than a second track. */
     fun start(context: Context) {
         if (track != null) return
         raiseAlarmVolume(context)
         runCatching { buildLoopingTrack() }
-            .onFailure { Timber.w(it, "SosSoundGenerator: could not open the alarm track") }
+            .mapCatching { built -> playInPhase(built) }
+            .onFailure { failure ->
+                Timber.w(failure, "SosSoundGenerator: could not open the alarm track")
+                availableState.value = false
+                // No siren to stop later, so the raised channel has to be given back now.
+                restoreAlarmVolume(context)
+            }
             .onSuccess { built ->
                 track = built
-                built.play()
+                availableState.value = true
             }
+    }
+
+    /**
+     * Seeks the looped buffer to the signal's current phase before it plays, then lends the clock the
+     * speaker's position (S5141, research/02).
+     *
+     * The position is taken as a delta from the head read right after `play()`: a STATIC track reports
+     * frames played since reset on current releases and the offset inside the buffer on older ones, and
+     * the delta plus the start offset names the same phase under both readings.
+     */
+    private fun playInPhase(built: AudioTrack): AudioTrack {
+        val cycleFrames = (SosMorseCadence.cycleMs * SAMPLE_RATE_HZ / MILLIS_PER_SECOND).toInt()
+        val offsetFrames = (signalClock.positionMs() * SAMPLE_RATE_HZ / MILLIS_PER_SECOND).toInt()
+            .coerceIn(0, cycleFrames - 1)
+        try {
+            built.setPlaybackHeadPosition(offsetFrames)
+            built.play()
+            check(built.playState == AudioTrack.PLAYSTATE_PLAYING) { "alarm track did not start playing" }
+        } catch (e: IllegalStateException) {
+            built.release()
+            throw e
+        }
+        val headAtStart = built.playbackHeadPosition
+        signalClock.attachAudio {
+            runCatching {
+                val frames = Math.floorMod(offsetFrames + built.playbackHeadPosition - headAtStart, cycleFrames)
+                frames * MILLIS_PER_SECOND / SAMPLE_RATE_HZ
+            }.getOrNull()
+        }
+        return built
     }
 
     /** Safe to call when nothing is playing, so the caller never has to track state of its own. */
     fun stop(context: Context) {
+        if (track != null) signalClock.detachAudio()
         track?.let { active ->
             runCatching {
                 active.stop()
@@ -111,7 +162,9 @@ class SosSoundGenerator @Inject constructor() {
         val manager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
         val max = manager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
         val baseline = runCatching { manager.getStreamVolume(AudioManager.STREAM_ALARM) }.getOrNull() ?: return
-        restoreAlarmVolume = baseline
+        // S5141, as on the phone (S3333): a start whose track failed to open used to leave the channel
+        // raised, so a later start would read the raised value; only the first baseline is the owner's own.
+        if (restoreAlarmVolume == null) restoreAlarmVolume = baseline
         runCatching { manager.setStreamVolume(AudioManager.STREAM_ALARM, max, 0) }
             .onFailure { Timber.w(it, "SosSoundGenerator: the watch alarm channel refused a direct set") }
         var reached = currentAlarmVolume(manager, baseline)
@@ -186,5 +239,7 @@ class SosSoundGenerator @Inject constructor() {
         const val SAMPLE_RATE_HZ = 22_050
 
         const val INFINITE_LOOP = -1
+
+        const val MILLIS_PER_SECOND = 1_000L
     }
 }

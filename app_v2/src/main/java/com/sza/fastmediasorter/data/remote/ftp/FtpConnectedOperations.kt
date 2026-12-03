@@ -367,6 +367,23 @@ class FtpConnectedOperations(
             Timber.i("FTP directory created: $remotePath")
         }
 
+    /** S5196: true when [remotePath] lists a file; a failure means the server did not answer. */
+    suspend fun fileExists(remotePath: String): Result<Boolean> = withContext(Dispatchers.IO) {
+        synchronized(mutex) {
+            try {
+                val client = getClient() ?: return@withContext notConnected()
+                Result.success(FtpDirectoryScanner.listForExistence(client, remotePath).any { it.isFile })
+            } catch (e: IOException) {
+                Timber.e(e, "FTP file exists check failed: $remotePath")
+                Result.failure(e)
+            } catch (e: Exception) {
+                e.rethrowIfCancellation()
+                Timber.e(e, "FTP file exists check error: $remotePath")
+                Result.failure(e)
+            }
+        }
+    }
+
     suspend fun directoryExists(remotePath: String): Result<Boolean> = withContext(Dispatchers.IO) {
         synchronized(mutex) {
             try {

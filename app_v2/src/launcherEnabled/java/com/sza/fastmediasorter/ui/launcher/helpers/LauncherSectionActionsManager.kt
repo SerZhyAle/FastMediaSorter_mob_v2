@@ -16,6 +16,9 @@ import com.sza.fastmediasorter.util.showBoundToHost
  * delete. Lifted out of `LauncherHomeActivity` unchanged; the activity kept no logic of its own here, it
  * merely hosted three private methods that only ever talk to the section model (Rule 3).
  *
+ * S5193: while editing, the menu also removes the header alone. A header carries no remove badge, and
+ * Delete takes the section's cells with it, so this row is the only way to keep them.
+ *
  * @param currentColumns the grid width resort needs, read at the moment the user picks it rather than
  *   captured, because a rotation between opening the sheet and tapping the row changes it.
  */
@@ -44,7 +47,16 @@ class LauncherSectionActionsManager(
             )
             // S3204: reordering belongs to desktop editing, where touch and mouse drag the whole section.
             // These rows are the same move for input that cannot aim a drop - keyboard, D-pad, TalkBack.
-            if (viewModel.editMode.value) addAll(moveItems())
+            if (viewModel.editMode.value) {
+                addAll(moveItems())
+                add(
+                    LauncherSectionActionsSheet.ActionItem(
+                        action = LauncherSectionActionsSheet.Action.REMOVE_HEADER,
+                        label = activity.getString(R.string.launcher_section_action_remove_header),
+                        iconResId = R.drawable.ic_remove_circle_outline,
+                    ),
+                )
+            }
             add(
                 LauncherSectionActionsSheet.ActionItem(
                     action = LauncherSectionActionsSheet.Action.DELETE,
@@ -62,6 +74,7 @@ class LauncherSectionActionsManager(
                     viewModel.swapSectionWithNeighbour(cellUi.cell.id, moveUp = true)
                 LauncherSectionActionsSheet.Action.MOVE_DOWN ->
                     viewModel.swapSectionWithNeighbour(cellUi.cell.id, moveUp = false)
+                LauncherSectionActionsSheet.Action.REMOVE_HEADER -> viewModel.removeCell(cellUi.cell.id)
                 LauncherSectionActionsSheet.Action.DELETE -> confirmDelete(cellUi)
             }
         }

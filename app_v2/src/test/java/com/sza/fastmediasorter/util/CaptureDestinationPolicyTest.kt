@@ -49,26 +49,10 @@ class CaptureDestinationPolicyTest {
     }
 
     @Test
-    fun `resolveMicDestination returns selected writable folder`() {
-        val dir = newRealDir()
-        val resource = writableFolder(path = dir.absolutePath)
-
-        assertEquals(dir.absolutePath, CaptureDestinationPolicy.resolveMicDestination(resource).absolutePath)
-    }
-
-    @Test
-    fun `resolveMicDestination falls back to Recordings when selection is null`() {
+    fun `defaultRecordingsDirectory is the platform Recordings folder`() {
         val expected = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_RECORDINGS)
 
-        assertEquals(expected.absolutePath, CaptureDestinationPolicy.resolveMicDestination(null).absolutePath)
-    }
-
-    @Test
-    fun `resolveMicDestination falls back to Recordings when selection is read-only`() {
-        val expected = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_RECORDINGS)
-        val resource = writableFolder(path = newRealDir().absolutePath, isReadOnly = true)
-
-        assertEquals(expected.absolutePath, CaptureDestinationPolicy.resolveMicDestination(resource).absolutePath)
+        assertEquals(expected.absolutePath, CaptureDestinationPolicy.defaultRecordingsDirectory().absolutePath)
     }
 
     @Test
@@ -98,14 +82,6 @@ class CaptureDestinationPolicyTest {
         val resource = writableFolder(path = LocalMediaScanner.VIRTUAL_PATH_ALL_IMAGES)
 
         assertEquals(expected.absolutePath, CaptureDestinationPolicy.resolveCameraDestination(resource).absolutePath)
-    }
-
-    @Test
-    fun `quick voice and mic share the recordings folder`() {
-        assertEquals(
-            CaptureDestinationPolicy.resolveMicDestination(null).absolutePath,
-            CaptureDestinationPolicy.resolveQuickVoiceDestination().absolutePath,
-        )
     }
 
     @Test

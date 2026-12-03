@@ -316,7 +316,7 @@ class BrowseStateUiUpdater(
             binding.btnResourceAction.isFocusable = true
             binding.btnResourceAction.visibility = View.VISIBLE
             binding.btnResourceAction.setOnClickListener {
-                if (!stateResource.accessPin.isNullOrBlank()) {
+                if (stateResource.isPinProtected) {
                     passwordManager.checkResourcePin(stateResource) {
                         onLaunchEditResource(stateResource.id)
                     }

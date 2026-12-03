@@ -9,7 +9,7 @@ import javax.inject.Inject
  * S3161: the platform answer for [MediaAddressResolver], delegated rather than re-implemented.
  *
  * `LocalFileAccess` already decides existence for both a content address and a plain path, and a
- * second spelling of that decision would drift from the one the transfer pipeline trusts.
+ * second spelling of that decision would drift from it.
  */
 class ContentMediaAddressResolver @Inject constructor(
     private val localFileAccess: LocalFileAccess

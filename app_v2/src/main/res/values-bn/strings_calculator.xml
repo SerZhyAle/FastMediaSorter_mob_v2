@@ -45,7 +45,6 @@
     <string name="calculator_history_cleared">ইতিহাস মুছে গেছে।</string>
     <string name="calculator_history_empty">এখনো কোনো ইতিহাস নেই।</string>
     <string name="calculator_history_save_failed">ইতিহাস রক্ষা করা যায়নি।</string>
-    <string name="calculator_history_saved_to_downloads">ইতিহাস ডাউনলোডে সংরক্ষিত হয়েছে: %1$s</string>
     <string name="calculator_open_settings">সেটিংস খুলুন</string>
     <string name="calculator_share_result_no_target">ফলাফল পাঠানোর জন্য কোনো অ্যাপ উপলব্ধ নেই।</string>
     <string name="calculator_title">ক্যালকুলেটর</string>

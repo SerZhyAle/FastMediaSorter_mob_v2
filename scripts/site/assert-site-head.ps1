@@ -73,11 +73,11 @@ Set-StrictMode -Version Latest
 $Scope = @($Scope -split ',' | ForEach-Object { $_.Trim().ToLowerInvariant() } | Where-Object { $_ })
 $unknown = @($Scope | Where-Object { $_ -notin 'landing', 'portal', 'docs' })
 if ($unknown.Count -gt 0 -or $Scope.Count -eq 0) {
-    Write-Output "assert-site-head: unknown -Scope '$($unknown -join ',')'; expected landing, portal, docs"
+    Write-Output "assert-site-head: COULD NOT VERIFY - unknown -Scope '$($unknown -join ',')'; expected landing, portal, docs"
     exit 2
 }
 if (-not (Test-Path -LiteralPath $Root -PathType Container)) {
-    Write-Output "assert-site-head: root not found: $Root"
+    Write-Output "assert-site-head: COULD NOT VERIFY - root not found: $Root"
     exit 2
 }
 $Root = (Resolve-Path -LiteralPath $Root).Path
@@ -260,7 +260,7 @@ function Get-FrontMatter([string]$path) {
 function Test-DocsSet {
     $layoutRel = '_layouts/doc.html'
     $layoutPath = Join-Path $Root $layoutRel
-    if (-not (Test-Path -LiteralPath $layoutPath)) { Write-Output "assert-site-head: $layoutRel not found"; exit 2 }
+    if (-not (Test-Path -LiteralPath $layoutPath)) { Write-Output "assert-site-head: COULD NOT VERIFY - $layoutRel not found"; exit 2 }
     $layout = [IO.File]::ReadAllText($layoutPath)
     $required = [ordered]@{
         'title'       = '<title>'
@@ -284,7 +284,7 @@ function Test-DocsSet {
     # The registry decides which docs are product pages; developer documents Jekyll also serves are
     # finding F10's business (exclude them from the build), not this head's.
     $registryPath = Join-Path $Root 'docs/DOCUMENT_REGISTRY.jsonl'
-    if (-not (Test-Path -LiteralPath $registryPath)) { Write-Output 'assert-site-head: docs/DOCUMENT_REGISTRY.jsonl not found'; exit 2 }
+    if (-not (Test-Path -LiteralPath $registryPath)) { Write-Output 'assert-site-head: COULD NOT VERIFY - docs/DOCUMENT_REGISTRY.jsonl not found'; exit 2 }
     $patterns = @(Get-Content -LiteralPath $registryPath | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json } |
         Where-Object { $_.published -eq $true -and $_.indexable -eq $true } | ForEach-Object { @($_.paths) } |
         Where-Object { $_ -like 'docs/*.md' -and $_ -notlike 'docs/*/*' })
@@ -304,12 +304,12 @@ function Test-DocsSet {
 $judged = 0
 if ('landing' -in $Scope) {
     $landings = @(Get-ChildItem -LiteralPath $Root -Filter 'index*.html' -File)
-    if ($landings.Count -eq 0) { Write-Output 'assert-site-head: no landing page found'; exit 2 }
+    if ($landings.Count -eq 0) { Write-Output 'assert-site-head: COULD NOT VERIFY - no landing page found'; exit 2 }
     foreach ($f in $landings) { Test-RenderedPage $f.Name 'landing'; $judged++ }
 }
 if ('portal' -in $Scope) {
     $portalRoot = Join-Path $Root 'documentation'
-    if (-not (Test-Path -LiteralPath $portalRoot)) { Write-Output 'assert-site-head: documentation/ not found'; exit 2 }
+    if (-not (Test-Path -LiteralPath $portalRoot)) { Write-Output 'assert-site-head: COULD NOT VERIFY - documentation/ not found'; exit 2 }
     foreach ($f in Get-ChildItem -LiteralPath $portalRoot -Filter '*.html' -File -Recurse) {
         $rel = [IO.Path]::GetRelativePath($Root, $f.FullName).Replace('\', '/')
         Test-RenderedPage $rel 'portal'

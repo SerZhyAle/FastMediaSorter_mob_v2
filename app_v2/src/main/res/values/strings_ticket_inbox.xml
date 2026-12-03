@@ -53,4 +53,7 @@
     <string name="ticket_inbox_restore_confirm_title">Replace current draft?</string>
     <string name="ticket_inbox_restore_confirm_message">Loading this ticket will replace the text and attachments currently in the form.</string>
     <string name="ticket_inbox_restore_confirm_action">Replace</string>
+    <string name="ticket_inbox_voice_caption">Record</string>
+    <string name="ticket_inbox_attach_caption">File</string>
+    <string name="ticket_inbox_logs_caption">Log</string>
 </resources>

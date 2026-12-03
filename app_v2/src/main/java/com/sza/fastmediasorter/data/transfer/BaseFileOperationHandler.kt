@@ -9,6 +9,7 @@ import androidx.annotation.RequiresApi
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.transfer.strategy.TrashRenameUnavailableException
+import com.sza.fastmediasorter.data.transfer.strategy.newWriteRefusal
 import com.sza.fastmediasorter.data.transfer.trash.TrashFolderContract
 import com.sza.fastmediasorter.domain.transfer.FileOperationError
 import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
@@ -334,8 +335,8 @@ abstract class BaseFileOperationHandler(
     }
 
     private suspend fun copyCrossProtocol(sourcePath: String, destPath: String, sourceStrategy: FileOperationStrategy, destStrategy: FileOperationStrategy, overwrite: Boolean, progressCallback: ByteProgressCallback?): Result<String> {
-        if (!overwrite && destStrategy.exists(destPath).getOrNull() == true) {
-            return Result.failure(FileExistsException(destPath.substringAfterLast('/'), destPath))
+        if (!overwrite) {
+            newWriteRefusal(destStrategy.exists(destPath), destPath)?.let { return Result.failure(it) }
         }
         val fileName = extractFileName(sourcePath, sourcePath.substringAfterLast('/'))
         val tempFile = File(context.cacheDir, "transfer_${System.currentTimeMillis()}_$fileName")

@@ -150,13 +150,13 @@ class HeifSupportUtilsTest {
     }
 
     @Test
-    fun `minimumAndroidVersion returns correct string for jxl`() {
-        assertEquals("Android native decode unsupported", HeifSupportUtils.minimumAndroidVersion("jxl"))
+    fun `minimumAndroidVersion returns null for jxl`() {
+        assertNull(HeifSupportUtils.minimumAndroidVersion("jxl"))
     }
 
     @Test
-    fun `minimumAndroidVersion returns correct string for JXL uppercase`() {
-        assertEquals("Android native decode unsupported", HeifSupportUtils.minimumAndroidVersion("JXL"))
+    fun `minimumAndroidVersion returns null for JXL uppercase`() {
+        assertNull(HeifSupportUtils.minimumAndroidVersion("JXL"))
     }
 
     @Test

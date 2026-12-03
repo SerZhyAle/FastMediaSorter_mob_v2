@@ -31,6 +31,7 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
+import com.sza.fastmediasorter.ui.common.widget.ButtonWidthReserver
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketAttachmentPickerManager
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketDestinationPickerManager
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketRefusalTextManager
@@ -94,6 +95,7 @@ class TicketComposerActivity : AppCompatActivity() {
         val recorder = TicketVoiceRecordManager(this)
         voice = recorder
         form.btnTicketVoice.isVisible = recorder.isAvailable()
+        ButtonWidthReserver.reserveForStrings(form.btnTicketVoice, R.string.ticket_inbox_voice_caption, R.string.stop)
         form.btnTicketVoice.setOnClickListener { toggleVoice() }
         form.btnTicketAttach.setOnClickListener { pickFiles.launch(arrayOf("*/*")) }
         form.btnTicketAttachLogs.setOnClickListener { viewModel.attachLogs() }
@@ -376,6 +378,7 @@ class TicketComposerActivity : AppCompatActivity() {
         )
         binding.composer.btnTicketVoice.apply {
             setIconResource(if (recording) R.drawable.ic_stop else R.drawable.ic_microphone)
+            setText(if (recording) R.string.stop else R.string.ticket_inbox_voice_caption)
             contentDescription = label
             tooltipText = label
         }

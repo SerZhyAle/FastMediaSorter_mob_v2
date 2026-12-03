@@ -238,7 +238,6 @@
     <string name="exchange_failure_details">विवरण</string>
     <string name="exchange_failure_details_code">कोड: %1$s</string>
     <string name="exchange_failure_send_log">लॉग भेजें</string>
-    <string name="exchange_failure_log_none">भेजने के लिए अभी कोई लॉग नहीं है।</string>
     <string name="exchange_failure_certificate_changed">यह सर्वर वैसा नहीं लगता जिससे आप पहले जुड़े थे।</string>
     <string name="exchange_failure_clipboard_empty">सर्वर पर क्लिपबोर्ड में कुछ नहीं है।</string>
     <string name="exchange_failure_refused">सर्वर ने इसे अस्वीकार कर दिया।</string>

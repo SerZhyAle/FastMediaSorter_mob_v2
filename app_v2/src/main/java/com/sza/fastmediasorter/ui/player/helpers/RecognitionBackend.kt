@@ -11,6 +11,7 @@ import com.sza.fastmediasorter.domain.delivery.DeliverableCapabilityRepository
 import com.sza.fastmediasorter.domain.delivery.DeliverableSet
 import com.sza.fastmediasorter.domain.ocr.OcrBlockFilter
 import com.sza.fastmediasorter.domain.ocr.OcrDiscardRecorder
+import com.sza.fastmediasorter.domain.ocr.OcrLanguageCatalog
 import com.sza.fastmediasorter.domain.ocr.OcrLanguageGuard
 import com.sza.fastmediasorter.domain.ocr.OcrLineGap
 import com.sza.fastmediasorter.domain.ocr.OcrLineGeometry
@@ -20,7 +21,9 @@ import com.sza.fastmediasorter.domain.ocr.OfflineOcrEngineProvider
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
@@ -55,19 +58,41 @@ class RecognitionBackend(
     var lastBlocksRefusedForLanguage: Boolean = false
         private set
 
-    /** ML Kit 2-letter codes to Tesseract 3-letter codes; null when no Tesseract data exists for the code. */
-    private fun mappedTesseractLang(mlKitLang: String): String? {
-        return when (mlKitLang) {
-            "ru" -> "rus"
-            "uk" -> "ukr"
-            "bg" -> "bul"
-            "be" -> "bel"
-            "en" -> "eng"
-            else -> null
-        }
+    /**
+     * True when the last recognition call returned nothing and already told the user why (missing engine,
+     * missing or unsupported language pack, rule 10 refusal), so a caller does not add "no text found".
+     */
+    override var lastFailureExplained: Boolean = false
+        private set
+
+    // `OCR-OVERLAY` 1.5 F112 rule 2: an unknown language is reported, never silently read as English.
+    private fun tesseractCodeFor(mlKitLang: String): String? = OcrLanguageCatalog.byMlKitCode(mlKitLang)?.tesseractCode
+
+    private fun explainFailure(message: String) {
+        lastFailureExplained = true
+        callback.showError(message)
     }
 
-    private fun mlKitToTesseractLang(mlKitLang: String): String = mappedTesseractLang(mlKitLang) ?: "eng"
+    private fun explainUnsupported(mlKitLang: String) {
+        Timber.i("OCR language %s has no recognition pack", mlKitLang)
+        explainFailure(context.getString(R.string.ocr_language_unsupported))
+    }
+
+    private fun explainEngineMissing() {
+        explainFailure(context.getString(R.string.ocr_engine_missing))
+    }
+
+    // Same constructor the engine uses; validation stamps live in shared preferences, so both see one state.
+    private val modelManager by lazy { TesseractModelManager(context.applicationContext) }
+
+    /** Reports a supported language whose model is not on the device; true when it did. */
+    private suspend fun explainIfPackMissing(tessLang: String, mlKitLang: String): Boolean {
+        val ready = withContext(Dispatchers.IO) { modelManager.isAnyTierInstalled(tessLang) }
+        if (ready) return false
+        val name = OcrLanguageCatalog.displayName(mlKitLang, context.resources.configuration.locales[0])
+        explainFailure(context.getString(R.string.ocr_language_pack_missing, name))
+        return true
+    }
 
     private fun cleanOcrText(text: String): String = TranslationTextUtils.cleanOcrText(text)
 
@@ -90,38 +115,59 @@ class RecognitionBackend(
         }
     }
 
-    override suspend fun recognizeText(bitmap: Bitmap, sourceLangCode: String): String? {
-        if (!ocrEnginesInstalled()) {
-            Timber.i("OCR engines not installed - recognition unavailable")
-            return null
-        }
-
-        try {
-            libraryLoader.load(DeliverableSet.OCR_ENGINES)
-        } catch (e: DeliveredPayloadCorruptException) {
-            if (e.reason.contains("payload file missing")) {
-                // S1703: a partial OCR payload now means Tesseract's own members (.so plus
-                // .traineddata) are incomplete on disk. Whatever loaded before the first missing
-                // file was injected already; the loader enqueued async uninstall of the partial
-                // set and the re-download prompt fires on the next enable-time check via
-                // DeliveryEnableInterceptor - so this operation proceeds with the loaded engine.
-                Timber.i("OCR engines payload partially missing; proceeding with the loaded engine")
-            } else {
-                Timber.e(e, "Failed to load OCR engines native libraries")
-                callback.showError(context.getString(R.string.ocr_engines_damaged))
-                return null
+    /**
+     * Shared gate in front of every recognition call: engine installed and loadable, language supported, pack
+     * on the device. Returns the Tesseract code to recognise in, or null after telling the user why not.
+     */
+    private suspend fun prepareRecognition(mlKitLang: String, purpose: String): String? {
+        lastFailureExplained = false
+        val tessLang = tesseractCodeFor(mlKitLang)
+        val ready = when {
+            !ocrEnginesInstalled() -> {
+                Timber.i("OCR engines not installed - %s unavailable", purpose)
+                explainEngineMissing()
+                false
             }
-        } catch (e: DeliveredNativeLibraryIncompatibleException) {
-            Timber.i("OCR engines not loadable on this device - recognition unavailable")
-            return null
-        } catch (e: Exception) {
-            e.errorUnlessCancellation("Failed to load OCR engines native libraries")
-            callback.showError(context.getString(R.string.ocr_error))
-            return null
+            !loadEngineLibraries(purpose) -> false
+            tessLang == null -> {
+                explainUnsupported(mlKitLang)
+                false
+            }
+            else -> !explainIfPackMissing(tessLang, mlKitLang)
         }
+        return if (ready) tessLang else null
+    }
 
+    private fun loadEngineLibraries(purpose: String): Boolean = try {
+        libraryLoader.load(DeliverableSet.OCR_ENGINES)
+        true
+    } catch (e: DeliveredPayloadCorruptException) {
+        if (e.reason.contains("payload file missing")) {
+            // S1703: a partial OCR payload now means Tesseract's own members (.so plus
+            // .traineddata) are incomplete on disk. Whatever loaded before the first missing
+            // file was injected already; the loader enqueued async uninstall of the partial
+            // set and the re-download prompt fires on the next enable-time check via
+            // DeliveryEnableInterceptor - so this operation proceeds with the loaded engine.
+            Timber.i("OCR engines payload partially missing; proceeding with the loaded engine for %s", purpose)
+            true
+        } else {
+            Timber.e(e, "Failed to load OCR engines native libraries")
+            explainFailure(context.getString(R.string.ocr_engines_damaged))
+            false
+        }
+    } catch (e: DeliveredNativeLibraryIncompatibleException) {
+        Timber.i(e, "OCR engines not loadable on this device - %s unavailable", purpose)
+        explainEngineMissing()
+        false
+    } catch (e: Exception) {
+        e.errorUnlessCancellation("Failed to load OCR engines native libraries")
+        explainFailure(context.getString(R.string.ocr_error))
+        false
+    }
+
+    override suspend fun recognizeText(bitmap: Bitmap, sourceLangCode: String): String? {
+        val tessLang = prepareRecognition(sourceLangCode, "recognition") ?: return null
         val settings = settingsRepository.getSettings().first()
-        val tessLang = mlKitToTesseractLang(sourceLangCode)
         val ocrEngine = offlineOcrEngineProvider.engineFor(settings, sourceLangCode)
         Timber.d(
             "TranslationManager.recognizeText: Trying offline OCR engine=${settings.ocrEngineType} for $sourceLangCode"
@@ -141,56 +187,54 @@ class RecognitionBackend(
         return null
     }
 
+    override suspend fun recognizeTextLines(bitmap: Bitmap, sourceLangCode: String): List<OcrTextBlock>? = try {
+        prepareRecognition(sourceLangCode, "line recognition")?.let { tessLang ->
+            readLines(bitmap, sourceLangCode, tessLang)
+        }
+    } catch (e: Exception) {
+        e.errorUnlessCancellation("OCR line recognition error")
+        explainFailure(context.getString(R.string.ocr_error))
+        null
+    }
+
+    private suspend fun readLines(bitmap: Bitmap, sourceLangCode: String, tessLang: String): List<OcrTextBlock>? {
+        val settings = settingsRepository.getSettings().first()
+        val ocrEngine = offlineOcrEngineProvider.engineFor(settings, sourceLangCode)
+        val lines = offlineOcrEngineProvider.recognizeTextBlocksWithFallback(
+            settings,
+            bitmap,
+            sourceLangCode,
+            tessLang,
+            ocrEngine
+        )
+        if (!lines.isNullOrEmpty()) statsSink.record(StatsEvent.OcrScan)
+        return lines
+    }
+
     suspend fun recognizeAndTranslateBlocks(
         bitmap: Bitmap,
         sourceLang: String,
-        targetLang: String
+        targetLang: String,
+        ocrLang: String = sourceLang
     ): List<TranslationManager.TranslatedTextBlock>? {
-        if (!ocrEnginesInstalled()) {
-            Timber.i("OCR engines not installed - recognition unavailable")
-            return null
-        }
-
-        try {
-            libraryLoader.load(DeliverableSet.OCR_ENGINES)
-        } catch (e: DeliveredPayloadCorruptException) {
-            if (e.reason.contains("payload file missing")) {
-                // S1703: partial payload = incomplete Tesseract member set; proceed as above.
-                Timber.i(
-                    "OCR engines payload partially missing; proceeding with the loaded engine for block recognition"
-                )
-            } else {
-                Timber.e(e, "Failed to load OCR engines native libraries")
-                callback.showError(context.getString(R.string.ocr_engines_damaged))
-                return null
-            }
-        } catch (e: DeliveredNativeLibraryIncompatibleException) {
-            Timber.i("OCR engines not loadable on this device - block recognition unavailable")
-            return null
-        } catch (e: Exception) {
-            e.errorUnlessCancellation("Failed to load OCR engines native libraries")
-            callback.showError(context.getString(R.string.ocr_error))
-            return null
-        }
-
+        val tessLang = prepareRecognition(ocrLang, "block recognition") ?: return null
         val settings = settingsRepository.getSettings().first()
-        val tessLang = mlKitToTesseractLang(sourceLang)
-        val ocrEngine = offlineOcrEngineProvider.engineFor(settings, sourceLang)
+        val ocrEngine = offlineOcrEngineProvider.engineFor(settings, ocrLang)
         val ocrBlocks = offlineOcrEngineProvider.recognizeTextBlocksWithFallback(
             settings,
             bitmap,
-            sourceLang,
+            ocrLang,
             tessLang,
             ocrEngine
         )
 
         lastBlocksRefusedForLanguage = false
+        var result: List<TranslationManager.TranslatedTextBlock>? = null
         if (ocrBlocks.isNullOrEmpty()) {
             discardRecorder.beginRun()
             Timber.i("OCR discard record: %s", discardRecorder.summaryLine(readCount = 0))
         } else {
-            val languageAssumed = settings.translationSourceLanguage.equals("auto", ignoreCase = true) ||
-                (ocrEngine === offlineOcrEngineProvider.defaultEngine && mappedTesseractLang(sourceLang) == null)
+            val languageAssumed = settings.effectiveOcrLanguage().equals("auto", ignoreCase = true)
             val filteredBlocks = acceptedBlocks(ocrBlocks, languageAssumed)
 
             val translatedBlocks = mutableListOf<TranslationManager.TranslatedTextBlock>()
@@ -213,10 +257,10 @@ class RecognitionBackend(
             }
             if (translatedBlocks.isNotEmpty()) {
                 statsSink.record(StatsEvent.OcrScan)
-                return translatedBlocks
+                result = translatedBlocks
             }
         }
-        return null
+        return result
     }
 
     /**
@@ -246,6 +290,7 @@ class RecognitionBackend(
         // Counts only: the refused text is the user's picture content and never reaches a permanent log.
         Timber.i("OCR overlay withheld: assumed language, kept=%d refused=%d fragments", kept.size, refusedTexts.size)
         lastBlocksRefusedForLanguage = true
+        lastFailureExplained = true
         callback.showError(context.getString(R.string.ocr_language_assumed_unreadable))
         return emptyList()
     }

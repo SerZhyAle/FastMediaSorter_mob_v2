@@ -8,6 +8,7 @@ import com.sza.fastmediasorter.core.panel.OsShortcutCatalog
 import com.sza.fastmediasorter.domain.model.AppLaunchPanelTileType
 import com.sza.fastmediasorter.domain.model.AppLaunchPanelTileUi
 import com.sza.fastmediasorter.domain.model.panel.AppLaunchPanelRouteTarget
+import com.sza.fastmediasorter.domain.usecase.launcher.RecordProgramLaunchUseCase
 import com.sza.fastmediasorter.domain.usecase.radio.ToggleRadioTargetUseCase
 import com.sza.fastmediasorter.util.resolveActivityCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -19,6 +20,7 @@ class LaunchAppLaunchPanelTileUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
     private val resolveRouteAvailability: ResolvePanelRouteAvailabilityUseCase,
     private val toggleRadioTarget: ToggleRadioTargetUseCase,
+    private val recordProgramLaunch: RecordProgramLaunchUseCase,
 ) {
     suspend fun launch(tile: AppLaunchPanelTileUi): Boolean = when (tile.type) {
         AppLaunchPanelTileType.OWN_APP -> launchPackage(context.packageName)
@@ -33,7 +35,8 @@ class LaunchAppLaunchPanelTileUseCase @Inject constructor(
                 val route = InternalRouteCatalog.byKey(target.routeKey) ?: return false
                 val availability = resolveRouteAvailability(target.routeKey)
                 when {
-                    availability.isLaunchable -> startIntent(route.intent(context))
+                    availability.isLaunchable ->
+                        startIntent(route.intent(context)).also { if (it) recordProgramLaunch(target.routeKey) }
                     // Compiled-in but disabled by a setting: open the relevant setting, not a dead launch (§6.1).
                     availability.availableInBuild ->
                         route.settingsIntent?.let { startIntent(it(context)) } ?: false
@@ -54,6 +57,7 @@ class LaunchAppLaunchPanelTileUseCase @Inject constructor(
         return when {
             availability.isLaunchable -> {
                 startIntent(AppLaunchPanelRouteIntents.networkMonitor(context, target.sectionKey))
+                    .also { if (it) recordProgramLaunch(target.routeKey) }
             }
             availability.availableInBuild -> startIntent(AppLaunchPanelRouteIntents.networkMonitorSettings(context))
             else -> false

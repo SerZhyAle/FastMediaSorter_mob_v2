@@ -85,4 +85,17 @@
     <string name="text_style_bold">1</string>
     <string name="text_style_italic">2</string>
     <string name="text_t">Текст (T)</string>
+    <string name="pdf_export_selected_to_jpg">Експортувати вибрані сторінки в JPG</string>
+    <string name="pdf_export_pages_hint">Сторінки, наприклад 1-3, 5</string>
+    <string name="pdf_export_pages_invalid">Вкажіть номери сторінок від 1 до %1$d, наприклад 1-3, 5</string>
+    <string name="pdf_links_need_android_15">Посилання всередині сторінок PDF відкриваються на Android 15 і новіших</string>
+    <string name="search_options">Параметри пошуку</string>
+    <string name="search_option_regex">Регулярний вираз</string>
+    <string name="search_option_whole_word">Лише цілі слова</string>
+    <string name="search_option_invalid_regex">Неправильний вираз</string>
+    <string name="text_file_binary_refused">Файл схожий на двійкові дані й не відкривається як текст.</string>
+    <string name="text_encoding_guessed">Кодування не розпізнано. Файл показано як %1$s.</string>
+    <string name="text_unreadable_bytes">Частину символів не вдається прочитати в кодуванні %1$s, їх замінено знаками підстановки.</string>
+    <string name="pdf_search_scanning_page">Стор. %1$d..</string>
+    <string name="pdf_search_document_no_text">У цьому документі не знайдено тексту</string>
 </resources>

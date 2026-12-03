@@ -71,6 +71,8 @@ object SecretMasker {
         RegexOption.DOT_MATCHES_ALL
     )
 
+    private val PRIVATE_KEY_BEGIN = Regex("""-----BEGIN ([A-Z0-9 ]*)PRIVATE KEY-----""")
+
     /** Replace a value whole: `"mySecret123"` -> `"[REDACTED]"`. */
     fun maskFull(value: String?): String {
         if (value.isNullOrEmpty()) return EMPTY
@@ -122,4 +124,39 @@ object SecretMasker {
         text.replace(PATH_CREDENTIALS) { match -> "${match.groupValues[1]}$REDACTED/$REDACTED" }
 
     private fun maskAppData(text: String): String = text.replace(APP_DATA_PATH, APP_DATA)
+
+    /**
+     * [sanitize] for text taken one line at a time, so DIAGNOSTIC-REPORT section 8 C (redaction before any head or
+     * tail cut) holds without keeping the whole text. A private-key block spans lines, so an open one is carried
+     * forward; without its END line it swallows the rest of the stream, the bound [sanitize] applies to the rest of
+     * a message. One instance serves one stream.
+     */
+    class LineSanitizer {
+        private var openKeyEnd: String? = null
+
+        /** The redacted [line], or null when nothing of it lies outside an open private-key block. */
+        fun sanitizeLine(line: String): String? {
+            val end = openKeyEnd
+            return if (end == null) outsideKey(line) else insideKey(line, end)
+        }
+
+        private fun outsideKey(line: String): String {
+            openKeyEnd = unclosedKeyEnd(line)
+            return SecretMasker.sanitize(line)
+        }
+
+        private fun insideKey(line: String, end: String): String? {
+            val at = line.indexOf(end)
+            if (at < 0) return null
+            openKeyEnd = null
+            val rest = line.substring(at + end.length)
+            return if (rest.isBlank()) null else sanitizeLine(rest)
+        }
+
+        private fun unclosedKeyEnd(line: String): String? {
+            val begin = PRIVATE_KEY_BEGIN.findAll(line).lastOrNull() ?: return null
+            val end = "-----END ${begin.groupValues[1]}PRIVATE KEY-----"
+            return end.takeIf { line.indexOf(it, begin.range.last + 1) < 0 }
+        }
+    }
 }

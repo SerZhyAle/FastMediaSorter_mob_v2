@@ -2,13 +2,17 @@ package com.sza.fastmediasorter.wear.domain.model
 
 /**
  * S2130 raised this to 5 for [WearPhoneResourceResponseStatus.NO_RESOURCE_FOR_TYPE], S2981 to 6 for
- * [WearPhoneResourceResponseStatus.COMPANION_DISABLED], S3359 to 7 for the delete request and its ack.
+ * [WearPhoneResourceResponseStatus.COMPANION_DISABLED], S3359 to 7 for the delete request and its ack,
+ * S5146 to 8 for [WearPhoneResourceItem.isPinProtected].
  *
  * Both sides move together, in one change: an unknown enum name deserialises to null through Gson,
  * so a watch built before the value would read the new status as a malformed page rather than as an
  * unknown one. There is no installed base to negotiate with - the pair ships as one artifact set.
+ *
+ * S5146 is the one value the phone does negotiate: it sends a locked source row only to a request
+ * stamped 8 or higher, because an older watch would draw it as an ordinary folder.
  */
-const val WEAR_PHONE_RESOURCE_SCHEMA_VERSION = 7
+const val WEAR_PHONE_RESOURCE_SCHEMA_VERSION = 8
 
 enum class WearPhoneResourceRequestKind {
     ROOT,
@@ -90,7 +94,12 @@ data class WearPhoneResourceItem(
      * Nullable rather than an empty default: a missing key and an empty picture would otherwise
      * read the same, and only one of the two means "show the type icon".
      */
-    val thumbnailBase64: String? = null
+    val thumbnailBase64: String? = null,
+    /**
+     * S5146 (SOURCE-PIN rule 4): true on a source row the phone holds behind a PIN, absent everywhere
+     * else, an older phone included. The watch cannot enter that PIN, so the row is drawn disabled.
+     */
+    val isPinProtected: Boolean? = null
 )
 
 data class WearPhoneResourcePage(

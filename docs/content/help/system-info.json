@@ -41,10 +41,11 @@
         },
         "copy-report": {
           "summary": "Copies the whole report to the clipboard as plain text.",
-          "details": "Use it to paste the report into a chat or an email. The text lists the groups in the order of the screen, including those that are collapsed or hidden by a search. In the noLegal edition, sensitive extended values (signature hash, local network details, mount paths) are masked as [REDACTED] on screen and in Copy, Save and Share; the menu adds Copy full report, which asks for confirmation before copying the unmasked values."
+          "details": "Use it to paste the report into a chat or an email. The text lists the groups in the order of the screen, including those that are collapsed or hidden by a search. Local IPv4 and IPv6 addresses, DNS servers, the device name and the user name are masked as [REDACTED] on screen and in Copy, Save and Share in every edition. In the noLegal edition more sensitive values (signature, APK layout, mount points, network interfaces, Wi-Fi, Bluetooth and SIM) are masked the same way. When anything is masked, the menu adds Copy full report, which asks for confirmation before copying the unmasked values."
         },
         "save-report": {
           "summary": "Writes the whole report to a text file in your Downloads folder.",
+          "shortcut": "Ctrl+S",
           "details": "The file is named fms_system_info plus the date and time, and a message tells you where it went. If the file cannot be written, a message says so and nothing is saved. Use it when you want to attach the report to a message rather than paste it."
         },
         "expand-collapse": {
@@ -58,6 +59,7 @@
         },
         "search": {
           "summary": "Narrows the report to the parameters that match what you type.",
+          "shortcut": "Ctrl+F",
           "details": "It looks in the names of the groups, the names of the values and the values themselves, ignoring upper and lower case. The groups with a match open for the time being, without changing what you left open. If nothing matches, the list says so. Clear the field to get your groups back."
         },
         "groups": {
@@ -90,10 +92,11 @@
         },
         "copy-report": {
           "summary": "Копирует весь отчёт в буфер обмена простым текстом.",
-          "details": "Пригодится, чтобы вставить отчёт в чат или письмо. Текст перечисляет группы в том порядке, в каком они на экране, в том числе свёрнутые и скрытые поиском. В редакции noLegal чувствительные расширенные значения (хэш подписи, локальные сетевые параметры, точки монтирования) скрываются как [REDACTED] на экране и при копировании, сохранении или отправке; в меню появляется пункт «Скопировать полный отчёт» с подтверждением перед копированием без маскирования."
+          "details": "Пригодится, чтобы вставить отчёт в чат или письмо. Текст перечисляет группы в том порядке, в каком они на экране, в том числе свёрнутые и скрытые поиском. IPv4- и IPv6-адреса, DNS-серверы, имя устройства и имя пользователя скрываются как [REDACTED] на экране и при копировании, сохранении или отправке во всех редакциях. В редакции noLegal так же скрываются и более чувствительные значения: подпись, структура APK, точки монтирования, сетевые интерфейсы, Wi-Fi, Bluetooth и SIM. Если что-то скрыто, в меню появляется пункт «Копировать полный отчёт» с подтверждением перед копированием настоящих значений."
         },
         "save-report": {
           "summary": "Записывает весь отчёт в текстовый файл в папке «Загрузки».",
+          "shortcut": "Ctrl+S",
           "details": "Файл называется fms_system_info плюс дата и время, а сообщение подскажет, куда он попал. Если записать файл не удалось, сообщение скажет об этом, и ничего не сохранится. Используйте, когда отчёт нужно приложить к сообщению, а не вставить в текст."
         },
         "expand-collapse": {
@@ -107,6 +110,7 @@
         },
         "search": {
           "summary": "Оставляет в отчёте только параметры, подходящие под ваш запрос.",
+          "shortcut": "Ctrl+F",
           "details": "Поиск идёт по названиям групп, названиям значений и самим значениям без учёта регистра. Группы с совпадениями раскрываются на время поиска и не меняют то, что вы оставили открытым. Если ничего не найдено, список так и скажет. Очистите поле, чтобы вернуть свои группы."
         },
         "groups": {
@@ -139,10 +143,11 @@
         },
         "copy-report": {
           "summary": "Копіює весь звіт до буфера обміну простим текстом.",
-          "details": "Знадобиться, щоб вставити звіт у чат чи лист. Текст перелічує групи в тому порядку, в якому вони на екрані, зокрема згорнуті й сховані пошуком. У редакції noLegal чутливі розширені значення (хеш підпису, локальні мережеві параметри, точки монтування) приховуються як [REDACTED] на екрані та під час копіювання, збереження чи надсилання; у меню з'являється пункт «Скопіювати повний звіт» із підтвердженням перед копіюванням без маскування."
+          "details": "Знадобиться, щоб вставити звіт у чат чи лист. Текст перелічує групи в тому порядку, в якому вони на екрані, зокрема згорнуті й сховані пошуком. IPv4- та IPv6-адреси, DNS-сервери, назва пристрою та ім’я користувача приховуються як [REDACTED] на екрані та під час копіювання, збереження чи надсилання в усіх редакціях. У редакції noLegal так само приховуються й чутливіші значення: підпис, структура APK, точки монтування, мережеві інтерфейси, Wi-Fi, Bluetooth і SIM. Якщо щось приховано, у меню з’являється пункт «Копіювати повний звіт» із підтвердженням перед копіюванням справжніх значень."
         },
         "save-report": {
           "summary": "Записує весь звіт у текстовий файл у теці «Завантаження».",
+          "shortcut": "Ctrl+S",
           "details": "Файл називається fms_system_info плюс дата й час, а повідомлення підкаже, куди він потрапив. Якщо записати файл не вдалося, повідомлення скаже про це, і нічого не збережеться. Користуйтеся, коли звіт потрібно додати до повідомлення, а не вставити в текст."
         },
         "expand-collapse": {
@@ -156,6 +161,7 @@
         },
         "search": {
           "summary": "Залишає у звіті лише параметри, що підходять під ваш запит.",
+          "shortcut": "Ctrl+F",
           "details": "Пошук іде по назвах груп, назвах значень і самих значеннях без урахування регістру. Групи зі збігами розгортаються на час пошуку й не змінюють те, що ви залишили відкритим. Якщо нічого не знайдено, список так і скаже. Очистьте поле, щоб повернути свої групи."
         },
         "groups": {

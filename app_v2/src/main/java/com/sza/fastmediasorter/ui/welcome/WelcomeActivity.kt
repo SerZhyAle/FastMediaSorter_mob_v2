@@ -151,12 +151,17 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
 
     override fun setupViews() {
         observeBrandBackdrop()
-        // WelcomeActivity is the root task at this point, so Back minimises instead of exiting.
+        // WelcomeActivity is the root task on first run, so Back minimises instead of exiting;
+        // on re-entry from Settings, Back closes onboarding and returns to Settings.
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    moveTaskToBack(true)
+                    if (viewModel.isWelcomeCompleted()) {
+                        finish()
+                    } else {
+                        moveTaskToBack(true)
+                    }
                 }
             }
         )
@@ -634,6 +639,9 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
         binding.btnWelcomeHelp.setOnClickListener {
             HelpOpenManager.open(this, HELP_SURFACE_ID, UiSurface.WELCOME)
         }
+        binding.btnSkip.setOnClickListener {
+            skipWelcomeFlow()
+        }
         binding.btnPrevious.setOnClickListener {
             if (currentPage > 0) {
                 binding.viewPager.currentItem = currentPage - 1
@@ -822,6 +830,20 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
             return
         }
         goToMainActivity(requestLauncherRole)
+    }
+
+    private fun skipWelcomeFlow() {
+        if (completionJob?.isActive == true || awaitingReentryProfileDecision) return
+        if (viewModel.isWelcomeCompleted()) {
+            // Re-entry from Settings: leave stored state and tuned settings untouched.
+            finish()
+            return
+        }
+        viewModel.saveDeviceProfile(isSkipped = true)
+        viewModel.setWelcomeSkipped()
+        viewModel.setFirstRunCompleted()
+        startActivity(Intent(this, MainActivity::class.java))
+        finish()
     }
 
     private fun goToMainActivity(requestLauncherRole: Boolean = false) {

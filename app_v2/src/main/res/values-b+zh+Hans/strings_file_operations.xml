@@ -52,7 +52,6 @@
     <string name="export_fav_success_title">导出完成</string>
     <string name="export_import_file_info">使用的文件：Downloads/FastMediaSorter_export.xml</string>
     <string name="export_logs">导出调试日志</string>
-    <string name="export_logs_failed">导出日志失败</string>
     <string name="export_logs_no_files">没有可供导出的日志文件</string>
     <string name="export_logs_no_share_target">没有可用于共享日志存档的应用程序</string>
     <string name="export_logs_subject">Fast Media Sorter &amp; Organizer 调试日志</string>

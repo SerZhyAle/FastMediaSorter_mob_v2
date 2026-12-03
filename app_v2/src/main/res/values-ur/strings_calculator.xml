@@ -45,7 +45,6 @@
     <string name="calculator_history_cleared">تاریخ صاف ہو گئی۔</string>
     <string name="calculator_history_empty">ابھی تک کوئی تاریخ نہیں۔</string>
     <string name="calculator_history_save_failed">تاریخ کو محفوظ نہیں کیا جا سکا۔</string>
-    <string name="calculator_history_saved_to_downloads">تاریخ کو ڈاؤن لوڈز میں محفوظ کیا گیا: %1$s</string>
     <string name="calculator_open_settings">ترتیبات کھولیں۔</string>
     <string name="calculator_share_result_no_target">نتیجہ بھیجنے کے لیے کوئی ایپ دستیاب نہیں ہے۔</string>
     <string name="calculator_title">کیلکولیٹر</string>

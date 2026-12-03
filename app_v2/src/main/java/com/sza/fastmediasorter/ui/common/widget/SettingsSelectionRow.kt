@@ -61,9 +61,11 @@ class SettingsSelectionRow @JvmOverloads constructor(
     private val subtitleView: TextView = binding.ssrSubtitle
     private val valueView: TextView = binding.ssrValue
     private val helpIcon: ImageButton = binding.ssrIconHelp
-    private val help = HelpRowDelegate(helpIcon, "SettingsSelectionRow")
+    private val helpSlot: View = binding.ssrHelpSlot
+    private val help = HelpRowDelegate(helpIcon, "SettingsSelectionRow", helpSlot)
     private val chevronView: ImageView = binding.ssrChevron
     private val trailingSlot: FrameLayout = binding.ssrTrailingSlot
+    private val helpTarget = HelpTargetPlacer(this, helpIcon, helpSlot) { listOf(trailingSlot) }
 
     private var rowClickListener: ((View) -> Unit)? = null
 
@@ -252,6 +254,17 @@ class SettingsSelectionRow @JvmOverloads constructor(
         }
         if (textGroupHugged == true) capHuggedTextGroup(widthMeasureSpec)
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        // A navigation-mode row drops its minimum height, yet the help target needs the full 48 dp
+        // inside the row bounds (S5185 ADR-5).
+        val floor = helpTarget.heightFloor()
+        if (measuredHeight < floor) {
+            setMeasuredDimension(measuredWidth, resolveSize(floor, heightMeasureSpec))
+        }
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        helpTarget.place()
     }
 
     private fun capHuggedTextGroup(widthMeasureSpec: Int) {
@@ -386,9 +399,9 @@ class SettingsSelectionRow @JvmOverloads constructor(
         val unbounded = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         titleView.measure(unbounded, unbounded)
         var width = titleView.measuredWidth
-        if (helpIcon.visibility == View.VISIBLE) {
-            helpIcon.measure(unbounded, unbounded)
-            width += helpIcon.measuredWidth + resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)
+        if (helpSlot.visibility == View.VISIBLE) {
+            width += resources.getDimensionPixelSize(R.dimen.settings_help_icon_size) +
+                resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)
         }
         return width
     }

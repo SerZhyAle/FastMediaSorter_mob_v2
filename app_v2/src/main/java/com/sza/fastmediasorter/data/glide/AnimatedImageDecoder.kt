@@ -187,7 +187,7 @@ private class AnimatedImageDrawableResource(private val drawable: Drawable) : Re
 }
 
 /** Header signatures for animated WebP (VP8X animation bit) and APNG (`acTL` chunk). */
-private object AnimatedImageHeaderSniffer {
+internal object AnimatedImageHeaderSniffer {
 
     const val HEADER_PROBE_BYTES = 64
 

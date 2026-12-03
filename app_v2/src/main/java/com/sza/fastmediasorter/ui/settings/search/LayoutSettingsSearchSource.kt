@@ -141,6 +141,7 @@ class LayoutSettingsSearchSource @Inject constructor(
         var inlineTitle: String? = null
         var inlineSubtitle: String? = null
         var inlineHint: String? = null
+        var optionArrayResId: Int? = null
 
         when (kind) {
             EntryKind.TOGGLE_ROW -> {
@@ -204,6 +205,9 @@ class LayoutSettingsSearchSource @Inject constructor(
                 if (titleResId == null) {
                     inlineTitle = XmlAttributeReader.attrStringValue(parser, XmlAttributeReader.APP_NS, "sdr_title")
                 }
+                subtitleResId = XmlAttributeReader.attrResourceValue(parser, XmlAttributeReader.APP_NS, "sdr_subtitle")
+                optionArrayResId =
+                    XmlAttributeReader.attrResourceValue(parser, XmlAttributeReader.APP_NS, "sdr_entries")
             }
             EntryKind.SELECTION_ROW -> {
                 titleResId = XmlAttributeReader.attrResourceValue(parser, XmlAttributeReader.APP_NS, "ssr_title")
@@ -216,6 +220,8 @@ class LayoutSettingsSearchSource @Inject constructor(
                 }
             }
         }
+
+        titleResId = titleResId ?: SettingsSearchOptionCatalog.borrowedTitleFor(viewId)
 
         if (titleResId == null && inlineTitle == null &&
             subtitleResId == null && inlineSubtitle == null &&
@@ -234,7 +240,8 @@ class LayoutSettingsSearchSource @Inject constructor(
             inlineTitle = inlineTitle,
             inlineSubtitle = inlineSubtitle,
             inlineHint = inlineHint,
-            ancestorIds = ancestorIds
+            ancestorIds = ancestorIds,
+            optionArrayResId = optionArrayResId
         )
     }
 

@@ -103,10 +103,16 @@ class KeybindingListAdapter(
 
     private fun createHeaderView(parent: ViewGroup): CollapsibleSectionHeader {
         val ctx = parent.context
-        val dp = (ctx.resources.displayMetrics.density * 12).toInt()
+        val res = ctx.resources
+        // S5185: a 48 dp target whose inner padding keeps the 36 dp glyph; the header gives up the same
+        // amount of vertical padding, so its height does not change.
+        val target = res.getDimensionPixelSize(R.dimen.touch_target_min_height)
+        val inset = res.getDimensionPixelSize(R.dimen.keybinding_reset_glyph_inset)
+        val headerPadding = res.getDimensionPixelSize(R.dimen.settings_padding_vertical)
 
         val resetIcon = ImageView(ctx).apply {
-            layoutParams = ViewGroup.LayoutParams(dp * 3, dp * 3)
+            layoutParams = ViewGroup.LayoutParams(target, target)
+            setPadding(inset, inset, inset, inset)
             setImageResource(R.drawable.ic_refresh)
             val attrs = intArrayOf(android.R.attr.selectableItemBackgroundBorderless)
             background = ctx.obtainStyledAttributes(attrs).run { getDrawable(0).also { recycle() } }
@@ -120,6 +126,7 @@ class KeybindingListAdapter(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
             )
+            setHeaderPadding(headerPadding, headerPadding - inset)
             setTrailingControl(resetIcon)
             tag = resetIcon
         }

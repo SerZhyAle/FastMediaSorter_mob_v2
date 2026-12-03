@@ -35,6 +35,7 @@ import com.sza.fastmediasorter.core.systeminfo.SystemInfoBenchmark
 import com.sza.fastmediasorter.core.systeminfo.SystemInfoGroup
 import com.sza.fastmediasorter.core.systeminfo.SystemInfoReport
 import com.sza.fastmediasorter.core.systeminfo.SystemInfoSection
+import com.sza.fastmediasorter.core.systeminfo.redacted
 import com.sza.fastmediasorter.core.systeminfo.renderSystemInfo
 import com.sza.fastmediasorter.core.systeminfo.toSystemInfoSections
 import com.sza.fastmediasorter.util.getPackageInfoCompat
@@ -48,6 +49,21 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+
+/**
+ * Base-report fields masked until the confirmed full-report copy (SYSTEM-INFO-REPORT rule 2): local
+ * network addresses and the names the owner or user typed. Keyed by section, since a label such as
+ * "Name" is only sensitive where it names a person.
+ */
+private val SENSITIVE_BASE_FIELDS = mapOf(
+    SystemInfoGroup.USER to listOf(R.string.sysinfo_field_user_name),
+    SystemInfoGroup.NETWORK to listOf(
+        R.string.sysinfo_field_net_ip,
+        R.string.sysinfo_field_net_ipv6,
+        R.string.sysinfo_field_net_dns,
+    ),
+    SystemInfoGroup.SYSTEM to listOf(R.string.sysinfo_field_device_name),
+)
 
 /**
  * Collects easy-to-obtain device, OS, application, memory, storage, display, locale and time
@@ -82,9 +98,12 @@ class GatherSystemInfoUseCase @Inject constructor(
             Timber.w(e, "System info: failed to collect extended diagnostics")
             emptyList()
         }
-        val maskedSections = base + extended.toSystemInfoSections(reveal = false)
+        val maskedBase = base.map { section ->
+            section.redacted(SENSITIVE_BASE_FIELDS[section.group].orEmpty().map(::label))
+        }
+        val maskedSections = maskedBase + extended.toSystemInfoSections(reveal = false)
         val fullSections = base + extended.toSystemInfoSections(reveal = true)
-        val hasSensitive = extended.any { section -> section.fields.any { it.sensitive } }
+        val hasSensitive = maskedBase != base || extended.any { section -> section.fields.any { it.sensitive } }
         return SystemInfoReport(
             sections = maskedSections,
             maskedText = maskedSections.renderSystemInfo(),

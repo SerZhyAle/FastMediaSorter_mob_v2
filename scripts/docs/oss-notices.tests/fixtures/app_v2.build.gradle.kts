@@ -29,6 +29,12 @@ dependencies {
         exclude(group = "xmlpull", module = "xmlpull")
     }
 
+    constraints {
+        "standardImplementation"("com.fasterxml.jackson.core:jackson-core:2.18.12") {
+            because("CVE fix; transitive lift")
+        }
+    }
+
     releaseImplementation("com.github.chuckerteam.chucker:library-no-op:4.0.0")
     debugImplementation("com.squareup.leakcanary:leakcanary-android:2.12")
     "benchmarkImplementation"("com.github.chuckerteam.chucker:library-no-op:4.0.0")

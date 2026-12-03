@@ -45,7 +45,6 @@
     <string name="calculator_history_cleared">历史真相大白。</string>
     <string name="calculator_history_empty">暂无历史记录。</string>
     <string name="calculator_history_save_failed">历史无法挽回。</string>
-    <string name="calculator_history_saved_to_downloads">历史记录已保存至下载：%1$s</string>
     <string name="calculator_open_settings">打开设置</string>
     <string name="calculator_share_result_no_target">没有可用于发送结果的应用程序。</string>
     <string name="calculator_title">计算器</string>

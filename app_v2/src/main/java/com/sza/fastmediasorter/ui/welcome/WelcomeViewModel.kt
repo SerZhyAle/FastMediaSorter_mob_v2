@@ -45,8 +45,7 @@ class WelcomeViewModel @Inject constructor(
 ) : BaseViewModel<WelcomeState, WelcomeEvent>() {
 
     companion object {
-        private const val PREFS_NAME = "welcome_prefs"
-        private const val KEY_WELCOME_COMPLETED = "welcome_completed"
+        private const val PREFS_NAME = WelcomeStateStore.PREFS_NAME
         private const val KEY_FIRST_RUN_AFTER_WELCOME = "first_run_after_welcome"
         private const val KEY_DEFAULT_PLAYER_ONBOARDING_SHOWN = "onboarding_default_player_shown"
         private const val KEY_GESTURE_DEFAULTS_SEEDED = "gesture_defaults_seeded"
@@ -296,20 +295,18 @@ class WelcomeViewModel @Inject constructor(
     }
 
     fun setWelcomeCompleted() {
-        StrictModeHelper.allowDiskWrites {
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .edit()
-                .putBoolean(KEY_WELCOME_COMPLETED, true)
-                .apply()
-        }
+        WelcomeStateStore.markCompleted(context)
     }
 
-    fun isWelcomeCompleted(): Boolean {
-        return StrictModeHelper.allowDiskReads {
-            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getBoolean(KEY_WELCOME_COMPLETED, false)
-        }
+    fun setWelcomeSkipped() {
+        WelcomeStateStore.markSkipped(context)
     }
+
+    fun getWelcomeState(): WelcomeCompletionState = WelcomeStateStore.readState(context)
+
+    fun isWelcomeCompleted(): Boolean = getWelcomeState().isDismissed
+
+    fun isWelcomeSkipped(): Boolean = getWelcomeState() == WelcomeCompletionState.SKIPPED
 
     /**
      * Check if this is the first app run after completing welcome screen.

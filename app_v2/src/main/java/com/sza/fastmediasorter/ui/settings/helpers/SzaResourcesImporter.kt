@@ -246,6 +246,7 @@ class SzaResourcesImporter @Inject constructor(
             showHiddenFiles = parser.booleanAttribute("showHiddenFiles"),
             rememberFileList = parser.booleanAttribute("rememberTheFileList"),
             accessPin = parser.getAttributeValue(null, "pin"),
+            pinRequired = parser.booleanAttribute(ResourceShareFormat.ATTR_PIN_REQUIRED),
             destinationColor = 0,
             hostKeyFingerprint = canonicalFingerprint,
             isWritable = true,
@@ -375,10 +376,12 @@ class SzaResourcesImporter @Inject constructor(
     ): Outcome {
         val existingResource = existingResources.find { it.path == candidate.path }
         if (existingResource != null) {
+            val pinState = candidate.withPinKeptFrom(existingResource)
             val revised = existingResource.copy(
                 name = candidate.name,
                 credentialsId = candidate.credentialsId ?: existingResource.credentialsId,
-                accessPin = candidate.accessPin ?: existingResource.accessPin,
+                accessPin = pinState.accessPin,
+                pinRequired = pinState.pinRequired,
                 hostKeyFingerprint = candidate.hostKeyFingerprint ?: existingResource.hostKeyFingerprint,
             )
             resourceRepository.updateResource(revised)

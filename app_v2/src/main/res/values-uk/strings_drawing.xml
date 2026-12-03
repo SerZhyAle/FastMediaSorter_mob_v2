@@ -30,4 +30,12 @@
     <string name="draw_color_black_cd">Чорний колір</string>
     <string name="draw_color_white_cd">Білий колір</string>
     <string name="draw_color_red_cd">Червоний колір</string>
+    <string name="draw_overflow_redo">Повторити</string>
+    <string name="draw_unsaved_title">Зберегти зміни?</string>
+    <string name="draw_unsaved_message">Якщо не зберігати, зміни після останнього збереження зникнуть.</string>
+    <string name="draw_unsaved_new_message">Новий малюнок ще не збережено. Якщо не зберігати, його буде видалено.</string>
+    <string name="draw_unsaved_discard">Не зберігати</string>
+    <string name="draw_save_format_not_writable">Цей формат не можна записати поверх. Збережіть копію в PNG.</string>
+    <string name="draw_close_editor_first">Спочатку закрийте редактор малюнків</string>
+    <string name="draw_save_file_changed">Файл на екрані змінився. Закрийте редактор і відкрийте його знову на потрібному файлі.</string>
 </resources>

@@ -25,7 +25,7 @@ steps:
     text: |
       In the resource list, open the [Programs menu](term:program). Near the top you see **"Quick capture"** and **"Voice recording"** - tap either one and the camera or the recorder opens right away, no stutter while it starts up.
 
-      Photos, videos and voice notes each save straight into the phone's standard Pictures, Movies or Recordings folder. This is different from **Take photo** in the [file browser](term:file-browser)'s [three-dots menu](term:three-dots-menu), which saves into whatever [resource](term:resource) you have open instead - see [Taking Photos, Videos and Voice Notes Straight into a Folder](page:storage.capture-to-destination) for that version.
+      Photos and videos save straight into the phone's camera folder (DCIM/Camera), unless you chose another place for them in **Settings**, the **Management** tab: **Camera photos destination** under **Photography** and **Video recordings destination** under **Video recording**. The viewfinder names the place the shot goes to, and if that place cannot take it, the shot lands in the camera folder and a message says so. Voice notes go into the standard Recordings folder. This is different from **Take photo** in the [file browser](term:file-browser)'s [three-dots menu](term:three-dots-menu), which saves into whatever [resource](term:resource) you have open instead - see [Taking Photos, Videos and Voice Notes Straight into a Folder](page:storage.capture-to-destination) for that version.
 
       Photo, video and voice capture are each their own switch in Settings, so an edition without video simply doesn't show that row. Press and hold a row to **Remove** it from the menu if you never use it.
     image_bookmark:
@@ -148,11 +148,11 @@ steps:
       title: "Screenshot: Phone camera on the watch"
       desc: Watch screen, phone camera live view active, Cameras list and Stop control visible.
 outcome: |
-  The quick photo is already in your camera roll, the clip you recorded is in Movies, and you never had to leave Fast Media Sorter & Organizer to take either one. On the watch, you got a look through the phone's lens without picking the phone up at all.
+  The quick photo and the clip you recorded are already in your camera roll, and you never had to leave Fast Media Sorter & Organizer to take either one. On the watch, you got a look through the phone's lens without picking the phone up at all.
 tips:
   - "**Your files are already named for you.** Captures get a source prefix plus the exact time - `photo_260924_143210.jpg`, `screenshot_..`, `audio_..`, `video_..`, `screen_video_..` - and if two would land with the same name, the second one gets \" (2)\" added automatically. Nothing overwrites anything by accident."
   - "**The quick-access panel can start these too.** If you've set up the app's on-screen quick-access panel, quick photo capture, voice recording and screen recording can live there as one-tap tiles - see [Screen-Edge Gestures and the Quick-Access Panel](page:capture.edge-gestures-and-quick-access-panel)."
-  - "**Want the shot saved somewhere specific instead of the camera roll?** That's the file browser's own **Take photo**, covered in [Taking Photos, Videos and Voice Notes Straight into a Folder](page:storage.capture-to-destination)."
+  - "**Want the shot saved somewhere specific instead of the camera roll?** Choose a **Camera photos destination** or a **Video recordings destination** in **Settings**. For a shot into the folder you are browsing right now, use the file browser's own **Take photo**, covered in [Taking Photos, Videos and Voice Notes Straight into a Folder](page:storage.capture-to-destination)."
 next_recipes:
   - title: Lenses, Zoom, Shooting Profiles and Camera Settings
     url: page:capture.camera-lenses-zoom-and-profiles
@@ -171,6 +171,6 @@ next_recipes:
     description: Record everything happening on screen, with microphone audio, from the Programs menu.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.03 06:40</sub>
 
 Open the app's own camera from the Programs menu for a quick photo or video snap, get to know its viewfinder and gestures, record video with a timer and Pause/Resume, and even watch through your phone's camera from a paired watch.

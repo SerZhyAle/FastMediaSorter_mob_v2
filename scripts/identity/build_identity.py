@@ -79,8 +79,9 @@ BADGE_MONO = '{m}/src/main/res/drawable/ic_launcher_badge_monochrome.xml'
 # silhouette. Value: (surface, source, size dp, fill, tint, the invariant the file carries).
 VECTORS = {
     'ic_launcher_monochrome': ('app.launcher', 'mono-full', 108, '#FFFFFFFF', None,
-                               'The themed-icon layer (Android 13+): the launcher reads it as an alpha mask. The drawing already '
-                               'sits inside the 264-unit live area of the 432 canvas, so it needs no inset wrapper.'),
+                               'The themed-icon layer (Android 13+): the launcher reads it as an alpha mask. It is the full '
+                               'form with the Android signifier (PRODUCT-IDENTITY rule 22, section 12 item 4). The drawing '
+                               'already sits inside the 264-unit live area of the 432 canvas, so it needs no inset wrapper.'),
     'ic_notification_app_logo': ('app.notification', 'small-24', 24, '#FFFFFFFF', None,
                                  'The status-bar icon of every notification. Never add a tint: a theme attribute cannot resolve '
                                  'outside the app theme, and startForeground then throws '
@@ -334,7 +335,7 @@ def _vector(family, name):
         origin, port, pairs, even_odd = _pinned_glyph()
     else:
         port = 432 if source == 'mono-full' else int(source.split('-')[1])
-        svg = family.mono(full=True) if source == 'mono-full' else family.hinted(port)
+        svg = family.product_mono_full() if source == 'mono-full' else family.hinted(port)
         origin, pairs = FAMILY_DIR, paths(svg)
     nl = '\n'
     tint_attr = f'{nl}    android:tint="{tint}"' if tint else ''

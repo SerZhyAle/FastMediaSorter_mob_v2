@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.repository
 
 import com.sza.fastmediasorter.domain.model.BackupExchangeAccount
 import com.sza.fastmediasorter.domain.model.BackupPreference
+import com.sza.fastmediasorter.domain.model.SettingsSnapshot
 
 /**
  * S3130: the settings store seen as entries rather than as a field list, so a backup carries every
@@ -15,14 +16,34 @@ import com.sza.fastmediasorter.domain.model.BackupPreference
  */
 interface RawSettingsRepository {
 
-    /** Every stored setting as a name-type-value triple. */
+    /** Every stored setting a backup may carry (the declared allowlist) as a name-type-value triple. */
     suspend fun exportAll(): List<BackupPreference>
 
     /**
-     * Writes [values] back by setting name. A name this build does not know is written as it came,
-     * so a backup from another version restores what it can instead of failing.
+     * Writes [values] back by setting name. Only allowlisted names are written: a secret or a name this
+     * build does not know is skipped, and the rest of the backup still restores.
      */
     suspend fun importAll(values: List<BackupPreference>)
+
+    /** How many of [values] an import would skip on this device. Changes nothing. */
+    suspend fun countSkipped(values: List<BackupPreference>): Int
+
+    /**
+     * Saves the current settings as the one kept snapshot and verifies it. Throws
+     * [com.sza.fastmediasorter.domain.model.SettingsRestoreException] when that fails; the caller must then
+     * change nothing.
+     */
+    suspend fun saveSnapshot(): SettingsSnapshot
+
+    /** Returns the settings to [snapshot] and drops exchange entries added since it was taken. */
+    suspend fun restoreSnapshot(snapshot: SettingsSnapshot)
+
+    suspend fun hasSavedSnapshot(): Boolean
+
+    /**
+     * Swaps the settings with the kept snapshot, so a second call undoes the first. False when there is none.
+     */
+    suspend fun swapWithSavedSnapshot(): Boolean
 
     /** S4238: every exchange account entry as an address, a login and a pin - no token, no device id. */
     suspend fun exportExchangeAccounts(): List<BackupExchangeAccount>

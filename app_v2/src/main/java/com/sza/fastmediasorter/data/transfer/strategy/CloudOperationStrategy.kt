@@ -163,18 +163,12 @@ class CloudOperationStrategy @Inject constructor(
 
             val client = getClientOrThrow(info.provider)
 
-            // Try lightweight fileExists when we can infer (parent + name), otherwise fallback to metadata.
+            // A (parent, name) pair is asked by name; a single segment can only be asked by its address.
             val (parentId, name) = splitParentAndName(info)
             if (name != null) {
-                when (val existsResult = client.fileExists(name, parentId)) {
-                    is CloudResult.Success -> return@withContext Result.success(existsResult.data)
-                    is CloudResult.Error -> Timber.w("CloudOperationStrategy: fileExists failed, falling back to metadata: ${existsResult.message}")
-                }
-            }
-
-            when (client.getFileMetadata(info.idOrPath)) {
-                is CloudResult.Success -> Result.success(true)
-                is CloudResult.Error -> Result.success(false)
+                nameQueryResult(client.fileExists(name, parentId))
+            } else {
+                addressQueryResult(client.getFileMetadata(info.idOrPath))
             }
         } catch (e: Exception) {
             e.rethrowIfCancellation()
@@ -382,12 +376,8 @@ class CloudOperationStrategy @Inject constructor(
         val targetName = fileName ?: localFile.name
 
         if (!overwrite) {
-            when (val existsResult = client.fileExists(targetName, parentId)) {
-                is CloudResult.Success -> if (existsResult.data) {
-                    return Result.failure(Exception("Destination file already exists: $cloudDestPath"))
-                }
-                is CloudResult.Error -> Timber.w("CloudOperationStrategy: fileExists failed: ${existsResult.message}")
-            }
+            cloudOverwriteRefusal(client.fileExists(targetName, parentId), cloudDestPath)
+                ?.let { return Result.failure(it) }
         }
 
         val mimeType = guessMimeType(targetName)
@@ -437,12 +427,8 @@ class CloudOperationStrategy @Inject constructor(
             }
 
             if (!overwrite && dstName != null) {
-                when (val existsResult = client.fileExists(dstName, dstParent)) {
-                    is CloudResult.Success -> if (existsResult.data) {
-                        return Result.failure(Exception("Destination file already exists: $destination"))
-                    }
-                    is CloudResult.Error -> Timber.w("CloudOperationStrategy: fileExists failed: ${existsResult.message}")
-                }
+                cloudOverwriteRefusal(client.fileExists(dstName, dstParent), destination)
+                    ?.let { return Result.failure(it) }
             }
 
             return when (val copied = client.copyFile(src.idOrPath, dstParent, dstName)) {
@@ -673,6 +659,27 @@ class CloudOperationStrategy @Inject constructor(
             Result.failure(e)
         }
     }
+}
+
+/** S5196: a failed name query stays a failure; only the provider's own answer says "absent". */
+private fun nameQueryResult(query: CloudResult<Boolean>): Result<Boolean> = when (query) {
+    is CloudResult.Success -> Result.success(query.data)
+    is CloudResult.Error -> Result.failure(Exception(query.message, query.cause))
+}
+
+/** S5196: a metadata query confirms absence only when the provider answered "no such item". */
+private fun addressQueryResult(query: CloudResult<CloudFile>): Result<Boolean> = when (query) {
+    is CloudResult.Success -> Result.success(true)
+    is CloudResult.Error ->
+        if (query.isNotFound) Result.success(false) else Result.failure(Exception(query.message, query.cause))
+}
+
+/** S5196: why a cloud write without overwrite must not go ahead; null when the name is confirmed free. */
+private fun cloudOverwriteRefusal(query: CloudResult<Boolean>, destination: String): Throwable? = when (query) {
+    is CloudResult.Success ->
+        if (query.data) Exception("Destination file already exists: $destination") else null
+    is CloudResult.Error ->
+        IOException("Could not check whether $destination exists: ${query.message}", query.cause)
 }
 
 private fun isSameCloudLocation(src: CloudUriInfo, dst: CloudUriInfo): Boolean {

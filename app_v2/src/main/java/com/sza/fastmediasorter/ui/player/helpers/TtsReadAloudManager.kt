@@ -36,6 +36,9 @@ class TtsReadAloudManager(
     // S0871: written in onInit (may arrive off the main thread), read in startReading.
     @Volatile private var isInitialized = false
 
+    // S5128: id of the final chunk of the last speakInternal call; only its completion ends the reading.
+    @Volatile private var lastChunkId: String? = null
+
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             isInitialized = true
@@ -44,6 +47,7 @@ class TtsReadAloudManager(
                 // Fallback to English
                 tts?.setLanguage(Locale.ENGLISH)
                 Timber.w("TTS: Default locale not supported, using English")
+                Toast.makeText(context, R.string.tts_language_fallback, Toast.LENGTH_LONG).show()
             }
 
             tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -52,13 +56,18 @@ class TtsReadAloudManager(
                 }
 
                 override fun onDone(utteranceId: String?) {
-                    updateState(TtsState.IDLE)
+                    // Chunks are queued back to back; IDLE between them would let a tap restart the text.
+                    if (utteranceId == lastChunkId) updateState(TtsState.IDLE)
                 }
 
                 @Deprecated("Deprecated in API")
                 override fun onError(utteranceId: String?) {
                     Timber.e("TTS: Error reading utterance $utteranceId")
                     updateState(TtsState.ERROR)
+                    // onError arrives on a binder thread; a Toast needs the main looper.
+                    mainHandler.post {
+                        Toast.makeText(context, R.string.tts_playback_error, Toast.LENGTH_SHORT).show()
+                    }
                 }
             })
 
@@ -143,6 +152,7 @@ class TtsReadAloudManager(
         // Split long text into chunks at sentence/paragraph boundaries (M-8 fix: don't break words)
         val maxChunk = 3500
         val chunks = splitTextAtBoundaries(text, maxChunk)
+        lastChunkId = "tts_chunk_${chunks.lastIndex}"
 
         tts?.speak(chunks.first(), TextToSpeech.QUEUE_FLUSH, null, "tts_chunk_0")
         chunks.drop(1).forEachIndexed { index, chunk ->

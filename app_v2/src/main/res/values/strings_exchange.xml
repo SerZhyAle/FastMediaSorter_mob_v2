@@ -238,7 +238,6 @@
     <string name="exchange_failure_details">Details</string>
     <string name="exchange_failure_details_code">Code: %1$s</string>
     <string name="exchange_failure_send_log">Send the log</string>
-    <string name="exchange_failure_log_none">There is no log to send yet.</string>
     <string name="exchange_failure_named">%1$s: %2$s</string>
     <string name="exchange_failure_certificate_changed">This server does not look like the one you connected to before.</string>
     <string name="exchange_failure_clipboard_empty">There is nothing in the clipboard on the server.</string>

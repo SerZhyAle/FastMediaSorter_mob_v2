@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.debug.MemoryEnduranceTracker
 import com.sza.fastmediasorter.core.di.IoDispatcher
+import com.sza.fastmediasorter.core.security.SourcePinProofs
+import com.sza.fastmediasorter.core.security.SourcePinSession
 import com.sza.fastmediasorter.core.ui.BaseViewModel
 import com.sza.fastmediasorter.core.ui.UiState
 import com.sza.fastmediasorter.data.network.ConnectionThrottleManager
@@ -70,6 +72,10 @@ class BrowseViewModel @Inject constructor(
     private val resourceId: Long = savedStateHandle.get<Long>("resourceId")
         ?: savedStateHandle.get<String>("resourceId")?.toLongOrNull()
         ?: 0L
+
+    /** The PIN gate of the source this screen shows. */
+    val sourcePinSession = SourcePinSession(resourceId, savedStateHandle.get<String>(SourcePinProofs.EXTRA_PROOF))
+
     // S0028: per-window resume state isolation
     private val windowId: String = savedStateHandle.get<String>("extra_window_id")
         ?: com.sza.fastmediasorter.domain.repository.ResumeStateRepository.WINDOW_ID_MAIN
@@ -455,6 +461,7 @@ class BrowseViewModel @Inject constructor(
         isLoading = { loading.value },
         getSettings = { getSettings() },
         resourceId = resourceId,
+        awaitSourceAccess = sourcePinSession::awaitAccess,
         skipAvailabilityCheck = skipAvailabilityCheck,
         paginationThreshold = PAGINATION_THRESHOLD,
         setLoadFilesJobRef = { job -> loadFilesJob = job },
@@ -612,11 +619,15 @@ class BrowseViewModel @Inject constructor(
 
         // Resume inline playback if launched from resume logic
         if (resumeInitialFilePath != null) {
-            audioManager.attemptResumeInlinePlayback(
-                initialFolderPath = resumeInitialFolderPath,
-                initialFilePath = resumeInitialFilePath,
-                isPlaying = resumeIsPlaying
-            )
+            viewModelScope.launch {
+                // The resume gives up after a fixed wait for the file list, which must not run while the PIN is typed.
+                sourcePinSession.awaitUnlocked()
+                audioManager.attemptResumeInlinePlayback(
+                    initialFolderPath = resumeInitialFolderPath,
+                    initialFilePath = resumeInitialFilePath,
+                    isPlaying = resumeIsPlaying
+                )
+            }
         }
     }
     
@@ -713,8 +724,8 @@ class BrowseViewModel @Inject constructor(
         textNoteCreateManager.createTextNote(name)
     }
 
-    fun createDrawing(name: String) {
-        drawingCreateManager.createDrawing(name)
+    fun createDrawing(name: String, capturedAtMillis: Long) {
+        drawingCreateManager.createDrawing(name, capturedAtMillis)
     }
 
     fun renameDirectory(path: String, newName: String) = directoryOpsManager.renameDirectory(path, newName)

@@ -626,8 +626,8 @@ class CameraCaptureSessionManager(
     fun capture(
         previewView: PreviewView,
         outputFile: File,
-        location: android.location.Location? = null,
-        onSaved: () -> Unit,
+        geotag: PhotoGeotag = PhotoGeotag.Off,
+        onSaved: (PhotoGeotagMiss?) -> Unit,
         onError: (Throwable) -> Unit,
     ) {
         val capture = imageCapture
@@ -657,15 +657,7 @@ class CameraCaptureSessionManager(
         } else {
             null
         }
-        val builder = ImageCapture.OutputFileOptions.Builder(outputFile)
-        // S0766: opt-in geotag. CameraX writes GPS into the JPEG EXIF before any digital-zoom crop,
-        // and the crop path preserves the GPS tags (PRESERVED_EXIF_TAGS, S0765), so a cropped shot
-        // keeps the same coordinates. A null location (setting off / no permission / no fix) leaves
-        // the photo without GPS - the shutter is never gated on a location.
-        if (location != null) {
-            builder.setMetadata(ImageCapture.Metadata().apply { this.location = location })
-        }
-        val outputOptions = builder.build()
+        val outputOptions = ImageCapture.OutputFileOptions.Builder(outputFile).build()
         capture.takePicture(
             outputOptions,
             ContextCompat.getMainExecutor(previewView.context),
@@ -675,7 +667,9 @@ class CameraCaptureSessionManager(
                     // S1658: and, on the full-screen selection, crop the 16:9 frame down to the shape
                     // of the screen it filled, so the file equals what the viewfinder showed. Both run
                     // on the crop worker so capture never blocks the UI.
-                    if (zoomFactorAtShutter > 1f || cropRatioAtShutter != null) {
+                    // S5107: the geotag is written after both crops, on the same worker. The shutter
+                    // is never gated on it - the position was settled before the shot.
+                    if (zoomFactorAtShutter > 1f || cropRatioAtShutter != null || geotag is PhotoGeotag.Fix) {
                         // A shot saved after unbind() gets a one-shot worker shut down right after the
                         // submit, never a pooled one that nothing would shut down again.
                         val pooled = cropExecutor ?: cameraProvider?.let {
@@ -687,11 +681,12 @@ class CameraCaptureSessionManager(
                                 CapturedPhotoAspectCropper.cropCenter(outputFile, zoomFactorAtShutter)
                             }
                             cropRatioAtShutter?.let { CapturedPhotoAspectCropper.cropToRatio(outputFile, it) }
-                            ContextCompat.getMainExecutor(previewView.context).execute { onSaved() }
+                            val geotagMiss = PhotoGeotagWriter.apply(outputFile, geotag)
+                            ContextCompat.getMainExecutor(previewView.context).execute { onSaved(geotagMiss) }
                         }
                         if (pooled == null) executor.shutdown()
                     } else {
-                        onSaved()
+                        onSaved(PhotoGeotagWriter.apply(outputFile, geotag))
                     }
                 }
 

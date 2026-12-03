@@ -347,6 +347,9 @@
              theme of its dialog days let the launcher show through the text. -->
         <activity android:name=".ui.systeminfo.SystemInfoActivity" android:exported="false" android:label="@string/settings_system_info_title" android:theme="@style/Theme.FastMediaSorter.NoActionBar" android:excludeFromRecents="true" android:configChanges="keyboardHidden" android:parentActivityName=".ui.main.MainActivity" />
 
+        <!-- S5133: pre-send review of the log archive; opened by in-app callers and the watch-report notification. -->
+        <activity android:name=".ui.diagnostics.LogReviewActivity" android:exported="false" android:label="@string/log_review_title" android:theme="@style/Theme.FastMediaSorter.NoActionBar" android:configChanges="keyboardHidden" android:parentActivityName=".ui.main.MainActivity" />
+
         <activity android:name=".ui.flashlight.FrontFlashlightActivity" android:exported="false" android:label="@string/front_flashlight_title" android:configChanges="keyboardHidden" android:parentActivityName=".ui.main.MainActivity" />
         <activity android:name=".ui.flashlight.FlashlightToggleActivity" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="" android:noHistory="true" android:theme="@style/Theme.FastMediaSorter.Transparent" />
 
@@ -1100,7 +1103,7 @@
             </intent-filter>
         </activity-alias>
 
-        <!-- ACTION_SEND aliases: appear in the system Share sheet (disabled by default).
+        <!-- ACTION_SEND / ACTION_SEND_MULTIPLE aliases: appear in the system Share sheet (disabled by default).
              Enabled/disabled at runtime via DefaultPlayerManager.applyShareReceiverState().
              URI arrives as EXTRA_STREAM, so no scheme filter is needed here. -->
 
@@ -1108,6 +1111,24 @@
         <activity-alias android:name=".StandaloneAudioSender" android:enabled="false" android:exported="true" android:targetActivity=".ui.share.ReceiveShareActivity">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/mpeg" />
+                <data android:mimeType="audio/flac" />
+                <data android:mimeType="audio/aac" />
+                <data android:mimeType="audio/ogg" />
+                <data android:mimeType="audio/mp4" />
+                <data android:mimeType="audio/x-ms-wma" />
+                <data android:mimeType="audio/opus" />
+                <data android:mimeType="audio/3gpp" />
+                <data android:mimeType="audio/midi" />
+                <data android:mimeType="audio/wav" />
+                <data android:mimeType="audio/x-wav" />
+                <data android:mimeType="audio/x-matroska" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>
+            <!-- S5123: several streams in one share, the same types as the single one. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="audio/mpeg" />
                 <data android:mimeType="audio/flac" />
@@ -1142,12 +1163,42 @@
                 <data android:mimeType="video/mp2t" />
                 <data android:mimeType="video/*" />
             </intent-filter>
+            <!-- S5123: several streams in one share, the same types as the single one. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="video/mp4" />
+                <data android:mimeType="video/x-matroska" />
+                <data android:mimeType="video/x-msvideo" />
+                <data android:mimeType="video/quicktime" />
+                <data android:mimeType="video/x-ms-wmv" />
+                <data android:mimeType="video/x-flv" />
+                <data android:mimeType="video/webm" />
+                <data android:mimeType="video/3gpp" />
+                <data android:mimeType="video/mpeg" />
+                <data android:mimeType="video/mp2t" />
+                <data android:mimeType="video/*" />
+            </intent-filter>
         </activity-alias>
 
         <!-- Image share receiver -->
         <activity-alias android:name=".StandaloneImageSender" android:enabled="false" android:exported="true" android:targetActivity=".ui.share.ReceiveShareActivity">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/jpeg" />
+                <data android:mimeType="image/png" />
+                <data android:mimeType="image/webp" />
+                <data android:mimeType="image/heic" />
+                <data android:mimeType="image/heif" />
+                <data android:mimeType="image/bmp" />
+                <data android:mimeType="image/avif" />
+                <data android:mimeType="image/jxl" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <!-- S5123: several streams in one share, the same types as the single one. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/jpeg" />
                 <data android:mimeType="image/png" />
@@ -1168,6 +1219,13 @@
         <activity-alias android:name=".StandaloneTextSender" android:enabled="false" android:exported="true" android:targetActivity=".ui.share.ReceiveShareActivity">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/*" />
+            </intent-filter>
+            <!-- S5123: several streams in one share, the same types as the single one. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
                 <data android:mimeType="text/*" />

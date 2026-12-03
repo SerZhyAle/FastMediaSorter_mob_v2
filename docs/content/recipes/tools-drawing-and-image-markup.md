@@ -89,10 +89,10 @@ steps:
     id: save
     title: Save your work
     text: |
-      - **Save** - writes your drawing into the picture you started from (or, for a blank canvas, saves it for the first time) and keeps the editor open. The toolbar tints itself while there is anything unsaved, so you can see at a glance that you still have work to save.
+      - **Save** - writes your drawing into the picture you started from (or, for a blank canvas, saves it for the first time) and keeps the editor open. The toolbar tints itself while there is anything unsaved, so you can see at a glance that you still have work to save. For a format the editor cannot write, such as GIF or HEIC, it opens **Save as..** with a PNG name instead.
       - **Save & close** - the same, then takes you back to the picture.
-      - **Save as..** - in the overflow menu, asks for a file name (the suggested one is the original name plus `_draw-` and the date and time, for example `beach_draw-260924-1530.jpg`) and keeps the original picture untouched.
-      - **Cancel** <img src="../../docs/icons/doc/ic_cancel.png" alt="Cancel" width="18" height="18" class="doc-inline-icon"> - leaves without saving; nothing changes.
+      - **Save as..** - in the overflow menu, asks for a file name (the suggested one is the original name plus `_draw-` and the date and time, for example `beach_draw-260924-1530.jpg`) and keeps the original picture untouched. If a file with that name is already there, the new one gets a number, such as `(2)`.
+      - **Cancel** <img src="../../docs/icons/doc/ic_cancel.png" alt="Cancel" width="18" height="18" class="doc-inline-icon"> - leaves the editor. If you have unsaved changes, the app first asks whether to save them, discard them or stay.
     callout:
       type: tip
       title: Pictures on another computer
@@ -103,7 +103,7 @@ steps:
     text: |
       The overflow button <img src="../../docs/icons/doc/ic_more_vert.png" alt="More actions" width="18" height="18" class="doc-inline-icon"> also holds:
 
-      - **Undo last** and **Undo all** - step back through your strokes, or clear every one of them at once.
+      - **Undo last**, **Redo** and **Undo all** - step back through your strokes, bring back what you undid, or clear every one of them at once.
       - **Delete file** - removes the picture you started from. Only shown when you opened an existing file, never for a blank canvas.
       - **Send to..** - merges your drawing into the picture and hands the result to the same [Send to..](page:tools.fast-sharing-and-export) menu used everywhere else in the app, so it can go straight to Google Keep, a messenger or any other receiver you have turned on.
 outcome: |
@@ -131,6 +131,6 @@ next_recipes:
     description: Pull the words out of a picture instead of drawing on it.
 ---
 
-<sub class="doc-stamp">26.11.30 13:45</sub>
+<sub class="doc-stamp">26.12.03 01:43</sub>
 
 Open the drawing editor on any picture or a blank page, draw, write, erase, crop without leaving the session, save in place or as a new file, and send the result straight into the [Send to..](page:tools.fast-sharing-and-export) menu.

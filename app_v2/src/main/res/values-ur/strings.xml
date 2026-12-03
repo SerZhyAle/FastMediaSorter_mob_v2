@@ -203,7 +203,6 @@
     <string name="backup_success">%1$d وسائل، %2$d پسندیدہ اور تمام ترتیبات کا بیک اپ %3$s پر لیا گیا</string>
     <string name="backup_failed">آپ کی ترتیبات اور وسائل کا بیک اپ نہیں لیا جا سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="restore_confirm_title">بیک اپ سے بحال کریں؟</string>
-    <string name="restore_confirm_message">بیک اپ ماخذ: %1$s\nڈیوائس: %2$s\nوسائل: %3$d\nپسندیدہ: %4$d\n\n• ترتیبات کو تبدیل کر دیا جائے گا\n• وسائل کو شامل کیا جائے گا (نقول چھوڑ دی جائیں گی)\n• پسندیدہ کو شامل کیا جائے گا (نقول چھوڑ دی جائیں گی)</string>
     <string name="restore_success">تمام ترتیبات بحال ہو گئیں۔ %1$d وسائل شامل کیے گئے (%2$d پہلے سے موجود تھے)۔ %3$d پسندیدہ شامل کیے گئے (%4$d پہلے سے موجود تھے)۔</string>
     <string name="restore_needs_auth">کچھ بحال شدہ وسائل کلاؤڈ اکاؤنٹس (Google Drive، OneDrive، Dropbox) استعمال کرتے ہیں۔ ان میں دوبارہ سائن ان کریں۔</string>
     <string name="restore_no_backup">اس اکاؤنٹ کے لیے کوئی بیک اپ نہیں ملا۔</string>
@@ -356,7 +355,6 @@
     <string name="resource_name_hint">اگر خالی ہو - خود بخود بن جائے گا</string>
     <string name="resource_comment">تبصرہ</string>
     <string name="resource_pin_code">PIN کوڈ (اختیاری)</string>
-    <string name="resource_pin_code_hint">اس ذریعے کی حفاظت کے لیے 4-6 ہندسے</string>
     <string name="access_pin">رسائی PIN</string>
     <string name="pin_incorrect">غلط PIN</string>
     <string name="scan_subdirectories">ذیلی فولڈرز اسکین کریں</string>
@@ -1521,7 +1519,6 @@
     <string name="profile_picker_title">اپنے آلہ کا پروفائل منتخب کریں۔</string>
     <string name="system_info_copy_full_report">مکمل رپورٹ کاپی کریں۔</string>
     <string name="system_info_reveal_confirm_title">مکمل رپورٹ کاپی کریں؟</string>
-    <string name="system_info_reveal_confirm_message">کاپی میں حساس قدریں شامل ہوں گی (دستخط ہیش، مقامی پتے، ماؤنٹ پاتھ)۔ جاری رکھیں؟</string>
     <string name="audio_next_track_loading">اگلا ٹریک لوڈ ہو رہا ہے..</string>
     <string name="widget_quick_audio_recorder_label">فوری ریکارڈر</string>
     <string name="widget_quick_audio_recorder_description">صوتی ریکارڈنگ شروع کرنے کے لیے تھپتھپائیں؛ روکنے اور محفوظ کرنے کے لیے دوبارہ تھپتھپائیں۔</string>
@@ -1577,10 +1574,6 @@
     <string name="ext_audio_viz_desc">آڈیو فائلیں چلاتے وقت پلیئر میں پس منظر کی دہرائی جانے والی ویڈیوز فعال کرتا ہے۔</string>
     <string name="ext_ffmpeg_dts_title">FFmpeg DTS ڈیکوڈر</string>
     <string name="ext_ffmpeg_dts_desc">FFmpeg کے ذریعے DTS، APE، WMA اور WavPack آڈیو کوڈیکس کی پلے بیک حمایت فعال کرتا ہے۔</string>
-    <string name="ext_lang_rus_title">روسی OCR ماڈل</string>
-    <string name="ext_lang_rus_desc">آف لائن Tesseract OCR متن شناخت کے لیے اعلیٰ معیار کا روسی زبان کا ماڈل۔</string>
-    <string name="ext_lang_ukr_title">یوکرینی OCR ماڈل</string>
-    <string name="ext_lang_ukr_desc">آف لائن Tesseract OCR متن شناخت کے لیے اعلیٰ معیار کا یوکرینی زبان کا ماڈل۔</string>
     <string name="ext_delete_confirm_title">توسیع حذف کریں؟</string>
     <string name="ext_delete_confirm_message">%1$s ہٹا کر اس کی جگہ خالی کریں؟ آپ اسے بعد میں دوبارہ ڈاؤن لوڈ کر سکتے ہیں۔</string>
     <string name="ext_install_all">سب انسٹال کریں</string>
@@ -1828,7 +1821,6 @@
     <string name="streams_stop">روکیں</string>
     <string name="streams_import_done">%1$d سٹریمز درآمد ہوئیں</string>
     <string name="settings_streams_summary">انٹرنیٹ آڈیو، ویڈیو اور RTSP سٹریمز کھولیں۔</string>
-    <string name="crash_report_no_share_target">کریش رپورٹ بھیجنے کے لیے کوئی ایپ دستیاب نہیں ہے۔ رپورٹ اس ڈیوائس پر محفوظ رہتی ہے۔</string>
     <string name="streams_import_choose_title">فہرست درآمد کریں</string>
     <string name="streams_import_catalog">کیٹلاگ امپورٹ کریں</string>
     <string name="streams_import_from_url">URL سے درآمد کریں</string>
@@ -3250,7 +3242,6 @@
     <string name="mirror_photo_button">تصویر لیں</string>
     <string name="mirror_video_button">ویڈیو ریکارڈ کریں</string>
     <string name="mirror_zoom_button">زوم %1$sx</string>
-    <string name="mirror_no_front_camera">اس ڈیوائس میں سامنے والا کیمرہ نہیں، اس لیے آئینہ نہیں کھل سکتا</string>
     <string name="launcher_settings_screen_timeout_subtitle_no_lock">ڈیسک ٹاپ غیر فعال ہونے پر اسکرین سیاہ کر دیتا ہے۔ یہ ایڈیشن ڈیوائس کو لاک نہیں کر سکتا۔</string>
     <string name="launcher_settings_tray_tethering_title">Wi-Fi ہاٹ اسپاٹ</string>
     <string name="launcher_settings_tray_tethering_subtitle">ٹرے میں ہاٹ اسپاٹ کی حالت دکھائیں</string>
@@ -3308,7 +3299,6 @@
     <string name="stopwatch_result_action_save">فائل میں محفوظ کریں</string>
     <string name="stopwatch_result_action_send">شیئر کریں</string>
     <string name="stopwatch_result_share_title">نتیجہ بھیجیں</string>
-    <string name="stopwatch_result_saved">ڈاؤن لوڈز میں محفوظ ہوا: %1$s</string>
     <string name="stopwatch_result_save_failed">نتیجہ محفوظ نہ ہو سکا</string>
     <string name="stopwatch_result_laps">لیپس</string>
     <string name="stopwatch_result_empty">ابھی تک کچھ نہیں ماپا گیا</string>

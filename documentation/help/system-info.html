@@ -49,13 +49,16 @@
 <details class="el" id="copy-report">
 <summary><span class="mk">2</span><span><span class="name">Copy</span><span class="one">Copies the whole report to the clipboard as plain text.</span></span></summary>
 <div class="full">
-<p>Use it to paste the report into a chat or an email. The text lists the groups in the order of the screen, including those that are collapsed or hidden by a search. In the noLegal edition, sensitive extended values (signature hash, local network details, mount paths) are masked as [REDACTED] on screen and in Copy, Save and Share; the menu adds Copy full report, which asks for confirmation before copying the unmasked values.</p>
+<p>Use it to paste the report into a chat or an email. The text lists the groups in the order of the screen, including those that are collapsed or hidden by a search. Local IPv4 and IPv6 addresses, DNS servers, the device name and the user name are masked as [REDACTED] on screen and in Copy, Save and Share in every edition. In the noLegal edition more sensitive values (signature, APK layout, mount points, network interfaces, Wi-Fi, Bluetooth and SIM) are masked the same way. When anything is masked, the menu adds Copy full report, which asks for confirmation before copying the unmasked values.</p>
 </div>
 </details>
 <details class="el" id="save-report">
 <summary><span class="mk">3</span><span><span class="name">Save</span><span class="one">Writes the whole report to a text file in your Downloads folder.</span></span></summary>
 <div class="full">
 <p>The file is named fms_system_info plus the date and time, and a message tells you where it went. If the file cannot be written, a message says so and nothing is saved. Use it when you want to attach the report to a message rather than paste it.</p>
+<dl class="facts">
+<dt>Shortcut</dt><dd><kbd>Ctrl</kbd> + <kbd>S</kbd></dd>
+</dl>
 </div>
 </details>
 <details class="el" id="expand-collapse">
@@ -75,6 +78,9 @@
 <summary><span class="mk">6</span><span><span class="name">Search system parameters..</span><span class="one">Narrows the report to the parameters that match what you type.</span></span></summary>
 <div class="full">
 <p>It looks in the names of the groups, the names of the values and the values themselves, ignoring upper and lower case. The groups with a match open for the time being, without changing what you left open. If nothing matches, the list says so. Clear the field to get your groups back.</p>
+<dl class="facts">
+<dt>Shortcut</dt><dd><kbd>Ctrl</kbd> + <kbd>F</kbd></dd>
+</dl>
 </div>
 </details>
 <details class="el" id="groups">
@@ -96,7 +102,7 @@
 <li><a href="index.html"><b>Help index</b></a></li>
 </ul>
 <footer class="help-foot">
-<span>Fast Media Sorter &amp; Organizer, 2026-12-02</span>
+<span>Fast Media Sorter &amp; Organizer</span>
 <a href="index.html">Help index</a>
 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">Ask a question or report a problem</a>
 </footer>

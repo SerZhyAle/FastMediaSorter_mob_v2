@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.usecase.link.streaming
 
 import com.sza.fastmediasorter.domain.model.link.MediaQualityPreference
+import com.sza.fastmediasorter.domain.model.link.QualityFallback
 import com.sza.fastmediasorter.domain.model.link.StreamingManifest
 import java.io.File
 
@@ -31,7 +32,15 @@ interface StreamingPipeline {
 
 sealed interface PipelineOutcome {
     /** Pipeline succeeded; [file] is a standard MP4 ready for [com.sza.fastmediasorter.data.link.LinkDownloadWriter]. */
-    data class Success(val file: File, val mime: String) : PipelineOutcome
+    data class Success(
+        val file: File,
+        val mime: String,
+        /** Set when the stream could not deliver the requested quality. */
+        val qualityFallback: QualityFallback? = null,
+    ) : PipelineOutcome
+
+    /** The stream is not a finite, bounded input this device can save. */
+    data class Refused(val reason: StreamRefusal) : PipelineOutcome
 
     /** Manifest carries DRM (`EXT-X-KEY METHOD=…` or `<ContentProtection>`). */
     data object DrmBlocked : PipelineOutcome
@@ -44,4 +53,11 @@ sealed interface PipelineOutcome {
 
     /** Network-level failure or any other recoverable error during segment download. */
     data class NetworkError(val cause: Throwable) : PipelineOutcome
+}
+
+enum class StreamRefusal {
+    LIVE,
+    TOO_LONG,
+    TIME_LIMIT,
+    NO_SPACE,
 }

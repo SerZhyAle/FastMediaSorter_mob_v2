@@ -33,8 +33,7 @@ object E2eAead {
 
     private fun run(encrypt: Boolean, key: ByteArray, nonce: ByteArray, aad: ByteArray, input: ByteArray): ByteArray {
         require(nonce.size == NONCE_LENGTH) { "AES-GCM nonce must be 12 bytes" }
-        @Suppress("DEPRECATION") // AESEngine.newInstance() arrived after the pinned 1.75.
-        val cipher = GCMBlockCipher(AESEngine())
+        val cipher = GCMBlockCipher.newInstance(AESEngine.newInstance())
         cipher.init(encrypt, AEADParameters(KeyParameter(key), TAG_BITS, nonce, aad))
         val out = ByteArray(cipher.getOutputSize(input.size))
         val written = cipher.processBytes(input, 0, input.size, out, 0)

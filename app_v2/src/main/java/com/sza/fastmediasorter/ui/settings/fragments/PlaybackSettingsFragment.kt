@@ -21,9 +21,9 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.databinding.FragmentSettingsPlaybackBinding
 import com.sza.fastmediasorter.domain.model.BackgroundAudioExitBehavior
-import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionsManager
 import com.sza.fastmediasorter.ui.player.helpers.PlayerLayoutModePrefs
+import com.sza.fastmediasorter.ui.settings.SettingsOptionLabels
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.collectOnLifecycle
@@ -109,13 +109,14 @@ class PlaybackSettingsFragment : BaseSettingsFragment() {
     }
 
     private fun setupViews() {
-        // S0594: each visible entry maps to an explicit SortMode value (see PLAYBACK_SORT_MODES),
+        // S0594: each visible entry maps to an explicit SortMode value (see SettingsOptionLabels),
         // so the persisted value cannot drift from the displayed label if SortMode is reordered.
-        val sortModeEntries: List<CharSequence> = PLAYBACK_SORT_MODES.map { getSortModeName(it) }
+        val sortModes = SettingsOptionLabels.playbackSortModes
+        val sortModeEntries: List<CharSequence> = sortModes.map { getString(SettingsOptionLabels.sortModeLabel(it)) }
         binding.spinnerSortMode.setEntries(sortModeEntries)
         binding.spinnerSortMode.setOnItemSelectedListener { position ->
             if (isUpdatingFromSettings) return@setOnItemSelectedListener
-            val sortMode = PLAYBACK_SORT_MODES.getOrNull(position) ?: return@setOnItemSelectedListener
+            val sortMode = sortModes.getOrNull(position) ?: return@setOnItemSelectedListener
             viewModel.updateSettings { it.copy(defaultSortMode = sortMode) }
         }
 
@@ -291,7 +292,8 @@ class PlaybackSettingsFragment : BaseSettingsFragment() {
 
             // S0594: select by explicit value lookup; a mode outside the visible subset yields
             // -1 (unselected), preserving the legacy behaviour for modes the selector omits.
-            binding.spinnerSortMode.setSelection(PLAYBACK_SORT_MODES.indexOf(settings.defaultSortMode))
+            val sortIndex = SettingsOptionLabels.playbackSortModes.indexOf(settings.defaultSortMode)
+            binding.spinnerSortMode.setSelection(sortIndex)
 
             applyIntervalFields(settings.slideshowInterval, settings.playerPanelAutoHideSeconds)
 
@@ -489,45 +491,7 @@ class PlaybackSettingsFragment : BaseSettingsFragment() {
         }
     }
 
-    private fun getSortModeName(mode: SortMode): String {
-        return when (mode) {
-            SortMode.MANUAL -> getString(R.string.sort_mode_manual)
-            SortMode.NAME_ASC -> getString(R.string.sort_mode_name_asc)
-            SortMode.NAME_DESC -> getString(R.string.sort_mode_name_desc)
-            SortMode.DATE_ASC -> getString(R.string.sort_mode_date_asc)
-            SortMode.DATE_DESC -> getString(R.string.sort_mode_date_desc)
-            SortMode.SIZE_ASC -> getString(R.string.sort_mode_size_asc)
-            SortMode.SIZE_DESC -> getString(R.string.sort_mode_size_desc)
-            SortMode.TYPE_ASC -> getString(R.string.sort_mode_type_asc)
-            SortMode.TYPE_DESC -> getString(R.string.sort_mode_type_desc)
-            SortMode.ARTIST_ASC -> getString(R.string.sort_mode_artist_asc)
-            SortMode.ARTIST_DESC -> getString(R.string.sort_mode_artist_desc)
-            SortMode.TITLE_ASC -> getString(R.string.sort_mode_title_asc)
-            SortMode.TITLE_DESC -> getString(R.string.sort_mode_title_desc)
-            SortMode.DURATION_ASC -> getString(R.string.sort_mode_duration_asc)
-            SortMode.DURATION_DESC -> getString(R.string.sort_mode_duration_desc)
-            SortMode.DATE_TAKEN_ASC -> getString(R.string.sort_mode_date_taken_asc)
-            SortMode.DATE_TAKEN_DESC -> getString(R.string.sort_mode_date_taken_desc)
-            SortMode.RANDOM -> getString(R.string.sort_mode_random)
-        }
-    }
-
     companion object {
-        // S0594: explicit visible-option -> SortMode mapping for the Playback default-sort selector.
-        // Only the media-type-agnostic modes are offered here (no artist/title/duration/dateTaken/type);
-        // an explicit list keeps SortMode declaration order free for persistence concerns and removes the
-        // fragile position<->enum-ordinal coupling (parity with BrowseSortDialogManager.DIALOG_SORT_ORDER).
-        private val PLAYBACK_SORT_MODES = listOf(
-            SortMode.RANDOM,
-            SortMode.NAME_ASC,
-            SortMode.NAME_DESC,
-            SortMode.DATE_ASC,
-            SortMode.DATE_DESC,
-            SortMode.SIZE_ASC,
-            SortMode.SIZE_DESC,
-            SortMode.MANUAL,
-        )
-
         private const val AUTO_HIDE_SECONDS_DEFAULT = 15
         private const val AUTO_HIDE_SECONDS_MIN = 1
         private const val AUTO_HIDE_SECONDS_MAX = 600

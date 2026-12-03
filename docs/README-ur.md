@@ -448,7 +448,7 @@ Remove-Item install.ps1  # External: Maestro installer
 - **میڈیا**: ExoPlayer (Media3 1.2.1)
 - **امیج لوڈنگ**: کسٹم NetworkFileModelLoader کے ساتھ Glide 5.0.9
 - **نیٹ ورک پروٹوکولز**:
-  - SMB: BouncyCastle (transitive) کے ساتھ SMBJ 0.12.1
+  - SMB: BouncyCastle (transitive) کے ساتھ SMBJ 0.15.0
   - SFTP: JSch 0.2.26 (com.github.mwiede fork، بلٹ اِن Ed25519)
   - FTP: Apache Commons Net 3.10.0
 - **کلاؤڈ**: Google Drive API، OneDrive (MSAL)، OAuth 2.0 کے ساتھ Dropbox API

@@ -66,7 +66,7 @@ steps:
     id: a-plain-video-instead
     title: Want a plain video instead of the screen? Open the camera in video mode
     text: |
-      **Start video recording** is a different gesture action, for a different job: it opens the in-app [camera](term:camera) already switched to video mode, ready for you to press record. The finished clip saves to the phone's public Movies folder, the same as recording from the camera directly. It is a fast way into camera video, not a screen recording - the two look similar in the gesture list but capture completely different things.
+      **Start video recording** is a different gesture action, for a different job: it opens the in-app [camera](term:camera) already switched to video mode, ready for you to press record. The finished clip saves the same way as recording from the camera directly: to your **Video recordings destination** if you chose one in **Settings**, otherwise to the phone's camera folder (DCIM/Camera). It is a fast way into camera video, not a screen recording - the two look similar in the gesture list but capture completely different things.
   - number: 6
     id: quick-voice-note
     title: A quick voice note, the same way
@@ -104,6 +104,6 @@ next_recipes:
     description: Everything the in-app camera can do beyond a quick video gesture.
 ---
 
-<sub class="doc-stamp">26.12.01 23:29</sub>
+<sub class="doc-stamp">26.12.03 06:44</sub>
 
 Start a screen recording with sound from the Programs menu or a single edge-swipe, control it from a corner pill, its notification, or by repeating the gesture - and use the same gesture family for a quick camera video or a quick voice note.

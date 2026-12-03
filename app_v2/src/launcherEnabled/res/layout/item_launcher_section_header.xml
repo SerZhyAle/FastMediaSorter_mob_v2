@@ -9,9 +9,10 @@
      square it sits in, while the square itself stays a full grid row because the grid measures rows by one
      cell size and maps a drop back through the same number (S1743 ADR-1).
 
-     The root is a FrameLayout because the binder's edit-mode decoration bails on anything else, and
-     strategic §11.14 requires the header to be removable in edit mode like any other cell. Its 48dp floor is
-     the touch target for the collapse tap and does not follow the plate down.
+     The root is a FrameLayout because the binder's edit-mode decoration bails on anything else, and the
+     actions button is laid over the strip as its sibling. Strategic §11.14 requires the header to be
+     removable in edit mode; since S5193 that is a row of the actions menu, not a corner badge. The root's
+     48dp floor is the touch target for the collapse tap and does not follow the plate down.
 
      Orientation-neutral - strategic §6.1 rules one 2x1 geometry for both orientations, so a layout-land
      counterpart would be a second rule for the same header and there is deliberately none. -->
@@ -72,20 +73,36 @@
             app:otv_outlineWidth="@dimen/launcher_cell_outline_width"
             tools:text="App functions" />
 
-        <!-- S1742: visible actions button in edit mode so section management is focusable and gesture-free. -->
-        <ImageView
-            android:id="@+id/sectionActionsButton"
+        <!-- S5193: keeps the title clear of the actions glyph while editing. The button itself is a child
+             of the root, because its target is taller than this strip. -->
+        <Space
+            android:id="@+id/sectionActionsSlot"
             android:layout_width="@dimen/settings_help_icon_size"
             android:layout_height="@dimen/settings_help_icon_size"
             android:layout_marginStart="@dimen/margin_small"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:contentDescription="@string/cd_more_actions_section"
-            android:focusable="true"
-            android:visibility="gone"
-            app:srcCompat="@drawable/ic_more_vert"
-            app:tint="?attr/launcherDesktopTextSecondary" />
+            android:visibility="gone" />
 
     </LinearLayout>
+
+    <!-- S1742: visible actions button in edit mode so section management is focusable and gesture-free.
+         S5193: the one edit control of a header. The padding leaves the 24dp glyph over the strip slot -
+         the end inset matches the strip's - and the target grows inward from there. -->
+    <ImageView
+        android:id="@+id/sectionActionsButton"
+        android:layout_width="@dimen/launcher_edit_target_size"
+        android:layout_height="@dimen/launcher_edit_target_size"
+        android:layout_gravity="center_vertical|end"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:contentDescription="@string/cd_more_actions_section"
+        android:focusable="true"
+        android:foreground="@drawable/focus_button_background"
+        android:paddingStart="20dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="@dimen/launcher_cell_label_plate_padding_horizontal"
+        android:paddingBottom="12dp"
+        android:visibility="gone"
+        app:srcCompat="@drawable/ic_more_vert"
+        app:tint="?attr/launcherDesktopTextSecondary" />
 
 </FrameLayout>

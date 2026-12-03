@@ -4,6 +4,7 @@ import com.sza.fastmediasorter.data.local.db.FavoritesEntity
 import com.sza.fastmediasorter.data.util.StreamChannelIdentity
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.usecase.streams.ObserveStreamSourcesUseCase
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -26,8 +27,17 @@ import javax.inject.Inject
  */
 class MaterializeFavoritesUseCase @Inject constructor(
     private val observeStreamSources: ObserveStreamSourcesUseCase,
+    private val resourceRepository: ResourceRepository,
 ) {
-    suspend fun toMediaFiles(favorites: List<FavoritesEntity>): List<MediaFile> {
+    /**
+     * Rows of a PIN-protected source are left out (SOURCE-PIN rule 2): the favourites list mixes sources,
+     * so it cannot ask one PIN per row, and those files stay reachable inside their own source after its PIN.
+     */
+    suspend fun toMediaFiles(allFavorites: List<FavoritesEntity>): List<MediaFile> {
+        val protectedIds = resourceRepository.getAllResourcesSync()
+            .filter { it.isPinProtected }
+            .mapTo(HashSet()) { it.id }
+        val favorites = allFavorites.filter { it.resourceId !in protectedIds }
         // Batch-load the catalog once (identity -> title) so N stream favorites are not N point queries.
         val streamFavorites = favorites.count { it.kind == FavoritesEntity.KIND_STREAM }
         val catalogTitles: Map<String, String> =

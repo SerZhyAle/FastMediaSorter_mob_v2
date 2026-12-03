@@ -2,7 +2,6 @@ package com.sza.fastmediasorter.domain.usecase
 
 import android.os.Build
 import com.sza.fastmediasorter.core.letterbox.LetterboxFillMath
-import com.sza.fastmediasorter.core.util.httpOnlyCompat
 import com.sza.fastmediasorter.data.local.db.FavoritesEntity
 import com.sza.fastmediasorter.data.local.db.LauncherCellEntity
 import com.sza.fastmediasorter.data.local.db.LauncherJournalEntity
@@ -23,16 +22,14 @@ import com.sza.fastmediasorter.domain.model.ScheduledOperation
 import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.domain.model.TimeFilter
 import com.sza.fastmediasorter.domain.model.launcher.LauncherSettings
-import com.sza.fastmediasorter.domain.repository.RawAuthSession
-import java.net.HttpCookie
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
 /**
- * Converts domain models to backup DTOs and back. Since S0406 the payload carries secrets in plain
- * text (network passwords, SSH keys, site cookies); credential import re-encrypts them.
+ * Converts domain models to backup DTOs and back. Since S5117 no secret is written, and one found in an
+ * older copy (network password, SSH key, default network password, source PIN) is never read back.
  */
 @Suppress("LargeClass")
 object BackupMapper {
@@ -257,7 +254,6 @@ object BackupMapper {
             resourceGridCellSize = settings.resourceGridCellSize.name,
             language = settings.language,
             defaultUser = settings.defaultUser,
-            defaultPassword = settings.defaultPassword,
             preventSleep = settings.preventSleep,
             keepScreenOnPlayer = settings.keepScreenOnPlayer,
             showSmallControls = settings.showSmallControls,
@@ -314,6 +310,7 @@ object BackupMapper {
             epubHorizontalMargin = settings.epubHorizontalMargin,
             enableTranslation = settings.enableTranslation,
             translationSourceLanguage = settings.translationSourceLanguage,
+            ocrLanguage = settings.ocrLanguage,
             translationTargetLanguage = settings.translationTargetLanguage,
             translationLensStyle = settings.translationLensStyle,
             enableOcr = settings.enableOcr,
@@ -456,7 +453,6 @@ object BackupMapper {
             showSubfoldersAsItems = resource.showSubfoldersAsItems,
             supportedMediaTypes = resource.supportedMediaTypes.map { it.name },
             profile = resource.profile.name,
-            accessPin = resource.accessPin,
             readSpeedMbps = resource.readSpeedMbps,
             writeSpeedMbps = resource.writeSpeedMbps,
             recommendedThreads = resource.recommendedThreads,
@@ -468,7 +464,8 @@ object BackupMapper {
             altAccessPaths = resource.altAccessPaths.takeIf { it.isNotEmpty() }
                 ?.map { BackupHostPort(host = it.host, port = it.port) },
             exchangeAccount = resource.exchangeAccount,
-            exchangeResourceId = resource.exchangeResourceId
+            exchangeResourceId = resource.exchangeResourceId,
+            pinRequired = resource.isPinProtected.takeIf { it }
         )
     }
 
@@ -483,9 +480,9 @@ object BackupMapper {
             preventSleep = backup.preventSleep,
             keepScreenOnPlayer = backup.keepScreenOnPlayer,
             showSmallControls = backup.showSmallControls,
-            // S0406: restore global default network login from backup (was kept-from-current before).
+            // S5117: the login is restored, the password on this device is kept.
             defaultUser = backup.defaultUser,
-            defaultPassword = backup.defaultPassword,
+            defaultPassword = current.defaultPassword,
             networkParallelism = backup.networkParallelism,
             cacheSizeMb = backup.cacheSizeMb,
             isCacheSizeUserModified = backup.isCacheSizeUserModified,
@@ -535,6 +532,7 @@ object BackupMapper {
             epubHorizontalMargin = backup.epubHorizontalMargin,
             enableTranslation = backup.enableTranslation,
             translationSourceLanguage = backup.translationSourceLanguage,
+            ocrLanguage = backup.ocrLanguage.gsonSafe(""),
             translationTargetLanguage = backup.translationTargetLanguage,
             translationLensStyle = backup.translationLensStyle,
             enableOcr = backup.enableOcr,
@@ -711,7 +709,7 @@ object BackupMapper {
                 .mapNotNull { safeParseMediaType(it) }
                 .toSet(),
             profile = safeParseResourceProfile(backup.profile.gsonSafe("NONE")),
-            accessPin = backup.accessPin,
+            accessPin = null,
             readSpeedMbps = backup.readSpeedMbps,
             writeSpeedMbps = backup.writeSpeedMbps,
             recommendedThreads = backup.recommendedThreads,
@@ -724,7 +722,9 @@ object BackupMapper {
                 .filter { it.host.isNotBlank() && it.port > 0 }
                 .map { HostPort(it.host, it.port) },
             exchangeAccount = backup.exchangeAccount,
-            exchangeResourceId = backup.exchangeResourceId
+            exchangeResourceId = backup.exchangeResourceId,
+            // S5117: the PIN of an older copy is never read; its presence alone keeps the source locked.
+            pinRequired = backup.pinRequired == true || !backup.accessPin.isNullOrBlank()
         )
     }
 
@@ -764,8 +764,7 @@ object BackupMapper {
         } catch (_: Exception) { com.sza.fastmediasorter.domain.model.ResourceProfile.NONE }
     }
 
-    // S0406: network credential mapping. Export reads the decrypted password/SSH key;
-    // import re-encrypts via the Keystore-backed factory so secrets land in the right format.
+    // S5117: a credential travels without its password and key; the restore keeps the ones already stored.
     fun toBackupNetworkCredential(entity: NetworkCredentialsEntity): BackupNetworkCredential {
         return BackupNetworkCredential(
             credentialId = entity.credentialId,
@@ -775,9 +774,7 @@ object BackupMapper {
             username = entity.username,
             domain = entity.domain,
             shareName = entity.shareName,
-            sshPrivateKey = entity.decryptedSshPrivateKey,
-            accountId = entity.accountId,
-            password = entity.password
+            accountId = entity.accountId
         )
     }
 
@@ -788,59 +785,11 @@ object BackupMapper {
             server = backup.server.gsonSafe(""),
             port = backup.port,
             username = backup.username.gsonSafe(""),
-            plaintextPassword = backup.password.gsonSafe(""),
+            plaintextPassword = "",
             domain = backup.domain.gsonSafe(""),
             shareName = backup.shareName?.takeIf { it.isNotBlank() },
-            sshPrivateKey = backup.sshPrivateKey?.takeIf { it.isNotBlank() },
+            sshPrivateKey = null,
             accountId = backup.accountId.gsonSafe("")
-        )
-    }
-
-    // S0406: web auth session mapping (cookies for link downloads).
-    fun toBackupWebAuthSession(raw: RawAuthSession): BackupWebAuthSession {
-        val now = System.currentTimeMillis()
-        return BackupWebAuthSession(
-            host = raw.host,
-            accountId = raw.accountId,
-            displayName = raw.displayName,
-            userAgent = raw.userAgent,
-            savedAtEpochMillis = raw.savedAtEpochMillis,
-            lastUsedAtEpochMillis = raw.lastUsedAtEpochMillis,
-            cookies = raw.cookies.map { cookie ->
-                BackupCookie(
-                    name = cookie.name,
-                    value = cookie.value ?: "",
-                    domain = (cookie.domain ?: raw.host).ifBlank { raw.host },
-                    path = (cookie.path ?: "/").ifBlank { "/" },
-                    secure = cookie.secure,
-                    httpOnly = cookie.httpOnlyCompat,
-                    // maxAge >= 0 → persistent cookie; convert relative TTL to absolute epoch.
-                    expiresAtEpochMillis = if (cookie.maxAge >= 0L) now + cookie.maxAge * 1000L else null
-                )
-            }
-        )
-    }
-
-    fun toRawAuthSession(backup: BackupWebAuthSession): RawAuthSession {
-        val now = System.currentTimeMillis()
-        return RawAuthSession(
-            host = backup.host.gsonSafe(""),
-            accountId = backup.accountId.gsonSafe(""),
-            displayName = backup.displayName.gsonSafe(""),
-            userAgent = backup.userAgent,
-            savedAtEpochMillis = backup.savedAtEpochMillis,
-            lastUsedAtEpochMillis = backup.lastUsedAtEpochMillis,
-            cookies = backup.cookies.gsonSafeList().mapNotNull { c ->
-                if (c.name.isBlank()) return@mapNotNull null
-                HttpCookie(c.name, c.value.gsonSafe("")).apply {
-                    domain = c.domain.gsonSafe("").ifBlank { backup.host }
-                    path = c.path.gsonSafe("").ifBlank { "/" }
-                    secure = c.secure
-                    httpOnlyCompat = c.httpOnly
-                    val expires = c.expiresAtEpochMillis
-                    maxAge = if (expires != null) ((expires - now) / 1000L).coerceAtLeast(1L) else -1L
-                }
-            }
         )
     }
 

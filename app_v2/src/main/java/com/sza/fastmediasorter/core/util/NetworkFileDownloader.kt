@@ -150,7 +150,7 @@ class NetworkFileDownloader(
 
         // Get credentials by server (without port) and share
         // Try exact match first, then try without subfolders
-        var credentials = credentialsRepository?.getByServerAndShare(server, shareName)
+        var credentials = credentialsRepository?.getByResourcePath(path)
 
         // If not found and remotePath contains subfolder, try searching with subfolder included
         if (credentials == null && remotePath.isNotEmpty()) {
@@ -249,7 +249,7 @@ class NetworkFileDownloader(
         }
 
         // Get credentials with exact type+server+port match (prevents FTP credentials from being used for SFTP)
-        var credentials = credentialsRepository?.getByTypeServerAndPort("SFTP", host, port)
+        var credentials = credentialsRepository?.getByResourcePath(path)
         // Fallback to host-only search if exact match not found (for legacy configs)
         if (credentials == null) {
             credentials = credentialsRepository?.getCredentialsByHost(host)
@@ -309,7 +309,7 @@ class NetworkFileDownloader(
         }
 
         // Get credentials with exact type+server+port match (prevents SFTP credentials from being used for FTP)
-        var credentials = credentialsRepository?.getByTypeServerAndPort("FTP", host, port)
+        var credentials = credentialsRepository?.getByResourcePath(path)
         // Fallback to host-only search if exact match not found (for legacy configs)
         if (credentials == null) {
             credentials = credentialsRepository?.getCredentialsByHost(host)

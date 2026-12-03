@@ -236,7 +236,6 @@
     <string name="exchange_failure_details">Подробности</string>
     <string name="exchange_failure_details_code">Код: %1$s</string>
     <string name="exchange_failure_send_log">Отправить журнал</string>
-    <string name="exchange_failure_log_none">Журнала для отправки пока нет.</string>
     <string name="exchange_failure_named">%1$s: %2$s</string>
     <string name="exchange_failure_certificate_changed">Этот сервер не похож на тот, к которому вы подключались раньше.</string>
     <string name="exchange_failure_empty_credential">Сначала введите логин и пароль.</string>

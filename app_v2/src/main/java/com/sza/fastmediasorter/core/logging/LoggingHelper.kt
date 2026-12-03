@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.core.debug.StrictModeHelper
+import com.sza.fastmediasorter.core.security.SecretMasker
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
@@ -208,8 +209,12 @@ object LoggingHelper {
         // Read before the new handler exists, so it can never resolve to the handler installed below.
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            fileLoggingTree?.writeCrashSynchronously(thread, throwable)
-            previous?.uncaughtException(thread, throwable)
+            try {
+                fileLoggingTree?.writeCrashSynchronously(thread, throwable)
+            } finally {
+                // Writing redacts the report, which allocates: a failure there must not cost the system handler.
+                previous?.uncaughtException(thread, throwable)
+            }
         }
     }
 
@@ -279,7 +284,8 @@ object LoggingHelper {
                     if (shouldFilterLog(tag, message)) {
                         return
                     }
-                    super.log(priority, tag, message, t)
+                    // DIAGNOSTIC-REPORT rule 3: redacted at the sink; [message] already carries any stack trace.
+                    super.log(priority, tag, SecretMasker.sanitize(message), t)
                 }
 
                 private fun shouldFilterLog(tag: String?, message: String?): Boolean {
@@ -311,7 +317,8 @@ object LoggingHelper {
                     if (priority >= android.util.Log.WARN) {
                         // S1248: Timber's prepareLog already appended the throwable's stack trace to
                         // [message]; printing it again doubled every trace in logcat.
-                        android.util.Log.println(priority, tag ?: "FastMediaSorter", message)
+                        // DIAGNOSTIC-REPORT rule 3 and section 10: logcat is a sink, so the text goes out redacted.
+                        android.util.Log.println(priority, tag ?: "FastMediaSorter", SecretMasker.sanitize(message))
                     }
                 }
             })
@@ -420,8 +427,7 @@ object LoggingHelper {
                         }
                     }
                     if (targetChanged) {
-                        val sanitizedTarget = com.sza.fastmediasorter.core.security.SecretMasker
-                            .sanitize(newMirrorFile.absolutePath)
+                        val sanitizedTarget = SecretMasker.sanitize(newMirrorFile.absolutePath)
                         val notice =
                             "${formatTs(Date())} I/DebugLogMirror: mirroring session log to $sanitizedTarget"
                         synchronized(this) {
@@ -504,7 +510,7 @@ object LoggingHelper {
                     // off first - leaving it doubled every ERROR trace in the session file.
                     val bareMessage = stripTimberAppendedTrace(message, t)
                     // Sanitize message for security
-                    val sanitizedMessage = com.sza.fastmediasorter.core.security.SecretMasker.sanitize(bareMessage)
+                    val sanitizedMessage = SecretMasker.sanitize(bareMessage)
 
                     // Downgrade "unimportant" errors to WARN
                     var effectivePriority = priority
@@ -530,7 +536,7 @@ object LoggingHelper {
                             // Warnings: single line, compact exception info
                             var logLine = "$timestamp $priorityChar/${tag ?: "App"}: $sanitizedMessage"
                             if (t != null) {
-                                logLine += " [${t.javaClass.simpleName}: ${t.message}]"
+                                logLine += SecretMasker.sanitize(" [${t.javaClass.simpleName}: ${t.message}]")
                             }
                             printWriter?.println(logLine)
                         } else {
@@ -539,7 +545,7 @@ object LoggingHelper {
                             printWriter?.println(logLine)
                             t?.let { throwable ->
                                 val stackTrace = getCompactStackTrace(throwable)
-                                val sanitizedStackTrace = com.sza.fastmediasorter.core.security.SecretMasker.sanitize(stackTrace)
+                                val sanitizedStackTrace = SecretMasker.sanitize(stackTrace)
                                 printWriter?.println(sanitizedStackTrace)
                             }
                         }
@@ -740,6 +746,10 @@ object LoggingHelper {
                 val now = Date()
                 val timestamp = formatTs(now)
                 val crashFile = File(logDir, "$CRASH_FILE_PREFIX${formatFileName(now)}$LOG_FILE_SUFFIX")
+                // DIAGNOSTIC-REPORT section 7: the crash report is packed into the export bundle, so both
+                // writes below take the redacted text.
+                val message = SecretMasker.sanitize("${throwable.message}")
+                val trace = SecretMasker.sanitize(android.util.Log.getStackTraceString(throwable))
 
                 PrintWriter(OutputStreamWriter(FileOutputStream(crashFile, false), Charsets.UTF_8), true).use { pw ->
                     pw.println("=== CRASH REPORT: $timestamp ===")
@@ -748,8 +758,8 @@ object LoggingHelper {
                     @Suppress("DEPRECATION")
                     val threadId = thread.id
                     pw.println("=== Thread: ${thread.name} [id=$threadId] ===")
-                    pw.println("=== ${throwable.javaClass.name}: ${throwable.message} ===")
-                    pw.println(android.util.Log.getStackTraceString(throwable))
+                    pw.println("=== ${throwable.javaClass.name}: $message ===")
+                    pw.println(trace)
                     pw.println("=== END CRASH REPORT ===")
                 }
 
@@ -761,8 +771,9 @@ object LoggingHelper {
                 // Also mark the current session log for correlation
                 synchronized(this) {
                     printWriter?.apply {
-                        println("$timestamp E/CrashHandler: *** FATAL CRASH *** ${throwable.javaClass.simpleName}: ${throwable.message}")
-                        println(android.util.Log.getStackTraceString(throwable))
+                        val kind = throwable.javaClass.simpleName
+                        println("$timestamp E/CrashHandler: *** FATAL CRASH *** $kind: $message")
+                        println(trace)
                         flush()
                     }
                 }

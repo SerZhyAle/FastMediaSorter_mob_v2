@@ -23,12 +23,6 @@ class LocalToSmbStrategy @Inject constructor(
     private val credentialsRepository: NetworkCredentialsRepository
 ) : TransferStrategy {
 
-    override fun supports(sourceScheme: String?, destScheme: String?): Boolean {
-        val isSourceLocal = sourceScheme == "file" || sourceScheme == "content" || sourceScheme == null
-        val isDestSmb = destScheme == "smb"
-        return isSourceLocal && isDestSmb
-    }
-
     override suspend fun copy(
         source: Uri,
         destination: Uri,
@@ -108,6 +102,15 @@ class LocalToSmbStrategy @Inject constructor(
         val share = pathInfo.connectionInfo.shareName
         val normalizedShare = share.trim().trim('/', '\\')
         val firstSegment = normalizedShare.substringBefore('/', normalizedShare)
+
+        val port = pathInfo.connectionInfo.port
+        credentialsRepository.getByResourcePath("smb://$server:$port/$share/${pathInfo.remotePath}")?.let { creds ->
+            return pathInfo.connectionInfo.copy(
+                username = creds.username,
+                password = creds.password,
+                domain = creds.domain
+            )
+        }
 
         // Try share-specific candidates first
         val candidates = linkedSetOf(share, normalizedShare, firstSegment).filter { it.isNotEmpty() }

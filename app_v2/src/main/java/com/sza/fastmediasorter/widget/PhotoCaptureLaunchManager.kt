@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.widget
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -12,11 +13,15 @@ import androidx.core.os.bundleOf
 import androidx.savedstate.SavedStateRegistryOwner
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
+import com.sza.fastmediasorter.core.save.SaveFallbackNotifier
 import com.sza.fastmediasorter.data.capture.SaveResult
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.usecase.CapturedMediaSave
 import com.sza.fastmediasorter.domain.usecase.SaveCapturedMediaUseCase
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraLocationProvider
 import com.sza.fastmediasorter.ui.cameracapture.helpers.HeadlessPhotoCapturer
+import com.sza.fastmediasorter.ui.cameracapture.helpers.PhotoGeotagMiss
+import com.sza.fastmediasorter.ui.cameracapture.helpers.showToast
 import com.sza.fastmediasorter.ui.cameracapture.model.CameraAspectSelection
 import com.sza.fastmediasorter.ui.player.standalone.PhotoVideoStandaloneActivity
 import com.sza.fastmediasorter.util.CaptureFileNamer
@@ -34,8 +39,8 @@ import java.io.File
  * [PhotoCaptureLaunchActivity] trampoline (Rule 3).
  *
  * Flow: resolve photo availability -> CAMERA permission -> [HeadlessPhotoCapturer] takes a single
- * photo with no visible camera UI -> on success either save to the public folder and toast (plain
- * take-photo, [autoAction] null), or route the captured photo into [PhotoVideoStandaloneActivity]
+ * photo with no visible camera UI -> on success either save to the chosen photo destination and toast
+ * (plain take-photo, [autoAction] null), or route the captured photo into [PhotoVideoStandaloneActivity]
  * with the given auto-action (send-to / draw editor / OCR-translate).
  *
  * The capture is headless (no [com.sza.fastmediasorter.ui.cameracapture.CameraCaptureActivity]): the
@@ -46,11 +51,13 @@ import java.io.File
  * @param autoAction one of [PhotoVideoStandaloneActivity.AUTO_ACTION_SEND_TO] /
  *   [PhotoVideoStandaloneActivity.AUTO_ACTION_DRAW], or null for a plain silent save.
  */
+@Suppress("LongParameterList") // Host-supplied pieces plus the factory's injected dependencies.
 class PhotoCaptureLaunchManager(
     private val activity: Activity,
     private val settingsRepository: SettingsRepository,
     private val mediaCapabilities: MediaCapabilities,
     private val saveCapturedMedia: SaveCapturedMediaUseCase,
+    private val applicationScope: CoroutineScope,
     private val coroutineScope: CoroutineScope,
     private val autoAction: String?,
     private val capturer: HeadlessPhotoCapturer,
@@ -109,7 +116,7 @@ class PhotoCaptureLaunchManager(
             withContext(Dispatchers.Main) {
                 // S0766: warm the location source early (opt-in + permission held) so a cached fix is
                 // ready by the shutter; a headless shot never blocks waiting for a fresh fix.
-                if (geotagEnabled && hasLocationPermission()) locationProvider.start(activity)
+                locationProvider.startIfAllowed(activity, geotagEnabled)
                 settingsResolved = true
                 if (awaitingPermission) {
                     deferredPermissionResult?.let { granted ->
@@ -161,16 +168,11 @@ class PhotoCaptureLaunchManager(
             return
         }
         val captured = File(dir, "$base.jpg")
-        val location = if (geotagEnabled && hasLocationPermission()) {
-            locationProvider.lastKnownLocation()
-        } else {
-            null
-        }
         capturer.capture(
             outputFile = captured,
-            location = location,
+            geotag = locationProvider.geotagFor(activity, geotagEnabled),
             selection = aspectSelection,
-            onSaved = { onCaptured(captured) },
+            onSaved = { geotagMiss -> onCaptured(captured, geotagMiss) },
             onError = { error ->
                 Timber.e(error, "PhotoCaptureLaunchManager: headless capture failed")
                 coroutineScope.launch {
@@ -181,35 +183,35 @@ class PhotoCaptureLaunchManager(
         )
     }
 
-    private fun onCaptured(captured: File) {
+    private fun onCaptured(captured: File, geotagMiss: PhotoGeotagMiss?) {
         coroutineScope.launch {
             if (!withContext(Dispatchers.IO) { captured.exists() }) {
                 clearPending()
                 toastAndFinish(R.string.camera_capture_error_session_expired)
-            } else if (autoAction == null) {
-                saveAndToast(captured)
-            } else {
-                routeToViewer(captured)
+                return@launch
             }
+            geotagMiss?.showToast(activity)
+            if (autoAction == null) saveAndToast(captured) else routeToViewer(captured)
         }
     }
 
-    // S0790: plain take-photo - persist to the public Camera folder and toast, no viewer.
+    // S0790: plain take-photo - persist to the chosen photo destination and toast, no viewer.
     private fun saveAndToast(captured: File) {
+        // The trampoline is noHistory and may be torn down while a network upload is still running, so
+        // the save and its report live on the application scope and hold no member of this manager;
+        // only finishing waits on the screen.
+        val appContext = activity.applicationContext
+        val saveChain = saveCapturedMedia
+        val save = applicationScope.launch {
+            val saved = saveChain(captured, isVideo = false)
+            val message = resultMessage(appContext, saved, captured.name)
+            withContext(Dispatchers.Main) { Toast.makeText(appContext, message, Toast.LENGTH_LONG).show() }
+        }
         coroutineScope.launch {
-            val saveResult = saveCapturedMedia(captured, isVideo = false)
+            save.join()
             pendingDir = null
             pendingBaseName = null
-            withContext(Dispatchers.Main) {
-                when (saveResult) {
-                    is SaveResult.Success ->
-                        toast(activity.getString(R.string.camera_capture_saved, captured.name))
-                    SaveResult.Failure.Io -> toast(activity.getString(R.string.camera_capture_error_io))
-                    SaveResult.Failure.Generic ->
-                        toast(activity.getString(R.string.camera_capture_error_save_generic))
-                }
-                finish()
-            }
+            withContext(Dispatchers.Main) { finish() }
         }
     }
 
@@ -245,13 +247,6 @@ class PhotoCaptureLaunchManager(
         ContextCompat.checkSelfPermission(activity, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
 
-    /** S0766: true when fine OR coarse location is granted; geotag silently skips otherwise. */
-    private fun hasLocationPermission(): Boolean =
-        ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED ||
-            ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
-
     private fun createScratchDir(): File? = try {
         val base = activity.getExternalFilesDir(null) ?: activity.filesDir
         File(base, "Capture").takeIf { it.exists() || it.mkdirs() }
@@ -283,5 +278,15 @@ class PhotoCaptureLaunchManager(
         private const val KEY_DIR = "dir"
         private const val KEY_BASE_NAME = "base_name"
         private const val KEY_AWAITING_PERMISSION = "awaiting_permission"
+
+        private fun resultMessage(context: Context, saved: CapturedMediaSave, name: String): String =
+            when (saved.result) {
+                is SaveResult.Success ->
+                    saved.fallback
+                        ?.let { SaveFallbackNotifier.fallbackText(context, it.folderLabel, it.unavailableName) }
+                        ?: context.getString(R.string.camera_capture_saved, name)
+                SaveResult.Failure.Io -> context.getString(R.string.camera_capture_error_io)
+                SaveResult.Failure.Generic -> context.getString(R.string.camera_capture_error_save_generic)
+            }
     }
 }

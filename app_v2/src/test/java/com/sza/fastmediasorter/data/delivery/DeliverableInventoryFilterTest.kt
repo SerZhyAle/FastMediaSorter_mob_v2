@@ -63,6 +63,7 @@ class DeliverableInventoryFilterTest {
             descriptors = descriptors,
             artworkManifest = mockk(relaxed = true),
             assetSize = mockk(relaxed = true),
+            translationModelStore = mockk(relaxed = true),
             appContext = appContext
         )
     }

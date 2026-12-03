@@ -419,6 +419,15 @@
         <item name="textAllCaps">false</item>
     </style>
 
+    <!-- S5188: an icon action declared directly in a settings layout: a 48dp target around a 24dp glyph. -->
+    <style name="Widget.FastMediaSorter.SettingsIconTarget" parent="">
+        <item name="android:layout_width">@dimen/touch_target_min_height</item>
+        <item name="android:layout_height">@dimen/touch_target_min_height</item>
+        <item name="android:padding">@dimen/settings_help_target_inset</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+    </style>
+
     <!-- Unified Material3 button taxonomy: one named style per semantic role, so the same role looks identical everywhere.
          Pick by role, never reintroduce a plain <Button> or a one-off style. Role -> style mapping and exemptions:
          docs/ARCHITECTURE.md "Button Taxonomy (MANDATORY)". Filled=primary, Tonal=secondary emphasis, Outlined=secondary, Text=cancel/low-emphasis, Icon=icon-only. -->
@@ -712,6 +721,13 @@
         <item name="buttonBarPositiveButtonStyle">@style/Widget.FastMediaSorter.Button.DialogDestructive.InBar</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.FastMediaSorter.Button.DialogCancel</item>
         <item name="buttonBarNeutralButtonStyle">@style/Widget.FastMediaSorter.Button.DialogCancel</item>
+    </style>
+
+    <!-- S5124: the three-way unsaved-changes question - green Save, red Discard, and Cancel holds the
+         default focus through the inherited dialogDestructive marker. -->
+    <style name="ThemeOverlay.FastMediaSorter.MaterialAlertDialog.UnsavedChanges" parent="ThemeOverlay.FastMediaSorter.MaterialAlertDialog.Destructive">
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.FastMediaSorter.Button.DialogConfirm.InBar</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.FastMediaSorter.Button.DialogDestructive.InBar</item>
     </style>
 
     <!-- S2252: full-screen dialog overlay that removes floating and background borders while keeping system bars visible. -->

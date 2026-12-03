@@ -35,7 +35,7 @@ steps:
 
       To stop, tap **Stop** - or simply tap the same channel again. One tap starts it, the next tap stops it, even if you tap twice quickly while the station is still connecting.
 
-      Many stations send the artist and title of the song that is playing. Fast Media Sorter & Organizer shows it in the bottom bar, in the notification, on the lock screen and on the channel's tile while it plays. This is the [now-playing](term:now-playing) information.
+      Many stations send the artist and title of the song that is playing. Fast Media Sorter & Organizer shows it in the bottom bar, in the notification, on the lock screen and on the channel's tile while it plays. This is the [now-playing](term:now-playing) information. When a station sends no song information, the player says **No track info** instead.
     image_bookmark:
       shot_id: streams.inline-radio-bar
       device_profile: phone
@@ -158,6 +158,6 @@ next_recipes:
     description: Keep the channels you play most at the top.
 ---
 
-<sub class="doc-stamp">26.10.15 21:43</sub>
+<sub class="doc-stamp">26.12.03 04:27</sub>
 
 Tap a [channel](term:channel) and it plays: radio inside the list with the current song in view, TV and video full screen with only the controls that make sense for a live picture, and music that keeps going when you leave the app.

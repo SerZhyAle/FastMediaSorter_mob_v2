@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.29 13:03</sub>
+<sub class="doc-stamp">26.12.03 03:23</sub>
 
 # scripts/release - Operator Handbook
 
@@ -11,6 +11,7 @@ Operating procedures for FastMediaSorter releases on Google Play and GitHub Rele
 | Script | Purpose |
 |--------|---------|
 | `assert-sweep-verdicts.ps1` | Release-point read of the phone and watch pre-release verdicts - each must exist, pass and be newer than the source group it judged (S4249, S4498). |
+| `report-derived-port-drift.ps1` | `/spec-prerelease` step 0.11: what the products derived from this one have not carried, and their untriaged reverse-port notices; advisory (S5135, contract `PORT-LEDGER` rule 11). |
 | `release-campaign.ps1` | Open, mark, report and close a release campaign - the record and phase journal under `temp/metrics/` that every gate and sweep step writes its duration to (S4413). |
 | `run-ci-parity.ps1` | `/skill-release` Step 6b: runs locally the checks GitHub CI runs (whole-tree static gates, lint of both modules, lint-detector tests, both unit suites), every step even after a red, before the first push. |
 | `assert-ci-verdict.ps1` | `/skill-release` Step 7b: dispatches the release workflows on the pushed DEBUG head and reads GitHub CI's verdict - every run green and the Quality Gate present, or the release stops before the merge and the tag. |
@@ -124,6 +125,8 @@ pwsh -NoProfile -File scripts/quality/assert-deobfuscation-retained.ps1
 | `-Variant <name>` | Which variant to fetch. Default `standard`. |
 | `-List` | Print every retained release and exit. An empty archive is an answer, exit 0. |
 | `-Verify` | Read the payload back and recheck its SHA-256. Extracts nothing. |
+| `-Symbol <a,b>` | Print what each symbol Play names is in the shipped bundle's mapping. Extracts nothing. `NOT IN MAPPING` is an answer, exit 0. |
+| `-Bundle <aab>` | With `-Symbol`: read the mapping out of this `.aab`. Required for a payload stored from the build output, as for `wear`; the archive is refused there with exit 1. |
 | `-Destination <path>` | Extraction root. Default `temp/deobfuscation`. |
 
 ### `watch-play-vitals.ps1`
@@ -175,6 +178,14 @@ Apply the SZA canon's `CHANNEL_MATRIX` and `store-publish` Google Play reference
 4. **Serialize and select the batch.** Coordinate publishers, Console writes and readers that open edits by application id. Finish and delete track-discovery edits before opening the publishing edit. Review the pending items in Publishing overview and stop if they differ from the authorized batch. FMS phone and Wear share `com.sza.fastmediasorter`. A phone release that carries the watch sends the phone track, `wear:production` and the changed listing in one edit with one successful commit, never as submissions in a row (rules 28 and 31). A watch release between phone releases is its own submission, sent while the app is clear of review. The watch face has its own app id and review batch, committed in the same sitting right after. [Play edit concurrency](https://developers.google.com/android-publisher/concurrency-considerations).
 5. **Stage and commit.** In one edit, attach each artifact to its verified track with that artifact's notes and include any listing changes in the same release. Verify the identity of an existing bundle before reuse. Validate the edit when supported. Before each commit, confirm Publishing overview is clear of app-wide review and the pending batch matches the release. Use the guard on the automatic request and again on the held fallback. Add `changesNotSentForReview=true` only for the documented refusal naming that parameter. Stop on `CHANGES_ALREADY_IN_REVIEW` or unknown review state. After an indeterminate commit, reconcile via independent read-back before any subsequent write. Record the landed commit mode and result. [Commit API](https://developers.google.com/android-publisher/api-ref/rest/v3/edits/commit).
 6. **Read back and prove.** After the publishing edit ends, check package, exact track, version, rollout status and notes languages. Record the track lifecycle and observation time if the [release lifecycle GET](https://developers.google.com/android-publisher/api-ref/rest/v3/applications.tracks.releases/list) is available. Confirm the app-wide batch in Publishing overview and declarations in App content. Verify public serving against the store page and the served artifact. Check an update over a prior install where applicable. A held commit requires the separately authorized Console review action.
+7. **Read the release page for the boot foreground-service flag** (`GOOGLE-PLAY` section 12 item A). Open the release page of every track that received a bundle with code and look for "Restricted foreground service types: `BOOT_COMPLETED` receivers". The flag blocks neither the save nor the review submission. When it is there, resolve each symbol it names against the shipped bundle, never against a local build:
+
+   ```powershell
+   pwsh -NoProfile -File scripts/release/fetch-deobfuscation.ps1 -VersionCode <code> -Symbol "<symbol>"   # phone
+   pwsh -NoProfile -File scripts/release/fetch-deobfuscation.ps1 -Bundle <published watch .aab> -Symbol "<symbol>"   # watch
+   ```
+
+   Then read whether a boot receiver really starts that service in source, and add one row per track to [the boot foreground-service flag record](../../docs/PLAY_PUBLISHING_STATE.md#boot-foreground-service-flag-s5112), the row of a page without the flag included. A real path gets its own ticket.
 
 ### Current local clients
 

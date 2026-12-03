@@ -19,8 +19,8 @@
 
     SUBJECT. Every .kt file under the transfer strategy trees (see $script:ScanTrees below):
     data/transfer/ - the FileOperationStrategy interface, the per-protocol adapters under
-    strategy/ (local, SAF, SMB, SFTP, FTP, cloud), the cross-protocol pairs under strategies/ and
-    the byte-level FileAccess adapters under access/ - plus domain/transfer/, which carries the
+    strategy/ (local, SAF, SMB, SFTP, FTP, cloud), the local/remote pairs under strategies/ and
+    the local address probe under access/ - plus domain/transfer/, which carries the
     provider and progress contracts those adapters implement. The contract they all obey is
     docs/ARCHITECTURE.md "External I/O contract".
 

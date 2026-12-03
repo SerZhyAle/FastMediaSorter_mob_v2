@@ -268,9 +268,7 @@
 
                             <ImageButton
                                 android:id="@+id/btnClearTrash"
-                                android:layout_width="@dimen/settings_help_icon_size"
-                                android:layout_height="@dimen/settings_help_icon_size"
-                                android:background="?attr/selectableItemBackgroundBorderless"
+                                style="@style/Widget.FastMediaSorter.SettingsIconTarget"
                                 android:contentDescription="@string/clear_trash"
                                 android:src="@drawable/ic_delete"
                                 android:visibility="gone"
@@ -361,10 +359,7 @@
 
                             <ImageButton
                                 android:id="@+id/iconHelpDestinations"
-                                android:layout_width="@dimen/settings_help_icon_size"
-                                android:layout_height="@dimen/settings_help_icon_size"
-                                android:layout_marginStart="@dimen/settings_help_icon_margin"
-                                android:background="?attr/selectableItemBackgroundBorderless"
+                                style="@style/Widget.FastMediaSorter.SettingsIconTarget"
                                 android:contentDescription="@string/cd_help_destinations"
                                 android:src="@drawable/ic_help_outline"
                                 app:tint="@color/text_color_secondary" />
@@ -724,7 +719,7 @@
                             android:layout_marginBottom="@dimen/margin_tiny"
                             app:ssr_icon="@drawable/ic_resource"
                             app:ssr_title="@string/setting_video_recording_destination_title"
-                            app:ssr_value="@string/setting_video_recording_destination_default_movies" />
+                            app:ssr_value="@string/setting_video_recording_destination_default_camera" />
                     </LinearLayout>
 
                 </LinearLayout>
@@ -909,7 +904,7 @@
 
                             <com.google.android.material.button.MaterialButton android:id="@+id/btnWearCompanion" style="@style/Widget.FastMediaSorter.SettingsButton.Tonal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/wear_companion" app:icon="@drawable/ic_watch" app:iconGravity="start" />
 
-                            <ImageButton android:id="@+id/iconHelpWearCompanion" android:layout_width="@dimen/settings_help_icon_size" android:layout_height="@dimen/settings_help_icon_size" android:layout_marginStart="@dimen/settings_help_icon_margin" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/cd_help_wear_companion" android:src="@drawable/ic_help_outline" app:tint="@color/text_color_secondary" />
+                            <ImageButton android:id="@+id/iconHelpWearCompanion" style="@style/Widget.FastMediaSorter.SettingsIconTarget" android:contentDescription="@string/cd_help_wear_companion" android:src="@drawable/ic_help_outline" app:tint="@color/text_color_secondary" />
 
                         </LinearLayout>
 
@@ -1416,7 +1411,7 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetOperationsSection" style="@style/Widget.FastMediaSorter.SettingsButton.Destructive" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:layout_marginTop="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:text="@string/reset_operations_section" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetOperationsSection" style="@style/Widget.FastMediaSorter.SettingsButton.Text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:layout_marginTop="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:text="@string/reset_operations_section" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
 
     </LinearLayout>
 

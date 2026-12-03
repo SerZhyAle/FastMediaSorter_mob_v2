@@ -2,17 +2,12 @@ package com.sza.fastmediasorter.ui.cameracapture.helpers
 
 import android.content.Intent
 import android.view.View
-import com.sza.fastmediasorter.domain.repository.ResourceRepository
-import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.usecase.SaveCapturedMediaUseCase
 import com.sza.fastmediasorter.ui.cameracapture.CameraCaptureContract
 import com.sza.fastmediasorter.ui.common.widget.OutlinedTextView
-import com.sza.fastmediasorter.util.CaptureDestinationPolicy
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * S0844: resolves and renders the save-destination and calling-scenario labels overlaid on
@@ -22,8 +17,7 @@ import kotlinx.coroutines.withContext
 class CameraCaptureSaveDestinationLabelManager(
     private val intent: Intent,
     private val flowManager: CameraCaptureFlowManager,
-    private val settingsRepository: SettingsRepository,
-    private val resourceRepository: ResourceRepository,
+    private val saveCapturedMedia: SaveCapturedMediaUseCase,
     private val rotationManager: CameraOverlayRotationManager,
     private val destinationLabel: OutlinedTextView,
     private val scenarioLabel: OutlinedTextView,
@@ -65,26 +59,12 @@ class CameraCaptureSaveDestinationLabelManager(
     private suspend fun resolveSaveDestinationName(): String? =
         CameraCaptureContract.readDestinationLabel(intent) ?: resolveDestinationNameFromFlow()
 
-    private suspend fun resolveDestinationNameFromFlow(): String? {
-        val fixedOutputParent = flowManager.currentOutputFile()?.parentFile?.name
-        if (!flowManager.multiCapture) return fixedOutputParent
-        val settings = settingsRepository.getSettings().first()
-        val configuredId = if (flowManager.isVideoMode) {
-            settings.videoRecordingDestinationResourceId
+    // A stay-open session asks the saving chain itself, so the header cannot name a folder the shot
+    // will not be written to.
+    private suspend fun resolveDestinationNameFromFlow(): String? =
+        if (flowManager.multiCapture) {
+            saveCapturedMedia.firstTargetName(flowManager.isVideoMode)
         } else {
-            settings.cameraPhotosDestinationResourceId
+            flowManager.currentOutputFile()?.parentFile?.name
         }
-        val configuredName = configuredId?.toLongOrNull()?.let { id ->
-            withContext(Dispatchers.IO) { resourceRepository.getResourceById(id)?.name }
-        }
-        // S1579: the public-folder fallback stats and creates directories, so it stays off the main
-        // thread; the policy itself is a pure helper shared with flows that are not on this path.
-        return configuredName?.takeUnless { it.isBlank() } ?: withContext(Dispatchers.IO) {
-            if (flowManager.isVideoMode) {
-                CaptureDestinationPolicy.resolveVideoDestination(null).name
-            } else {
-                CaptureDestinationPolicy.resolveCameraDestination(null).name
-            }
-        }
-    }
 }

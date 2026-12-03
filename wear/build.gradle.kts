@@ -253,14 +253,11 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
 
-            // S1679: mirrors the S0385 exclusion set from app_v2/build.gradle.kts. BouncyCastle
-            // arrives transitively through com.hierynomus:smbj and carries the post-quantum PICNIC
-            // data tables, which no code path here reaches - SMB, FTP and SFTP use only classical
-            // crypto. R8 shrinks code but never java resources inside a jar, so these survived
-            // minification and were 1,214,815 bytes, 10.1 % of the 12,031,273-byte release APK,
-            // stored uncompressed. Keep this set equal to app_v2's: the two drifted apart silently
-            // once already, which is the whole reason this ticket exists.
-            excludes += "org/bouncycastle/pqc/crypto/picnic/**"
+            // S1679: mirrors the S0385 exclusion set from app_v2/build.gradle.kts. R8 shrinks code
+            // but never java resources inside a jar, so unused BouncyCastle data files survive
+            // minification. Keep this set equal to app_v2's: the two drifted apart silently once
+            // already. The PICNIC data-table exclude was dropped with S5103: bcprov 1.85.2 no longer
+            // ships org/bouncycastle/pqc/crypto/picnic at all.
             excludes += "org/bouncycastle/x509/CertPathReviewerMessages_de.properties"
         }
     }
@@ -503,7 +500,7 @@ dependencies {
 // unasserted edge lets the crypto library move under a frozen container format unnoticed. The scope
 // is a whitelist of variant runtime classpaths, which is exactly "what ships in the APK": lint's own
 // tool runtime pulls a different BouncyCastle, and S1636 recorded what including it costs.
-val expectedBouncyCastleVersion = "1.75"
+val expectedBouncyCastleVersion = "1.85.2"
 
 configurations.matching {
     it.name.endsWith("RuntimeClasspath") && !it.name.contains("test", ignoreCase = true)

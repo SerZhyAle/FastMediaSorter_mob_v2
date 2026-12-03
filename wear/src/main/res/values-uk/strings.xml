@@ -1189,4 +1189,10 @@
     <string name="wear_tourist_cardinal_sw">ПдЗх</string>
     <string name="wear_tourist_cardinal_w">Зх</string>
     <string name="wear_tourist_cardinal_nw">ПнЗх</string>
+    <string name="wear_sos_flashing_notice">Режими зі світлом яскраво блимають. Не вмикайте їх, якщо блимання може викликати напад.</string>
+    <string name="wear_sos_no_responders">Тільки звук і світло. Екстрені служби не викликаються.</string>
+    <string name="wear_sos_sound_unavailable">Звук на цьому годиннику недоступний. Світло працює.</string>
+    <string name="phone_resource_pin_locked">Під PIN-кодом</string>
+    <string name="system_info_state_expanded">Розгорнуто</string>
+    <string name="system_info_state_collapsed">Згорнуто</string>
 </resources>

@@ -27,7 +27,6 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.debug.CameraTestHooksBridge
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.core.ui.SelfManagedScreenOrientation
-import com.sza.fastmediasorter.core.util.PermissionHelper
 import com.sza.fastmediasorter.databinding.ActivityCameraCaptureBinding
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraCaptureFlowManager
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraCaptureGestureCallbackHandler
@@ -44,6 +43,7 @@ import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraProfilePresentatio
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraRecordingFinalizePolicy
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraSettingsCallbackHandler
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraZoomControlsManager
+import com.sza.fastmediasorter.ui.cameracapture.helpers.showToast
 import com.sza.fastmediasorter.ui.cameracapture.model.CameraAspectSelection
 import com.sza.fastmediasorter.ui.cameracapture.model.CameraCaptureMode
 import com.sza.fastmediasorter.ui.cameracapture.model.CameraRuntimeCapabilities
@@ -776,18 +776,12 @@ class CameraCaptureActivity :
         captureInFlight = true
         binding.btnCapturePhoto.isEnabled = false
 
-        // S0766: stamp the freshest warmed fix only when opted in + permission held; null = no GPS.
-        val location = if (geotagEnabled && PermissionHelper.hasLocationPermission(this)) {
-            locationProvider.lastKnownLocation()
-        } else {
-            null
-        }
-
         sessionManager.capture(
             previewView = binding.previewViewCamera,
             outputFile = file,
-            location = location,
-            onSaved = {
+            // S0766: opt-in flag, grant and warmed fix are read at this shutter press.
+            geotag = locationProvider.geotagFor(this, geotagEnabled),
+            onSaved = { geotagMiss ->
                 // CameraX delivers this asynchronously; bail out if the user already left the screen.
                 if (isFinishing || isDestroyed) return@capture
                 if (flowManager.multiCapture) {
@@ -795,7 +789,11 @@ class CameraCaptureActivity :
                     captureInFlight = false
                     binding.btnCapturePhoto.isEnabled = true
                     resultManager.persistMultiCapture(file, isVideo = false)
+                    // S1163: a toast reads badly across a turned viewfinder, so the open screen uses
+                    // its anchored snackbar.
+                    geotagMiss?.let { showError(it.messageRes) }
                 } else {
+                    geotagMiss?.showToast(this)
                     flowManager.onCaptureSucceeded()
                 }
             },

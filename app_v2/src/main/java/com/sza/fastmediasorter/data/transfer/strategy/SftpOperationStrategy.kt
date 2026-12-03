@@ -302,7 +302,9 @@ class SftpOperationStrategy @Inject constructor(
         val host = resolved.host
         val port = resolved.port
         // A Drive-announced address (S4110) has no row of its own; the requested address's row stands in.
-        val credentials = credentialsRepository.getByTypeServerAndPort("SFTP", host, port)
+        val credentials =
+            credentialsRepository.getByResourcePath("sftp://${pathInfo.host}:${pathInfo.port}${pathInfo.remotePath}")
+            ?: credentialsRepository.getByTypeServerAndPort("SFTP", host, port)
             ?: credentialsRepository.getCredentialsByHost(host)
             ?: credentialsRepository.getByTypeServerAndPort("SFTP", pathInfo.host, pathInfo.port)
 

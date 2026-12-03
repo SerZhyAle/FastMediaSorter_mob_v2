@@ -11,7 +11,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.debug.DebugToolsBridge
 import com.sza.fastmediasorter.core.logging.DiagnosticArchive
-import com.sza.fastmediasorter.core.logging.LogExportHelper
+import com.sza.fastmediasorter.core.security.SecretMasker
 import com.sza.fastmediasorter.data.debug.ReleasedTicketsDataSource
 import com.sza.fastmediasorter.databinding.FragmentSettingsGeneralBinding
 import com.sza.fastmediasorter.domain.model.MediaResource
@@ -19,6 +19,7 @@ import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
 import com.sza.fastmediasorter.domain.usecase.SaveTextFileToResourceUseCase
 import com.sza.fastmediasorter.ui.common.support.SupportDestination
 import com.sza.fastmediasorter.ui.common.support.SupportIntentFactory
+import com.sza.fastmediasorter.ui.diagnostics.LogReviewActivity
 import com.sza.fastmediasorter.ui.dialog.DestinationPickerDialog
 import com.sza.fastmediasorter.ui.dialog.ScrollableTextDialog
 import com.sza.fastmediasorter.ui.systeminfo.SystemInfoActivity
@@ -87,18 +88,16 @@ class GeneralSettingsLogHelper(
         fragment.startActivity(SystemInfoActivity.createIntent(context, openedFromSettings = true))
     }
 
+    /** S5133: every send of the archive starts on the review screen, which builds it and picks the way out. */
     fun shareLogs() {
-        fragment.viewLifecycleOwner.lifecycleScope.launch {
-            val result = LogExportHelper.exportLogs(fragment.requireActivity())
-            if (!fragment.isAdded || fragment.view == null) return@launch
-            when (result) {
-                is LogExportHelper.ExportResult.NoLogs ->
-                    Toast.makeText(fragment.requireContext(), R.string.export_logs_no_files, Toast.LENGTH_SHORT).show()
-                is LogExportHelper.ExportResult.Error ->
-                    Toast.makeText(fragment.requireContext(), result.message, Toast.LENGTH_LONG).show()
-                else -> {}
-            }
-        }
+        val context = fragment.requireContext()
+        fragment.startActivity(
+            LogReviewActivity.createIntent(
+                context,
+                subject = context.getString(R.string.export_logs_subject),
+                body = context.getString(R.string.crash_report_email_body_intro),
+            )
+        )
     }
 
     fun launchSaveLogs() {
@@ -257,16 +256,14 @@ class GeneralSettingsLogHelper(
         return try {
             val packageName = fragment.requireContext().packageName
             val process = Runtime.getRuntime().exec("logcat -d -v time")
-            val bufferedReader = java.io.BufferedReader(java.io.InputStreamReader(process.inputStream))
             val log = StringBuilder()
             var lineCount = 0
-            bufferedReader.forEachLine { line ->
-                if (line.contains(packageName, ignoreCase = true) || line.contains("FastMediaSorter", ignoreCase = true)) {
+            java.io.BufferedReader(java.io.InputStreamReader(process.inputStream)).use { reader ->
+                forEachRedactedLine(reader, keep = { isAppLogLine(it, packageName) }) { line ->
                     log.append(line).append("\n")
                     lineCount++
                 }
             }
-            bufferedReader.close()
             if (log.isEmpty()) {
                 fragment.getString(R.string.settings_log_empty_session)
             } else {
@@ -286,10 +283,34 @@ class GeneralSettingsLogHelper(
 
 private const val FULL_LOG_TAIL_LINES = 512
 
-/** Keeps only the last [maxLines] lines while streaming, so a large logcat dump is never held whole. */
+private fun isAppLogLine(line: String, packageName: String): Boolean =
+    line.contains(packageName, ignoreCase = true) || line.contains("FastMediaSorter", ignoreCase = true)
+
+/**
+ * Feeds [sink] every line [keep] accepts, redacted: DIAGNOSTIC-REPORT sections 7 and 10, because the dump is shown,
+ * copied, shared and saved from here. [keep] judges the raw line, since redaction replaces the app data path that
+ * carries the package name. The redactor reads every line, kept or not, so a private-key block that opens on a
+ * rejected line is still dropped.
+ */
+internal fun forEachRedactedLine(
+    reader: java.io.BufferedReader,
+    keep: (String) -> Boolean,
+    sink: (String) -> Unit,
+) {
+    val sanitizer = SecretMasker.LineSanitizer()
+    reader.forEachLine { line ->
+        val redacted = sanitizer.sanitizeLine(line)
+        if (redacted != null && keep(line)) sink(redacted)
+    }
+}
+
+/**
+ * Keeps only the last [maxLines] lines while streaming, so a large logcat dump is never held whole. Lines are
+ * redacted before the cut (DIAGNOSTIC-REPORT section 8 C): a tail can begin inside a private-key block.
+ */
 internal fun readTailLines(reader: java.io.BufferedReader, maxLines: Int): List<String> {
     val tail = ArrayDeque<String>(maxLines)
-    reader.forEachLine { line ->
+    forEachRedactedLine(reader, keep = { true }) { line ->
         if (tail.size == maxLines) tail.removeFirst()
         tail.addLast(line)
     }

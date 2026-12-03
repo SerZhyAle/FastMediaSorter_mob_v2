@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
-import android.graphics.Matrix
 import android.graphics.Rect
 import android.graphics.RectF
 import android.media.MediaScannerConnection
@@ -13,18 +12,23 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.exifinterface.media.ExifInterface
 import androidx.lifecycle.LifecycleCoroutineScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
-import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.domain.files.copyUnderFreeName
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
+import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.util.InPlaceFileReplacer
+import com.sza.fastmediasorter.util.image.ImageMetadataReader
+import com.sza.fastmediasorter.util.image.ImageMetadataWriter
+import com.sza.fastmediasorter.util.image.ImageSavePlan
+import com.sza.fastmediasorter.util.image.UprightOrientation
+import com.sza.fastmediasorter.util.image.imageEditFailureText
 import com.sza.fastmediasorter.util.showBoundToHost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -32,6 +36,8 @@ import timber.log.Timber
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.IOException
+import kotlin.math.roundToInt
 
 
 /**
@@ -90,7 +96,7 @@ class ImageCropManager(
      * @param screenRect  0..1 RectF relative to view dimensions.
      * @param viewWidth   View width in pixels.
      * @param viewHeight  View height in pixels.
-     * @param filePath    Local file path; network URIs skip EXIF (rotation 0 assumed).
+     * @param filePath    Local file path.
      */
     suspend fun mapScreenRectToOriginal(
         screenRect: RectF,
@@ -98,65 +104,19 @@ class ImageCropManager(
         viewHeight: Int,
         filePath: String
     ): Rect = withContext(Dispatchers.IO) {
-        // Step 1: read EXIF orientation (local files only)
-        val exifRotation = if (filePath.startsWith("/") || filePath.startsWith("file://")) {
-            try {
-                val path = filePath.removePrefix("file://")
-                val exif = ExifInterface(path)
-                exifOrientationToDegrees(
-                    exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-                )
-            } catch (e: Exception) {
-                e.rethrowIfCancellation()
-                0
-            }
-        } else {
-            0 // Network path - no EXIF access
-        }
-
-        // Step 2: read original dimensions without decoding pixels
+        // Dimensions without decoding pixels
+        val file = File(filePath.removePrefix("file://"))
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        runCatching { BitmapFactory.decodeFile(filePath.removePrefix("file://"), opts) }
+        BitmapFactory.decodeFile(file.path, opts)
         val origWidth = opts.outWidth.takeIf { it > 0 } ?: viewWidth
         val origHeight = opts.outHeight.takeIf { it > 0 } ?: viewHeight
 
-        // Step 3: map normalised screenRect to original pixel space
-        val pixLeft = (screenRect.left * origWidth).toInt()
-        val pixTop = (screenRect.top * origHeight).toInt()
-        val pixRight = (screenRect.right * origWidth).toInt()
-        val pixBottom = (screenRect.bottom * origHeight).toInt()
-
-        // Step 4: apply EXIF rotation matrix so the decoded region matches what the user sees
-        val raw = RectF(pixLeft.toFloat(), pixTop.toFloat(), pixRight.toFloat(), pixBottom.toFloat())
-        val mapped = applyExifRotationToRect(raw, origWidth, origHeight, exifRotation)
-
-        // Step 5: clamp to image bounds
+        val stored = UprightOrientation.toStored(screenRect, UprightOrientation.matrixOf(file))
         Rect(
-            mapped.left.toInt().coerceIn(0, origWidth),
-            mapped.top.toInt().coerceIn(0, origHeight),
-            mapped.right.toInt().coerceIn(0, origWidth),
-            mapped.bottom.toInt().coerceIn(0, origHeight)
-        )
-    }
-
-    private fun exifOrientationToDegrees(orientation: Int): Int = when (orientation) {
-        ExifInterface.ORIENTATION_ROTATE_90, ExifInterface.ORIENTATION_TRANSPOSE -> 90
-        ExifInterface.ORIENTATION_ROTATE_180, ExifInterface.ORIENTATION_FLIP_VERTICAL -> 180
-        ExifInterface.ORIENTATION_ROTATE_270, ExifInterface.ORIENTATION_TRANSVERSE -> 270
-        else -> 0
-    }
-
-    private fun applyExifRotationToRect(rect: RectF, imgWidth: Int, imgHeight: Int, degrees: Int): RectF {
-        if (degrees == 0) return rect
-        val matrix = Matrix()
-        matrix.postRotate(-degrees.toFloat(), imgWidth / 2f, imgHeight / 2f)
-        val pts = floatArrayOf(rect.left, rect.top, rect.right, rect.bottom)
-        matrix.mapPoints(pts)
-        return RectF(
-            minOf(pts[0], pts[2]),
-            minOf(pts[1], pts[3]),
-            maxOf(pts[0], pts[2]),
-            maxOf(pts[1], pts[3])
+            (stored.left * origWidth).roundToInt().coerceIn(0, origWidth),
+            (stored.top * origHeight).roundToInt().coerceIn(0, origHeight),
+            (stored.right * origWidth).roundToInt().coerceIn(0, origWidth),
+            (stored.bottom * origHeight).roundToInt().coerceIn(0, origHeight)
         )
     }
 
@@ -184,7 +144,7 @@ class ImageCropManager(
                 .also { srcTemp = if (it.path != currentFile.path.removePrefix("file://")) it else null }
             val mappedRect = mapScreenRectToOriginal(screenRect, viewWidth, viewHeight, srcFile.path)
             val raw = decodeRegion(srcFile.path, mappedRect)
-            rotateBitmapIfNeeded(raw, readExifDegrees(srcFile.path))
+            UprightOrientation.apply(raw, UprightOrientation.matrixOf(srcFile))
         } finally {
             srcTemp?.let { runCatching { it.delete() } }
         }
@@ -213,14 +173,15 @@ class ImageCropManager(
             val mappedRect = mapScreenRectToOriginal(screenRect, viewWidth, viewHeight, srcFile.path)
 
             val bitmap = withContext(Dispatchers.IO) {
+                // PlayerCropDelegate asks first; a network file shows its frames only after the download.
+                ImageSavePlan.blockFor(srcFile.path)?.let { throw IOException("Cannot overwrite the source: $it") }
                 // BitmapRegionDecoder returns raw (unrotated) pixels - rotate to match display orientation.
                 val raw = decodeRegion(srcFile.path, mappedRect)
-                rotateBitmapIfNeeded(raw, readExifDegrees(srcFile.path))
+                UprightOrientation.apply(raw, UprightOrientation.matrixOf(srcFile))
             }
 
             withContext(Dispatchers.IO) {
-                compressToFile(bitmap, outTemp, ext)
-                bitmap.recycle()
+                saveEdited(bitmap, srcFile, outTemp)
                 copyToDestination(outTemp, currentFile.path, currentResource)
             }
 
@@ -229,7 +190,7 @@ class ImageCropManager(
             }
         } catch (e: Exception) {
             e.errorUnlessCancellation("performCrop failed")
-            withContext(Dispatchers.Main) { callback.onError(context.getString(R.string.crop_failed)) }
+            withContext(Dispatchers.Main) { callback.onError(e.imageEditFailureText(context, R.string.crop_failed)) }
         } finally {
             withContext(Dispatchers.IO) {
                 runCatching { outTemp.delete() }
@@ -252,7 +213,8 @@ class ImageCropManager(
     ) {
         val timestamp = System.currentTimeMillis()
         val ext = currentFile.name.substringAfterLast('.', "jpg")
-        val outTemp = File(context.cacheDir, "crop_out_$timestamp.$ext")
+        val writableName = ImageSavePlan.writableName(targetFileName)
+        val outTemp = File(context.cacheDir, "crop_out_$timestamp.${writableName.substringAfterLast('.')}")
         var srcTemp: File? = null
         try {
             // ensureLocalSource must precede mapScreenRectToOriginal: BitmapFactory cannot decode
@@ -265,15 +227,12 @@ class ImageCropManager(
             val bitmap = withContext(Dispatchers.IO) {
                 // BitmapRegionDecoder returns raw (unrotated) pixels - rotate to match display orientation.
                 val raw = decodeRegion(srcFile.path, mappedRect)
-                rotateBitmapIfNeeded(raw, readExifDegrees(srcFile.path))
+                UprightOrientation.apply(raw, UprightOrientation.matrixOf(srcFile))
             }
 
             val targetPath = withContext(Dispatchers.IO) {
-                compressToFile(bitmap, outTemp, ext)
-                bitmap.recycle()
-                val dest = resolveDestinationPath(saveTo, targetFileName)
-                copyToDestination(outTemp, dest, saveTo)
-                dest
+                saveEdited(bitmap, srcFile, outTemp)
+                writeDerivedCopy(outTemp, resolveDestinationPath(saveTo, writableName))
             }
 
             withContext(Dispatchers.Main) { callback.onSuccess(targetPath, CropMode.CROP_TO_FILE) }
@@ -313,17 +272,12 @@ class ImageCropManager(
                 val raw = BitmapFactory.decodeFile(srcFile.path, opts)
                     ?: throw IllegalStateException("Failed to decode source image")
                 // BitmapFactory does not apply EXIF orientation - rotate to match display orientation.
-                rotateBitmapIfNeeded(raw, readExifDegrees(srcFile.path))
+                UprightOrientation.apply(raw, UprightOrientation.matrixOf(srcFile))
             }
 
             val targetPath = withContext(Dispatchers.IO) {
-                FileOutputStream(outTemp).use { out ->
-                    bitmap.compress(Bitmap.CompressFormat.JPEG, 70, out)
-                }
-                bitmap.recycle()
-                val dest = resolveDestinationPath(saveTo, targetFileName)
-                copyToDestination(outTemp, dest, saveTo)
-                dest
+                saveEdited(bitmap, srcFile, outTemp, COMPRESSED_COPY_QUALITY)
+                writeDerivedCopy(outTemp, resolveDestinationPath(saveTo, jpegName(targetFileName)))
             }
 
             withContext(Dispatchers.Main) { callback.onSuccess(targetPath, CropMode.COMPRESS_COPY) }
@@ -347,12 +301,12 @@ class ImageCropManager(
         isReadOnly: Boolean,
         onConfirm: (String) -> Unit
     ) {
-        val ext = sourceFile.name.substringAfterLast('.', "jpg")
+        val ext = ImageSavePlan.copyExtension(sourceFile.name)
         val baseName = sourceFile.name.substringBeforeLast('.')
         val defaultName = when (mode) {
-            CropMode.CROP_TO_FILE -> ImageEditorFileNamer.buildName(baseName, ext, ImageEditorFileNamer.CROP)
-            CropMode.COMPRESS_COPY -> ImageEditorFileNamer.buildName(baseName, ext, ImageEditorFileNamer.COMPRESS)
-            CropMode.CROP -> ImageEditorFileNamer.buildName(baseName, ext, ImageEditorFileNamer.CROP)
+            CropMode.COMPRESS_COPY -> ImageEditorFileNamer.buildName(baseName, "jpg", ImageEditorFileNamer.COMPRESS)
+            CropMode.CROP_TO_FILE, CropMode.CROP ->
+                ImageEditorFileNamer.buildName(baseName, ext, ImageEditorFileNamer.CROP)
         }
 
         val container = LinearLayout(activity).apply {
@@ -458,44 +412,39 @@ class ImageCropManager(
         }
     }
 
-    /**
-     * Reads EXIF orientation from a local file and converts it to clockwise degrees.
-     * Returns 0 for network paths or unreadable EXIF.
-     * Must be called on a background thread.
-     */
-    private fun readExifDegrees(filePath: String): Int {
-        if (!filePath.startsWith("/") && !filePath.startsWith("file://")) return 0
-        return try {
-            val path = filePath.removePrefix("file://")
-            val exif = ExifInterface(path)
-            exifOrientationToDegrees(
-                exif.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
-            )
-        } catch (_: Exception) { 0 }
-    }
-
-    /**
-     * Rotates [bitmap] by [degrees] clockwise. Returns original bitmap if degrees == 0.
-     * Recycles the original when a new bitmap is created.
-     */
-    private fun rotateBitmapIfNeeded(bitmap: Bitmap, degrees: Int): Bitmap {
-        if (degrees == 0) return bitmap
-        val matrix = Matrix().apply { postRotate(degrees.toFloat()) }
-        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
-            .also { bitmap.recycle() }
-    }
-
-    private fun compressToFile(bitmap: Bitmap, dest: File, ext: String) {
-        val format = when (ext.lowercase()) {
+    /** Encodes [bitmap] into [dest] as its extension names, with the metadata of [source], and recycles it. */
+    private fun saveEdited(bitmap: Bitmap, source: File, dest: File, jpegQuality: Int = JPEG_QUALITY) {
+        val format = when (dest.extension.lowercase()) {
             "png" -> Bitmap.CompressFormat.PNG
-            "webp" -> if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R)
-                Bitmap.CompressFormat.WEBP_LOSSLESS else Bitmap.CompressFormat.WEBP
+            "webp" -> losslessWebp()
             else -> Bitmap.CompressFormat.JPEG
         }
-        val quality = if (format == Bitmap.CompressFormat.JPEG) 95 else 100
-        FileOutputStream(dest).use { out -> bitmap.compress(format, quality, out) }
+        val quality = if (format == Bitmap.CompressFormat.JPEG) jpegQuality else LOSSLESS_QUALITY
+        val width = bitmap.width
+        val height = bitmap.height
+        val written = try {
+            FileOutputStream(dest).use { out -> bitmap.compress(format, quality, out) }
+        } finally {
+            bitmap.recycle()
+        }
+        if (!written) throw IOException("Failed to encode ${dest.name}")
+        ImageMetadataWriter.embedInto(dest, ImageMetadataReader.read(source), width, height)
     }
 
+    private fun losslessWebp(): Bitmap.CompressFormat =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            Bitmap.CompressFormat.WEBP_LOSSLESS
+        } else {
+            @Suppress("DEPRECATION")
+            Bitmap.CompressFormat.WEBP
+        }
+
+    private fun jpegName(fileName: String): String =
+        if (ImageSavePlan.copyExtension(fileName) == "jpg" && ImageSavePlan.isWritable(fileName)) {
+            fileName
+        } else {
+            "${fileName.substringBeforeLast('.')}.jpg"
+        }
     private suspend fun copyToDestination(
         sourceFile: File,
         destPath: String,
@@ -535,6 +484,31 @@ class ImageCropManager(
         } finally {
             runCatching { renamedSource.delete() }
         }
+    }
+
+    /**
+     * A derived copy (crop to file, compressed copy) never replaces a file already in the destination
+     * (IMAGE-EDITOR rule 6): a taken name gets the next ordinal.
+     * @return the path actually written.
+     */
+    private suspend fun writeDerivedCopy(sourceFile: File, destPath: String): String {
+        if (isNetworkUri(destPath)) return uploadDerivedCopy(sourceFile, destPath)
+        val requested = File(destPath)
+        val directory = requireNotNull(requested.parentFile) { "No parent dir for $destPath" }
+        directory.mkdirs()
+        val target = File(directory, CaptureFileNamer.freeNameIn(directory, requested.name))
+        replaceAtomically(sourceFile, target)
+        MediaScannerConnection.scanFile(context, arrayOf(target.absolutePath), null, null)
+        return target.absolutePath
+    }
+
+    private suspend fun uploadDerivedCopy(sourceFile: File, destPath: String): String {
+        val directory = requireNotNull(File(destPath).parentFile) { "No parent dir for $destPath" }
+        val copy = fileOperationUseCase.copyUnderFreeName(sourceFile, directory, destPath.substringAfterLast('/'))
+        if (!copy.file.delete()) Timber.w("Failed to delete the uploaded temp copy ${copy.file.path}")
+        check(copy.isCopied) { "Copy to destination failed: $destPath" }
+        // Cut from the original string: File() collapses `scheme://`, and the caller reports this path.
+        return "${destPath.substringBeforeLast('/')}/${copy.file.name}"
     }
 
     // copyTo truncates its target first, so a failure mid-copy would leave the user's original
@@ -582,5 +556,11 @@ class ImageCropManager(
         var sample = 1
         while (longSide / (sample * 2) > maxSide) sample *= 2
         return sample
+    }
+
+    private companion object {
+        const val JPEG_QUALITY = 95
+        const val LOSSLESS_QUALITY = 100
+        const val COMPRESSED_COPY_QUALITY = 70
     }
 }

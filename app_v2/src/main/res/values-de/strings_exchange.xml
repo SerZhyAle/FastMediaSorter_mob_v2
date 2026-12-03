@@ -233,7 +233,6 @@
     <string name="exchange_failure_dialog_title">Die Verbindung hat nicht funktioniert</string>
     <string name="exchange_failure_next_step">Noch etwas zum Ausprobieren</string>
     <string name="exchange_failure_send_log">Protokoll senden</string>
-    <string name="exchange_failure_log_none">Es gibt noch kein Protokoll zum Senden.</string>
     <string name="exchange_failure_certificate_changed">Dieser Server sieht nicht wie der aus, mit dem du dich zuvor verbunden hast.</string>
     <string name="exchange_failure_clipboard_empty">In der Zwischenablage auf dem Server ist nichts.</string>
     <string name="exchange_failure_refused">Der Server hat das abgelehnt.</string>

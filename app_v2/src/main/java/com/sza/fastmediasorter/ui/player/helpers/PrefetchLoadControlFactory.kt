@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.player.helpers
 
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.LoadControl
+import com.sza.fastmediasorter.domain.model.PrefetchCacheMultiplier
 import com.sza.fastmediasorter.domain.model.PrefetchPlan
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import timber.log.Timber
@@ -41,6 +42,14 @@ internal object PrefetchLoadControlFactory {
     private const val MAX_VIDEO_BUFFER_CAP_MB = 96L
     private const val BYTES_PER_MB = 1024L * 1024L
 
+    // "More" doubles a time-priority buffer, so devices above the low-heap threshold get their own
+    // byte cap: without it a high-bitrate stream would hold twice today's heap-resident buffer.
+    private const val MORE_HEAP_BUDGET_DIVISOR = 4L
+    private const val MORE_MAX_VIDEO_BUFFER_CAP_MB = 256L
+
+    private const val LESS_SCALE_DIVISOR = 2
+    private const val MORE_SCALE_FACTOR = 2
+
     internal data class LegacyBufferDurations(
         val minMs: Int,
         val maxMs: Int,
@@ -48,13 +57,21 @@ internal object PrefetchLoadControlFactory {
         val rebufferMs: Int,
     )
 
+    /**
+     * @param multiplier the "Video pre-cache size" setting; scales the per-protocol defaults of a
+     *   video session without a plan. Callers pass it for network video only - the setting
+     *   promises to act on streamed video, so local playback keeps [PrefetchCacheMultiplier.AUTO].
+     */
+    @Suppress("LongParameterList")
     fun build(
         plan: PrefetchPlan?,
         useCloudDefaults: Boolean = false,
         isAudio: Boolean = false,
         useNetworkAudioDefaults: Boolean = false,
         tag: String = "",
+        multiplier: PrefetchCacheMultiplier = PrefetchCacheMultiplier.AUTO,
     ): PauseAwareLoadControl {
+        val effectiveMultiplier = if (plan == null && !isAudio) multiplier else PrefetchCacheMultiplier.AUTO
         val minMs: Int
         val maxMs: Int
         val playbackMs: Int
@@ -70,10 +87,13 @@ internal object PrefetchLoadControlFactory {
                 tag, plan.viability, minMs, maxMs, rebufferMs
             )
         } else {
-            val legacy = legacyBufferDurations(
-                useCloudDefaults = useCloudDefaults,
-                isAudio = isAudio,
-                useNetworkAudioDefaults = useNetworkAudioDefaults,
+            val legacy = scaleForMultiplier(
+                legacyBufferDurations(
+                    useCloudDefaults = useCloudDefaults,
+                    isAudio = isAudio,
+                    useNetworkAudioDefaults = useNetworkAudioDefaults,
+                ),
+                effectiveMultiplier,
             )
             minMs = legacy.minMs
             maxMs = legacy.maxMs
@@ -86,17 +106,33 @@ internal object PrefetchLoadControlFactory {
                 isAudio ->
                     Timber.d("PrefetchLoadControl[%s]: fallback local-audio defaults", tag)
                 useCloudDefaults ->
-                    Timber.d("PrefetchLoadControl[%s]: fallback cloud defaults", tag)
+                    Timber.d(
+                        "PrefetchLoadControl[%s]: fallback cloud defaults multiplier=%s min=%dms max=%dms",
+                        tag,
+                        effectiveMultiplier,
+                        minMs,
+                        maxMs
+                    )
                 else ->
                     // WHY S0168 §5.4: fallback to standard defaults means no PrefetchPlan was
                     // delivered before createPlayer() - elevate to W for visibility in log analysis.
-                    Timber.w("PrefetchLoadControl[%s]: fallback standard defaults", tag)
+                    Timber.w(
+                        "PrefetchLoadControl[%s]: fallback standard defaults multiplier=%s min=%dms max=%dms",
+                        tag,
+                        effectiveMultiplier,
+                        minMs,
+                        maxMs
+                    )
             }
         }
 
         // S0772: bound the heap-resident video buffer on low-heap devices. Audio buffers are already
         // tiny (<= 20 s of low-bitrate data) so the cap never binds - leave that path untouched.
-        val videoBufferCapBytes = if (!isAudio) heapBoundedVideoBufferCapBytes() else null
+        val videoBufferCapBytes = if (!isAudio) {
+            videoBufferCapBytesForHeap(maxHeapMb(), effectiveMultiplier)
+        } else {
+            null
+        }
 
         val builder = DefaultLoadControl.Builder()
             .setBufferDurationsMs(minMs, maxMs, playbackMs, rebufferMs)
@@ -115,18 +151,58 @@ internal object PrefetchLoadControlFactory {
         } else {
             builder.setPrioritizeTimeOverSizeThresholds(true)
         }
-        return PauseAwareLoadControl(builder.build())
+        return PauseAwareLoadControl(builder.build(), playbackMs, rebufferMs)
+    }
+
+    // Runtime.maxMemory() is the same heap-limit signal MemoryTier relies on, so the factory needs
+    // no injected MemoryProfile across its call sites.
+    private fun maxHeapMb(): Long = Runtime.getRuntime().maxMemory() / BYTES_PER_MB
+
+    /**
+     * Video byte cap for [multiplier]: the S0772 low-heap cap first; "More" on a larger heap gets
+     * heap / 4, at most [MORE_MAX_VIDEO_BUFFER_CAP_MB]; otherwise `null` (unbounded time priority).
+     */
+    internal fun videoBufferCapBytesForHeap(maxHeapMb: Long, multiplier: PrefetchCacheMultiplier): Int? {
+        val lowHeapCap = videoBufferCapBytesForHeap(maxHeapMb)
+        return when {
+            lowHeapCap != null -> lowHeapCap
+            multiplier != PrefetchCacheMultiplier.MORE -> null
+            else -> {
+                val capMb = (maxHeapMb / MORE_HEAP_BUDGET_DIVISOR).coerceAtMost(MORE_MAX_VIDEO_BUFFER_CAP_MB)
+                (capMb * BYTES_PER_MB).toInt()
+            }
+        }
     }
 
     /**
-     * S0772: returns an explicit `targetBufferBytes` budget (in bytes) for the video buffer when the
-     * current process runs on a low Java-heap device, or `null` to keep the unbounded time-priority
-     * default. Uses `Runtime.maxMemory()` directly - the same heap-limit signal MemoryTier relies on -
-     * so the factory stays self-contained and needs no injected MemoryProfile across its 5 call sites.
+     * Scales the min and max buffer by the setting (Less 0.5x, More 2x); Auto returns [legacy]
+     * unchanged. The start and rebuffer thresholds keep their values but never exceed the new min,
+     * which `DefaultLoadControl` asserts.
      */
-    private fun heapBoundedVideoBufferCapBytes(): Int? = videoBufferCapBytesForHeap(maxHeapMb())
-
-    private fun maxHeapMb(): Long = Runtime.getRuntime().maxMemory() / BYTES_PER_MB
+    internal fun scaleForMultiplier(
+        legacy: LegacyBufferDurations,
+        multiplier: PrefetchCacheMultiplier,
+    ): LegacyBufferDurations {
+        val minMs: Int
+        val maxMs: Int
+        when (multiplier) {
+            PrefetchCacheMultiplier.AUTO -> return legacy
+            PrefetchCacheMultiplier.LESS -> {
+                minMs = legacy.minMs / LESS_SCALE_DIVISOR
+                maxMs = legacy.maxMs / LESS_SCALE_DIVISOR
+            }
+            PrefetchCacheMultiplier.MORE -> {
+                minMs = legacy.minMs * MORE_SCALE_FACTOR
+                maxMs = legacy.maxMs * MORE_SCALE_FACTOR
+            }
+        }
+        return LegacyBufferDurations(
+            minMs = minMs,
+            maxMs = maxMs,
+            playbackMs = legacy.playbackMs.coerceAtMost(minMs),
+            rebufferMs = legacy.rebufferMs.coerceAtMost(minMs),
+        )
+    }
 
     /**
      * S0772: pure cap resolver - exposed `internal` so it can be unit-tested without a live JVM heap,

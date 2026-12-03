@@ -16,7 +16,13 @@
       every record whose `platforms` carries `phone`, named by `canonical_en` / `locales.<l>` and defined by
       `definition_en` / the `def` of the locale's definition file;
     - app_v2/src/main/assets/help/img/<help-id>-<locale>-light.webp (optional -dark.webp): a screenshot section is
-      written only for a page whose light image exists, and the image is copied to the portal.
+      written only for a page whose light image exists, and the image is copied to the portal;
+    - app_v2/src/main/assets/help/img/captures.json (lib/help-captures.ps1): the version and date each screenshot
+      was captured, written by capture-help-screenshots.ps1.
+
+    Footer (CONTEXT-HELP rule 8 item 7): a page whose published images all have a matching capture record reads
+    "Captured against <product> <version>, <date>", from the oldest of them. Any other page, the index included,
+    names the product alone: nothing recorded a capture, so no version or date is claimed.
 
     Source schema (one file per help id; the index file carries only `help`, `locales.<l>.title`, `locales.<l>.purpose`):
         { "help": "main", "surface": "MainActivity",
@@ -52,8 +58,8 @@
       record, because a portal copy is not a site page (CONTEXT-HELP rule 10) and carries no permalink. Skipped
       when the registry is absent or -OutPortal is not the default folder.
     Files are UTF-8 without BOM, LF line endings, and are rewritten only when their content changes. A rerun with
-    unchanged inputs and the same -Date is byte-identical. Pages carry no script, no remote font and no URL
-    outside an <a href>; the generator checks that on every page it renders.
+    unchanged inputs is byte-identical. Pages carry no script, no remote font and no URL outside an <a href>; the
+    generator checks that on every page it renders.
 
     The help index also carries the subject index (DOC-EXTERNAL-QUALITY rule 1): every page title and element name of
     the locale, sorted by its alphabet, each linking the pages that carry it. It is rendered from the sources, so no
@@ -62,14 +68,11 @@
     must name and define every term.
 
     With -Check nothing is written: every page, css file and portal image copy is compared with the file on disk, and
-    a differing file, a missing file or a page no source renders is a finding. The footer date is left out of the
-    comparison, because pages are regenerated selectively (-HelpIds) and one page set therefore carries several dates.
+    a differing file, a missing file or a page no source renders is a finding. Only the doc-stamp div that
+    stamp-doc-dates.ps1 adds after generation is left out of the comparison.
 
 .PARAMETER RepoRoot
     Repository root. Default: three levels above this script's folder.
-
-.PARAMETER Date
-    Generation date (yyyy-MM-dd) printed in every footer. Default: today. Pin it to reproduce a run byte for byte.
 
 .PARAMETER Locales
     Locales to generate. Default: en, ru, uk. Every source needs a block for each; a string missing from a
@@ -86,7 +89,7 @@
     The help map. Default: <RepoRoot>/app_v2/src/main/assets/help/help-map.json.
 
 .PARAMETER ImageRoot
-    Folder searched for the screenshots. Default: <RepoRoot>/app_v2/src/main/assets/help/img.
+    Folder searched for the screenshots and captures.json. Default: <RepoRoot>/app_v2/src/main/assets/help/img.
 
 .PARAMETER OutAssets
     Folder receiving the in-app pages and help.css. Default: <RepoRoot>/app_v2/src/main/assets/help.
@@ -101,7 +104,7 @@
     pwsh -NoProfile -File scripts/docs/help/generate-help-pages.ps1
 
 .EXAMPLE
-    pwsh -NoProfile -File scripts/docs/help/generate-help-pages.ps1 -Date 2026-10-16 -Locales en,ru,uk
+    pwsh -NoProfile -File scripts/docs/help/generate-help-pages.ps1 -HelpIds main,index -Locales en,ru,uk
 
 .EXAMPLE
     pwsh -NoProfile -File scripts/docs/help/generate-help-pages.ps1 -Check
@@ -111,8 +114,8 @@
       0 - pages written (or already up to date); with -Check, the disk equals the sources
       1 - source error: a mapped help id has no source file, a source is invalid or lacks a locale, a labelKey is
           missing from the English strings, a related target does not resolve, a phone term has no name or definition
-          in a locale that has a definition file, or a rendered page breaks the offline rules; with -Check also a file
-          that differs, is missing or has no source
+          in a locale that has a definition file, the capture record is malformed, or a rendered page breaks the
+          offline rules; with -Check also a file that differs, is missing or has no source
       2 - input not found: the help map, the page manifest, the term base, the English string folder or help.css
     The last line on stdout is `generate-help-pages: PASS (..)`, and with -Check `generate-help-pages: FAIL (..)`
     when the disk is out of step.
@@ -120,8 +123,6 @@
 [CmdletBinding()]
 param(
     [string]$RepoRoot = (Join-Path $PSScriptRoot '../../..'),
-    [ValidatePattern('^\d{4}-\d{2}-\d{2}$')]
-    [string]$Date = (Get-Date -Format 'yyyy-MM-dd'),
     [string[]]$Locales = @('en', 'ru', 'uk'),
     [string[]]$HelpIds = @(),
     [string]$SourceRoot = '',
@@ -138,6 +139,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '../lib/site-addresses.ps1')
 . (Join-Path $PSScriptRoot '../lib/doc-stamp.ps1')
 . (Join-Path $PSScriptRoot '../lib/help-glyphs.ps1')
+. (Join-Path $PSScriptRoot '../lib/help-captures.ps1')
 
 $script:SourceLocale = 'en'
 $script:SiteBase = 'https://serzhyale.github.io/FastMediaSorter_mob_v2/'
@@ -151,19 +153,19 @@ $script:Ui = @{
         Help = 'Help'; Purpose = 'What this is for'; Order = 'In this order'; Elements = 'The elements'
         Related = 'Related'; Index = 'Help index'; Undo = 'Undo'; Shortcut = 'Shortcut'
         Support = 'Ask a question or report a problem'; Subjects = 'Subject index'; Terms = 'Terms'
-        KindScreen = 'Screen'; KindGuide = 'Guide'; KindLink = 'Link'
+        KindScreen = 'Screen'; KindGuide = 'Guide'; KindLink = 'Link'; Captured = 'Captured against'
     }
     ru = @{
         Help = 'Справка'; Purpose = 'Для чего этот экран'; Order = 'Порядок действий'; Elements = 'Элементы'
         Related = 'Связанное'; Index = 'Оглавление справки'; Undo = 'Отмена'; Shortcut = 'Сочетание клавиш'
         Support = 'Задать вопрос или сообщить о проблеме'; Subjects = 'Предметный указатель'; Terms = 'Термины'
-        KindScreen = 'Экран'; KindGuide = 'Руководство'; KindLink = 'Ссылка'
+        KindScreen = 'Экран'; KindGuide = 'Руководство'; KindLink = 'Ссылка'; Captured = 'Снимок экрана:'
     }
     uk = @{
         Help = 'Довідка'; Purpose = 'Для чого цей екран'; Order = 'Порядок дій'; Elements = 'Елементи'
         Related = 'Пов''язане'; Index = 'Зміст довідки'; Undo = 'Скасування'; Shortcut = 'Сполучення клавіш'
         Support = 'Поставити запитання або повідомити про проблему'; Subjects = 'Предметний покажчик'; Terms = 'Терміни'
-        KindScreen = 'Екран'; KindGuide = 'Посібник'; KindLink = 'Посилання'
+        KindScreen = 'Екран'; KindGuide = 'Посібник'; KindLink = 'Посилання'; Captured = 'Знімок екрана:'
     }
 }
 
@@ -179,6 +181,8 @@ $script:ImageOwners = @{}
 $script:ViewGlyphs = $null
 $script:GlyphCache = $null
 $script:Terms = @()
+$script:Captures = @{}
+$script:Unrecorded = [System.Collections.Generic.SortedSet[string]]::new()
 $script:Cfg = $null
 
 # ---------- small helpers ----------
@@ -307,7 +311,6 @@ function Initialize-Config {
         OutAssets    = & $pick $OutAssets (Join-Path $root 'app_v2/src/main/assets/help')
         OutPortal    = & $pick $OutPortal (Join-Path $root 'documentation/help')
         ResRoot      = Join-Path $root 'app_v2/src/main/res'
-        Gradle       = Join-Path $root 'app_v2/build.gradle.kts'
         PageManifest = Join-Path $root 'docs/docs-pages-manifest.jsonl'
         Termbase     = Join-Path $root 'docs/termbase.jsonl'
         TermDefs     = Join-Path $root 'scripts/docs/lib'
@@ -363,14 +366,6 @@ function Get-StringTable {
     }
     $script:StringCache[$Locale] = $table
     return $table
-}
-
-function Get-AppVersionName {
-    # A literal versionName only. This repo computes it (override, stamp, sentinel), so the footer then carries the date alone.
-    if (-not (Test-Path -LiteralPath $script:Cfg.Gradle -PathType Leaf)) { return }
-    $text = Get-Content -LiteralPath $script:Cfg.Gradle -Raw -Encoding UTF8
-    $match = [regex]::Match($text, '(?m)^\s*versionName\s*=\s*"([^"$]+)"')
-    if ($match.Success) { return $match.Groups[1].Value }
 }
 
 function Get-HelpMapPages {
@@ -657,10 +652,9 @@ function New-RelatedHtml {
 }
 
 function New-FooterHtml {
-    param([string]$Locale, [string]$Target, $Ui, [string]$ProductName, [string]$Version)
+    param([string]$Locale, [string]$Target, $Ui, [string]$ProductName, $Capture)
     $stamp = $ProductName
-    if ($Version) { $stamp += " $Version" }
-    $stamp += ", $Date"
+    if ($Capture) { $stamp = "$($Ui.Captured) $ProductName $($Capture.version), $($Capture.date)" }
     return @(
         '<footer class="help-foot">',
         "<span>$(ConvertTo-HtmlText $stamp)</span>",
@@ -670,14 +664,25 @@ function New-FooterHtml {
     )
 }
 
+function Get-ScreenshotNames {
+    # The images a page publishes: none without the light one, the dark one beside it when it exists.
+    param([string]$HelpId, [string]$Locale)
+    $light = "$HelpId-$Locale-light.webp"
+    if (-not (Test-Path -LiteralPath (Join-Path $script:Cfg.ImageRoot $light) -PathType Leaf)) { return }
+    $light
+    $dark = "$HelpId-$Locale-dark.webp"
+    if (Test-Path -LiteralPath (Join-Path $script:Cfg.ImageRoot $dark) -PathType Leaf) { $dark }
+}
+
 function New-ScreenshotHtml {
     param([string]$HelpId, [string]$Locale, [string]$Target, [string]$Title)
-    $light = "$HelpId-$Locale-light.webp"
-    $dark = "$HelpId-$Locale-dark.webp"
+    $names = @(Get-ScreenshotNames $HelpId $Locale)
+    if ($names.Count -eq 0) { return @() }
+    $light = $names[0]
+    $hasDark = $names.Count -gt 1
+    $dark = if ($hasDark) { $names[1] }
     $lightPath = Join-Path $script:Cfg.ImageRoot $light
-    if (-not (Test-Path -LiteralPath $lightPath -PathType Leaf)) { return @() }
     $alt = ConvertTo-HtmlText $Title
-    $hasDark = Test-Path -LiteralPath (Join-Path $script:Cfg.ImageRoot $dark) -PathType Leaf
     if ($Target -eq 'portal') {
         $script:ImageCopies[(Join-Path (Join-Path $script:Cfg.OutPortal 'img') $light)] = $lightPath
         if ($hasDark) {
@@ -771,7 +776,7 @@ function New-HeroHtml {
 }
 
 function New-HelpPageBody {
-    param($Source, [string]$HelpId, [string]$Locale, [string]$Target, [string]$ProductName, [string]$Version)
+    param($Source, [string]$HelpId, [string]$Locale, [string]$Target, [string]$ProductName)
     $ui = Get-Ui $Locale
     $block = Get-Prop (Get-Prop $Source 'locales') $Locale
     $title = ConvertTo-OneLine ([string](Get-Prop $block 'title'))
@@ -836,7 +841,10 @@ function New-HelpPageBody {
 
     $body.Add("<h2>$($ui.Related)</h2>")
     foreach ($line in (New-RelatedHtml -Source $Source -HelpId $HelpId -Locale $Locale -Target $Target -Ui $ui)) { $body.Add($line) }
-    foreach ($line in (New-FooterHtml -Locale $Locale -Target $Target -Ui $ui -ProductName $ProductName -Version $Version)) { $body.Add($line) }
+    $images = @(Get-ScreenshotNames $HelpId $Locale)
+    $capture = Get-HelpPageCapture -Records $script:Captures -ImageRoot $script:Cfg.ImageRoot -ImageNames $images
+    if ($images.Count -gt 0 -and $null -eq $capture) { $null = $script:Unrecorded.Add($HelpId) }
+    foreach ($line in (New-FooterHtml -Locale $Locale -Target $Target -Ui $ui -ProductName $ProductName -Capture $capture)) { $body.Add($line) }
     return $body.ToArray()
 }
 
@@ -915,7 +923,7 @@ function New-TermsHtml {
 }
 
 function New-IndexPageBody {
-    param($Source, $Sources, [string]$Locale, [string]$Target, [string]$ProductName, [string]$Version)
+    param($Source, $Sources, [string]$Locale, [string]$Target, [string]$ProductName)
     $ui = Get-Ui $Locale
     $block = Get-Prop (Get-Prop $Source 'locales') $Locale
     $title = ConvertTo-OneLine ([string](Get-Prop $block 'title'))
@@ -936,7 +944,7 @@ function New-IndexPageBody {
     $body.Add('</ul>')
     foreach ($line in (New-SubjectIndexHtml -Sources $Sources -Locale $Locale -Target $Target -Ui $ui)) { $body.Add($line) }
     foreach ($line in (New-TermsHtml -Locale $Locale -Ui $ui)) { $body.Add($line) }
-    foreach ($line in (New-FooterHtml -Locale $Locale -Target $Target -Ui $ui -ProductName $ProductName -Version $Version)) { $body.Add($line) }
+    foreach ($line in (New-FooterHtml -Locale $Locale -Target $Target -Ui $ui -ProductName $ProductName)) { $body.Add($line) }
     return $body.ToArray()
 }
 
@@ -1000,11 +1008,10 @@ function Sync-RegistryHelpExclusions {
 
 # ---------- check ----------
 
-function ConvertTo-DateNeutral {
-    # The footer date is a fact of the last generation of that page, and the doc-stamp div is added after generation
-    # by stamp-doc-dates.ps1, so neither decides a -Check verdict.
+function ConvertTo-Comparable {
+    # The doc-stamp div is added after generation by stamp-doc-dates.ps1, so it decides no -Check verdict.
     param([string]$Text)
-    return [regex]::Replace((Remove-DocStamp $Text).Replace("`r`n", "`n"),'(<footer class="help-foot">\s*<span>[^<]*, )\d{4}-\d{2}-\d{2}(</span>)', '${1}0000-00-00${2}')
+    return (Remove-DocStamp $Text).Replace("`r`n", "`n")
 }
 
 function Invoke-DiskCheck {
@@ -1017,7 +1024,7 @@ function Invoke-DiskCheck {
     foreach ($output in $Outputs) {
         if (-not (Test-Path -LiteralPath $output.Path -PathType Leaf)) { $findings.Add("MISSING-FILE $(& $relativeTo $output.Path) is not on disk"); continue }
         $onDisk = [System.IO.File]::ReadAllText($output.Path, $utf8)
-        if ((ConvertTo-DateNeutral $onDisk) -cne (ConvertTo-DateNeutral $output.Text)) {
+        if ((ConvertTo-Comparable $onDisk) -cne (ConvertTo-Comparable $output.Text)) {
             $findings.Add("STALE-FILE $(& $relativeTo $output.Path) differs from what its sources render to")
         }
     }
@@ -1074,6 +1081,8 @@ function Invoke-Main {
     foreach ($id in $script:PageIds) { $sources[$id] = Read-HelpSource -Id $id }
     $indexSource = Read-HelpSource -Id 'index' -IsIndex
     Import-Termbase
+    try { $script:Captures = Read-HelpCaptureRecords -ImageRoot $script:Cfg.ImageRoot }
+    catch { Add-Problem "capture record: $($_.Exception.Message)" }
     if ($script:Problems.Count -gt 0) {
         foreach ($problem in $script:Problems) { Write-Problem $problem }
         return 1
@@ -1081,13 +1090,12 @@ function Invoke-Main {
 
     $productName = [string](Get-Prop $map 'product')
     if (-not $productName) { $productName = 'Fast Media Sorter & Organizer' }
-    $version = Get-AppVersionName
-    $outputs = [System.Collections.Generic.List[object]]::new()
+    $outputs =[System.Collections.Generic.List[object]]::new()
     foreach ($locale in $script:Cfg.Locales) {
         $ui = Get-Ui $locale
         foreach ($target in 'assets', 'portal') {
             foreach ($id in $script:PageIds) {
-                $body = New-HelpPageBody -Source $sources[$id] -HelpId $id -Locale $locale -Target $target -ProductName $productName -Version $version
+                $body = New-HelpPageBody -Source $sources[$id] -HelpId $id -Locale $locale -Target $target -ProductName $productName
                 $docTitle = "$($ui.Help) - $(Get-PageTitle $id $locale)"
                 $path = Get-OutputPath $id $locale $target
                 $html = New-PageHtml -Locale $locale -Target $target -DocTitle $docTitle -Main $body
@@ -1096,7 +1104,7 @@ function Invoke-Main {
                     $outputs.Add([pscustomobject]@{ Path = $path; Text = $html })
                 }
             }
-            $body = New-IndexPageBody -Source $indexSource -Sources $sources -Locale $locale -Target $target -ProductName $productName -Version $version
+            $body = New-IndexPageBody -Source $indexSource -Sources $sources -Locale $locale -Target $target -ProductName $productName
             $path = Get-OutputPath 'index' $locale $target
             $html = New-PageHtml -Locale $locale -Target $target -DocTitle (Get-PageTitle 'index' $locale) -Main $body
             Test-PageRules -Path $path -Html $html
@@ -1109,8 +1117,11 @@ function Invoke-Main {
         foreach ($problem in $script:Problems) { Write-Problem $problem }
         return 1
     }
+    if ($script:Unrecorded.Count -gt 0) {
+        $null = $script:Notes.Add("screenshots without a matching capture record, so their footer names no version or date (recapture with capture-help-screenshots.ps1): $(@($script:Unrecorded) -join ', ')")
+    }
 
-    $css = (Get-Content -LiteralPath $script:Cfg.CssSource -Raw -Encoding UTF8).Replace("`r`n", "`n").TrimEnd() + "`n"
+    $css =(Get-Content -LiteralPath $script:Cfg.CssSource -Raw -Encoding UTF8).Replace("`r`n", "`n").TrimEnd() + "`n"
     $outputs.Add([pscustomobject]@{ Path = Join-Path $script:Cfg.OutAssets 'help.css'; Text = $css })
     $outputs.Add([pscustomobject]@{ Path = Join-Path $script:Cfg.OutPortal 'help.css'; Text = $css })
 
@@ -1137,7 +1148,7 @@ function Invoke-Main {
     foreach ($note in $script:Notes) { Write-Host "note: $note" }
     $total = $outputs.Count + $selectedImageCount
     $registryNote = if ($excluded -ge 0) { " registry-exclusions=$excluded" } else { '' }
-    Write-Host "generate-help-pages: PASS (files=$total written=$written pages=$($script:PageIds.Count) locales=$($script:Cfg.Locales -join ',') date=$Date$registryNote)"
+    Write-Host "generate-help-pages: PASS (files=$total written=$written pages=$($script:PageIds.Count) locales=$($script:Cfg.Locales -join ',')$registryNote)"
     return 0
 }
 

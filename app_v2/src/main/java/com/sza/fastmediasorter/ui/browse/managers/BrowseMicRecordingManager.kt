@@ -242,20 +242,24 @@ class BrowseMicRecordingManager(
         )
         // S3916: a failed save may have written no copy at all - the temp file is then the only one.
         clearPendingSession(deleteTempFile = result.success)
+        // Ahead of the destroyed-activity return: the notice needs no window, so a redirect is still
+        // told when the host died mid-save (CAPTURE-OUTPUT rule 11).
+        if (result.success) {
+            result.fallbackReason?.let { reason ->
+                saveFallbackNotifier.notify(
+                    reason = reason,
+                    folderLabel = result.folderLabel.orEmpty(),
+                    resourceName = result.resourceName.orEmpty(),
+                    background = false,
+                )
+            }
+        }
         withContext(Dispatchers.Main) {
             // The activity may have been torn down while the save ran on appScope - skip UI feedback then.
             if (activity.isDestroyed) return@withContext
             if (result.success) {
                 val savedName = result.savedName ?: name
                 showSnackbar(activity.getString(R.string.mic_recording_saved, savedName))
-                result.fallbackReason?.let { reason ->
-                    saveFallbackNotifier.notify(
-                        reason = reason,
-                        folderLabel = result.folderLabel.orEmpty(),
-                        resourceName = result.resourceName.orEmpty(),
-                        background = false,
-                    )
-                }
                 onFileSaved(savedName)
             } else {
                 showSnackbar(R.string.mic_recording_error_save)

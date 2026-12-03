@@ -8,7 +8,10 @@ import com.sza.fastmediasorter.domain.delivery.ExtensionStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -20,7 +23,9 @@ class ExtensionsManagerViewModel @Inject constructor(
     private val inventory: DeliverableInventory
 ) : ViewModel() {
 
-    val extensions: List<ExtensionItem> = inventory.getExtensions()
+    // Starts on the fixed rows so the screen never opens empty; provider-known rows join when they answer.
+    val extensions: StateFlow<List<ExtensionItem>> = inventory.extensionsFlow()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, inventory.getExtensions())
 
     // The download flow never completes, so a retry tap must replace the previous collector, not add one.
     private val downloadJobs = mutableMapOf<String, Job>()
@@ -46,7 +51,7 @@ class ExtensionsManagerViewModel @Inject constructor(
     // its own child coroutine so the rows progress concurrently, mirroring per-row download().
     fun installAll() {
         viewModelScope.launch {
-            extensions.forEach { item ->
+            extensions.value.forEach { item ->
                 val status = item.statusFlow.first()
                 // S1200: a stale row is worth (re)downloading in a bulk install - it is the case where
                 // the user has an old copy and asked for everything to be brought up to date.
@@ -64,7 +69,7 @@ class ExtensionsManagerViewModel @Inject constructor(
     // avoids racing the shared capability repository.
     fun uninstallAll() {
         viewModelScope.launch {
-            extensions.forEach { item ->
+            extensions.value.forEach { item ->
                 // S1200: a stale payload is still on disk, so "uninstall everything" must free it too.
                 val status = item.statusFlow.first()
                 if (status is ExtensionStatus.Installed || status is ExtensionStatus.UpdateAvailable) {

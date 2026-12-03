@@ -26,6 +26,7 @@ object TextRecognitionSettingsStore {
     private val KEY_ENABLE_TRANSLATION = booleanPreferencesKey("enable_translation")
     private val KEY_TRANSLATION_SOURCE_LANGUAGE = stringPreferencesKey("translation_source_language")
     private val KEY_TRANSLATION_TARGET_LANGUAGE = stringPreferencesKey("translation_target_language")
+    private val KEY_OCR_LANGUAGE = stringPreferencesKey("ocr_language")
     private val KEY_TRANSLATION_LENS_STYLE = booleanPreferencesKey("translation_lens_style")
     private val KEY_ENABLE_OCR = booleanPreferencesKey("enable_ocr")
     private val KEY_OCR_DEFAULT_FONT_SIZE = stringPreferencesKey("ocr_default_font_size")
@@ -40,6 +41,7 @@ object TextRecognitionSettingsStore {
         val enableTranslation: Boolean,
         val translationSourceLanguage: String,
         val translationTargetLanguage: String,
+        val ocrLanguage: String,
         val translationLensStyle: Boolean,
         val enableOcr: Boolean,
         val cameraOcrTranslationEnabled: Boolean,
@@ -56,6 +58,8 @@ object TextRecognitionSettingsStore {
         enableTranslation = preferences[KEY_ENABLE_TRANSLATION] ?: false,
         translationSourceLanguage = preferences[KEY_TRANSLATION_SOURCE_LANGUAGE] ?: "auto",
         translationTargetLanguage = preferences[KEY_TRANSLATION_TARGET_LANGUAGE] ?: "ru",
+        // A store from before the split has no key; empty keeps recognition on the translation source.
+        ocrLanguage = preferences[KEY_OCR_LANGUAGE] ?: "",
         translationLensStyle = preferences[KEY_TRANSLATION_LENS_STYLE] ?: true,
         enableOcr = preferences[KEY_ENABLE_OCR] ?: false,
         cameraOcrTranslationEnabled = preferences[KEY_CAMERA_OCR_TRANSLATION_ENABLED] ?: false,
@@ -83,6 +87,7 @@ object TextRecognitionSettingsStore {
         preferences[KEY_ENABLE_TRANSLATION] = settings.enableTranslation
         preferences[KEY_TRANSLATION_SOURCE_LANGUAGE] = settings.translationSourceLanguage
         preferences[KEY_TRANSLATION_TARGET_LANGUAGE] = settings.translationTargetLanguage
+        preferences[KEY_OCR_LANGUAGE] = settings.ocrLanguage
         preferences[KEY_TRANSLATION_LENS_STYLE] = settings.translationLensStyle
         preferences[KEY_ENABLE_OCR] = settings.enableOcr
         preferences[KEY_CAMERA_OCR_TRANSLATION_ENABLED] = settings.cameraOcrTranslationEnabled

@@ -17,6 +17,7 @@ import com.sza.fastmediasorter.domain.model.StreamDefaultSort
 import com.sza.fastmediasorter.domain.model.StreamMediaTypeFilter
 import com.sza.fastmediasorter.domain.model.StreamTrackLanguage
 import com.sza.fastmediasorter.domain.model.StreamsCatalogRefreshPolicy
+import com.sza.fastmediasorter.ui.settings.SettingsOptionLabels
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.ui.streams.StreamsActivity
 import com.sza.fastmediasorter.util.showBoundTo
@@ -76,36 +77,11 @@ class StreamsSettingsFragment : BaseSettingsFragment() {
         // S0659: dropdown entries follow each enum's declaration order so the chosen index maps back to
         // the enum via `entries[index]`. Sort/filter reuse the existing list-screen labels; only the
         // catalog-refresh policy gets settings-specific entries.
-        binding.rowDefaultSort.setEntries(
-            listOf(
-                getString(R.string.streams_sort_name),
-                getString(R.string.streams_sort_topic),
-                getString(R.string.streams_sort_language),
-                getString(R.string.streams_sort_country),
-                getString(R.string.streams_sort_recent),
-            )
-        )
-        binding.rowDefaultMediaFilter.setEntries(
-            listOf(
-                getString(R.string.streams_filter_all),
-                getString(R.string.streams_filter_media_audio),
-                getString(R.string.streams_filter_media_video),
-            )
-        )
-        binding.rowCatalogRefresh.setEntries(
-            listOf(
-                getString(R.string.settings_streams_catalog_refresh_manual),
-                getString(R.string.settings_streams_catalog_refresh_on_open),
-                getString(R.string.settings_streams_catalog_refresh_wifi),
-            )
-        )
+        binding.rowDefaultSort.setEntries(SettingsOptionLabels.streamsSort.map { getString(it) })
+        binding.rowDefaultMediaFilter.setEntries(SettingsOptionLabels.streamsMediaFilter.map { getString(it) })
+        binding.rowCatalogRefresh.setEntries(SettingsOptionLabels.streamsCatalogRefresh.map { getString(it) })
         // S1144: same option list for both language rows; order must match StreamTrackLanguage.entries.
-        val languageEntries = listOf(
-            getString(R.string.language_default),
-            getString(R.string.language_english),
-            getString(R.string.language_russian),
-            getString(R.string.language_ukrainian),
-        )
+        val languageEntries = SettingsOptionLabels.streamsTrackLanguage.map { getString(it) }
         binding.rowDefaultAudioLanguage.setEntries(languageEntries)
         binding.rowDefaultSubtitleLanguage.setEntries(languageEntries)
 

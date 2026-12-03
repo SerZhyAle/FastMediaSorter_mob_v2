@@ -19,7 +19,9 @@ import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
 import com.sza.fastmediasorter.ui.common.input.UiSurface
 import com.sza.fastmediasorter.ui.settings.fragments.WearSyncSettingsFragment
 import com.sza.fastmediasorter.ui.wear.helpers.WearCompanionHeaderHost
+import com.sza.fastmediasorter.ui.wear.helpers.WearNotificationRecoveryManager
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 /**
  * S1735: the window the Wear companion opens in, so it can be a sub-program like the calculator.
@@ -46,6 +48,9 @@ class WearCompanionActivity : AppCompatActivity(), WearCompanionHeaderHost {
 
     private lateinit var binding: ActivityWearCompanionBinding
 
+    @Inject
+    lateinit var notificationRecovery: WearNotificationRecoveryManager
+
     // S3185: the toolbar's sync views are handed to the fragment, which owns the view model they drive.
     override val headerSyncButton: Button get() = binding.wearPushSettings
     override val headerSyncCaption: TextView get() = binding.wearSyncSettingsStatus
@@ -63,6 +68,7 @@ class WearCompanionActivity : AppCompatActivity(), WearCompanionHeaderHost {
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.toolbar.setUpNavigation(this)
+        notificationRecovery.bind(this, binding)
         if (savedInstanceState == null) {
             supportFragmentManager.commit {
                 add(R.id.wearCompanionContainer, WearSyncSettingsFragment(), COMPANION_TAG)

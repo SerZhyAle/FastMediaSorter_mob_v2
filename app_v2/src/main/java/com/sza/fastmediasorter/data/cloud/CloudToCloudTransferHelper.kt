@@ -77,14 +77,8 @@ class CloudToCloudTransferHelper(
         val result = cloudAuthHelper.executeWithAutoReauth(sourceInfo.provider) { client ->
             val sourceName = sourceDisplayNameOrNull(client, sourceInfo)
             val destFolderId = destInfo.folderId ?: "root"
-            val conflict = !overwrite && sourceName != null &&
-                (client.fileExists(sourceName, destFolderId) as? CloudResult.Success)?.data == true
-            if (conflict) {
-                Timber.w("copyCloudToCloud: destination already exists ($sourceName in $destFolderId)")
-                CloudResult.Error("Destination file already exists")
-            } else {
-                client.copyFile(sourceInfo.fileId, destFolderId, sourceName)
-            }
+            val refusal = if (overwrite) null else targetNameRefusal(client, sourceName, sourceInfo, destFolderId)
+            refusal ?: client.copyFile(sourceInfo.fileId, destFolderId, sourceName)
         }
         return when (result) {
             is CloudResult.Success -> {
@@ -166,6 +160,26 @@ class CloudToCloudTransferHelper(
     }
 
     /**
+     * S5196: why a native copy or move without overwrite must not go ahead; null when the source's
+     * name is confirmed free in [folderId]. A name that cannot be learned or asked about refuses.
+     */
+    private suspend fun targetNameRefusal(
+        client: CloudStorageClient,
+        displayName: String?,
+        sourceInfo: CloudPathParser.CloudPathInfo,
+        folderId: String
+    ): CloudResult.Error? {
+        // A path-form file id ends with the name; a single segment is a provider id and names nothing.
+        val name = displayName
+            ?: sourceInfo.fileId.takeIf { '/' in it }?.substringAfterLast('/')
+            ?: return CloudResult.Error("Source name unavailable, the destination cannot be checked")
+        return when (val query = client.fileExists(name, folderId)) {
+            is CloudResult.Error -> query
+            is CloudResult.Success -> if (query.data) CloudResult.Error("Destination file already exists") else null
+        }
+    }
+
+    /**
      * The source's display name from metadata - a source path's last segment is a provider file
      * id, not a name. Null when the lookup fails; each caller owns its own degradation.
      */
@@ -218,15 +232,12 @@ class CloudToCloudTransferHelper(
     ): String? {
         val result = cloudAuthHelper.executeWithAutoReauth(sourceInfo.provider) { client ->
             val destFolderId = destInfo.folderId ?: "root"
-            val sourceName = if (!overwrite) sourceDisplayNameOrNull(client, sourceInfo) else null
-            val conflict = sourceName != null &&
-                (client.fileExists(sourceName, destFolderId) as? CloudResult.Success)?.data == true
-            if (conflict) {
-                Timber.w("moveCloudToCloud: destination already exists ($sourceName in $destFolderId)")
-                CloudResult.Error("Destination file already exists")
+            val refusal = if (overwrite) {
+                null
             } else {
-                client.moveFile(sourceInfo.fileId, destFolderId)
+                targetNameRefusal(client, sourceDisplayNameOrNull(client, sourceInfo), sourceInfo, destFolderId)
             }
+            refusal ?: client.moveFile(sourceInfo.fileId, destFolderId)
         }
         return when (result) {
             is CloudResult.Success -> {

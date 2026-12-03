@@ -1,9 +1,13 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
+import androidx.media3.common.Player
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.core.util.warnUnlessCancellation
 import com.sza.fastmediasorter.data.local.db.StreamingCacheEntry
 import com.sza.fastmediasorter.domain.model.CleanupPromptRequest
+import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.OffloadOffer
 import com.sza.fastmediasorter.domain.model.PrefetchCacheMultiplier
 import com.sza.fastmediasorter.domain.model.PrefetchPlan
@@ -11,7 +15,6 @@ import com.sza.fastmediasorter.domain.model.StreamingCacheCleanupMode
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.repository.StreamingCacheRepository
 import com.sza.fastmediasorter.domain.usecase.StreamOffloadUseCase
-import com.sza.fastmediasorter.ui.player.PlayerViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -27,26 +30,37 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Adaptive pre-cache + stream-offload orchestration for PlayerViewModel.
- * See `PLAN/spec_adaptive-playback-strategy.md` §5.5-§5.6.
+ * Stream-offload orchestration for PlayerViewModel: viability verdict on open, buffering progress,
+ * stall escalation, the download job, the local-copy playback override and the cleanup of copies.
  *
- * All physics live in [StreamOffloadUseCase] / [PrefetchProgressTracker]. This coordinator
- * exposes the flows the UI observes, wires progress pipelines from the active tracker, and
- * runs the offload job lifecycle. The `currentLocalCopyEntry` remembers the swap so
- * [requestCleanupIfNeeded] can prompt/delete/retain on exit or when switching files.
+ * A local copy changes only where the player reads; `PlayerState.files` keeps the original
+ * address, so delete, move, rename, share and favorite keep acting on the remote file.
+ * The viability plan is never published to [prefetchPlan]: that flow feeds buffering, and the
+ * formula's buffers without a measurement are smaller than the current defaults.
+ *
+ * [scope] is the view-model scope; [appScope] outlives the screen and runs every deletion, which
+ * would otherwise be cancelled together with the screen that requested it.
  */
+@Suppress("TooManyFunctions")
 class PlayerPrefetchOffloadCoordinator(
     private val scope: CoroutineScope,
+    private val appScope: CoroutineScope,
     private val settingsRepository: SettingsRepository,
     private val streamOffloadUseCase: StreamOffloadUseCase,
     private val streamingCacheRepository: StreamingCacheRepository,
-    private val stateFlow: StateFlow<PlayerViewModel.PlayerState>,
-    private val updateState: ((PlayerViewModel.PlayerState) -> PlayerViewModel.PlayerState) -> Unit
+    private val offerManager: StreamOffloadOfferManager
 ) {
+
+    private data class Session(
+        val file: MediaFile,
+        val evaluation: StreamOffloadOfferManager.Evaluation
+    )
 
     /** Exposed so PlayerPrefetchManager can gate overlay + offload offer without a separate DI injection. */
     val prefetchCacheMultiplier: StateFlow<PrefetchCacheMultiplier> =
@@ -72,7 +86,24 @@ class PlayerPrefetchOffloadCoordinator(
     private val _cleanupPrompt = MutableSharedFlow<CleanupPromptRequest>(extraBufferCapacity = 1)
     val cleanupPrompt: SharedFlow<CleanupPromptRequest> = _cleanupPrompt.asSharedFlow()
 
+    /** The offer sheet was dismissed without a download: the paused stream resumes. */
+    private val _offloadDeclined = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val offloadDeclined: SharedFlow<Unit> = _offloadDeclined.asSharedFlow()
+
     private var offloadJob: Job? = null
+    private var sessionJob: Job? = null
+    private var stallJob: Job? = null
+    private var stallTracker: PrefetchProgressTracker? = null
+    private var currentFile: MediaFile? = null
+
+    @Volatile
+    private var session: Session? = null
+
+    /** Original path -> local copy, for every copy known to this player session. */
+    private val localCopies = ConcurrentHashMap<String, StreamingCacheEntry>()
+
+    /** One offer per file per player session, whichever of open or stall raised it first. */
+    private val offeredPaths: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     @Volatile
     private var currentLocalCopyEntry: StreamingCacheEntry? = null
@@ -86,7 +117,7 @@ class PlayerPrefetchOffloadCoordinator(
         )
     }
 
-    fun bindPrefetchTracker(tracker: PrefetchProgressTracker) {
+    private fun bindPrefetchTracker(tracker: PrefetchProgressTracker) {
         prefetchProgressBridge?.cancel()
         _prefetchProgress.value = tracker.prefetchProgress.value
         prefetchProgressBridge = scope.launch {
@@ -94,10 +125,106 @@ class PlayerPrefetchOffloadCoordinator(
         }
     }
 
-    fun unbindPrefetchTracker() {
+    private fun unbindPrefetchTracker() {
         prefetchProgressBridge?.cancel()
         prefetchProgressBridge = null
         _prefetchProgress.value = PrefetchProgress.EMPTY
+    }
+
+    // ── Playback source ────────────────────────────────────────────────────────
+
+    /**
+     * Local copy to read instead of [originalPath], or null to stream. A saved copy from an earlier
+     * session is found by its original address and checked on disk before it is trusted.
+     */
+    suspend fun resolveLocalPlayback(originalPath: String): String? =
+        localCopies[originalPath]?.localPath ?: findSavedCopy(originalPath)?.localPath
+
+    private suspend fun findSavedCopy(originalPath: String): StreamingCacheEntry? {
+        val saved = withContext(Dispatchers.IO) {
+            runCatching { streamingCacheRepository.findByOriginalUri(originalPath) }
+                .onFailure { it.rethrowIfCancellation() }
+                .getOrNull()
+                ?.takeIf { File(it.localPath).isFile }
+        } ?: return null
+        localCopies[originalPath] = saved
+        currentLocalCopyEntry = saved
+        appScope.launch {
+            runCatching { streamingCacheRepository.touchPlayed(saved.resourceHash) }
+                .onFailure { it.warnUnlessCancellation("PlayerPrefetchOffloadCoordinator: touchPlayed failed") }
+        }
+        Timber.d("PlayerPrefetchOffloadCoordinator: reusing saved local copy for %s", originalPath)
+        return saved
+    }
+
+    // ── Session start and stall escalation ─────────────────────────────────────
+
+    /**
+     * Called when a video opens. Applies the cleanup mode to the previous file's copy, then
+     * evaluates the new file and raises the offer when the measured speed cannot carry it.
+     */
+    fun onVideoSessionStarted(file: MediaFile, resource: MediaResource?, credentialsId: String?) {
+        val previousCopy = currentLocalCopyEntry
+        if (previousCopy != null && previousCopy.originalUri != file.path) {
+            requestCleanupIfNeeded(allowPrompt = true)
+        }
+        detachStallTracker()
+        currentFile = file
+        session = null
+        sessionJob?.cancel()
+        sessionJob = scope.launch {
+            if (resolveLocalPlayback(file.path) != null) return@launch
+            if (prefetchCacheMultiplier.value == PrefetchCacheMultiplier.LESS) return@launch
+            val evaluation = withContext(Dispatchers.IO) {
+                offerManager.evaluate(file, resource, credentialsId)
+            } ?: return@launch
+            session = Session(file, evaluation)
+            Timber.d(
+                "PlayerPrefetchOffloadCoordinator: viability=%s for %s",
+                evaluation.plan.viability,
+                file.name
+            )
+            if (!evaluation.isViable) emitOfferOnce(file.path, evaluation.offer)
+            stallTracker?.updatePlan(evaluation.plan)
+        }
+    }
+
+    /**
+     * Called after every network player build. The tracker feeds [prefetchProgress] at once;
+     * stall escalation starts working when the speed verdict exists. [target] is null for a
+     * player that has no buffering overlay.
+     */
+    fun attachStallTracker(player: Player, target: BufferingTarget?) {
+        detachStallTracker()
+        val file = currentFile
+        if (target == null || file?.type != MediaType.VIDEO || localCopies.containsKey(file.path)) return
+        val tracker = PrefetchProgressTracker(scope)
+        tracker.attach(player, session?.evaluation?.plan, target)
+        stallTracker = tracker
+        bindPrefetchTracker(tracker)
+        stallJob = scope.launch {
+            tracker.escalation.collect { event ->
+                val current = session
+                if (current != null && event.crossesToNotViable) {
+                    Timber.d("PlayerPrefetchOffloadCoordinator: %d stalls - stream no longer viable", event.stallCount)
+                    emitOfferOnce(current.file.path, current.evaluation.offer)
+                }
+            }
+        }
+    }
+
+    fun detachStallTracker() {
+        stallJob?.cancel()
+        stallJob = null
+        stallTracker?.detach()
+        stallTracker = null
+        unbindPrefetchTracker()
+    }
+
+    private fun emitOfferOnce(originalPath: String, offer: OffloadOffer) {
+        if (prefetchCacheMultiplier.value == PrefetchCacheMultiplier.LESS) return
+        if (!offeredPaths.add(originalPath)) return
+        emitOffloadOffer(offer)
     }
 
     fun emitOffloadOffer(offer: OffloadOffer) {
@@ -110,16 +237,18 @@ class PlayerPrefetchOffloadCoordinator(
         _offloadOffer.tryEmit(offer)
     }
 
+    // ── Download ───────────────────────────────────────────────────────────────
+
     fun acceptOffload(offer: OffloadOffer) {
         offloadJob?.cancel()
         offloadJob = scope.launch {
             try {
                 streamOffloadUseCase.run(offer.request).collect { progress ->
-                    _offloadProgress.value = progress
                     if (progress is StreamOffloadUseCase.OffloadProgress.Completed) {
                         Timber.d("PlayerPrefetchOffloadCoordinator: offload completed -> %s", progress.entry.localPath)
                         switchToLocalFile(progress.entry)
                     }
+                    _offloadProgress.value = progress
                 }
             } catch (ce: CancellationException) {
                 Timber.d("PlayerPrefetchOffloadCoordinator: offload job cancelled")
@@ -135,7 +264,8 @@ class PlayerPrefetchOffloadCoordinator(
     }
 
     fun declineOffload(@Suppress("UNUSED_PARAMETER") offer: OffloadOffer) {
-        Timber.d("PlayerPrefetchOffloadCoordinator: offload declined - caller proceeds with MARGINAL plan")
+        Timber.d("PlayerPrefetchOffloadCoordinator: offload declined - streaming continues")
+        _offloadDeclined.tryEmit(Unit)
     }
 
     fun cancelOffload() {
@@ -146,61 +276,72 @@ class PlayerPrefetchOffloadCoordinator(
     }
 
     /**
-     * Swap current playback source to the freshly downloaded local copy. Replaces
-     * the current file's path in [PlayerViewModel.PlayerState] so downstream helpers
-     * re-open it as a plain local file (minimal pre-cache, no network stack).
+     * Register the downloaded copy as the read source for its original address. The file list
+     * is left untouched; the player re-opens the same file and the override routes it locally.
      */
     fun switchToLocalFile(entry: StreamingCacheEntry) {
+        localCopies[entry.originalUri] = entry
         currentLocalCopyEntry = entry
-        val files = stateFlow.value.files.toMutableList()
-        val idx = stateFlow.value.currentIndex
-        if (idx !in files.indices) return
-        val current = files[idx]
-        files[idx] = current.copy(path = entry.localPath)
-        updateState { it.copy(files = files) }
-        scope.launch {
-            runCatching { streamingCacheRepository.touchPlayed(entry.resourceHash) }
-                .onFailure { it.warnUnlessCancellation("PlayerPrefetchOffloadCoordinator: touchPlayed failed") }
-        }
+        detachStallTracker()
+    }
+
+    // ── Cleanup ────────────────────────────────────────────────────────────────
+
+    /** The copy of the file being left, when the cleanup mode is ASK; null otherwise. */
+    suspend fun pendingCleanupPrompt(): CleanupPromptRequest? {
+        val entry = currentLocalCopyEntry ?: return null
+        val mode = cleanupMode()
+        return if (mode == StreamingCacheCleanupMode.ASK) CleanupPromptRequest(entry) else null
+    }
+
+    fun hasCurrentLocalCopy(): Boolean = currentLocalCopyEntry != null
+
+    /** Forget the current copy without touching it: the exit prompt already took the answer. */
+    fun clearCurrentLocalCopy() {
+        currentLocalCopyEntry = null
     }
 
     /**
-     * Called on player exit / file switch when a local copy was used. Emits
-     * [CleanupPromptRequest] unless the user's mode is AUTO_DELETE (delete right
-     * away) or AUTO_KEEP (silently retain).
+     * Apply the cleanup mode to the copy of the file being left. Runs on [appScope] so a call
+     * from the screen's last callback still completes. With [allowPrompt] false (no screen left
+     * to ask on) mode ASK keeps the copy for the age-based cleanup worker.
      */
-    fun requestCleanupIfNeeded() {
+    fun requestCleanupIfNeeded(allowPrompt: Boolean) {
         val entry = currentLocalCopyEntry ?: return
         currentLocalCopyEntry = null
-        scope.launch {
-            val mode = runCatching { settingsRepository.getSettings().first().streamingCacheCleanupMode }
-                .onFailure { it.rethrowIfCancellation() }
-                .getOrDefault(StreamingCacheCleanupMode.DEFAULT)
-            when (mode) {
+        appScope.launch {
+            when (cleanupMode()) {
                 StreamingCacheCleanupMode.AUTO_DELETE -> {
                     Timber.d("PlayerPrefetchOffloadCoordinator: cleanup AUTO_DELETE -> %s", entry.resourceHash)
-                    runCatching { streamingCacheRepository.delete(entry.resourceHash) }
-                        .onFailure { it.warnUnlessCancellation("PlayerPrefetchOffloadCoordinator: auto-delete failed") }
+                    deleteEntry(entry)
                 }
-                StreamingCacheCleanupMode.AUTO_KEEP -> {
+                StreamingCacheCleanupMode.AUTO_KEEP ->
                     Timber.d("PlayerPrefetchOffloadCoordinator: cleanup AUTO_KEEP -> retained %s", entry.resourceHash)
-                }
-                StreamingCacheCleanupMode.ASK -> {
-                    _cleanupPrompt.tryEmit(CleanupPromptRequest(entry))
-                }
+                StreamingCacheCleanupMode.ASK ->
+                    if (allowPrompt) _cleanupPrompt.tryEmit(CleanupPromptRequest(entry))
             }
         }
     }
 
     fun deleteLocalCopy(entry: StreamingCacheEntry) {
-        scope.launch(Dispatchers.IO) {
+        appScope.launch { deleteEntry(entry) }
+    }
+
+    private suspend fun deleteEntry(entry: StreamingCacheEntry) {
+        localCopies.remove(entry.originalUri)
+        withContext(Dispatchers.IO) {
             runCatching {
                 streamingCacheRepository.delete(entry.resourceHash)
                 File(entry.localPath).delete()
             }.onFailure {
-                Timber.w(it, "PlayerPrefetchOffloadCoordinator: deleteLocalCopy failed for %s", entry.resourceHash)
+                it.warnUnlessCancellation("PlayerPrefetchOffloadCoordinator: deleteLocalCopy failed")
             }
-            Timber.d("PlayerPrefetchOffloadCoordinator: deleteLocalCopy complete - %s", entry.resourceHash)
         }
+        Timber.d("PlayerPrefetchOffloadCoordinator: deleteLocalCopy complete - %s", entry.resourceHash)
     }
+
+    private suspend fun cleanupMode(): StreamingCacheCleanupMode =
+        runCatching { settingsRepository.getSettings().first().streamingCacheCleanupMode }
+            .onFailure { it.rethrowIfCancellation() }
+            .getOrDefault(StreamingCacheCleanupMode.DEFAULT)
 }

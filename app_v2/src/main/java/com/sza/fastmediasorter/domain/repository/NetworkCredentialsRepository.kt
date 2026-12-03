@@ -10,6 +10,19 @@ interface NetworkCredentialsRepository {
     suspend fun getById(id: Long): NetworkCredentialsEntity?
     suspend fun getByCredentialId(credentialId: String): NetworkCredentialsEntity?
     suspend fun getByTypeServerAndPort(type: String, server: String, port: Int): NetworkCredentialsEntity?
+
+    /**
+     * Every stored row of [type] on [server]:[port], as stored - no default credentials applied, so a
+     * save that picks a row by user name compares and writes back what is really in the table.
+     */
+    suspend fun getAllByTypeServerAndPort(type: String, server: String, port: Int): List<NetworkCredentialsEntity> =
+        listOfNotNull(getByTypeServerAndPort(type, server, port))
+
+    /**
+     * The row of the resource that owns the network file at [path], or null when no resource holds it.
+     * Prefer it over the server-key lookups: one server can hold a row per user, and those return the first.
+     */
+    suspend fun getByResourcePath(path: String): NetworkCredentialsEntity? = null
     suspend fun getByServerAndShare(server: String, shareName: String): NetworkCredentialsEntity?
     suspend fun getCredentialsByHost(host: String): NetworkCredentialsEntity?
     suspend fun getByTypeAndAccountId(type: String, accountId: String): NetworkCredentialsEntity?

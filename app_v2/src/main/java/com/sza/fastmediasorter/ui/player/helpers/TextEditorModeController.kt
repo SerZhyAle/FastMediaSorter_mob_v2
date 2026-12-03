@@ -51,6 +51,7 @@ internal class TextEditorModeController(
     private val getUndoRedoManager: () -> TextUndoRedoManager?,
     private val setUndoRedoManager: (TextUndoRedoManager?) -> Unit,
     private val applyLineNumbers: (String, Boolean, Int) -> String,
+    private val onFileSaved: suspend (String) -> Unit,
     private val showError: (String) -> Unit,
     private val ioDispatcher: CoroutineDispatcher,
     // S0704: non-null only in the unified player; null in standalone (direct progressBar write).
@@ -347,6 +348,7 @@ internal class TextEditorModeController(
                 }
                 withContext(Dispatchers.Main) {
                     setTextSaveSpinner(false)
+                    if (getCurrentFile()?.path == fileToSave.path) onFileSaved(newText)
                 }
                 val settings = settingsRepository.getSettings().first() // C-3 fix: read settings on IO, not Main.
                 withContext(Dispatchers.Main) {

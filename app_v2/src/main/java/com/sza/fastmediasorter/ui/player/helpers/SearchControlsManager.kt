@@ -1,17 +1,23 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
+import android.view.Menu
+import android.view.View
 import android.view.inputmethod.InputMethodManager
+import androidx.annotation.StringRes
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.view.isVisible
 import androidx.lifecycle.LifecycleCoroutineScope
-import com.sza.fastmediasorter.databinding.ActivityPlayerUnifiedBinding
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.domain.text.TextSearchOptions
 import com.sza.fastmediasorter.ui.common.showSoftInputImplicitly
 import com.sza.fastmediasorter.utils.UserActionLogger
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
 /**
- * Manages search controls setup and search operations for PlayerActivity.
+ * Manages search controls setup and search operations for the player hosts.
  *
  * Responsibilities:
  * - Setup search button listeners (PDF/Text/EPUB)
@@ -28,15 +34,20 @@ import timber.log.Timber
  */
 @android.annotation.SuppressLint("SetTextI18n")
 class SearchControlsManager(
-    private val binding: ActivityPlayerUnifiedBinding,
-    private val textViewerManagerProvider: () -> TextViewerManager,
-    private val pdfViewerManagerProvider: () -> PdfViewerManager,
-    private val epubViewerManagerProvider: () -> EpubViewerManager,
+    // Root-based view seam, so a trimmed standalone layout can host the panel too.
+    private val safeViews: PlayerBindingSafeViews,
+    private val textViewerManagerProvider: () -> TextViewerManager?,
+    // Null on a host that renders neither format.
+    private val pdfViewerManagerProvider: (() -> PdfViewerManager)?,
+    private val epubViewerManagerProvider: (() -> EpubViewerManager)?,
     private val lifecycleScope: LifecycleCoroutineScope,
     private val inputMethodManager: InputMethodManager,
     private val callback: SearchControlsCallback
 ) {
-    private val safeViews = PlayerBindingSafeViews(binding)
+    private var searchJob: Job? = null
+
+    // Lives as long as the screen: a way of reading this query, not a setting.
+    private var textOptions = TextSearchOptions()
 
     interface SearchControlsCallback {
         fun getCurrentMediaFile(): com.sza.fastmediasorter.domain.model.MediaFile?
@@ -50,33 +61,38 @@ class SearchControlsManager(
      * Called once during PlayerActivity initialization.
      */
     fun setupSearchControls() {
+        setupCommandButtons()
+        setupSearchPanel()
+    }
+
+    private fun setupCommandButtons() {
         // Search button click listeners (in command panel)
-        binding.btnSearchPdfCmd.setOnClickListener {
+        safeViews.btnSearchPdfCmd.setOnClickListener {
             UserActionLogger.logButtonClick("SearchPdfCmd", "SearchControlsManager")
             showSearchPanel()
             callback.scheduleHideControls()
         }
 
-        binding.btnSearchTextCmd.setOnClickListener {
+        safeViews.btnSearchTextCmd.setOnClickListener {
             UserActionLogger.logButtonClick("SearchTextCmd", "SearchControlsManager")
             showSearchPanel()
             callback.scheduleHideControls()
         }
 
         // EPUB search in command panel
-        binding.btnSearchEpubCmd.setOnClickListener {
+        safeViews.btnSearchEpubCmd.setOnClickListener {
             UserActionLogger.logButtonClick("SearchEpubCmd", "SearchControlsManager")
             showSearchPanel()
             callback.scheduleHideControls()
         }
 
         // EPUB translate in command panel
-        binding.btnTranslateEpubCmd.setOnClickListener {
+        safeViews.btnTranslateEpubCmd.setOnClickListener {
             UserActionLogger.logButtonClick("TranslateEpubCmd", "SearchControlsManager")
             callback.onEpubTranslate()
             callback.scheduleHideControls()
         }
-        binding.btnTranslateEpubCmd.setOnLongClickListener {
+        safeViews.btnTranslateEpubCmd.setOnLongClickListener {
             Timber.d("SearchControlsManager: EPUB translate button LONG-CLICKED - showing settings dialog")
             try {
                 callback.showTranslationSettingsDialog()
@@ -86,8 +102,10 @@ class SearchControlsManager(
             }
             true
         }
+    }
 
-        // Search panel controls
+    /** Wires the search panel alone, for a host that owns its command buttons itself. */
+    fun setupSearchPanel() {
         safeViews.btnCloseSearch.setOnClickListener {
             UserActionLogger.logButtonClick("CloseSearch", "SearchControlsManager")
             hideSearchPanel()
@@ -101,6 +119,11 @@ class SearchControlsManager(
         safeViews.btnSearchPrev.setOnClickListener {
             UserActionLogger.logButtonClick("SearchPrev", "SearchControlsManager")
             performSearchNavigation(forward = false)
+        }
+
+        safeViews.btnSearchOptions.setOnClickListener {
+            UserActionLogger.logButtonClick("SearchOptions", "SearchControlsManager")
+            showTextSearchOptions(it)
         }
 
         // Search query input
@@ -131,6 +154,7 @@ class SearchControlsManager(
      * Displays search input field and focuses it.
      */
     fun showSearchPanel() {
+        updateOptionsButton()
         safeViews.searchPanel.isVisible = true
         safeViews.etSearchQuery.requestFocus()
         inputMethodManager.showSoftInputImplicitly(safeViews.etSearchQuery)
@@ -147,38 +171,119 @@ class SearchControlsManager(
         inputMethodManager.hideSoftInputFromWindow(safeViews.etSearchQuery.windowToken, 0)
     }
 
+    /** True when an open search panel consumed the dismissal. */
+    fun closeIfOpen(): Boolean {
+        val isOpen = safeViews.searchPanel.isVisible
+        if (isOpen) hideSearchPanel()
+        return isOpen
+    }
+
+    private fun updateOptionsButton() {
+        safeViews.btnSearchOptions.isVisible = callback.getCurrentMediaFile()?.type == MediaType.TEXT
+    }
+
+    private fun showTextSearchOptions(anchor: View) {
+        val popup = PopupMenu(anchor.context, anchor)
+        addOption(popup.menu, OPTION_REGEX, R.string.search_option_regex, textOptions.regex)
+        addOption(popup.menu, OPTION_WHOLE_WORD, R.string.search_option_whole_word, textOptions.wholeWord)
+        popup.setOnMenuItemClickListener { item ->
+            textOptions = if (item.itemId == OPTION_REGEX) {
+                textOptions.copy(regex = !textOptions.regex)
+            } else {
+                textOptions.copy(wholeWord = !textOptions.wholeWord)
+            }
+            performSearch()
+            true
+        }
+        popup.show()
+    }
+
+    private fun addOption(menu: Menu, id: Int, @StringRes title: Int, checked: Boolean) {
+        val item = menu.add(Menu.NONE, id, Menu.NONE, title)
+        item.isCheckable = true
+        item.isChecked = checked
+    }
+
     /**
      * Perform search in current media file.
      * Searches in PDF/Text/EPUB and updates counter.
      */
     private fun performSearch() {
+        // A search still reading the previous query must not overwrite this one's counter.
+        searchJob?.cancel()
+        updateOptionsButton()
         val query = safeViews.etSearchQuery.text.toString()
-        if (query.isBlank()) {
+        val currentFile = callback.getCurrentMediaFile()
+        if (query.isBlank() || currentFile == null) {
             safeViews.tvSearchCounter.isVisible = false
             return
         }
 
-        val currentFile = callback.getCurrentMediaFile() ?: return
-
-        lifecycleScope.launch {
-            val matchCount = when (currentFile.type) {
-                MediaType.TEXT -> {
-                    textViewerManagerProvider().searchText(query)
-                }
-                MediaType.PDF -> {
-                    pdfViewerManagerProvider().searchInPdf(query)
-                }
-                MediaType.EPUB -> {
-                    var count = 0
-                    epubViewerManagerProvider().searchInEpub(query) { count = it }
-                    count
-                }
-                else -> 0
+        searchJob = lifecycleScope.launch {
+            if (currentFile.type == MediaType.TEXT) {
+                searchTextFile(query)
+            } else {
+                searchDocument(currentFile.type, query)
             }
-
-            safeViews.tvSearchCounter.text = if (matchCount > 0) "1/$matchCount" else "0/0"
-            safeViews.tvSearchCounter.isVisible = matchCount > 0
         }
+    }
+
+    private suspend fun searchTextFile(query: String) {
+        val viewer = textViewerManagerProvider() ?: return
+        showPendingCounter()
+        showTextStatus(viewer.searchText(query, textOptions))
+    }
+
+    private suspend fun searchDocument(type: MediaType, query: String) {
+        if (type == MediaType.PDF) {
+            searchPdf(query)
+            return
+        }
+        val matchCount = when (type) {
+            MediaType.EPUB -> {
+                var count = 0
+                epubViewerManagerProvider?.invoke()?.searchInEpub(query) { count = it }
+                count
+            }
+            else -> 0
+        }
+
+        safeViews.tvSearchCounter.text = if (matchCount > 0) "1/$matchCount" else "0/0"
+        safeViews.tvSearchCounter.isVisible = matchCount > 0
+    }
+
+    private suspend fun searchPdf(query: String) {
+        val find = pdfViewerManagerProvider?.invoke()?.findManager ?: return
+        showPendingCounter()
+        showPdfHit(find.search(query, ::showScannedPage))
+    }
+
+    // An empty result stays on screen: a hidden counter reads as a search that never ran.
+    private fun showPdfHit(hit: PdfFindHit?) {
+        safeViews.tvSearchCounter.text = if (hit == null) "0/0" else "${hit.matchIndex + 1}/${hit.matches.count}"
+        safeViews.tvSearchCounter.isVisible = true
+    }
+
+    private fun showScannedPage(pageIndex: Int) {
+        val counter = safeViews.tvSearchCounter
+        counter.text = counter.context.getString(R.string.pdf_search_scanning_page, pageIndex + 1)
+    }
+
+    /** Reading a scanned page or a long file takes a moment; the previous count would read as this query's. */
+    private fun showPendingCounter() {
+        safeViews.tvSearchCounter.text = ".."
+        safeViews.tvSearchCounter.isVisible = true
+    }
+
+    private fun showTextStatus(status: TextSearchStatus) {
+        val counter = safeViews.tvSearchCounter
+        val cutMark = if (status.truncated) "+" else ""
+        counter.text = if (status.invalidPattern) {
+            counter.context.getString(R.string.search_option_invalid_regex)
+        } else {
+            "${status.current}/${status.total}$cutMark"
+        }
+        counter.isVisible = true
     }
 
     /**
@@ -190,39 +295,38 @@ class SearchControlsManager(
         val currentFile = callback.getCurrentMediaFile() ?: return
 
         when (currentFile.type) {
-            MediaType.TEXT -> {
-                // TextView doesn't have built-in navigation, would need custom implementation
-                // For now, just highlight matches
-                val query = safeViews.etSearchQuery.text.toString()
-                textViewerManagerProvider().highlightSearchMatch(query, 0)
-            }
-            MediaType.PDF -> {
-                if (forward) {
-                    pdfViewerManagerProvider().nextSearchResult()
-                } else {
-                    pdfViewerManagerProvider().previousSearchResult()
-                }
-                updateSearchCounter()
-            }
-            MediaType.EPUB -> {
-                if (forward) {
-                    epubViewerManagerProvider().nextSearchMatch()
-                } else {
-                    epubViewerManagerProvider().previousSearchMatch()
-                }
-            }
+            MediaType.TEXT -> navigateTextResults(forward)
+            MediaType.PDF -> navigatePdfResults(forward)
+            MediaType.EPUB -> navigateEpubResults(forward)
             else -> {}
         }
     }
 
-    /**
-     * Update search counter display.
-     * Shows current match / total matches.
-     */
-    private fun updateSearchCounter() {
-        val (current, total, _) = pdfViewerManagerProvider().getSearchState()
-        safeViews.tvSearchCounter.text = "$current/$total"
-        safeViews.tvSearchCounter.isVisible = total > 0
+    private fun navigateTextResults(forward: Boolean) {
+        val viewer = textViewerManagerProvider() ?: return
+        if (safeViews.etSearchQuery.text.isBlank()) return
+        searchJob?.cancel()
+        searchJob = lifecycleScope.launch { showTextStatus(viewer.stepSearch(forward)) }
+    }
+
+    private fun navigateEpubResults(forward: Boolean) {
+        val epubViewer = epubViewerManagerProvider?.invoke() ?: return
+        if (forward) {
+            epubViewer.nextSearchMatch()
+        } else {
+            epubViewer.previousSearchMatch()
+        }
+    }
+
+    private fun navigatePdfResults(forward: Boolean) {
+        val find = pdfViewerManagerProvider?.invoke()?.findManager ?: return
+        val query = safeViews.etSearchQuery.text.toString()
+        // A running search is already on its way to a match; a second press would restart it.
+        if (query.isBlank() || searchJob?.isActive == true) return
+        searchJob = lifecycleScope.launch {
+            showPendingCounter()
+            showPdfHit(find.step(forward, query, ::showScannedPage))
+        }
     }
 
     /**
@@ -230,18 +334,27 @@ class SearchControlsManager(
      * Removes highlights and hides counter.
      */
     fun clearSearch() {
+        searchJob?.cancel()
         val currentFile = callback.getCurrentMediaFile() ?: return
 
         when (currentFile.type) {
             MediaType.TEXT -> {
-                textViewerManagerProvider().clearSearch()
+                textViewerManagerProvider()?.clearSearch()
             }
             MediaType.EPUB -> {
-                epubViewerManagerProvider().clearSearch()
+                epubViewerManagerProvider?.invoke()?.clearSearch()
+            }
+            MediaType.PDF -> {
+                pdfViewerManagerProvider?.invoke()?.findManager?.clear()
             }
             else -> {}
         }
 
         safeViews.tvSearchCounter.isVisible = false
+    }
+
+    private companion object {
+        const val OPTION_REGEX = 1
+        const val OPTION_WHOLE_WORD = 2
     }
 }

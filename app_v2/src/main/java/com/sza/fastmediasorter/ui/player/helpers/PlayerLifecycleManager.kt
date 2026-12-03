@@ -511,6 +511,33 @@ class PlayerLifecycleManager(
     }
 
     fun doFinish(withTransition: Boolean = false) {
+        // A local copy under mode ASK is answered before the screen goes; other modes are
+        // applied on the app scope from onDestroy, which every exit path reaches.
+        if (viewModel.hasCurrentLocalCopy()) {
+            activity.lifecycleScope.launch {
+                val prompt = viewModel.pendingCleanupPrompt()
+                if (prompt == null) {
+                    finishPlayer(withTransition)
+                } else {
+                    viewModel.clearCurrentLocalCopy()
+                    StreamingCacheCleanupHelper.showPrompt(
+                        context = activity,
+                        request = prompt,
+                        onDelete = { entry ->
+                            viewModel.deleteLocalCopy(entry)
+                            finishPlayer(withTransition)
+                        },
+                        onKeep = { finishPlayer(withTransition) },
+                        onSuppressForSession = {}
+                    )
+                }
+            }
+            return
+        }
+        finishPlayer(withTransition)
+    }
+
+    private fun finishPlayer(withTransition: Boolean) {
         viewModel.clearResumeState()
         activity.finish()
         if (withTransition) {

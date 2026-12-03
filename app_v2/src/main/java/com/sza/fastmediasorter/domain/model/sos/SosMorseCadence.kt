@@ -34,6 +34,25 @@ object SosMorseCadence {
     /** Total length of one cycle, which is what a caller needs to size a generated audio buffer. */
     val cycleMs: Long = cycle.sumOf { it.durationMs }
 
+    /** Where a position in the signal falls: whether that span is engaged, and how long it still lasts. */
+    data class Phase(val engaged: Boolean, val remainingMs: Long)
+
+    /**
+     * The span [positionMs] falls in, the position counted from the start of the first dot.
+     *
+     * Folded into one cycle with `floorMod`, so any position - several cycles in, or slightly negative
+     * after the clock was re-anchored from the speaker - names a span rather than throwing.
+     */
+    fun phaseAt(positionMs: Long): Phase {
+        var offset = Math.floorMod(positionMs, cycleMs)
+        for (span in cycle) {
+            if (offset < span.durationMs) return Phase(span.engaged, span.durationMs - offset)
+            offset -= span.durationMs
+        }
+        // Unreachable while the fold keeps the offset below cycleMs; the first span is the safe answer.
+        return Phase(cycle.first().engaged, cycle.first().durationMs)
+    }
+
     /** Three marks of [markMs] separated by the one-dot gap that holds a letter together. */
     private fun MutableList<Span>.letter(markMs: Long) {
         repeat(MARKS_PER_LETTER) { index ->

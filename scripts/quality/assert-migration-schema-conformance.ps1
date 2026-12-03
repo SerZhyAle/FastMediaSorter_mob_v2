@@ -323,7 +323,7 @@ foreach ($db in $databases) {
 
     if (-not (Test-Path (Join-Path $db.SchemaDir "$declaredVersion.json"))) {
         Add-Finding $db.Key "v$declaredVersion" 'registration' "schemas/$declaredVersion.json" `
-            "$($db.Key): the database declares version $declaredVersion but no exported schema exists for it - Room has nothing to validate an upgraded database against"
+            "$($db.Key): the database declares version $declaredVersion but no exported schema exists for it - Room has nothing to validate an upgraded database against. Without a compile: pwsh -NoProfile -File scripts/utils/derive-room-schema.ps1 -Database $($db.Key)"
     }
 
     $exportedVersions = @(
@@ -530,8 +530,8 @@ if ($new.Count -gt 0) {
     }
     Write-Host "  Room compares these on the user's device during the first launch after an update, and" -ForegroundColor Red
     Write-Host "  a mismatch there deletes the database. Fix the SQL or the entity, regenerate the schema" -ForegroundColor Red
-    Write-Host "  with .\a.ps1 fk (app_v2) or .\a.ps1 fw (wear), then re-run. Never baseline a migration" -ForegroundColor Red
-    Write-Host "  that has not shipped." -ForegroundColor Red
+    Write-Host "  (added columns and indices: scripts/utils/derive-room-schema.ps1; else a compile)," -ForegroundColor Red
+    Write-Host "  then re-run. Never baseline a migration that has not shipped." -ForegroundColor Red
     if ($Gate) { exit 1 }
     exit 0
 }

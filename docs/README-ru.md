@@ -530,7 +530,7 @@ CI workflow:
 - **Медиа**: ExoPlayer (Media3 1.2.1)
 - **Изображения**: Glide 5.0.9 с кастомным NetworkFileModelLoader
 - **Сетевые протоколы**:
-  - SMB: SMBJ 0.12.1 с BouncyCastle (транзитивно)
+  - SMB: SMBJ 0.15.0 с BouncyCastle (транзитивно)
   - SFTP: JSch 0.2.26 (форк com.github.mwiede, Ed25519 встроен)
   - FTP: Apache Commons Net 3.10.0
 - **Облако**: Google Drive API, OneDrive (MSAL), Dropbox API с OAuth 2.0

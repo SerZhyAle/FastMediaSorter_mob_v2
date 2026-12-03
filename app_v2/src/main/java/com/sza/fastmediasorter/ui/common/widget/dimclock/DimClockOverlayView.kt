@@ -29,6 +29,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.color.MaterialColors
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.util.SystemElapsedClock
 import com.sza.fastmediasorter.databinding.DimClockOverlayBinding
 import com.sza.fastmediasorter.databinding.ItemDimStatusChipBinding
 import com.sza.fastmediasorter.domain.model.UnitScale
@@ -189,8 +190,7 @@ class DimClockOverlayView @JvmOverloads constructor(
 
                 launch {
                     while (isActive) {
-                        applyTickerEffects()
-                        delay(ticker.getCadenceMs(currentStyle?.secondsVisible == true))
+                        delay(applyTickerEffects())
                     }
                 }
             }
@@ -239,7 +239,9 @@ class DimClockOverlayView @JvmOverloads constructor(
         renderChips(snapshot.chips)
     }
 
-    private fun renderBattery(percent: Int, isCharging: Boolean) {
+    private fun renderBattery(percent: Int?, isCharging: Boolean) {
+        binding.dimBatteryBox.isVisible = percent != null
+        if (percent == null) return
         binding.dimBatteryLevelText.text = batteryTextFor(percent, isCharging)
 
         val color = ContextCompat.getColor(context, batteryColorResFor(percent, isCharging))
@@ -484,14 +486,16 @@ class DimClockOverlayView @JvmOverloads constructor(
 
     /**
      * One tick of the accepted extras: fade with idle time and drift the burn-in offset, the shift
-     * advancing at its own period even when the cadence tick is faster.
+     * advancing at its own period even when the cadence tick is faster. Returns the delay until the
+     * next tick, computed from the same reading so a deadline cannot slip between the two.
      */
-    private fun applyTickerEffects() {
-        val now = System.currentTimeMillis()
+    private fun applyTickerEffects(): Long {
+        val now = SystemElapsedClock.nowMillis()
         applyAutoFadeAlpha(ticker.computeAutoFadeAlpha(now))
         val (offsetXDp, offsetYDp) = ticker.updateBurnInOffset(now)
         val density = resources.displayMetrics.density
         applyBurnInShift(offsetXDp * density, offsetYDp * density)
+        return ticker.nextDelayMs(currentStyle?.secondsVisible == true, now)
     }
 
     /**

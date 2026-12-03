@@ -616,8 +616,8 @@ class SmbFileOperationHandler @Inject constructor(
                 SmbResult.Success(Unit)
             }
             is SmbResult.Error -> {
-                Timber.e("deleteFromSmb: FAILED - Error: ${result.message}, Exception: ${result.exception?.javaClass?.simpleName}, Message: ${result.exception?.message}")
-                result.exception?.printStackTrace()
+                // The throwable goes through Timber so every sink redacts it; printStackTrace bypassed them all.
+                Timber.e(result.exception, "deleteFromSmb: FAILED - Error: ${result.message}")
                 result
             }
         }
@@ -637,7 +637,8 @@ class SmbFileOperationHandler @Inject constructor(
             val share = tempInfo.connectionInfo.shareName
             
             Timber.d("SmbFileOperationHandler: Looking up credentials for server='$server', share='$share'")
-            val credentials = resolveSmbCredentials(server, share)
+            val credentials = credentialsRepository.getByResourcePath(path)
+                ?: resolveSmbCredentials(server, share)
             Timber.d("SmbFileOperationHandler: Credential lookup result: ${if (credentials != null) "FOUND (user='${credentials.username}')" else "NULL"}")
             
             // Return path info with actual credentials

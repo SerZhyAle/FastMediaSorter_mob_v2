@@ -27,9 +27,12 @@ data class DimStatusChip(
 
 /**
  * Snapshot of device battery and status chips for the dim screen overlay.
+ *
+ * @param batteryPercent null when the platform reports no level; the overlay then omits the battery box
+ *   rather than drawing a made-up number (DIM-CLOCK-OVERLAY rule 4).
  */
 data class DimStatusSnapshot(
-    val batteryPercent: Int = 100,
+    val batteryPercent: Int? = null,
     val isCharging: Boolean = false,
     val chips: List<DimStatusChip> = emptyList()
 )

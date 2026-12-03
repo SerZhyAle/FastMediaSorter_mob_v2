@@ -203,7 +203,7 @@ Check `/etc/samba/smb.conf` for shared folders, or ask your admin for:
 - Protocol: `smb://`
 - Default port: 445
 - Auth: NTLM or Kerberos
-- Library: SMBJ 0.12.1
+- Library: SMBJ 0.15.0
 - Read/write operations: Async with connection pooling
 
 **Wear OS Network Browsing:**

@@ -24,53 +24,68 @@
             android:nextFocusDown="@+id/btnTicketVoice" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <LinearLayout
+    <!-- Flow moves a whole button to the next row before its caption may wrap (BUTTONS section 3). -->
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/margin_small"
-        android:orientation="horizontal">
+        android:layout_marginTop="@dimen/margin_small">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTicketVoice"
-            style="@style/Widget.Material3.Button.IconButton"
+            style="@style/Widget.FastMediaSorter.Button.Command"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:contentDescription="@string/ticket_inbox_record_voice"
-            android:minWidth="@dimen/touch_target_min_height"
-            android:minHeight="@dimen/touch_target_min_height"
             android:nextFocusUp="@id/etTicketText"
             android:nextFocusDown="@id/spinnerTicketProject"
+            android:nextFocusRight="@id/btnTicketAttach"
             android:nextFocusForward="@id/btnTicketAttach"
+            android:text="@string/ticket_inbox_voice_caption"
             android:tooltipText="@string/ticket_inbox_record_voice"
             app:icon="@drawable/ic_microphone" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTicketAttach"
-            style="@style/Widget.Material3.Button.IconButton"
+            style="@style/Widget.FastMediaSorter.Button.Command"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:contentDescription="@string/ticket_inbox_attach"
-            android:minWidth="@dimen/touch_target_min_height"
-            android:minHeight="@dimen/touch_target_min_height"
             android:nextFocusUp="@id/etTicketText"
             android:nextFocusDown="@id/spinnerTicketProject"
+            android:nextFocusLeft="@id/btnTicketVoice"
+            android:nextFocusRight="@id/btnTicketAttachLogs"
             android:nextFocusForward="@id/btnTicketAttachLogs"
+            android:text="@string/ticket_inbox_attach_caption"
             android:tooltipText="@string/ticket_inbox_attach"
             app:icon="@drawable/ic_folder_open" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTicketAttachLogs"
-            style="@style/Widget.Material3.Button.IconButton"
+            style="@style/Widget.FastMediaSorter.Button.Command"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:contentDescription="@string/ticket_inbox_attach_logs"
-            android:minWidth="@dimen/touch_target_min_height"
-            android:minHeight="@dimen/touch_target_min_height"
             android:nextFocusUp="@id/etTicketText"
             android:nextFocusDown="@id/spinnerTicketProject"
+            android:nextFocusLeft="@id/btnTicketAttach"
+            android:text="@string/ticket_inbox_logs_caption"
             android:tooltipText="@string/ticket_inbox_attach_logs"
             app:icon="@drawable/ic_diagnostic_logs" />
-    </LinearLayout>
+
+        <androidx.constraintlayout.helper.widget.Flow
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            app:constraint_referenced_ids="btnTicketVoice,btnTicketAttach,btnTicketAttachLogs"
+            app:flow_horizontalBias="0"
+            app:flow_horizontalGap="@dimen/token_spacing_8"
+            app:flow_horizontalStyle="packed"
+            app:flow_verticalGap="@dimen/token_spacing_8"
+            app:flow_wrapMode="chain"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <TextView
         android:id="@+id/tvTicketRecording"

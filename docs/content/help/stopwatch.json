@@ -17,6 +17,7 @@
     { "id": "res-description", "labelKey": "stopwatch_result_description_hint" },
     { "id": "res-note", "labelKey": "stopwatch_result_note_hint" },
     { "id": "res-preview", "labelKey": "stopwatch_result_preview_label" },
+    { "id": "res-copy", "viewId": "btnStopwatchResultCopy", "labelKey": "stopwatch_result_action_copy" },
     { "id": "res-cancel", "labelKey": "cancel" },
     { "id": "res-save", "labelKey": "stopwatch_result_action_save" },
     { "id": "res-send", "labelKey": "stopwatch_result_action_send" },
@@ -53,7 +54,7 @@
         { "title": "Participant areas", "elements": ["participant-area", "reading", "laps", "start-lap", "stop-reset"] },
         { "title": "Volume and the bottom bar", "elements": ["volume", "start-all", "reset-all", "result", "settings"] },
         { "title": "When the stopwatch is off", "elements": ["off-notice", "off-open-settings"] },
-        { "title": "Stopwatch result window", "elements": ["res-description", "res-note", "res-preview", "res-cancel", "res-save", "res-send"] },
+        { "title": "Stopwatch result window", "elements": ["res-description", "res-note", "res-preview", "res-copy", "res-cancel", "res-save", "res-send"] },
         { "title": "Stopwatch settings window", "elements": ["set-participants", "set-music", "set-track", "set-volume-keys", "set-cancel", "set-apply"] },
         { "title": "Music chooser", "elements": ["music-picker"] }
       ],
@@ -129,13 +130,17 @@
           "summary": "Shows the exact text that will be saved or sent.",
           "details": "It lists the description, the note, the moment of the measurement (Measured at) and one line for each participant with the total time and the laps. What you read here is what leaves the screen. The times are frozen at the moment you pressed Result, even if the stopwatch keeps running behind the window, so the preview, the file and the sent text agree."
         },
+        "res-copy": {
+          "summary": "Copies the text of the preview.",
+          "details": "It puts exactly what the preview shows on the clipboard and leaves the window open, so you can still save or send it."
+        },
         "res-cancel": {
           "summary": "Closes the window without saving or sending anything.",
           "details": "The stopwatch behind it is untouched."
         },
         "res-save": {
-          "summary": "Writes the result to a text file in your Downloads folder.",
-          "details": "The file is named FastMediaSorter_stopwatch plus the date and time, and a message tells you its name. If the file cannot be written, a message says so and nothing is saved. Press it once; a second press while it writes is ignored."
+          "summary": "Writes the result to a text file in your Documents folder.",
+          "details": "The file name is text, the date, the time and the word stopwatch, for example text_261203_141500_stopwatch.txt, and a message shows the folder and the name. If Documents cannot be written, the file goes to Download and the message shows that. If neither folder takes it, a message says the result could not be saved. Press it once; a second press while it writes is ignored."
         },
         "res-send": {
           "summary": "Passes the result to another app, such as a chat or email.",
@@ -187,7 +192,7 @@
         { "title": "Области участников", "elements": ["participant-area", "reading", "laps", "start-lap", "stop-reset"] },
         { "title": "Громкость и нижняя панель", "elements": ["volume", "start-all", "reset-all", "result", "settings"] },
         { "title": "Когда секундомер выключен", "elements": ["off-notice", "off-open-settings"] },
-        { "title": "Окно «Результат секундомера»", "elements": ["res-description", "res-note", "res-preview", "res-cancel", "res-save", "res-send"] },
+        { "title": "Окно «Результат секундомера»", "elements": ["res-description", "res-note", "res-preview", "res-copy", "res-cancel", "res-save", "res-send"] },
         { "title": "Окно «Настройки секундомера»", "elements": ["set-participants", "set-music", "set-track", "set-volume-keys", "set-cancel", "set-apply"] },
         { "title": "Выбор музыки", "elements": ["music-picker"] }
       ],
@@ -263,13 +268,17 @@
           "summary": "Показывает точный текст, который будет сохранён или отправлен.",
           "details": "В нём описание, заметка, момент замера («Замер») и по строке на каждого участника с общим временем и кругами. Что вы видите здесь, то и уходит с экрана. Времена зафиксированы в тот момент, когда вы нажали «Результат», даже если секундомер за окном продолжает идти, поэтому предпросмотр, файл и отправленный текст совпадают."
         },
+        "res-copy": {
+          "summary": "Копирует текст предпросмотра.",
+          "details": "В буфер обмена попадает ровно то, что видно в предпросмотре, а окно остаётся открытым, так что результат ещё можно сохранить или отправить."
+        },
         "res-cancel": {
           "summary": "Закрывает окно, ничего не сохраняя и не отправляя.",
           "details": "Секундомер за окном остаётся как был."
         },
         "res-save": {
-          "summary": "Записывает результат в текстовый файл в папке «Загрузки».",
-          "details": "Файл называется FastMediaSorter_stopwatch плюс дата и время, а сообщение сообщит его имя. Если записать файл не удалось, сообщение скажет об этом, и ничего не сохранится. Нажимайте один раз: повторное нажатие во время записи игнорируется."
+          "summary": "Записывает результат в текстовый файл в папку «Документы».",
+          "details": "Имя файла - text, дата, время и слово stopwatch, например text_261203_141500_stopwatch.txt, а сообщение показывает папку и имя. Если в «Документы» записать нельзя, файл попадает в «Загрузки», и сообщение это покажет. Если не получилось ни туда, ни туда, сообщение скажет, что результат не сохранён. Нажимайте один раз: повторное нажатие во время записи не учитывается."
         },
         "res-send": {
           "summary": "Передаёт результат другому приложению, например в чат или письмо.",
@@ -321,7 +330,7 @@
         { "title": "Області учасників", "elements": ["participant-area", "reading", "laps", "start-lap", "stop-reset"] },
         { "title": "Гучність і нижня панель", "elements": ["volume", "start-all", "reset-all", "result", "settings"] },
         { "title": "Коли секундомір вимкнено", "elements": ["off-notice", "off-open-settings"] },
-        { "title": "Вікно «Результат секундоміра»", "elements": ["res-description", "res-note", "res-preview", "res-cancel", "res-save", "res-send"] },
+        { "title": "Вікно «Результат секундоміра»", "elements": ["res-description", "res-note", "res-preview", "res-copy", "res-cancel", "res-save", "res-send"] },
         { "title": "Вікно «Налаштування секундоміра»", "elements": ["set-participants", "set-music", "set-track", "set-volume-keys", "set-cancel", "set-apply"] },
         { "title": "Вибір музики", "elements": ["music-picker"] }
       ],
@@ -397,13 +406,17 @@
           "summary": "Показує точний текст, який буде збережено або надіслано.",
           "details": "У ньому опис, нотатка, момент заміру («Замір») і по рядку на кожного учасника із загальним часом та колами. Що ви бачите тут, те й іде з екрана. Часи зафіксовано в ту мить, коли ви натиснули «Результат», навіть якщо секундомір за вікном іде далі, тому попередній перегляд, файл і надісланий текст збігаються."
         },
+        "res-copy": {
+          "summary": "Копіює текст попереднього перегляду.",
+          "details": "У буфер обміну потрапляє рівно те, що видно в попередньому перегляді, а вікно залишається відкритим, тож результат ще можна зберегти чи надіслати."
+        },
         "res-cancel": {
           "summary": "Закриває вікно, нічого не зберігаючи й не надсилаючи.",
           "details": "Секундомір за вікном лишається як був."
         },
         "res-save": {
-          "summary": "Записує результат у текстовий файл у теці «Завантаження».",
-          "details": "Файл називається FastMediaSorter_stopwatch плюс дата й час, а повідомлення скаже його ім’я. Якщо записати файл не вдалося, повідомлення скаже про це, і нічого не збережеться. Натискайте один раз: повторне натискання під час запису ігнорується."
+          "summary": "Записує результат у текстовий файл у теку «Документи».",
+          "details": "Назва файлу - text, дата, час і слово stopwatch, наприклад text_261203_141500_stopwatch.txt, а повідомлення показує теку й назву. Якщо в «Документи» записати не можна, файл потрапляє в «Завантаження», і повідомлення це покаже. Якщо не вдалося ні туди, ні туди, повідомлення скаже, що результат не збережено. Натискайте один раз: повторне натискання під час запису не враховується."
         },
         "res-send": {
           "summary": "Передає результат іншому застосунку, наприклад у чат чи лист.",

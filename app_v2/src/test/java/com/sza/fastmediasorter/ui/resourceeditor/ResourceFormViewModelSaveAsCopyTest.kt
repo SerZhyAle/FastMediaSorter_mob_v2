@@ -37,7 +37,9 @@ class ResourceFormViewModelSaveAsCopyTest {
         mode = ResourceEditorMode.EDIT,
         type = ResourceType.LOCAL,
         name = "Home",
-        path = "/storage/emulated/0/Home"
+        path = "/storage/emulated/0/Home",
+        isDestination = true,
+        destinationOrder = SOURCE_SLOT
     )
 
     private val generateCopyName = mockk<GenerateUniqueCopyNameUseCase>().also { generate ->
@@ -87,6 +89,8 @@ class ResourceFormViewModelSaveAsCopyTest {
 
         assertEquals(ResourceEditorMode.COPY, saved.captured.mode)
         assertNull(saved.captured.id)
+        assertEquals(EDITED_ID, saved.captured.copySourceId)
+        assertNull(saved.captured.destinationOrder)
         assertEquals("Home (Copy)", saved.captured.name)
         assertEquals(ResourceEditorMode.EDIT, viewModel.uiState.value.formData.mode)
     }
@@ -106,6 +110,7 @@ class ResourceFormViewModelSaveAsCopyTest {
     private companion object {
         const val EDITED_ID = 5L
         const val COPY_ID = 9L
+        const val SOURCE_SLOT = 3
         const val TIMEOUT_MS = 5_000L
     }
 }

@@ -204,7 +204,6 @@
     <string name="backup_success">Se hizo copia de seguridad de %1$d recursos, %2$d favoritos y todos los ajustes en %3$s</string>
     <string name="backup_failed">No se pudo hacer copia de seguridad de tus ajustes y recursos. Inténtalo de nuevo.</string>
     <string name="restore_confirm_title">¿Restaurar desde la copia de seguridad?</string>
-    <string name="restore_confirm_message">Copia de seguridad de: %1$s\nDispositivo: %2$s\nRecursos: %3$d\nFavoritos: %4$d\n\n• Los ajustes se REEMPLAZARÁN\n• Los recursos se AÑADIRÁN (se omiten los duplicados)\n• Los favoritos se AÑADIRÁN (se omiten los duplicados)</string>
     <string name="restore_success">Se restauraron todos los ajustes. Se añadieron %1$d recursos (%2$d ya existían). Se añadieron %3$d favoritos (%4$d ya existían).</string>
     <string name="restore_needs_auth">Algunos recursos restaurados usan cuentas en la nube (Google Drive, OneDrive, Dropbox). Vuelve a iniciar sesión en ellas.</string>
     <string name="restore_no_backup">No se encontró ninguna copia de seguridad para esta cuenta.</string>
@@ -357,7 +356,6 @@
     <string name="resource_name_hint">Si se deja vacío - se genera automáticamente</string>
     <string name="resource_comment">Comentario</string>
     <string name="resource_pin_code">Código PIN (opcional)</string>
-    <string name="resource_pin_code_hint">De 4 a 6 dígitos para proteger este recurso</string>
     <string name="access_pin">PIN de acceso</string>
     <string name="pin_incorrect">PIN incorrecto</string>
     <string name="scan_subdirectories">Escanear subcarpetas</string>
@@ -1526,7 +1524,6 @@
     <string name="profile_picker_title">Elige tu perfil de dispositivo</string>
     <string name="system_info_copy_full_report">Copiar informe completo</string>
     <string name="system_info_reveal_confirm_title">¿Copiar el informe completo?</string>
-    <string name="system_info_reveal_confirm_message">La copia incluirá valores confidenciales (hash de firma, direcciones locales, rutas de montaje). ¿Desea continuar?</string>
     <string name="audio_next_track_loading">Cargando la siguiente pista..</string>
     <string name="widget_quick_audio_recorder_label">Grabadora rápida</string>
     <string name="widget_quick_audio_recorder_description">Toca para iniciar una grabación de voz; toca de nuevo para detenerla y guardarla.</string>
@@ -1581,10 +1578,6 @@
     <string name="ext_audio_viz_desc">Activa los vídeos de fondo en bucle en el reproductor durante la reproducción de archivos de audio.</string>
     <string name="ext_ffmpeg_dts_title">Decodificador FFmpeg DTS</string>
     <string name="ext_ffmpeg_dts_desc">Activa la compatibilidad de reproducción con los códecs de audio DTS, APE, WMA y WavPack mediante FFmpeg.</string>
-    <string name="ext_lang_rus_title">Modelo de OCR en ruso</string>
-    <string name="ext_lang_rus_desc">Modelo de idioma ruso de alta calidad para el reconocimiento de texto OCR con Tesseract sin conexión.</string>
-    <string name="ext_lang_ukr_title">Modelo de OCR en ucraniano</string>
-    <string name="ext_lang_ukr_desc">Modelo de idioma ucraniano de alta calidad para el reconocimiento de texto OCR con Tesseract sin conexión.</string>
     <string name="ext_delete_confirm_title">¿Eliminar la extensión?</string>
     <string name="ext_delete_confirm_message">¿Quitar %1$s y liberar su espacio? Podrá descargarla de nuevo más tarde.</string>
     <string name="ext_install_all">Instalar todas</string>
@@ -1832,7 +1825,6 @@
     <string name="streams_stop">Detener</string>
     <string name="streams_import_done">%1$d emisiones importadas</string>
     <string name="settings_streams_summary">Abra emisiones de audio, vídeo y RTSP de internet.</string>
-    <string name="crash_report_no_share_target">No hay ninguna aplicación disponible para enviar el informe de error. El informe permanece guardado en este dispositivo.</string>
     <string name="streams_import_choose_title">Importar lista</string>
     <string name="streams_import_catalog">Importar catálogo</string>
     <string name="streams_import_from_url">Importar desde URL</string>
@@ -3254,7 +3246,6 @@
     <string name="mirror_photo_button">Hacer una foto</string>
     <string name="mirror_video_button">Grabar vídeo</string>
     <string name="mirror_zoom_button">Zoom %1$sx</string>
-    <string name="mirror_no_front_camera">Este dispositivo no tiene cámara frontal, así que el espejo no puede abrirse</string>
     <string name="launcher_settings_screen_timeout_subtitle_no_lock">Pone la pantalla en negro cuando el escritorio está inactivo. Esta edición no puede bloquear el dispositivo.</string>
     <string name="launcher_settings_tray_tethering_title">Punto de acceso Wi-Fi</string>
     <string name="launcher_settings_tray_tethering_subtitle">Mostrar el estado del punto de acceso en la bandeja</string>
@@ -3312,7 +3303,6 @@
     <string name="stopwatch_result_action_save">Guardar en un archivo</string>
     <string name="stopwatch_result_action_send">Compartir</string>
     <string name="stopwatch_result_share_title">Enviar el resultado</string>
-    <string name="stopwatch_result_saved">Guardado en Descargas: %1$s</string>
     <string name="stopwatch_result_save_failed">No se pudo guardar el resultado</string>
     <string name="stopwatch_result_laps">vueltas</string>
     <string name="stopwatch_result_empty">Todavía no se ha medido nada</string>

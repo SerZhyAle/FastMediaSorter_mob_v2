@@ -4,7 +4,7 @@ title: "How-To Guides"
 description: "Step-by-step guides for everyday tasks in Fast Media Sorter & Organizer: real-life scenarios first, then a reference of single-feature recipes."
 permalink: /docs/HOW_TO.html
 ---
-<sub class="doc-stamp">26.12.01 17:51</sub>
+<sub class="doc-stamp">26.12.03 05:59</sub>
 
 <a id="-how-to-guides"></a>
 
@@ -1315,7 +1315,7 @@ Fast Media Sorter & Organizer runs on any Android TV box or set-top box (Xiaomi 
 **Tips:**
 
 - Tap anywhere in the viewfinder to focus and set exposure on that spot - a small ring marks where.
-- The edge gesture's **Start video recording** action opens the camera already in Video mode and starts recording as soon as the preview is ready - quick, but that particular shortcut saves to your device's Movies folder rather than the browsed resource.
+- The edge gesture's **Start video recording** action opens the camera already in Video mode and starts recording as soon as the preview is ready - quick, but that particular shortcut saves to your device's DCIM/Camera folder rather than the browsed resource.
 - Turn on **Geotag photos** next to the camera settings to embed the GPS location into each captured JPEG - it is off until you enable it. **File Info** then shows the capture date and the photo's EXIF GPS spot as a tappable link that opens in your maps app or browser.
 
 **Where to find camera settings:** Settings → Management → Photography.

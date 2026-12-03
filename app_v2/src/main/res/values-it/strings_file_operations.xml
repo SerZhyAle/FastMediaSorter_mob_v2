@@ -53,7 +53,6 @@
     <string name="export_fav_success_title">Esportazione completata</string>
     <string name="export_import_file_info">Utilizzo del file: Downloads/FastMediaSorter_export.xml</string>
     <string name="export_logs">Esporta i log di debug</string>
-    <string name="export_logs_failed">Impossibile esportare i log</string>
     <string name="export_logs_no_files">Nessun file di registro disponibile per l\'esportazione.</string>
     <string name="export_logs_no_share_target">Nessuna app disponibile per condividere l\'archivio dei log</string>
     <string name="export_logs_subject">Log di debug di Fast Media Sorter &amp; Organizer</string>

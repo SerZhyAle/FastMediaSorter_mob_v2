@@ -1,9 +1,11 @@
 package com.sza.fastmediasorter.ui.flashlight.helpers
 
+import android.view.KeyEvent
+
 /**
- * Owns the single brightness step the front flashlight is on (strategic S2777 ADR-1). Both inputs the
- * screen offers - a tap on a step and a vertical swipe - move this one index, so the highlighted step
- * can never disagree with the light actually on the window.
+ * Owns the single brightness step the front flashlight is on (strategic S2777 ADR-1). Every input the
+ * screen offers - a tap on a step, a vertical swipe and a hardware key - moves this one index, so the
+ * highlighted step can never disagree with the light actually on the window.
  *
  * The step values are window brightness, never the device setting (S1796 ADR-2), and they are not
  * persisted: the flashlight comes back at full brightness on every run.
@@ -21,6 +23,23 @@ class FrontFlashlightBrightnessManager {
 
     fun shiftLevels(steps: Int) {
         setLevel(currentLevel + steps)
+    }
+
+    /**
+     * The keyboard input of the same index: digits 1-5 pick a step, plus and minus move by one. Returns
+     * false for any other key, which stays with the screen.
+     */
+    fun applyKey(keyCode: Int): Boolean {
+        var consumed = true
+        when (keyCode) {
+            in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_5 -> setLevel(keyCode - KeyEvent.KEYCODE_1)
+            in KeyEvent.KEYCODE_NUMPAD_1..KeyEvent.KEYCODE_NUMPAD_5 -> setLevel(keyCode - KeyEvent.KEYCODE_NUMPAD_1)
+            // An unshifted "plus" key on most layouts reports EQUALS.
+            KeyEvent.KEYCODE_PLUS, KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_NUMPAD_ADD -> shiftLevels(1)
+            KeyEvent.KEYCODE_MINUS, KeyEvent.KEYCODE_NUMPAD_SUBTRACT -> shiftLevels(-1)
+            else -> consumed = false
+        }
+        return consumed
     }
 
     fun currentBrightness(): Float = LEVELS[currentLevel]

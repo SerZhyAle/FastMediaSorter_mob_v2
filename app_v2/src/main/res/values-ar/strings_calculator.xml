@@ -45,7 +45,6 @@
     <string name="calculator_history_cleared">تم مسح السجل.</string>
     <string name="calculator_history_empty">لا يوجد سجل حتى الآن.</string>
     <string name="calculator_history_save_failed">لم أتمكن من حفظ السجل.</string>
-    <string name="calculator_history_saved_to_downloads">تم حفظ السجل في مجلد التنزيلات: %1$s</string>
     <string name="calculator_open_settings">افتح الإعدادات</string>
     <string name="calculator_share_result_no_target">لا يوجد تطبيق متاح لإرسال النتيجة.</string>
     <string name="calculator_title">آلة حاسبة</string>

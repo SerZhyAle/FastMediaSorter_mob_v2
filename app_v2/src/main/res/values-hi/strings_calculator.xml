@@ -45,7 +45,6 @@
     <string name="calculator_history_cleared">इतिहास स्पष्ट हो गया।</string>
     <string name="calculator_history_empty">अभी तक कोई इतिहास नहीं है।</string>
     <string name="calculator_history_save_failed">इतिहास को नहीं बचाया जा सका।</string>
-    <string name="calculator_history_saved_to_downloads">इतिहास डाउनलोड में सहेजा गया: %1$s</string>
     <string name="calculator_open_settings">खुली सेटिंग</string>
     <string name="calculator_share_result_no_target">परिणाम भेजने के लिए कोई ऐप उपलब्ध नहीं है।</string>
     <string name="calculator_title">कैलकुलेटर</string>

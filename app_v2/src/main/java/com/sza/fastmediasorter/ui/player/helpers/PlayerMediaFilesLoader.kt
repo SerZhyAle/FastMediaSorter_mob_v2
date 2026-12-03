@@ -94,10 +94,15 @@ internal fun describeMediaFileForLog(file: MediaFile): String =
         ?: runCatching { file.name }.getOrNull()
         ?: "<unknown>"
 
+// The ViewModel keeps ownership of state and launch arguments; each one arrives as its own parameter
+// so this loader never reaches back into the ViewModel.
+@Suppress("LongParameterList")
 class PlayerMediaFilesLoader(
     private val context: Context,
     private val scope: CoroutineScope,
     private val resourceId: Long,
+    // Suspends until the source's PIN is entered; nothing of the source may be read before it returns.
+    private val awaitSourceAccess: suspend (MediaResource) -> Unit,
     private val initialFilePath: String?,
     private val initialIndex: Int,
     private val skipAvailabilityCheck: Boolean,
@@ -243,6 +248,8 @@ class PlayerMediaFilesLoader(
                     setLoading(false)
                     return@launch
                 }
+
+                awaitSourceAccess(resource)
 
                 // S0189: short-circuit for staged text notes. The newly-created note lives in the local
                 // Downloads/FastMediaSorter/notes staging directory while its target resource is a

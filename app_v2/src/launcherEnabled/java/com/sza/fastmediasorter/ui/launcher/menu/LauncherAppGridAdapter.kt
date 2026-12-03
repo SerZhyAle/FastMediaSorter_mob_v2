@@ -99,7 +99,7 @@ class LauncherAppGridAdapter(
 
     override fun getItemViewType(position: Int): Int = when (val item = items[position]) {
         is DisplayItem.Header -> when {
-            item.group.isPreview -> VIEW_TYPE_PREVIEW_HEADER
+            item.group.isPreview || item.group.isAllApps -> VIEW_TYPE_WIDE_HEADER
             item.group.isCategory -> VIEW_TYPE_CATEGORY_TILE
             else -> VIEW_TYPE_GROUP_TILE
         }
@@ -109,8 +109,8 @@ class LauncherAppGridAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
         return when (viewType) {
-            VIEW_TYPE_PREVIEW_HEADER -> {
-                PreviewHeaderViewHolder(ItemLauncherAppGroupHeaderBinding.inflate(inflater, parent, false))
+            VIEW_TYPE_WIDE_HEADER -> {
+                WideHeaderViewHolder(ItemLauncherAppGroupHeaderBinding.inflate(inflater, parent, false))
             }
 
             VIEW_TYPE_CATEGORY_TILE -> {
@@ -128,7 +128,7 @@ class LauncherAppGridAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val item = items[position]) {
             is DisplayItem.Header -> when (holder) {
-                is PreviewHeaderViewHolder -> holder.bind(item.group)
+                is WideHeaderViewHolder -> holder.bind(item.group)
                 is CategoryTileViewHolder -> holder.bind(item.group)
                 is GroupTileViewHolder -> holder.bind(item.group)
                 else -> error("Unexpected holder for an app group")
@@ -164,7 +164,7 @@ class LauncherAppGridAdapter(
             val child = recyclerView.getChildAt(index) ?: continue
             val height = child.height + verticalMarginsOf(child)
             when (recyclerView.getChildViewHolder(child)) {
-                is PreviewHeaderViewHolder -> if (header == 0) header = height
+                is WideHeaderViewHolder -> if (header == 0) header = height
                 is AppViewHolder -> if (app == 0) app = height
                 is GroupTileViewHolder -> if (tile == 0) tile = height
             }
@@ -181,13 +181,13 @@ class LauncherAppGridAdapter(
         object : GridLayoutManager.SpanSizeLookup() {
             // S4976: a category tile takes two cells, so ten icons and an unbroken title fit.
             override fun getSpanSize(position: Int): Int = when (getItemViewType(position)) {
-                VIEW_TYPE_PREVIEW_HEADER -> spanCount
+                VIEW_TYPE_WIDE_HEADER -> spanCount
                 VIEW_TYPE_CATEGORY_TILE -> minOf(CATEGORY_TILE_SPAN, spanCount)
                 else -> 1
             }
         }
 
-    inner class PreviewHeaderViewHolder(
+    inner class WideHeaderViewHolder(
         private val binding: ItemLauncherAppGroupHeaderBinding,
     ) : RecyclerView.ViewHolder(binding.root) {
 
@@ -337,7 +337,7 @@ class LauncherAppGridAdapter(
     }
 
     private companion object {
-        const val VIEW_TYPE_PREVIEW_HEADER = 0
+        const val VIEW_TYPE_WIDE_HEADER = 0
         const val VIEW_TYPE_GROUP_TILE = 1
         const val VIEW_TYPE_APP = 2
         const val VIEW_TYPE_CATEGORY_TILE = 3

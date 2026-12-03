@@ -203,7 +203,6 @@
     <string name="backup_success">%1$d Ressourcen, %2$d Favoriten und alle Einstellungen wurden in %3$s gesichert</string>
     <string name="backup_failed">Einstellungen und Ressourcen konnten nicht gesichert werden. Bitte erneut versuchen.</string>
     <string name="restore_confirm_title">Aus Backup wiederherstellen?</string>
-    <string name="restore_confirm_message">Sicherung von: %1$s\nGerät: %2$s\nRessourcen: %3$d\nFavoriten: %4$d\n\n• Einstellungen werden ERSETZT\n• Ressourcen werden HINZUGEFÜGT (Duplikate übersprungen)\n• Favoriten werden HINZUGEFÜGT (Duplikate übersprungen)</string>
     <string name="restore_success">Alle Einstellungen wiederhergestellt. %1$d Ressourcen hinzugefügt (%2$d bereits vorhanden). %3$d Favoriten hinzugefügt (%4$d bereits vorhanden).</string>
     <string name="restore_needs_auth">Einige wiederhergestellte Ressourcen nutzen Cloud-Konten (Google Drive, OneDrive, Dropbox). Melde dich dort erneut an.</string>
     <string name="restore_no_backup">Kein Backup für dieses Konto gefunden.</string>
@@ -356,7 +355,6 @@
     <string name="resource_name_hint">Wenn leer - wird automatisch erzeugt</string>
     <string name="resource_comment">Kommentar</string>
     <string name="resource_pin_code">PIN-Code (optional)</string>
-    <string name="resource_pin_code_hint">4-6 Ziffern zum Schutz dieser Ressource</string>
     <string name="access_pin">Zugriffs-PIN</string>
     <string name="pin_incorrect">Falsche PIN</string>
     <string name="scan_subdirectories">Unterordner durchsuchen</string>
@@ -1521,7 +1519,6 @@
     <string name="profile_picker_title">Wählen Sie Ihr Geräteprofil aus</string>
     <string name="system_info_copy_full_report">Vollständigen Bericht kopieren</string>
     <string name="system_info_reveal_confirm_title">Vollständigen Bericht kopieren?</string>
-    <string name="system_info_reveal_confirm_message">Die Kopie enthält sensible Daten (Signatur-Hash, lokale Adressen, Mount-Pfade). Fortfahren?</string>
     <string name="audio_next_track_loading">Nächster Titel wird geladen..</string>
     <string name="widget_quick_audio_recorder_label">Schnellrekorder</string>
     <string name="widget_quick_audio_recorder_description">Tippen Sie hier, um eine Sprachaufnahme zu starten; tippen Sie erneut, um sie zu beenden und zu speichern.</string>
@@ -1576,10 +1573,6 @@
     <string name="ext_audio_viz_desc">Aktiviert Hintergrundvideos in Endlosschleife im Player, während Audiodateien abgespielt werden.</string>
     <string name="ext_ffmpeg_dts_title">FFmpeg-DTS-Decoder</string>
     <string name="ext_ffmpeg_dts_desc">Aktiviert die Wiedergabe der Audiocodecs DTS, APE, WMA und WavPack über FFmpeg.</string>
-    <string name="ext_lang_rus_title">Russisches OCR-Modell</string>
-    <string name="ext_lang_rus_desc">Hochwertiges russisches Sprachmodell für die Offline-Texterkennung mit Tesseract OCR.</string>
-    <string name="ext_lang_ukr_title">Ukrainisches OCR-Modell</string>
-    <string name="ext_lang_ukr_desc">Hochwertiges ukrainisches Sprachmodell für die Offline-Texterkennung mit Tesseract OCR.</string>
     <string name="ext_delete_confirm_title">Erweiterung löschen?</string>
     <string name="ext_delete_confirm_message">%1$s entfernen und den Speicherplatz freigeben? Du kannst sie später erneut herunterladen.</string>
     <string name="ext_install_all">Alle installieren</string>
@@ -1827,7 +1820,6 @@
     <string name="streams_stop">Stopp</string>
     <string name="streams_import_done">%1$d Streams importiert</string>
     <string name="settings_streams_summary">Audio-, Video- und RTSP-Streams aus dem Internet öffnen.</string>
-    <string name="crash_report_no_share_target">Es ist keine App zum Senden des Absturzberichts verfügbar. Der Bericht bleibt auf diesem Gerät gespeichert.</string>
     <string name="streams_import_choose_title">Liste importieren</string>
     <string name="streams_import_catalog">Katalog importieren</string>
     <string name="streams_import_from_url">Aus URL importieren</string>
@@ -3249,7 +3241,6 @@
     <string name="mirror_photo_button">Foto aufnehmen</string>
     <string name="mirror_video_button">Video aufnehmen</string>
     <string name="mirror_zoom_button">Zoom %1$sx</string>
-    <string name="mirror_no_front_camera">Dieses Gerät hat keine Frontkamera, daher lässt sich der Spiegel nicht öffnen</string>
     <string name="launcher_settings_screen_timeout_subtitle_no_lock">Schaltet den Bildschirm schwarz, wenn der Desktop inaktiv ist. Diese Edition kann das Gerät nicht sperren.</string>
     <string name="launcher_settings_tray_tethering_title">WLAN-Hotspot</string>
     <string name="launcher_settings_tray_tethering_subtitle">Hotspot-Status in der Leiste anzeigen</string>
@@ -3307,7 +3298,6 @@
     <string name="stopwatch_result_action_save">In Datei speichern</string>
     <string name="stopwatch_result_action_send">Teilen</string>
     <string name="stopwatch_result_share_title">Das Ergebnis senden</string>
-    <string name="stopwatch_result_saved">In Downloads gespeichert: %1$s</string>
     <string name="stopwatch_result_save_failed">Das Ergebnis konnte nicht gespeichert werden</string>
     <string name="stopwatch_result_laps">Runden</string>
     <string name="stopwatch_result_empty">Es wurde noch nichts gemessen</string>

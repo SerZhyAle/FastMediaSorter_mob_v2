@@ -1,8 +1,9 @@
 package com.sza.fastmediasorter.core.logging
 
+import com.sza.fastmediasorter.core.security.SecretMasker
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
-import timber.log.Timber
 
 /**
  * OOM-safe wrapper for media3 logging (S0213 §5.1 Pillar B).
@@ -11,9 +12,9 @@ import timber.log.Timber
  * near-OOM stacktrace stringification inside ExoPlayer cannot itself become the killing
  * OutOfMemoryError. Two layered defenses:
  *
- * 1. **Preventive truncation.** Before the underlying [android.util.Log] sees the throwable,
- *    if `throwable.stackTraceToString().length > STACKTRACE_LENGTH_CAP`, the throwable is
- *    replaced with a synthetic short [Throwable] carrying only the class name + length.
+ * 1. **Preventive truncation.** Before the text reaches the underlying [android.util.Log],
+ *    if `throwable.stackTraceToString().length > STACKTRACE_LENGTH_CAP`, the trace is
+ *    replaced with a short placeholder carrying only the class name + length.
  * 2. **Reactive catch.** The whole emit path is wrapped in `try { … } catch (OutOfMemoryError) { … }`.
  *    The fallback writes a fixed ≤ [FALLBACK_MAX_LEN]-char Timber.w line and never re-throws.
  *
@@ -25,7 +26,7 @@ class Media3OomSafeLogger @Inject constructor() : androidx.media3.common.util.Lo
 
     override fun d(tag: String, message: String, throwable: Throwable?) {
         try {
-            android.util.Log.d(tag, message, truncate(throwable))
+            android.util.Log.d(tag, redacted(message, throwable))
         } catch (oom: OutOfMemoryError) {
             emitOomFallback(tag, throwable)
         }
@@ -33,7 +34,7 @@ class Media3OomSafeLogger @Inject constructor() : androidx.media3.common.util.Lo
 
     override fun i(tag: String, message: String, throwable: Throwable?) {
         try {
-            android.util.Log.i(tag, message, truncate(throwable))
+            android.util.Log.i(tag, redacted(message, throwable))
         } catch (oom: OutOfMemoryError) {
             emitOomFallback(tag, throwable)
         }
@@ -41,7 +42,7 @@ class Media3OomSafeLogger @Inject constructor() : androidx.media3.common.util.Lo
 
     override fun w(tag: String, message: String, throwable: Throwable?) {
         try {
-            android.util.Log.w(tag, message, truncate(throwable))
+            android.util.Log.w(tag, redacted(message, throwable))
         } catch (oom: OutOfMemoryError) {
             emitOomFallback(tag, throwable)
         }
@@ -49,10 +50,20 @@ class Media3OomSafeLogger @Inject constructor() : androidx.media3.common.util.Lo
 
     override fun e(tag: String, message: String, throwable: Throwable?) {
         try {
-            android.util.Log.e(tag, message, truncate(throwable))
+            android.util.Log.e(tag, redacted(message, throwable))
         } catch (oom: OutOfMemoryError) {
             emitOomFallback(tag, throwable)
         }
+    }
+
+    /**
+     * DIAGNOSTIC-REPORT rule 3: media3 messages and traces carry stream addresses and these calls bypass Timber,
+     * so both parts are redacted here. The trace is rendered into the text because [android.util.Log] would
+     * otherwise print the throwable as it is.
+     */
+    private fun redacted(message: String, throwable: Throwable?): String {
+        val text = if (throwable == null) message else "$message\n${boundedTrace(throwable)}"
+        return SecretMasker.sanitize(text)
     }
 
     /**
@@ -60,21 +71,18 @@ class Media3OomSafeLogger @Inject constructor() : androidx.media3.common.util.Lo
      * Keeps the original class name and the original length so post-mortem diagnostics retain
      * the most relevant signal without the multi-KB string allocation.
      */
-    private fun truncate(throwable: Throwable?): Throwable? {
-        if (throwable == null) return null
-        return try {
-            val rendered = throwable.stackTraceToString()
-            // Pre-OOM safety net: replace any rendered stacktrace whose length > 4096 chars
-            // (see [STACKTRACE_LENGTH_CAP]) with a synthetic short placeholder.
-            if (rendered.length > STACKTRACE_LENGTH_CAP) {
-                Throwable("<truncated: ${throwable.javaClass.name}, original ${rendered.length} chars>")
-            } else {
-                throwable
-            }
-        } catch (oom: OutOfMemoryError) {
-            // Even stringifying for the length check ran out of memory - substitute immediately.
-            Throwable("<truncated due to OOM: ${throwable.javaClass.simpleName}>")
+    private fun boundedTrace(throwable: Throwable): String = try {
+        val rendered = throwable.stackTraceToString()
+        // Pre-OOM safety net: replace any rendered stacktrace whose length > 4096 chars
+        // (see [STACKTRACE_LENGTH_CAP]) with a synthetic short placeholder.
+        if (rendered.length > STACKTRACE_LENGTH_CAP) {
+            "<truncated: ${throwable.javaClass.name}, original ${rendered.length} chars>"
+        } else {
+            rendered
         }
+    } catch (oom: OutOfMemoryError) {
+        // Even stringifying for the length check ran out of memory - substitute immediately.
+        "<truncated due to OOM: ${throwable.javaClass.simpleName}>"
     }
 
     /**
@@ -95,7 +103,7 @@ class Media3OomSafeLogger @Inject constructor() : androidx.media3.common.util.Lo
 
     companion object {
 
-        /** Maximum allowed stacktrace string before [truncate] swaps it for a placeholder. */
+        /** Maximum allowed stacktrace string before [boundedTrace] swaps it for a placeholder. */
         const val STACKTRACE_LENGTH_CAP: Int = 4096
 
         /** Hard cap on the fallback Timber.w message length to prevent re-OOM in the fallback. */

@@ -53,7 +53,6 @@
     <string name="export_fav_success_title">ایکسپورٹ مکمل</string>
     <string name="export_import_file_info">فائل استعمال کرنا: Downloads/FastMediaSorter_export.xml</string>
     <string name="export_logs">ڈیبگ لاگز برآمد کریں۔</string>
-    <string name="export_logs_failed">لاگز برآمد کرنے میں ناکام</string>
     <string name="export_logs_no_files">برآمد کے لیے کوئی لاگ فائل دستیاب نہیں ہے۔</string>
     <string name="export_logs_no_share_target">لاگ آرکائیو کا اشتراک کرنے کے لیے کوئی ایپ دستیاب نہیں ہے۔</string>
     <string name="export_logs_subject">Fast Media Sorter &amp; Organizer کے ڈیبگ لاگز</string>

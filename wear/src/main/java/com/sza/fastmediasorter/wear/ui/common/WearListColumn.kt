@@ -65,11 +65,14 @@ private const val ANCHOR_SETTLE_DELAY_MS = 100L
  * item that was in the middle of the display when the user left it. Null keeps the plain behaviour above,
  * which is what every dialog, sheet and secondary list of a route uses: they share their route with the
  * screen's own list and a shared key would restore one list's position into another.
+ * @param restored the host restores a viewport of its own ([WearViewportStore]), so the opening anchor
+ * must not scroll the list away from it.
  */
 @Composable
 fun rememberWearListState(
     initialCenterItemIndex: Int = WEAR_LIST_ANCHOR,
-    positionKey: String? = null
+    positionKey: String? = null,
+    restored: Boolean = false
 ): ScalingLazyListState {
     val store = LocalWearListPositions.current
     val saved = remember(positionKey, store) { positionKey?.let { store?.peek(it) } }
@@ -78,7 +81,7 @@ fun rememberWearListState(
         initialCenterItemScrollOffset = saved?.offset ?: 0
     )
     WearListPositionMemory(state = state, positionKey = positionKey, store = store)
-    WearListOpeningAnchor(state = state, index = initialCenterItemIndex, restored = saved != null)
+    WearListOpeningAnchor(state = state, index = initialCenterItemIndex, restored = saved != null || restored)
     return state
 }
 

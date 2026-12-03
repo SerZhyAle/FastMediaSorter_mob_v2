@@ -19,7 +19,9 @@ import timber.log.Timber
  */
 class GoogleLensTranslationHelper(
     private val translationOverlayView: TranslationOverlayView,
-    private val translationManager: TranslationManager
+    private val translationManager: TranslationManager,
+    /** Recognition language, separate from the translation source (OCR-OVERLAY rule 2); null follows the source. */
+    private val ocrLang: String? = null
 ) {
     
     /**
@@ -81,7 +83,8 @@ class GoogleLensTranslationHelper(
             val translatedBlocks = translationManager.recognizeAndTranslateBlocks(
                 ocrBitmap,
                 sourceLang,
-                targetLang
+                targetLang,
+                ocrLang ?: sourceLang
             )
             
             withContext(Dispatchers.Main) {

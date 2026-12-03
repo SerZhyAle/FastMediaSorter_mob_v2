@@ -20,12 +20,6 @@ class LocalToFtpStrategy @Inject constructor(
     private val credentialsResolver: NetworkCredentialsResolver
 ) : TransferStrategy {
 
-    override fun supports(sourceScheme: String?, destScheme: String?): Boolean {
-        val isSourceLocal = sourceScheme == "file" || sourceScheme == "content" || sourceScheme == null
-        val isDestFtp = destScheme == "ftp"
-        return isSourceLocal && isDestFtp
-    }
-
     override suspend fun copy(
         source: Uri,
         destination: Uri,
@@ -94,19 +88,39 @@ class LocalToFtpStrategy @Inject constructor(
             }
 
             try {
-                val uploadResult = ftpClient.uploadFile(
-                    remotePath = destRemotePath,
-                    inputStream = input,
-                    fileSize = fileSize,
-                    progressCallback = progressCallback
-                )
-                uploadResult.isSuccess
+                (overwrite || isRemoteNameFree(destRemotePath)) &&
+                    ftpClient.uploadFile(
+                        remotePath = destRemotePath,
+                        inputStream = input,
+                        fileSize = fileSize,
+                        progressCallback = progressCallback
+                    ).isSuccess
             } finally {
                 ftpClient.disconnect()
             }
         }
     }
-    
+
+    /**
+     * A listing that fails refuses the write: an unknown name is not a free one. The parent is listed
+     * and matched exactly, so a server never reads brackets in the file name as a pattern.
+     * The check precedes the write without locking it - FTP offers no exclusive create.
+     */
+    private suspend fun isRemoteNameFree(remotePath: String): Boolean {
+        val parentPath = remotePath.substringBeforeLast('/', "").ifEmpty { "/" }
+        return ftpClient.listFiles(parentPath).fold(
+            onSuccess = { names ->
+                val isFree = remotePath.substringAfterLast('/') !in names
+                if (!isFree) Timber.w("LocalToFtpStrategy.copy: Destination already exists: $remotePath")
+                isFree
+            },
+            onFailure = { error ->
+                Timber.e(error, "LocalToFtpStrategy.copy: Cannot check destination, upload refused: $remotePath")
+                false
+            }
+        )
+    }
+
     /**
      * Extract remote path from FTP URI
      * Example: ftp://server:21/path/to/file.txt -> /path/to/file.txt

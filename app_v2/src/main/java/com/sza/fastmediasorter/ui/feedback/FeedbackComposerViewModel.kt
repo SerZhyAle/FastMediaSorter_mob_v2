@@ -29,6 +29,7 @@ sealed interface FeedbackNotice {
     data object Queued : FeedbackNotice
     data object NoLogs : FeedbackNotice
     data object LogsFailed : FeedbackNotice
+    data object NoCamera : FeedbackNotice
     data class StageFailed(val reason: String) : FeedbackNotice
 }
 
@@ -50,6 +51,8 @@ data class FeedbackUiState(
     val buildingLogs: Boolean = false,
     val notice: FeedbackNotice? = null,
     val handoff: FeedbackHandoff? = null,
+    /** Uri of the log archive inside [attachments]; a new archive build deletes that file, so the entry is replaced. */
+    val logArchiveUri: String? = null,
 )
 
 /** S4573: holds the pictures and voice notes the owner gathered until Send, and runs Send. */
@@ -78,7 +81,12 @@ class FeedbackComposerViewModel @Inject constructor(
     }
 
     fun removeAttachment(uri: String) {
-        mutableState.update { state -> state.copy(attachments = state.attachments.filterNot { it.uri == uri }) }
+        mutableState.update { state ->
+            state.copy(
+                attachments = state.attachments.filterNot { it.uri == uri },
+                logArchiveUri = state.logArchiveUri.takeUnless { it == uri },
+            )
+        }
     }
 
     /** S4685: builds the diagnostic archive off the main thread and adds it; the two empty-set and
@@ -96,9 +104,13 @@ class FeedbackComposerViewModel @Inject constructor(
                         if (source == null) {
                             state.copy(buildingLogs = false, notice = FeedbackNotice.NoLogs)
                         } else {
+                            val kept = state.logArchiveUri
+                                ?.let { old -> state.attachments.filterNot { it.uri == old } }
+                                ?: state.attachments
                             state.copy(
                                 buildingLogs = false,
-                                attachments = (state.attachments + source).distinctBy { it.uri },
+                                attachments = (kept + source).distinctBy { it.uri },
+                                logArchiveUri = source.uri,
                             )
                         }
                     },
@@ -130,6 +142,7 @@ class FeedbackComposerViewModel @Inject constructor(
                         it.copy(
                             busy = false,
                             attachments = if (staged) emptyList() else it.attachments,
+                            logArchiveUri = if (staged) null else it.logArchiveUri,
                             notice = if (staged) FeedbackNotice.Queued else null,
                             handoff = FeedbackHandoff(text.trim(), attachments, result.settings, clearForm = staged),
                         )

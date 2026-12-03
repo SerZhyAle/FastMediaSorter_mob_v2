@@ -78,7 +78,8 @@ class AppDatabaseMigrationChainTest {
             MIGRATION_60_61,
             MIGRATION_61_62,
             MIGRATION_62_63,
-            MIGRATION_63_64
+            MIGRATION_63_64,
+            MIGRATION_64_65
         )
 
         db.query("SELECT uri FROM favorites WHERE id = ?", arrayOf<Any>(FAVORITE_ID)).use { cursor ->
@@ -104,7 +105,7 @@ class AppDatabaseMigrationChainTest {
         // The version AppDatabase declares. Kept in step with it by the chain-test dimension of
         // assert-migration-schema-conformance.ps1 - a chain test frozen at an older target stops
         // covering the newest hop while still passing, which is the failure this file exists to end.
-        const val CURRENT_SCHEMA = 64
+        const val CURRENT_SCHEMA = 65
 
         const val FAVORITE_ID = 1L
         const val FAVORITE_URI = "content://chain/kept.mp4"

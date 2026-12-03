@@ -11,6 +11,7 @@ import com.sza.fastmediasorter.broadcast.BroadcastMode
 import com.sza.fastmediasorter.broadcast.BroadcastSourceController
 import com.sza.fastmediasorter.broadcast.BroadcastState
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.unit.UnitSystemProvider
 import com.sza.fastmediasorter.ui.common.widget.DimHeadingProvider
 import com.sza.fastmediasorter.ui.common.widget.DimOverlayView
 import com.sza.fastmediasorter.ui.common.widget.dimclock.DimChipActionRouter
@@ -47,6 +48,7 @@ class BroadcastBlankScreenManager @Inject constructor(
     private val dimChipActionRouter: Lazy<DimChipActionRouter>,
     private val dimClockInteractionHandler: Lazy<DimClockInteractionHandler>,
     private val dimHeadingProvider: Lazy<DimHeadingProvider>,
+    private val unitSystemProvider: Lazy<UnitSystemProvider>,
 ) {
     private var blanked = false
 
@@ -172,7 +174,7 @@ class BroadcastBlankScreenManager @Inject constructor(
             bind(
                 dimClockStyleProvider.get(),
                 dimStatusContentProvider.get(),
-                null,
+                unitSystemProvider.get(),
                 dimChipIconLoader.get(),
                 dimChipActionRouter.get(),
                 dimClockInteractionHandler.get(),

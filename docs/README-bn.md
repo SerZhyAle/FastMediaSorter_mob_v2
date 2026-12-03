@@ -448,7 +448,7 @@ GitHub Actions-এর মাধ্যমে প্রতিটি push-এ স�
 - **মিডিয়া**: ExoPlayer (Media3 1.2.1)
 - **ইমেজ লোডিং**: Glide 5.0.9, কাস্টম NetworkFileModelLoader-সহ
 - **নেটওয়ার্ক প্রোটোকল**:
-  - SMB: SMBJ 0.12.1, BouncyCastle-সহ (transitive)
+  - SMB: SMBJ 0.15.0, BouncyCastle-সহ (transitive)
   - SFTP: JSch 0.2.26 (com.github.mwiede fork, Ed25519 বিল্ট-ইন)
   - FTP: Apache Commons Net 3.10.0
 - **ক্লাউড**: Google Drive API, OneDrive (MSAL), OAuth 2.0-সহ Dropbox API

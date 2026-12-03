@@ -18,6 +18,7 @@ import com.sza.fastmediasorter.ui.dialog.SearchableLanguagePickerDialog
 import com.sza.fastmediasorter.ui.dialog.SimpleValueChoiceDialog
 import com.sza.fastmediasorter.ui.player.helpers.LanguageFlagFormatter
 import com.sza.fastmediasorter.ui.player.helpers.TranslationLanguageCatalog
+import com.sza.fastmediasorter.ui.settings.SettingsOptionLabels
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
@@ -295,23 +296,15 @@ class OtherMediaSettingsFragment : BaseSettingsFragment() {
 
     // Ordered option lists for the OCR trigger rows: key = persisted value, label = localized text.
     private val ocrFontSizeOptions: List<SimpleValueChoiceDialog.Option> by lazy {
-        listOf(
-            SimpleValueChoiceDialog.Option("AUTO", getString(R.string.font_size_auto)),
-            SimpleValueChoiceDialog.Option("MINIMUM", getString(R.string.font_size_minimum)),
-            SimpleValueChoiceDialog.Option("SMALL", getString(R.string.font_size_small)),
-            SimpleValueChoiceDialog.Option("MEDIUM", getString(R.string.font_size_medium)),
-            SimpleValueChoiceDialog.Option("LARGE", getString(R.string.font_size_large)),
-            SimpleValueChoiceDialog.Option("HUGE", getString(R.string.font_size_huge))
-        )
+        choiceOptions(SettingsOptionLabels.ocrFontSizes)
     }
 
     private val ocrFontFamilyOptions: List<SimpleValueChoiceDialog.Option> by lazy {
-        listOf(
-            SimpleValueChoiceDialog.Option("DEFAULT", getString(R.string.font_family_default)),
-            SimpleValueChoiceDialog.Option("SERIF", getString(R.string.font_family_serif)),
-            SimpleValueChoiceDialog.Option("MONOSPACE", getString(R.string.font_family_monospace))
-        )
+        choiceOptions(SettingsOptionLabels.ocrFontFamilies)
     }
+
+    private fun choiceOptions(entries: List<Pair<String, Int>>): List<SimpleValueChoiceDialog.Option> =
+        entries.map { (key, labelRes) -> SimpleValueChoiceDialog.Option(key, getString(labelRes)) }
 
     private fun setupOcrFontSpinners() {
         binding.rowOcrFontSize?.setOnRowClickListener {

@@ -238,7 +238,6 @@
     <string name="exchange_failure_details">বিস্তারিত</string>
     <string name="exchange_failure_details_code">কোড: %1$s</string>
     <string name="exchange_failure_send_log">লগ পাঠান</string>
-    <string name="exchange_failure_log_none">পাঠানোর মতো কোনো লগ এখনও নেই।</string>
     <string name="exchange_failure_certificate_changed">এই সার্ভারটি আপনি আগে যেটিতে সংযুক্ত হয়েছিলেন সেটির মতো মনে হচ্ছে না।</string>
     <string name="exchange_failure_clipboard_empty">সার্ভারের ক্লিপবোর্ডে কিছু নেই।</string>
     <string name="exchange_failure_refused">সার্ভার এটি প্রত্যাখ্যান করেছে।</string>

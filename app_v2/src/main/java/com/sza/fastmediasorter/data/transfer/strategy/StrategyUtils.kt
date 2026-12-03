@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.data.transfer.strategy
 
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.transfer.FileExistsException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -36,6 +37,22 @@ fun directoryCopyVerdict(copied: Int, total: Int, firstFailure: Throwable?): Res
         val cause = firstFailure ?: IOException("${total - copied} of $total files were not copied")
         Result.failure(PartialDirectoryTransferException(copied, cause))
     }
+
+/**
+ * S5196: why a write without overwrite must not go ahead, or null when [query] confirms
+ * [destination] is free. A failed query refuses too: it cannot tell an unreachable folder from a
+ * free name.
+ */
+fun newWriteRefusal(query: Result<Boolean>, destination: String): Throwable? = query.fold(
+    onSuccess = { taken ->
+        if (taken) {
+            FileExistsException(destination.substringAfterLast('/').ifEmpty { destination }, destination)
+        } else {
+            null
+        }
+    },
+    onFailure = { it }
+)
 
 /** S3939: a listing that failed inside a tree walk; the walk must not treat it as an empty folder. */
 fun listingFailure(path: String, detail: String?): IOException =

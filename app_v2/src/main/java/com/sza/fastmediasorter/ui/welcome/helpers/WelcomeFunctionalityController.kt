@@ -23,6 +23,7 @@ import com.sza.fastmediasorter.domain.delivery.DownloadProgress
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.EnsureAllFilesPredefinedResourceUseCase
+import com.sza.fastmediasorter.domain.usecase.SetStatisticsCollectionEnabledUseCase
 import com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
 import com.sza.fastmediasorter.ui.delivery.ExtensionsManagerFragment
 import com.sza.fastmediasorter.ui.settings.exitAllFilesForManualSupportToggle
@@ -46,6 +47,7 @@ import javax.inject.Inject
  * The VR toggle is intentionally out of scope for this pass - it needs the src/vr XR master-pref
  * wiring and is deferred to a follow-up.
  */
+@Suppress("LongParameterList") // Hilt injects every collaborator of this page here; the statistics switch is the tenth.
 class WelcomeFunctionalityController @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val settingsRepository: SettingsRepository,
@@ -56,6 +58,7 @@ class WelcomeFunctionalityController @Inject constructor(
     private val mediaCapabilities: MediaCapabilities,
     private val screenGestureControllers: Set<@JvmSuppressWildcards ScreenGestureOverlayController>,
     @param:ApplicationScope private val appScope: CoroutineScope,
+    private val setStatisticsCollectionEnabled: SetStatisticsCollectionEnabledUseCase,
 ) {
 
     // Held so a rebind (the page can be re-created) cancels the prior collections before re-collecting.
@@ -140,7 +143,7 @@ class WelcomeFunctionalityController @Inject constructor(
     private fun bindStatisticsRow(row: SettingsToggleRow, settings: AppSettings) {
         row.setCheckedSilently(settings.enableStatistics)
         row.setOnCheckedChangeListener { isChecked ->
-            persist { it.copy(enableStatistics = isChecked) }
+            appScope.launch { setStatisticsCollectionEnabled(isChecked) }
         }
     }
 

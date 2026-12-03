@@ -86,7 +86,7 @@ class ImageOcrManager(
             try {
                 val bitmap = OcrInputBitmapLoader.load(binding.root.context, currentFile, displayBitmap)
                 val settings = settingsRepository.getSettings().first()
-                val sourceLang = TranslationManager.languageCodeToMLKit(settings.translationSourceLanguage)
+                val sourceLang = TranslationManager.languageCodeToMLKit(settings.effectiveOcrLanguage())
 
                 // Extract text using OCR (recognize facade - no translation surface)
                 val recognizedText = translationManager.recognition.extractTextOnly(bitmap, sourceLang)
@@ -96,7 +96,7 @@ class ImageOcrManager(
                     binding.btnOcrImageCmd.isEnabled = true
                     if (recognizedText != null && recognizedText.isNotBlank()) {
                         textViewerManagerProvider().displayOcrText(recognizedText)
-                    } else {
+                    } else if (!translationManager.recognition.lastFailureExplained) {
                         callback.showError(callback.getString(R.string.ocr_no_text_found))
                     }
                 }

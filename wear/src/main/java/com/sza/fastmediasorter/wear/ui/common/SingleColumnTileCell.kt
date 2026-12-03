@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -45,6 +46,9 @@ private val SELECTION_BORDER_WIDTH: Dp = 2.dp
 
 /** Opacity of the secondary line: subordinate to the caption, still white so it clears the wallpaper. */
 private const val SECONDARY_TEXT_ALPHA = 0.7f
+
+/** S5146: opacity of the glyph and caption of a disabled cell. */
+private const val DISABLED_ALPHA = 0.5f
 
 /**
  * S2526: A single-column item cell that retains the rich square icon/thumbnail tile layout from grid mode.
@@ -87,12 +91,14 @@ private const val SECONDARY_TEXT_ALPHA = 0.7f
  * @param captionLayout layout rules for caption lines.
  * @param secondaryText optional detail line (e.g. file size, duration, server address).
  * @param selected whether the cell is highlighted with a selection border.
+ * @param enabled false draws an inert cell that takes neither gesture. Its glyph and caption are
+ * dimmed while the secondary line is not, because that line is where the caller says why.
  * @param fallback composable slot for rendering fallback icons.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 // A cell is a layout with slots, not a data carrier: the count is thumbnail + caption + the two
-// click roles + four presentation options + one composable slot, each already documented above.
+// click roles + five presentation options + one composable slot, each already documented above.
 // Bundling them into a parameter object would hide which ones a call site actually sets.
 @Suppress("LongParameterList")
 fun SingleColumnTileCell(
@@ -104,6 +110,7 @@ fun SingleColumnTileCell(
     captionLayout: CellCaption = CellCaption(),
     secondaryText: String? = null,
     selected: Boolean = false,
+    enabled: Boolean = true,
     fallback: @Composable (Modifier) -> Unit
 ) {
     val containerShape = WearCellShape
@@ -112,6 +119,9 @@ fun SingleColumnTileCell(
     } else {
         Modifier
     }
+    val dimModifier = if (enabled) Modifier else Modifier.alpha(DISABLED_ALPHA)
+    // A disabled row is announced together with its reason, or TalkBack reports only that it is off.
+    val description = if (enabled) caption else listOfNotNull(caption, secondaryText).joinToString()
 
     Row(
         modifier = modifier
@@ -124,11 +134,12 @@ fun SingleColumnTileCell(
             .clip(containerShape)
             .then(borderModifier)
             .combinedClickable(
+                enabled = enabled,
                 onClick = onClick,
                 onLongClick = onLongClick,
                 role = Role.Button
             )
-            .semantics { contentDescription = caption }
+            .semantics { contentDescription = description }
             .padding(
                 horizontal = SINGLE_COLUMN_ROW_PADDING_HORIZONTAL,
                 vertical = SINGLE_COLUMN_ROW_PADDING_VERTICAL
@@ -148,7 +159,8 @@ fun SingleColumnTileCell(
                 // (S2759). A square is kept so a thumbnail crops the same way in both view modes.
                 .fillMaxHeight()
                 .aspectRatio(SQUARE_RATIO)
-                .clip(containerShape),
+                .clip(containerShape)
+                .then(dimModifier),
             contentAlignment = Alignment.Center
         ) {
             CellPicture(thumbnail = thumbnail, fallback = fallback)
@@ -177,6 +189,7 @@ fun SingleColumnTileCell(
             ) {
                 WearCaptionText(
                     text = caption,
+                    modifier = dimModifier,
                     maxLines = captionLayout.maxLines.coerceAtLeast(1),
                     textAlign = TextAlign.Start,
                     color = glyphColor,

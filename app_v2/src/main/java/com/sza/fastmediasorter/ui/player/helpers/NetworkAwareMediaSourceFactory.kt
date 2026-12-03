@@ -116,9 +116,8 @@ class NetworkAwareMediaSourceFactory @Inject constructor(
             "cloud" -> cloudClients.dataSourceFactory()
             // Internet radio/HLS played through the background service must use the same HTTP factory
             // as the in-app player, for cross-protocol redirects: without it an Icecast/Shoutcast 30x
-            // across http<->https surfaces as a fatal "Response code: 301" source error. Note the
-            // shared factory also forces `Icy-MetaData: 0` - in-band track metadata is deliberately
-            // OFF on every consumer, not enabled here (see StreamDataSourceFactoryProvider, S1142).
+            // across http<->https surfaces as a fatal "Response code: 301" source error. The shared
+            // factory also forwards the response headers Media3 needs to strip in-band ICY blocks.
             // S2881: the watch's listening address is an ordinary http one, so a recording session
             // hands its sink in here. Asked only while a session is armed, and answered per address,
             // so radio played from this same branch is never written to a file.

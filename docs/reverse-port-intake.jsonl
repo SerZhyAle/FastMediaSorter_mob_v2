@@ -1,0 +1,8 @@
+{"product":"deviceinfo-mob","notice":"RP-0001","decision":"ticket","ticket":"S5160","decidedOn":"2026-12-03"}
+{"product":"deviceinfo-mob","notice":"RP-0002","decision":"ticket","ticket":"S5161","decidedOn":"2026-12-03"}
+{"product":"deviceinfo-mob","notice":"RP-0003","decision":"ticket","ticket":"S5162","decidedOn":"2026-12-03"}
+{"product":"deviceinfo-mob","notice":"RP-0004","decision":"carried","ticket":"S5135","decidedOn":"2026-12-03"}
+{"product":"deviceinfo-mob","notice":"RP-0005","decision":"ticket","ticket":"S5163","decidedOn":"2026-12-03"}
+{"product":"deviceinfo-mob","notice":"RP-0006","decision":"declined","ticket":"S5164","reason":"FMS_A records one interface scale (system display size and font scale) plus Compact elements in its UI-SIZING size-profile records; a System Info-only scale would break UI-SIZING section 2 rule 2, and an app-wide density override is a new whole-app mechanism, unverified at the source","decidedOn":"2026-12-03"}
+{"product":"deviceinfo-mob","notice":"RP-0007","decision":"ticket","ticket":"S5165","decidedOn":"2026-12-03"}
+{"product":"deviceinfo-mob","notice":"RP-0008","decision":"ticket","ticket":"S5166","decidedOn":"2026-12-03"}

@@ -30,4 +30,12 @@
     <string name="draw_color_black_cd">Black color</string>
     <string name="draw_color_white_cd">White color</string>
     <string name="draw_color_red_cd">Red color</string>
+    <string name="draw_overflow_redo">Redo</string>
+    <string name="draw_unsaved_title">Save changes?</string>
+    <string name="draw_unsaved_message">Changes made since the last save will be lost if you discard them.</string>
+    <string name="draw_unsaved_new_message">This new drawing is not saved yet. If you discard it, it will be deleted.</string>
+    <string name="draw_unsaved_discard">Discard</string>
+    <string name="draw_save_format_not_writable">This format can\'t be saved over. Save a PNG copy instead.</string>
+    <string name="draw_close_editor_first">Close the drawing editor first</string>
+    <string name="draw_save_file_changed">The file on screen has changed. Close the editor and open it again on the file you need.</string>
 </resources>

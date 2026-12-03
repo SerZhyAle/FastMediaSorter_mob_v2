@@ -1,14 +1,11 @@
 package com.sza.fastmediasorter.ui.exchange.helpers
 
-import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
-import androidx.lifecycle.lifecycleScope
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.core.logging.LogExportHelper
 import com.sza.fastmediasorter.databinding.ViewExchangeFailurePanelBinding
 import com.sza.fastmediasorter.domain.model.ExchangeDiagnosis
-import kotlinx.coroutines.launch
+import com.sza.fastmediasorter.ui.diagnostics.LogReviewActivity
 import timber.log.Timber
 
 /**
@@ -74,17 +71,14 @@ class ExchangeFailurePanel(
         binding.textExchangeFailureCode.isVisible = !binding.textExchangeFailureCode.isVisible
     }
 
+    /** S5133: the log goes out through the review screen like every other send of the archive. */
     private fun sendLog() {
-        activity.lifecycleScope.launch {
-            when (val result = LogExportHelper.exportLogs(activity)) {
-                is LogExportHelper.ExportResult.NoLogs -> toast(activity.getString(R.string.exchange_failure_log_none))
-                is LogExportHelper.ExportResult.Error -> toast(result.message)
-                else -> Unit
-            }
-        }
-    }
-
-    private fun toast(text: String) {
-        Toast.makeText(activity, text, Toast.LENGTH_LONG).show()
+        activity.startActivity(
+            LogReviewActivity.createIntent(
+                activity,
+                subject = activity.getString(R.string.export_logs_subject),
+                body = activity.getString(R.string.crash_report_email_body_intro),
+            )
+        )
     }
 }

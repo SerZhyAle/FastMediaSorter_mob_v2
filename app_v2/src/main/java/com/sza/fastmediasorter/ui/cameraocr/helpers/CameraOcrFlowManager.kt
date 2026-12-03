@@ -308,6 +308,7 @@ class CameraOcrFlowManager(
     private suspend fun runRecognition(bitmap: Bitmap) {
         val settings = settingsRepository.getSettings().first()
         val sourceLang = settings.translationSourceLanguage
+        val ocrLang = settings.effectiveOcrLanguage()
         val targetLang = settings.translationTargetLanguage
         val translationAvailable = isTranslationAvailable(settings.enableTranslation, settings.cameraOcrOnly)
         val isOcrOnly = !translationAvailable
@@ -316,7 +317,7 @@ class CameraOcrFlowManager(
         try {
             if (isOcrOnly) {
                 callback.showLoading(R.string.camera_ocr_loading_saving, 0)
-                val ocrText = translationManager.extractTextOnly(bitmap, sourceLang)
+                val ocrText = translationManager.extractTextOnly(bitmap, ocrLang)
                 if (ocrText.isNullOrBlank()) {
                     callback.showEmpty()
                 } else {
@@ -330,7 +331,8 @@ class CameraOcrFlowManager(
                 val result = translationManager.recognizeAndTranslate(
                     bitmap = bitmap,
                     sourceLang = sourceLang,
-                    targetLang = TranslationManager.languageCodeToMLKit(targetLang)
+                    targetLang = TranslationManager.languageCodeToMLKit(targetLang),
+                    ocrLang = ocrLang
                 )
                 if (result == null || result.first.isBlank()) {
                     callback.showEmpty()

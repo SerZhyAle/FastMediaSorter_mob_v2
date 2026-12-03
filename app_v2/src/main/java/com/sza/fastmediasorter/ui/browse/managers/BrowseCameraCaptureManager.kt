@@ -23,7 +23,6 @@ import com.sza.fastmediasorter.data.capture.CameraCaptureSaver
 import com.sza.fastmediasorter.data.capture.CameraCaptureTarget
 import com.sza.fastmediasorter.data.capture.SaveResult
 import com.sza.fastmediasorter.domain.model.MediaResource
-import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.SaveFallbackReason
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -256,7 +255,7 @@ class BrowseCameraCaptureManager(
                 uri,
                 tempFile.absolutePath,
                 CameraCaptureMode.VIDEO,
-                destinationLabel = destinationLabelFor(resource),
+                destinationLabel = videoDestinationLabel(resource),
             )
             try {
                 launcher.launch(intent)
@@ -435,16 +434,15 @@ class BrowseCameraCaptureManager(
         } else {
             resolveCameraSaveTarget(resource)
         }
+        // Null for the camera folder, which is on-device and belongs to no resource.
+        val resolvedResource = resolvedTarget as? CameraCaptureTarget.Resource
         // S0522: when the resolved destination is a network resource that cannot be reached right
-        // now, skip the doomed upload and route straight to the local default folder.
-        val unreachableNetwork = resolvedTarget.type.isNetworkResource &&
-            !networkStateMonitor.canReach(resolvedTarget.type)
-        val target: CameraCaptureTarget = if (unreachableNetwork) {
-            if (isVideo) localVideoFallbackTarget() else CameraCaptureTarget.CameraFolder
-        } else {
-            resolvedTarget
-        }
-        val editorResourceId = resolvedTarget.id
+        // now, skip the doomed upload and route straight to the camera folder.
+        val unreachableNetwork = resolvedResource != null &&
+            resolvedResource.type.isNetworkResource &&
+            !networkStateMonitor.canReach(resolvedResource.type)
+        val target = if (unreachableNetwork) CameraCaptureTarget.CameraFolder else resolvedTarget
+        val editorResourceId = resolvedResource?.id ?: resource.id
         val result = cameraCaptureSaver.save(tempFile, name, target) { temp, fileName, uploadTarget ->
             onUploadFile(temp, fileName, uploadTarget.toMediaResource())
         }
@@ -453,7 +451,7 @@ class BrowseCameraCaptureManager(
         withContext(Dispatchers.Main) {
             when (result) {
                 is SaveResult.Success -> {
-                    showSnackbar(activity.getString(R.string.camera_capture_saved, name))
+                    showSnackbar(activity.getString(R.string.camera_capture_saved, result.savedName))
                     // S0469: unobtrusive confirmation that the photo also reached the clipboard.
                     if (result.copiedToClipboard) {
                         Toast.makeText(
@@ -463,22 +461,22 @@ class BrowseCameraCaptureManager(
                         ).show()
                     }
                     // S0522: tell the user when the capture was redirected to a local folder because
-                    // the configured network destination was unreachable or the upload failed.
+                    // the configured destination was unreachable or refused the write.
                     if (unreachableNetwork || result.fallbackReason != null) {
                         saveFallbackNotifier.notify(
                             reason = result.fallbackReason ?: SaveFallbackReason.ResourceUnavailable,
-                            folderLabel = if (isVideo) Environment.DIRECTORY_MOVIES else "${Environment.DIRECTORY_DCIM}/Camera",
-                            resourceName = resolvedTarget.name,
+                            folderLabel = result.fallbackFolderLabel ?: CaptureDestinationPolicy.CAMERA_FOLDER_LABEL,
+                            resourceName = resolvedResource?.name ?: CaptureDestinationPolicy.CAMERA_FOLDER_LABEL,
                             background = false,
                         )
                     }
                     when {
-                        isVideo -> onVideoCaptured(name)
+                        isVideo -> onVideoCaptured(result.savedName)
                         openForEditing ->
                             // Reuse the existing drawing editor instead of introducing a parallel edit flow.
                             // S0367: hand the editor the resource the file actually landed in.
                             onCapturedForEditing(result.savedPath, editorResourceId)
-                        else -> onFileSaved(name)
+                        else -> onFileSaved(result.savedName)
                     }
                 }
                 SaveResult.Failure.Io -> showSnackbar(R.string.camera_capture_error_io)
@@ -500,6 +498,12 @@ class BrowseCameraCaptureManager(
      */
     private fun destinationLabelFor(resource: MediaResource): String? =
         resource.name.takeIf { CaptureDestinationPolicy.isUsableTarget(resource) }
+
+    // A video resolves its real target for the header: the scratch directory is named Movies, which
+    // is not where a recording without a usable folder lands.
+    private suspend fun videoDestinationLabel(resource: MediaResource): String =
+        (resolveVideoSaveTarget(resource) as? CameraCaptureTarget.Resource)?.name
+            ?: CaptureDestinationPolicy.CAMERA_FOLDER_LABEL
 
     /**
      * S0367: pick the resource the capture should be saved into.
@@ -538,43 +542,18 @@ class BrowseCameraCaptureManager(
      * - A real, writable browsed folder stays primary - the recording still saves directly there.
      * - Otherwise a configured `videoRecordingDestinationResourceId` that resolves to a usable
      *   target wins.
-     * - If neither target is usable, the save degrades to the public Movies folder.
+     * - If neither target is usable, the save goes to the camera folder.
      */
-    private suspend fun resolveVideoSaveTarget(browsedResource: MediaResource): CameraCaptureTarget.Resource {
+    private suspend fun resolveVideoSaveTarget(browsedResource: MediaResource): CameraCaptureTarget {
         if (CaptureDestinationPolicy.isUsableTarget(browsedResource)) return browsedResource.toCaptureTarget()
-        val configuredId = settingsRepository.getSettings().first()
+        val configured = settingsRepository.getSettings().first()
             .videoRecordingDestinationResourceId
             ?.toLongOrNull()
-        if (configuredId != null) {
-            val configured = resourceRepository.getResourceById(configuredId)
-            if (CaptureDestinationPolicy.isUsableTarget(configured)) {
-                Timber.i(
-                    "VideoCapture: redirecting recording to configured destination id=%d name=%s",
-                    configured!!.id,
-                    configured.name,
-                )
-                return configured.toCaptureTarget()
-            }
-        }
-        return localVideoFallbackTarget()
-    }
-
-    /**
-     * S0522: public Movies folder target used when a network video destination is unreachable.
-     *
-     * S1609: the whole save flow is dispatched from `lifecycleScope.launch`, i.e. Main.immediate, so
-     * the mkdirs here ran on the main thread even though [CameraCaptureSaver.save] does its own IO hop.
-     */
-    private suspend fun localVideoFallbackTarget(): CameraCaptureTarget.Resource {
-        val moviesDir = withContext(Dispatchers.IO) {
-            CaptureDestinationPolicy.resolveVideoDestination(null).also { it.mkdirs() }
-        }
-        return CameraCaptureTarget.Resource(
-            id = -1L,
-            name = Environment.DIRECTORY_MOVIES,
-            path = moviesDir.absolutePath,
-            type = ResourceType.LOCAL,
-        )
+            ?.let { resourceRepository.getResourceById(it) }
+            ?.takeIf { CaptureDestinationPolicy.isUsableTarget(it) }
+        return configured?.toCaptureTarget()?.also {
+            Timber.i("VideoCapture: redirecting recording to configured destination id=%d name=%s", it.id, it.name)
+        } ?: CameraCaptureTarget.CameraFolder
     }
 
     private fun MediaResource.toCaptureTarget(): CameraCaptureTarget.Resource = CameraCaptureTarget.Resource(

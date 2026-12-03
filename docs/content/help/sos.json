@@ -5,9 +5,10 @@
     { "id": "mode-all", "viewId": "btnSosModeAll", "labelKey": "sos_mode_all" },
     { "id": "mode-sound", "viewId": "btnSosModeSoundOnly", "labelKey": "sos_mode_sound_only" },
     { "id": "mode-light", "viewId": "btnSosModeLightOnly", "labelKey": "sos_mode_light_only" },
-    { "id": "stop", "viewId": "btnSosStop", "labelKey": "sos_stop_action" },
+    { "id": "stop", "viewId": "btnSosStartStop" },
     { "id": "flash", "viewId": "viewSosFlash" },
-    { "id": "notification" }
+    { "id": "notification" },
+    { "id": "status", "viewId": "tvSosOutputStatus" }
   ],
   "related": [
     { "help": "main" },
@@ -23,17 +24,18 @@
       "purpose": "The SOS signal repeats the Morse SOS pattern - three short, three long, three short - with a loud siren, a flashing light, or both, so that people nearby can hear or see you. It only makes sound and light: it does not call anyone or send your location.",
       "steps": [
         "Open SOS emergency signal from the programs menu, the programs panel or the SOS signal button on the Tourist screen. It is off after installation, so switch it on first in Settings, on the Management tab, in the group Additional programs and scenarios.",
-        "The signal starts the moment the screen opens, in the mode you used last. The first time that is Sound and light, so expect a loud siren and a strobing light at once.",
-        "To change what it does while it runs, press Sound and light (1), Sound only (2) or Light only (3). The new mode takes over immediately and is remembered for the next time.",
-        "The siren, the rear flash and the flashing screen (5) all follow the same beat: three short, three long, three short, then a pause and again.",
+        "The screen opens ready and silent, with the mode you used last already chosen. The first time that is Sound and light. Press Start signal (4) to begin. A signal started on the paired watch starts here at once, with no press.",
+        "Press Sound and light (1), Sound only (2) or Light only (3) to choose what it does. Before the start this only picks the mode; while the signal runs, the new mode takes over immediately. The choice is remembered for the next time.",
+        "The siren, the rear flash and the flashing screen (5) all follow the same beat: three short, three long, three short, then a pause and again. Under the modes, a short notice warns that the light flashes brightly. If the flash or the sound cannot work on this phone, a line (7) says so and why; without sound, Sound only cannot be chosen.",
         "You can leave the screen or let it turn off: the signal keeps going, and the notification (6) shows that it is active and offers Stop signal.",
-        "Press Stop signal (4) to end it. Leaving the screen with the Back button or gesture ends it too. If you do nothing, it stops by itself after 30 minutes to save the battery and the flash.",
+        "While the signal runs, the same button (4) reads Stop signal: press it to end the signal. Leaving the screen with the Back button or gesture while the signal runs ends it too; leaving before the start changes nothing. If you do nothing, it stops by itself after 30 minutes to save the battery and the flash.",
         "With a paired watch, starting or stopping the signal on the phone does the same on the watch. If the watch is out of range, each device signals on its own."
       ],
       "groups": [
         { "title": "What it does", "elements": ["mode-all", "mode-sound", "mode-light"] },
         { "title": "Stop and strobe", "elements": ["stop", "flash"] },
-        { "title": "Outside the screen", "elements": ["notification"] }
+        { "title": "Outside the screen", "elements": ["notification"] },
+        { "title": "When something is unavailable", "elements": ["status"] }
       ],
       "elements": {
         "mode-all": {
@@ -49,8 +51,9 @@
           "details": "The rear flash and the white flashing screen follow the Morse beat with no sound. A phone without a flash unit still signals: the screen alone is the light. While the light is engaged, the window is raised to full brightness, never the brightness setting of the phone."
         },
         "stop": {
-          "summary": "Ends the signal here and on the paired watch, and closes the screen.",
-          "details": "It is the largest button on the screen on purpose, so it is easy to hit with cold or wet hands while the siren is loud. One press stops the siren, the flash and the strobe, asks the paired watch to stop as well and closes the screen. There is nothing to confirm. To signal again, open the screen again."
+          "name": "Start signal and Stop signal",
+          "summary": "Starts the signal; while it runs, ends it here and on the paired watch and closes the screen.",
+          "details": "It is the largest button on the screen on purpose, so it is easy to hit with cold or wet hands while the siren is loud. Start signal begins the signal in the chosen mode and starts it on the paired watch too. While the signal runs, the button reads Stop signal: one press stops the siren, the flash and the strobe, asks the paired watch to stop as well and closes the screen. There is nothing to confirm either way. If none of the chosen outputs can work, Start signal stays unavailable."
         },
         "flash": {
           "name": "Flashing screen",
@@ -61,6 +64,11 @@
           "name": "Signal notification",
           "summary": "Keeps the signal in reach when the screen is closed or the phone is locked.",
           "details": "While the signal runs, a notification named SOS emergency signal shows the text Signal active with the mode and stays as an ongoing notification. The action Stop signal in it ends the signal at once, and a tap on the notification opens this screen again. The signal keeps going when the screen turns off or you switch to another app."
+        },
+        "status": {
+          "name": "Unavailable output",
+          "summary": "One line that names what cannot work on this phone, and why.",
+          "details": "It appears when the phone has no flash, when another app holds the camera, or when the alarm sound could not be started. Without the flash, the screen alone flashes in the modes with light. Without sound, Sound only cannot be chosen and Sound and light keeps flashing."
         }
       }
     },
@@ -69,17 +77,18 @@
       "purpose": "Сигнал SOS повторяет сигнал SOS по Морзе - три коротких, три длинных, три коротких - громкой сиреной, мигающим светом или тем и другим, чтобы вас услышали или увидели. Он только издаёт звук и свет: никому не звонит и не отправляет ваше местоположение.",
       "steps": [
         "Откройте «Аварийный сигнал SOS» из меню программ, с панели программ или кнопкой «Сигнал SOS» на экране «Турист». После установки он выключен, поэтому сначала включите его в «Настройках», на вкладке «Управление», в группе «Дополнительные программы и сценарии».",
-        "Сигнал начинается в тот момент, когда открывается экран, в режиме, которым вы пользовались в последний раз. В первый раз это «Звук и свет», так что сразу ждите громкую сирену и мигающий свет.",
-        "Чтобы изменить работу сигнала на ходу, нажмите «Звук и свет» (1), «Только звук» (2) или «Только свет» (3). Новый режим включается сразу и запоминается до следующего раза.",
-        "Сирена, задняя вспышка и мигающий экран (5) идут в одном ритме: три коротких, три длинных, три коротких, затем пауза и снова.",
+        "Экран открывается в готовности, без звука и света, и режим, которым вы пользовались в последний раз, уже выбран. В первый раз это «Звук и свет». Нажмите «Запустить сигнал» (4), чтобы начать. Сигнал, запущенный на парных часах, начинается здесь сразу, без нажатия.",
+        "Нажмите «Звук и свет» (1), «Только звук» (2) или «Только свет» (3), чтобы выбрать, чем подавать сигнал. До запуска это только выбор режима; пока сигнал идёт, новый режим включается сразу. Выбор запоминается до следующего раза.",
+        "Сирена, задняя вспышка и мигающий экран (5) идут в одном ритме: три коротких, три длинных, три коротких, затем пауза и снова. Под режимами короткое предупреждение напоминает, что свет ярко мигает. Если вспышка или звук на этом телефоне не работают, строка (7) говорит об этом и называет причину; без звука «Только звук» выбрать нельзя.",
         "Экран можно закрыть или дать ему погаснуть: сигнал продолжится, а уведомление (6) покажет, что он активен, и предложит «Остановить сигнал».",
-        "Нажмите «Остановить сигнал» (4), чтобы прекратить его. Выход с экрана кнопкой или жестом «Назад» тоже останавливает сигнал. Если ничего не делать, он выключится сам через 30 минут, чтобы сберечь батарею и вспышку.",
+        "Пока сигнал идёт, та же кнопка (4) называется «Остановить сигнал»: нажмите её, чтобы прекратить сигнал. Выход с экрана кнопкой или жестом «Назад» во время сигнала тоже его останавливает; выход до запуска ничего не меняет. Если ничего не делать, сигнал выключится сам через 30 минут, чтобы сберечь батарею и вспышку.",
         "Если есть парные часы, запуск или остановка сигнала на телефоне делает то же самое на часах. Если часы вне зоны связи, каждое устройство сигналит само."
       ],
       "groups": [
         { "title": "Что он делает", "elements": ["mode-all", "mode-sound", "mode-light"] },
         { "title": "Остановка и стробоскоп", "elements": ["stop", "flash"] },
-        { "title": "Вне экрана", "elements": ["notification"] }
+        { "title": "Вне экрана", "elements": ["notification"] },
+        { "title": "Когда что-то недоступно", "elements": ["status"] }
       ],
       "elements": {
         "mode-all": {
@@ -95,8 +104,9 @@
           "details": "Задняя вспышка и белый мигающий экран идут в ритме Морзе без звука. Телефон без вспышки всё равно подаёт сигнал: светом тогда служит один экран. Пока свет включён, окно доводится до полной яркости, но не настройка яркости телефона."
         },
         "stop": {
-          "summary": "Прекращает сигнал здесь и на парных часах и закрывает экран.",
-          "details": "Эта кнопка самая крупная на экране намеренно: в неё легко попасть замёрзшими или мокрыми руками, пока громко воет сирена. Одно нажатие останавливает сирену, вспышку и стробоскоп, просит парные часы тоже остановиться и закрывает экран. Подтверждать ничего не нужно. Чтобы подать сигнал снова, откройте экран ещё раз."
+          "name": "Запустить сигнал и Остановить сигнал",
+          "summary": "Запускает сигнал; пока он идёт, прекращает его здесь и на парных часах и закрывает экран.",
+          "details": "Эта кнопка самая крупная на экране намеренно: в неё легко попасть замёрзшими или мокрыми руками, пока громко воет сирена. «Запустить сигнал» начинает сигнал в выбранном режиме и запускает его на парных часах. Пока сигнал идёт, кнопка называется «Остановить сигнал»: одно нажатие останавливает сирену, вспышку и стробоскоп, просит парные часы тоже остановиться и закрывает экран. Подтверждать ничего не нужно ни в одну сторону. Если ни один из выбранных выходов не может работать, «Запустить сигнал» недоступна."
         },
         "flash": {
           "name": "Мигающий экран",
@@ -107,6 +117,11 @@
           "name": "Уведомление о сигнале",
           "summary": "Держит сигнал под рукой, когда экран закрыт или телефон заблокирован.",
           "details": "Пока сигнал работает, в шторке висит уведомление «Аварийный сигнал SOS» с текстом «Сигнал активен» и названием режима, и остаётся постоянным уведомлением. Действие «Остановить сигнал» в нём прекращает сигнал сразу, а касание самого уведомления снова открывает этот экран. Сигнал продолжается, когда экран гаснет или вы переходите в другое приложение."
+        },
+        "status": {
+          "name": "Недоступный выход",
+          "summary": "Одна строка о том, что на этом телефоне не работает и почему.",
+          "details": "Она появляется, когда на телефоне нет вспышки, когда камеру держит другое приложение или когда сигнал тревоги не удалось запустить. Без вспышки в режимах со светом мигает один экран. Без звука «Только звук» выбрать нельзя, а «Звук и свет» продолжает мигать."
         }
       }
     },
@@ -115,17 +130,18 @@
       "purpose": "Сигнал SOS повторює сигнал SOS за Морзе - три короткі, три довгі, три короткі - гучною сиреною, мигтючим світлом або і тим, і тим, щоб вас почули чи побачили. Він лише видає звук і світло: нікому не телефонує й не надсилає ваше місцезнаходження.",
       "steps": [
         "Відкрийте «Аварійний сигнал SOS» з меню програм, із панелі програм або кнопкою «Сигнал SOS» на екрані «Турист». Після встановлення він вимкнений, тому спершу ввімкніть його в «Налаштуваннях», на вкладці «Управління», у групі «Додаткові програми та сценарії».",
-        "Сигнал починається в ту мить, коли відкривається екран, у режимі, яким ви користувалися востаннє. Уперше це «Звук і світло», тож одразу чекайте гучну сирену й мигтюче світло.",
-        "Щоб змінити роботу сигналу на ходу, натисніть «Звук і світло» (1), «Тільки звук» (2) або «Тільки світло» (3). Новий режим вмикається одразу й запам'ятовується до наступного разу.",
-        "Сирена, задній спалах і мигтючий екран (5) ідуть в одному ритмі: три короткі, три довгі, три короткі, потім пауза і знову.",
+        "Екран відкривається в готовності, без звуку і світла, і режим, яким ви користувалися востаннє, уже вибрано. Уперше це «Звук і світло». Натисніть «Запустити сигнал» (4), щоб почати. Сигнал, запущений на парному годиннику, починається тут одразу, без натискання.",
+        "Натисніть «Звук і світло» (1), «Тільки звук» (2) або «Тільки світло» (3), щоб вибрати, чим подавати сигнал. До запуску це лише вибір режиму; поки сигнал триває, новий режим вмикається одразу. Вибір запам'ятовується до наступного разу.",
+        "Сирена, задній спалах і мигтючий екран (5) ідуть в одному ритмі: три короткі, три довгі, три короткі, потім пауза і знову. Під режимами коротке попередження нагадує, що світло яскраво блимає. Якщо спалах чи звук на цьому телефоні не працюють, рядок (7) каже про це й називає причину; без звуку «Тільки звук» вибрати не можна.",
         "Екран можна закрити або дати йому згаснути: сигнал триватиме, а сповіщення (6) покаже, що він активний, і запропонує «Зупинити сигнал».",
-        "Натисніть «Зупинити сигнал» (4), щоб припинити його. Вихід з екрана кнопкою чи жестом «Назад» теж зупиняє сигнал. Якщо нічого не робити, він вимкнеться сам за 30 хвилин, щоб зберегти батарею та спалах.",
+        "Поки сигнал триває, та сама кнопка (4) називається «Зупинити сигнал»: натисніть її, щоб припинити сигнал. Вихід з екрана кнопкою чи жестом «Назад» під час сигналу теж його зупиняє; вихід до запуску нічого не змінює. Якщо нічого не робити, сигнал вимкнеться сам за 30 хвилин, щоб зберегти батарею та спалах.",
         "Якщо є парний годинник, запуск чи зупинка сигналу на телефоні робить те саме на годиннику. Якщо годинник поза зоною зв'язку, кожен пристрій сигналить сам."
       ],
       "groups": [
         { "title": "Що він робить", "elements": ["mode-all", "mode-sound", "mode-light"] },
         { "title": "Зупинка і стробоскоп", "elements": ["stop", "flash"] },
-        { "title": "Поза екраном", "elements": ["notification"] }
+        { "title": "Поза екраном", "elements": ["notification"] },
+        { "title": "Коли щось недоступне", "elements": ["status"] }
       ],
       "elements": {
         "mode-all": {
@@ -141,8 +157,9 @@
           "details": "Задній спалах і білий мигтючий екран ідуть в ритмі Морзе без звуку. Телефон без спалаху все одно подає сигнал: світлом тоді править один екран. Поки світло ввімкнене, вікно доводиться до повної яскравості, але не налаштування яскравості телефона."
         },
         "stop": {
-          "summary": "Припиняє сигнал тут і на парному годиннику та закриває екран.",
-          "details": "Ця кнопка найбільша на екрані навмисно: у неї легко поцілити змерзлими чи мокрими руками, поки голосно виє сирена. Одне натискання зупиняє сирену, спалах і стробоскоп, просить парний годинник теж зупинитися й закриває екран. Підтверджувати нічого не потрібно. Щоб подати сигнал знову, відкрийте екран ще раз."
+          "name": "Запустити сигнал і Зупинити сигнал",
+          "summary": "Запускає сигнал; поки він триває, припиняє його тут і на парному годиннику та закриває екран.",
+          "details": "Ця кнопка найбільша на екрані навмисно: у неї легко поцілити змерзлими чи мокрими руками, поки голосно виє сирена. «Запустити сигнал» починає сигнал у вибраному режимі й запускає його на парному годиннику. Поки сигнал триває, кнопка називається «Зупинити сигнал»: одне натискання зупиняє сирену, спалах і стробоскоп, просить парний годинник теж зупинитися й закриває екран. Підтверджувати нічого не потрібно в жодний бік. Якщо жоден із вибраних виходів не може працювати, «Запустити сигнал» недоступна."
         },
         "flash": {
           "name": "Мигтючий екран",
@@ -153,6 +170,11 @@
           "name": "Сповіщення про сигнал",
           "summary": "Тримає сигнал під рукою, коли екран закрито або телефон заблоковано.",
           "details": "Поки сигнал працює, у шторці висить сповіщення «Аварійний сигнал SOS» з текстом «Сигнал активний» і назвою режиму, і лишається постійним сповіщенням. Дія «Зупинити сигнал» у ньому припиняє сигнал одразу, а дотик до самого сповіщення знову відкриває цей екран. Сигнал триває, коли екран гасне або ви переходите в інший застосунок."
+        },
+        "status": {
+          "name": "Недоступний вихід",
+          "summary": "Один рядок про те, що на цьому телефоні не працює і чому.",
+          "details": "Він з'являється, коли на телефоні немає спалаху, коли камеру тримає інший застосунок або коли сигнал тривоги не вдалося запустити. Без спалаху в режимах зі світлом блимає один екран. Без звуку «Тільки звук» вибрати не можна, а «Звук і світло» і далі блимає."
         }
       }
     }

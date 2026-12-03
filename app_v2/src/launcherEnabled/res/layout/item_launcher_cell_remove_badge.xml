@@ -7,12 +7,15 @@
 
   background carries the ripple, foreground the focus stroke: focus_button_background is transparent at
   rest and would swallow the press feedback if it were used as the background instead.
+
+  S5193: the box is the edit target, not the glyph. LauncherEditControlSizing re-applies it per density
+  and pads the start and bottom so the glyph stays in the corner.
 -->
 <ImageView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/cellRemoveBadge"
-    android:layout_width="@dimen/launcher_edit_badge_size"
-    android:layout_height="@dimen/launcher_edit_badge_size"
+    android:layout_width="@dimen/launcher_edit_target_size"
+    android:layout_height="@dimen/launcher_edit_target_size"
     android:layout_gravity="top|end"
     android:background="?attr/selectableItemBackgroundBorderless"
     android:clickable="true"

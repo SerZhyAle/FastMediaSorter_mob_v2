@@ -129,7 +129,11 @@
         <include layout="@layout/player_epub_controls_overlay_content" />
 
         <!-- Shared search panel + translation overlay (PDF/EPUB) -->
-        <include layout="@layout/player_search_panel_content" />
+        <include
+            layout="@layout/player_search_panel_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top" />
 
         <include layout="@layout/player_translation_overlay_content" />
 

@@ -11,12 +11,12 @@ import com.sza.fastmediasorter.data.local.db.AppDatabase
 import com.sza.fastmediasorter.data.local.db.FavoritesDao
 import com.sza.fastmediasorter.data.local.db.LauncherCellDao
 import com.sza.fastmediasorter.domain.model.AppSettings
-import com.sza.fastmediasorter.domain.repository.AuthSessionRepository
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.RawSettingsRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.ScheduledOperationRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.repository.StatisticsRepository
 import com.sza.fastmediasorter.testing.createAppSettings
 import com.sza.fastmediasorter.testing.createMediaResource
 import com.sza.fastmediasorter.worker.WorkManagerScheduler
@@ -48,12 +48,12 @@ class RestoreFromGoogleDriveUseCaseTest {
     private val context = mockk<Context>(relaxed = true)
     private val driveClient = mockk<GoogleDriveRestClient>()
     private val settingsRepository = mockk<SettingsRepository>()
+    private val statisticsRepository = mockk<StatisticsRepository>(relaxed = true)
     private val rawSettingsRepository = mockk<RawSettingsRepository>(relaxed = true)
     private val resourceRepository = mockk<ResourceRepository>(relaxed = true)
     private val favoritesDao = mockk<FavoritesDao>(relaxed = true)
     private val scheduledRepo = mockk<ScheduledOperationRepository>(relaxed = true)
     private val credentialsRepository = mockk<NetworkCredentialsRepository>(relaxed = true)
-    private val authSessionRepository = mockk<AuthSessionRepository>(relaxed = true)
     private val launcherCellDao = mockk<LauncherCellDao>(relaxed = true)
     private val workManagerScheduler = mockk<WorkManagerScheduler>(relaxed = true)
     private val db = mockk<AppDatabase>()
@@ -84,11 +84,11 @@ class RestoreFromGoogleDriveUseCaseTest {
             context,
             db,
             settingsRepository,
+            SetStatisticsCollectionEnabledUseCase(settingsRepository, statisticsRepository),
             rawSettingsRepository,
             resourceRepository,
             scheduledRepo,
             credentialsRepository,
-            authSessionRepository,
             workManagerScheduler,
         )
         useCase = RestoreFromGoogleDriveUseCase(context, driveClient, applyUseCase)

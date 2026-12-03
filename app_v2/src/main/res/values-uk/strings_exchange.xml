@@ -234,7 +234,6 @@
     <string name="exchange_failure_next_step">Що ще спробувати</string>
     <string name="exchange_failure_details">Подробиці</string>
     <string name="exchange_failure_send_log">Надіслати журнал</string>
-    <string name="exchange_failure_log_none">Журналу для надсилання ще немає.</string>
     <string name="exchange_failure_named">%1$s: %2$s</string>
     <string name="exchange_failure_certificate_changed">Цей сервер не схожий на той, до якого ви підключалися раніше.</string>
     <string name="exchange_failure_empty_credential">Спочатку введіть логін і пароль.</string>

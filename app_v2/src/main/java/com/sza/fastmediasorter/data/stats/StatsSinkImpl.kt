@@ -28,7 +28,8 @@ import javax.inject.Singleton
  * In-memory, gate-aware implementation of [StatsSink] (S0473).
  *
  * - No-op when the opt-in toggle is off: the cached [enabled] flag is updated from the settings
- *   flow, and [record] returns immediately when collection is disabled (strategic ADR-5).
+ *   flow, and [record] returns immediately when collection is disabled (strategic ADR-5). The
+ *   exception is [StatsEvent.Session]: its counters are [StatsKey.ALWAYS_ON] baseline facts.
  * - When enabled, events fold into an in-memory [StatsAggregateDelta] and a debounced flush
  *   writes the whole batch with one [StatsAggregateDataStore.apply] (strategic ADR-6) - a batch
  *   operation thus produces a single disk write, never one-per-file.
@@ -55,7 +56,7 @@ class StatsSinkImpl @Inject constructor(
     }
 
     override fun record(event: StatsEvent) {
-        if (!enabled) return
+        if (!enabled && event !is StatsEvent.Session) return
         val delta = event.toDelta()
         if (delta.isEmpty) return
         synchronized(lock) { pending += delta }

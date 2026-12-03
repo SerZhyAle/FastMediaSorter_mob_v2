@@ -21,6 +21,8 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.lifecycle.LifecycleCoroutineScope
 import androidx.lifecycle.lifecycleScope
@@ -67,6 +69,7 @@ import com.sza.fastmediasorter.ui.player.helpers.StandaloneVideoControlsManager
 import com.sza.fastmediasorter.ui.player.helpers.StandaloneVideoTouchDelegate
 import com.sza.fastmediasorter.ui.player.helpers.StandaloneViewManager
 import com.sza.fastmediasorter.ui.player.helpers.StillImageZoomManager
+import com.sza.fastmediasorter.ui.player.helpers.drawEditorRefusalHint
 import com.sza.fastmediasorter.ui.player.print.PrintDispatchActivity
 import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.util.showBoundTo
@@ -196,7 +199,11 @@ class PhotoVideoStandaloneActivity :
             getImageDisplayRect = { binding.photoView.displayRect },
             setDisplayedBitmap = { binding.photoView.setImageBitmap(it) },
             onDelete = { fileOperations.deleteCurrentFile() },
-            onDrawModeChanged = { drawing -> setBottomPanelsHiddenForDraw(drawing) },
+            onDrawModeChanged = { drawing ->
+                viewModel.setPagingHeld(drawing)
+                setCommandActionsHiddenForDraw(drawing)
+                setBottomPanelsHiddenForDraw(drawing)
+            },
             // S0837: overwrite the launched screenshot on a default save, but only while the editor is
             // still on that file - a folder-paged neighbour must not be overwritten.
             getOverwriteTargetUri = {
@@ -224,6 +231,17 @@ class PhotoVideoStandaloneActivity :
         } else {
             copyPanel?.isVisible = copyPanelVisibleBeforeDraw
             movePanel?.isVisible = movePanelVisibleBeforeDraw
+        }
+    }
+
+    // Every top-panel action but Close would replace or rewrite the file under the strokes. Whole children
+    // are switched, so a state update cannot re-show a button, and INVISIBLE keeps the panel height.
+    private fun setCommandActionsHiddenForDraw(drawing: Boolean) {
+        binding.topCommandPanel.children.filter { it.id != R.id.btnBack }.forEach { child ->
+            child.isInvisible = drawing
+            // btnBack's nextFocusRight can still hand focus to a button inside an invisible scroll view.
+            (child as? ViewGroup)?.descendantFocusability =
+                if (drawing) ViewGroup.FOCUS_BLOCK_DESCENDANTS else ViewGroup.FOCUS_AFTER_DESCENDANTS
         }
     }
 
@@ -325,7 +343,7 @@ class PhotoVideoStandaloneActivity :
         lifecycleScope.launch {
             val settings = standaloneHostFactory.settingsRepository.getSettings().first()
             val sourceLang = com.sza.fastmediasorter.ui.player.helpers.TranslationManager
-                .languageCodeToMLKit(settings.translationSourceLanguage)
+                .languageCodeToMLKit(settings.effectiveOcrLanguage())
             val text = withContext(Dispatchers.IO) { ocrTranslationManager.extractTextOnly(bitmap, sourceLang) }
             if (text != null && text.isNotBlank()) {
                 com.sza.fastmediasorter.ui.dialog.ScrollableTextDialog.show(
@@ -353,7 +371,11 @@ class PhotoVideoStandaloneActivity :
                 .languageCodeToMLKit(settings.translationSourceLanguage)
             val tgt = com.sza.fastmediasorter.ui.player.helpers.TranslationManager
                 .languageCodeToMLKit(settings.translationTargetLanguage)
-            val result = withContext(Dispatchers.IO) { ocrTranslationManager.recognizeAndTranslate(bitmap, src, tgt) }
+            val ocr = com.sza.fastmediasorter.ui.player.helpers.TranslationManager
+                .languageCodeToMLKit(settings.effectiveOcrLanguage())
+            val result = withContext(Dispatchers.IO) {
+                ocrTranslationManager.recognizeAndTranslate(bitmap, src, tgt, ocr)
+            }
             if (result != null) {
                 com.sza.fastmediasorter.ui.dialog.ScrollableTextDialog.show(
                     this@PhotoVideoStandaloneActivity,
@@ -595,6 +617,8 @@ class PhotoVideoStandaloneActivity :
         setupFileOperationButtons()
         pagingControls.setupClicks()
         setupKeyboardHandler()
+        // The ViewModel outlives a recreated host, whose draw session is gone: nothing may stay held.
+        viewModel.setPagingHeld(false)
         parseIncomingIntent()
     }
 
@@ -636,9 +660,15 @@ class PhotoVideoStandaloneActivity :
 
     private fun setupCloseButton() {
         binding.btnBack.setImageResource(R.drawable.ic_clear)
-        binding.btnBack.setOnClickListener { finish() }
+        binding.btnBack.setOnClickListener { closeViewer() }
         binding.topCommandPanel.isVisible = true
         updateFullscreenExitButtonVisibility()
+    }
+
+    // The panel close and the exit key stay reachable in draw mode, so the editor takes them first and
+    // asks about unsaved changes.
+    private fun closeViewer() {
+        if (drawSaveHelper?.handleBackPress() != true) finish()
     }
 
     // S1115: the overlay fullscreen-exit button is the only visible way back to the command panel while
@@ -894,7 +924,7 @@ class PhotoVideoStandaloneActivity :
             getActivePlayer = { viewManager.getExoPlayer() },
             getCurrentMediaType = { viewModel.state.value.mediaFile?.type },
             onDelete = { fileOperations.deleteCurrentFile() },
-            onExit = { finish() },
+            onExit = { closeViewer() },
             onShowRename = { fileOperations.showStandaloneRenameDialog() },
             onShowInfo = { showFileInfo() },
             onToggleCommandPanel = {
@@ -915,6 +945,8 @@ class PhotoVideoStandaloneActivity :
         ).also {
             it.viewerCommands = viewerCommands
             it.stillZoom = { stillZoom }
+            it.isDrawEditorOpen = { drawSaveHelper?.isDrawModeActive == true }
+            it.onDrawRefused = drawEditorRefusalHint(this)
         }.handler.also { it.textInputFocused = { currentFocus?.onCheckIsTextEditor() == true } }
     }
 
@@ -1111,6 +1143,7 @@ class PhotoVideoStandaloneActivity :
             applyImageFilterUseCase = imageEditFactory.applyImageFilter,
             adjustImageUseCase = imageEditFactory.adjustImage,
             onEditComplete = { viewModel.state.value.mediaFile?.let { viewManager.reloadImage(it) } },
+            onCopySaved = ::onFileSavedInFolder,
         ).show()
     }
 
@@ -1387,6 +1420,12 @@ class PhotoVideoStandaloneActivity :
     override fun onFileSavedInFolder(savedPath: String) {
         val fileName = savedPath.substringAfterLast('/')
         Toast.makeText(this, getString(R.string.crop_file_created, fileName), Toast.LENGTH_LONG).show()
+        if (pendingShareAfterCrop) {
+            // The source could not be overwritten, so the crop to share is the new file.
+            pendingShareAfterCrop = false
+            viewModel.editableImageFile.value
+                ?.let { fileOperations.shareLocalCopy(it.copy(path = savedPath, name = fileName)) }
+        }
     }
 
     // ── PlayerHostCapabilities ──────────────────────────────────────────────────

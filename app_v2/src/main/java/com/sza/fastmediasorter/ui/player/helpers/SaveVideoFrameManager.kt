@@ -10,9 +10,9 @@ import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
+import com.sza.fastmediasorter.domain.files.copyUnderFreeName
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.SaveFallbackReason
-import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.ui.player.PlayerActivity
@@ -215,15 +215,19 @@ class SaveVideoFrameManager(
             // FileOperationUseCase detects the destination scheme (smb/sftp/ftp/cloud/local)
             // and routes to the correct protocol handler automatically.
             // Source is always the local temp file; destination is the resource folder path.
-            val operation = FileOperation.Copy(
-                sources = listOf(tempFile),
-                destination = File(resource.path),
-                overwrite = true
-            )
-            when (val result = fileOperationUseCase.execute(operation)) {
-                is FileOperationResult.Success -> {
+            // CAPTURE-OUTPUT rules 5-6: a name the destination folder already holds is never replaced.
+            val copy = fileOperationUseCase.copyUnderFreeName(tempFile, File(resource.path), fileName)
+            // The default-folder fallback reads the temp file under its own name.
+            if (copy.file != tempFile && !copy.file.renameTo(tempFile)) {
+                Timber.w("SaveVideoFrameManager: temp frame kept the name %s", copy.file.name)
+            }
+            when (val result = copy.result) {
+                is FileOperationResult.Success -> if (copy.isCopied) {
                     Timber.i("SaveVideoFrameManager: frame saved to resource '${resource.name}'")
                     resource.name
+                } else {
+                    Timber.w("SaveVideoFrameManager: no free name in '${resource.name}' for $fileName")
+                    null
                 }
                 is FileOperationResult.AuthenticationRequired -> {
                     // Cloud token expired - user must re-authenticate; don't silently redirect to the default folder

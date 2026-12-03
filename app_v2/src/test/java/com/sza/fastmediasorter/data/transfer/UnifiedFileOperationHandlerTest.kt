@@ -67,12 +67,12 @@ class UnifiedFileOperationHandlerTest {
             cancelFlag = { true }
         )
         assertTrue(result.isFailure)
-        coVerify(exactly = 0) { treeTransferManager.copyFile(any(), any()) }
+        coVerify(exactly = 0) { treeTransferManager.copyFile(any(), any(), any()) }
     }
 
     @Test
     fun `executeCopy to a network resource goes through the tree transfer manager`() = runBlocking {
-        coEvery { treeTransferManager.copyFile("/cache/a.jpg", "smb://nas/share/cam/a.jpg") } returns
+        coEvery { treeTransferManager.copyFile("/cache/a.jpg", "smb://nas/share/cam/a.jpg", false) } returns
             Result.success(Unit)
 
         val result = handler.executeCopy(
@@ -86,7 +86,7 @@ class UnifiedFileOperationHandlerTest {
 
     @Test
     fun `executeCopy surfaces a transfer failure`() = runBlocking {
-        coEvery { treeTransferManager.copyFile(any(), any()) } returns
+        coEvery { treeTransferManager.copyFile(any(), any(), any()) } returns
             Result.failure(RuntimeException("upload error"))
 
         val result = handler.executeCopy(
@@ -108,7 +108,30 @@ class UnifiedFileOperationHandlerTest {
         )
 
         assertTrue(result.isFailure)
-        coVerify(exactly = 0) { treeTransferManager.copyFile(any(), any()) }
+        coVerify(exactly = 0) { treeTransferManager.copyFile(any(), any(), any()) }
+    }
+
+    @Test
+    fun `findFreeName keeps a name the folder does not hold`() = runBlocking {
+        coEvery { smbStrategy.exists(any()) } returns Result.success(false)
+
+        assertEquals("a.jpg", handler.findFreeName("smb://nas/share/cam", "a.jpg").getOrNull())
+    }
+
+    @Test
+    fun `findFreeName takes the first ordinal the folder does not hold`() = runBlocking {
+        coEvery { smbStrategy.exists(any()) } returns Result.success(false)
+        coEvery { smbStrategy.exists("smb://nas/share/cam/a.jpg") } returns Result.success(true)
+        coEvery { smbStrategy.exists("smb://nas/share/cam/a (2).jpg") } returns Result.success(true)
+
+        assertEquals("a (3).jpg", handler.findFreeName("smb://nas/share/cam/", "a.jpg").getOrNull())
+    }
+
+    @Test
+    fun `findFreeName fails when the folder cannot answer`() = runBlocking {
+        coEvery { smbStrategy.exists(any()) } returns Result.failure(RuntimeException("offline"))
+
+        assertTrue(handler.findFreeName("smb://nas/share/cam", "a.jpg").isFailure)
     }
 
     @Test

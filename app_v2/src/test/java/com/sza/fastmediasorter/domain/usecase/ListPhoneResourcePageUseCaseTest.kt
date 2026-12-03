@@ -76,20 +76,35 @@ class ListPhoneResourcePageUseCaseTest {
         val page = useCase(request(WearPhoneResourceRequestKind.ROOT))
 
         assertEquals(WearPhoneResourceResponseStatus.OK, page.status)
-        assertEquals(listOf("Photos"), page.items.orEmpty().map { it.name })
-        assertTrue("root entries are browsable", page.items.orEmpty().all { it.isDirectory })
+        assertEquals(listOf("Photos", "Protected"), page.items.orEmpty().map { it.name })
+        val lockedFlags = page.items.orEmpty().map { it.isPinProtected }
+        assertEquals("only the protected row is locked", listOf(null, true), lockedFlags)
+        assertTrue("root entries are directories", page.items.orEmpty().all { it.isDirectory })
     }
 
     @Test
-    fun `root reports empty when the phone exposes nothing`() = runTest {
+    fun `a watch below the locked-row schema is sent no protected source`() = runTest {
         coEvery { resourceRepository.getAllResourcesSync() } returns listOf(
             resource(id = 2, name = "Protected", accessPin = "1234")
         )
 
-        val page = useCase(request(WearPhoneResourceRequestKind.ROOT))
+        val page = useCase(request(WearPhoneResourceRequestKind.ROOT).copy(schemaVersion = 7))
 
         assertEquals(WearPhoneResourceResponseStatus.EMPTY, page.status)
         assertTrue(page.items.orEmpty().isEmpty())
+    }
+
+    @Test
+    fun `a protected source is never scanned and does not read as a type nobody holds`() = runTest {
+        coEvery { resourceRepository.getAllResourcesSync() } returns listOf(
+            resource(id = 1, name = "Podcasts", supportedMediaTypes = setOf(MediaType.AUDIO)),
+            resource(id = 2, name = "Protected", accessPin = "1234", supportedMediaTypes = setOf(MediaType.VIDEO))
+        )
+
+        val page = useCase(request(WearPhoneResourceRequestKind.ROOT, mediaType = "videos").copy(isFlat = true))
+
+        assertEquals(WearPhoneResourceResponseStatus.EMPTY, page.status)
+        coVerify(exactly = 0) { scanner.listDirectoryContents(any(), any(), any(), any(), any()) }
     }
 
     @Test

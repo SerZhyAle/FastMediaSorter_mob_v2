@@ -15,13 +15,14 @@ object ImageEditorFileNamer {
     const val CROP = "crop"
     const val COMPRESS = "compress"
     const val DRAW = "draw"
+    const val EDIT = "edit"
 
     private const val DEFAULT_EXT = "jpg"
 
     /**
      * @param baseName  Filename without extension and without trailing dot.
      * @param ext       Extension without leading dot (e.g. "jpg", "png").
-     * @param operation One of [CROP], [COMPRESS], [DRAW].
+     * @param operation One of [CROP], [COMPRESS], [DRAW], [EDIT].
      */
     fun buildName(baseName: String, ext: String, operation: String): String {
         val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyMMdd-HHmm"))

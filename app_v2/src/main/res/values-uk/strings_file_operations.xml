@@ -37,7 +37,7 @@
     <string name="import_fav_result_skipped">Пропущено: %d</string>
     <string name="import_fav_result_unresolved">Не знайдено: %d</string>
     <string name="import_fav_success_title">Імпорт завершено</string>
-    <string name="import_file_not_found">Файл не знайдено. Помістіть файл FastMediaSorter_export.xml у каталог Downloads</string>
+    <string name="import_file_not_found">Файл не знайдено. Помістіть файл FastMediaSorter_backup.json у каталог Downloads</string>
     <string name="import_method_title">Імпорт налаштувань</string>
     <string name="import_settings">Завантажити налаштування з файлу</string>
     <string name="import_settings_confirm_message">Імпорт перезапише поточні значення налаштувань. Продовжити?</string>
@@ -49,16 +49,15 @@
     <string name="export_fav_share_failed">Не вдалося поділитися файлом обраного</string>
     <string name="export_fav_success_message">Обране успішно експортовано</string>
     <string name="export_fav_success_title">Експорт завершено</string>
-    <string name="export_import_file_info">Використовується файл: Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_import_file_info">Використовується файл: Downloads/FastMediaSorter_backup.json</string>
     <string name="export_logs">Експорт журналів налагодження</string>
-    <string name="export_logs_failed">Не вдалося експортувати логи</string>
     <string name="export_logs_no_files">Немає файлів логів для експорту</string>
     <string name="export_logs_no_share_target">Немає застосунку для надсилання архіву логів</string>
     <string name="export_logs_subject">Діагностичні логи Fast Media Sorter &amp; Organizer</string>
     <string name="export_settings">Вивантажити всі налаштування у файл</string>
-    <string name="export_settings_confirm_message">Створити файл експорту з поточними налаштуваннями?</string>
+    <string name="export_settings_confirm_message">Створити файл експорту з поточними налаштуваннями? Паролі мережевих ресурсів, SSH-ключі, авторизації на сайтах і PIN-коди джерел до файлу не потрапляють - після відновлення їх потрібно буде ввести знову.</string>
     <string name="export_settings_confirm_title">Експорт налаштувань</string>
-    <string name="export_success">Налаштування експортовано до Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_success">Налаштування експортовано до Downloads/FastMediaSorter_backup.json</string>
     <string name="delete">Видалити</string>
     <string name="delete_action_cannot_be_undone_title">Цю дію неможливо скасувати</string>
     <string name="delete_by_size_analyze">Аналіз</string>
@@ -141,4 +140,17 @@
     <string name="undo_folder_copy_done">Копії видалено.</string>
     <string name="undo_mixed_move_started">Переносимо папки назад, відновлюємо файлів: %1$d..</string>
     <string name="undo_mixed_copy_done">Копії видалено: файлів %1$d, папок %2$d.</string>
+    <string name="export_replace_confirm_title">Замінити наявну копію?</string>
+    <string name="export_replace_confirm_message">У Downloads уже є FastMediaSorter_backup.json. Експорт його замінить, і попередню копію не можна буде повернути.</string>
+    <string name="export_replace_confirm_action">Замінити</string>
+    <string name="restore_preview_message">Копія від: %1$s\nПристрій: %2$s\nРесурси: %3$d\nОбране: %4$d\nНалаштування, які цей пристрій пропустить: %5$d\n\nРесурси та обране додадуться до ваших.\n\nЗамінити: усі налаштування та розкладка головного екрана беруться з копії.</string>
+    <string name="restore_preview_merge">Об\'єднати: змінюються лише налаштування, збережені в копії. Розкладка головного екрана залишається вашою.</string>
+    <string name="restore_mode_merge">Об\'єднати</string>
+    <string name="import_previous_settings">Налаштування до останнього відновлення або скидання</string>
+    <string name="restore_error_too_large">Файл копії завеликий. Нічого не змінилося.</string>
+    <string name="restore_error_damaged">Файл копії пошкоджено. Нічого не змінилося.</string>
+    <string name="restore_error_newer_version">Цю копію створено в новішій версії застосунку. Оновіть застосунок і спробуйте ще раз.</string>
+    <string name="restore_error_snapshot">Не вдалося спершу зберегти поточні налаштування, тому нічого не змінилося. Звільніть місце та спробуйте ще раз.</string>
+    <string name="restore_error_rollback">Зміна не вдалася, частина налаштувань могла змінитися. Щоб повернути їх, виберіть під час імпорту налаштування до останнього відновлення.</string>
+    <string name="restore_preview_secrets_excluded">Не відновлюються: паролі мережевих ресурсів, SSH-ключі, авторизації на сайтах і PIN-коди джерел. Введіть їх знову; захищене джерело залишається заблокованим, доки не задано його PIN.</string>
 </resources>

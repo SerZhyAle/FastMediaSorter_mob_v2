@@ -1,5 +1,10 @@
 package com.sza.fastmediasorter.data.repository
 
+import android.content.Context
+import com.google.gson.Gson
+import com.sza.fastmediasorter.BuildConfig
+import com.sza.fastmediasorter.core.di.ApplicationScope
+import com.sza.fastmediasorter.data.local.db.CryptoHelper
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsDao
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
 import com.sza.fastmediasorter.data.local.db.ResourceDao
@@ -7,22 +12,19 @@ import com.sza.fastmediasorter.data.local.db.ResourceEntity
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
-import kotlinx.coroutines.flow.first
-import javax.inject.Inject
-import javax.inject.Singleton
-import timber.log.Timber
-import java.io.File
-import com.google.gson.Gson
-import kotlinx.coroutines.launch
+import com.sza.fastmediasorter.domain.usecase.ResourcePathCredentialMatcher
+import com.sza.fastmediasorter.domain.usecase.ResourcePathCredentialMatcher.ResourceRef
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import com.sza.fastmediasorter.BuildConfig
-import com.sza.fastmediasorter.data.local.db.CryptoHelper
-import android.content.Context
-import dagger.hilt.android.qualifiers.ApplicationContext
-import com.sza.fastmediasorter.core.di.ApplicationScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import timber.log.Timber
+import java.io.File
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+import javax.inject.Singleton
 
 @Singleton
 class NetworkCredentialsRepositoryImpl @Inject constructor(
@@ -201,6 +203,12 @@ class NetworkCredentialsRepositoryImpl @Inject constructor(
         return applyDefaultCredentialsIfNeeded(entity)
     }
 
+    override suspend fun getAllByTypeServerAndPort(
+        type: String,
+        server: String,
+        port: Int
+    ): List<NetworkCredentialsEntity> = dao.getAllByTypeServerAndPort(type, server, port)
+
     override suspend fun getByServerAndShare(server: String, shareName: String): NetworkCredentialsEntity? {
         val cacheKey = "$server:$shareName"
         val cached = shareCredentialCache[cacheKey]
@@ -220,6 +228,29 @@ class NetworkCredentialsRepositoryImpl @Inject constructor(
         }
         return applyDefaultCredentialsIfNeeded(entity)
     }
+
+    override suspend fun getByResourcePath(path: String): NetworkCredentialsEntity? {
+        if (!path.contains(":/")) return null
+        val refs = resourceRefs ?: resourceDao.getAllResourcesSync().map(::toResourceRef)
+        startResourceRefsWatch()
+        val entity = ResourcePathCredentialMatcher.match(path, refs)?.let { dao.getCredentialsById(it) }
+        return applyDefaultCredentialsIfNeeded(entity)
+    }
+
+    // Streaming and thumbnail readers resolve per read chunk, so the resource list is kept live from
+    // Room instead of being queried every time; the first call before the first emission reads it once.
+    @Volatile
+    private var resourceRefs: List<ResourceRef>? = null
+    private val resourceRefsWatchStarted = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun startResourceRefsWatch() {
+        if (!resourceRefsWatchStarted.compareAndSet(false, true)) return
+        applicationScope.launch(Dispatchers.IO) {
+            resourceDao.getAllResources().collect { list -> resourceRefs = list.map(::toResourceRef) }
+        }
+    }
+
+    private fun toResourceRef(resource: ResourceEntity) = ResourceRef(resource.path, resource.credentialsId)
 
     override suspend fun getCredentialsByHost(host: String): NetworkCredentialsEntity? {
         val entity = dao.getCredentialsByHost(host)

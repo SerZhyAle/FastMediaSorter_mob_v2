@@ -509,21 +509,14 @@ class ImageLoadingManager(
             )
         }
 
-        // Pre-flight: HEIC/HEIF needs API 28+, AVIF needs API 31+. Show a clear message on
-        // unsupported devices instead of letting Glide fail silently.
-        if (!HeifSupportUtils.isSupported(pathExtension)) {
+        // Pre-flight: HEIC/HEIF needs API 28+, AVIF needs API 31+, JXL has no framework decoder.
+        // Show a clear message instead of letting Glide fail silently.
+        val unsupportedMessage =
+            HeifSupportUtils.unsupportedFormatMessage(binding.root.context, pathExtension)
+        if (unsupportedMessage != null) {
             loadingIndicatorCoordinator.reset(LoadingSource.IMAGE_GLIDE)
-            val minVersion = HeifSupportUtils.minimumAndroidVersion(pathExtension) ?: pathExtension
-            Timber.w(
-                "ImageLoadingManager: ${pathExtension.uppercase()} not supported on this device (requires $minVersion)"
-            )
-            callback.showError(
-                binding.root.context.getString(
-                    R.string.heic_not_supported_on_device,
-                    pathExtension.uppercase(),
-                    minVersion
-                )
-            )
+            Timber.w("ImageLoadingManager: ${pathExtension.uppercase()} not supported on this device")
+            callback.showError(unsupportedMessage)
             return
         }
 

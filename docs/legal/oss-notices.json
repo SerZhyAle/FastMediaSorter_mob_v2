@@ -2138,6 +2138,7 @@
     {
       "coordinate": "com.google.code.gson:gson",
       "modules": [
+        "app_v2",
         "wear"
       ],
       "name": "Gson",

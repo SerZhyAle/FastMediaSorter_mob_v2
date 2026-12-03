@@ -42,6 +42,8 @@
         <exclude domain="sharedpref" path="dropbox_credentials.xml" />
         <exclude domain="sharedpref" path="link_download_cookies.xml" />
         <exclude domain="sharedpref" path="fdsec_remembered_credential.xml" />
+        <!-- S5121: welcome completion/skip state belongs to this install's local DB/DataStore setup -->
+        <exclude domain="sharedpref" path="welcome_prefs.xml" />
     </cloud-backup>
 
     <device-transfer>
@@ -64,5 +66,7 @@
         <exclude domain="sharedpref" path="dropbox_credentials.xml" />
         <exclude domain="sharedpref" path="link_download_cookies.xml" />
         <exclude domain="sharedpref" path="fdsec_remembered_credential.xml" />
+        <!-- S5121: welcome completion/skip state belongs to this install's local DB/DataStore setup -->
+        <exclude domain="sharedpref" path="welcome_prefs.xml" />
     </device-transfer>
 </data-extraction-rules>

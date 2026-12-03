@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.usecase
 
 import com.google.gson.Gson
 import com.sza.fastmediasorter.data.local.db.FavoritesEntity
+import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
 import com.sza.fastmediasorter.domain.model.DisplayMode
 import com.sza.fastmediasorter.domain.model.HostPort
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -14,6 +15,7 @@ import com.sza.fastmediasorter.testing.createAppSettings
 import com.sza.fastmediasorter.testing.createMediaResource
 import com.sza.fastmediasorter.testing.createScheduledOperation
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -582,5 +584,64 @@ class BackupMapperTest {
         assertEquals("Custom App", restoredEntity.labelOverride)
         assertEquals(123456789L, restoredEntity.addedAt)
         assertEquals("AUTO_INSTALL", restoredEntity.origin)
+    }
+
+    // --- S5117: the backup carries no secret ---
+
+    @Test
+    fun `exported payload carries no PIN, password, SSH key or default password`() {
+        val resource = createMediaResource(
+            name = "Locked",
+            path = "smb://nas/share",
+            type = ResourceType.SMB,
+            accessPin = "PIN-4711",
+        )
+        val credential = NetworkCredentialsEntity(
+            credentialId = "cred-1",
+            type = "SFTP",
+            server = "nas.local",
+            port = 22,
+            username = "alice",
+            encryptedPassword = "PASSWORD-SECRET",
+            sshPrivateKey = "SSH-KEY-SECRET",
+        )
+        val settings = createAppSettings().copy(defaultUser = "bob", defaultPassword = "DEFAULT-SECRET")
+        val payload = BackupPayload(
+            settings = BackupMapper.toBackupSettings(settings),
+            resources = listOf(BackupMapper.toBackupResource(resource)),
+            networkCredentials = listOf(BackupMapper.toBackupNetworkCredential(credential)),
+        )
+
+        val json = Gson().toJson(payload)
+
+        listOf("PIN-4711", "PASSWORD-SECRET", "SSH-KEY-SECRET", "DEFAULT-SECRET").forEach { secret ->
+            assertFalse("payload leaks $secret", json.contains(secret))
+        }
+        assertTrue(json.contains("\"pinRequired\":true"))
+        assertTrue(json.contains("alice"))
+        assertTrue(json.contains("nas.local"))
+        assertTrue(json.contains("bob"))
+    }
+
+    @Test
+    fun `old copy PIN is not restored but keeps the source locked`() {
+        val backup = BackupMapper.toBackupResource(createMediaResource(name = "Old")).copy(accessPin = "1234")
+
+        val restored = BackupMapper.toMediaResource(backup)
+
+        assertNull(restored.accessPin)
+        assertTrue(restored.pinRequired)
+    }
+
+    @Test
+    fun `old copy default password is ignored and the device one is kept`() {
+        val current = createAppSettings().copy(defaultPassword = "on-device")
+        val backup = BackupMapper.toBackupSettings(createAppSettings())
+            .copy(defaultUser = "carol", defaultPassword = "from-old-copy")
+
+        val restored = BackupMapper.toAppSettings(backup, current, 8)
+
+        assertEquals("carol", restored.defaultUser)
+        assertEquals("on-device", restored.defaultPassword)
     }
 }

@@ -10,7 +10,10 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.fragment.app.FragmentActivity
 import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.save.SaveFallbackNotifier
 import com.sza.fastmediasorter.data.capture.SaveResult
+import com.sza.fastmediasorter.domain.usecase.CaptureSaveFallback
+import com.sza.fastmediasorter.domain.usecase.CapturedMediaSave
 import com.sza.fastmediasorter.ui.browse.managers.BrowseCameraCaptureManager
 import com.sza.fastmediasorter.ui.cameracapture.CameraCaptureContract
 import com.sza.fastmediasorter.ui.cameracapture.model.CameraCaptureMode
@@ -30,15 +33,15 @@ import java.util.Locale
  * S0523 / S0563: the main-screen overflow "Camera" entry. It launches the in-app CameraX host
  * ([CameraCaptureActivity], which owns the CAMERA and RECORD_AUDIO permissions) in switchable mode
  * when both photo and video are available, so the user picks the mode in-screen; the host owns the
- * output file and returns the actually-captured media kind and path. The result persists through the
- * shared [CameraCaptureSaver] to the phone's public folders (photo -> DCIM/Camera, video -> Movies) -
- * never into a sorting resource, so the saver's network/upload hook is unused.
+ * output file and returns the actually-captured media kind and path. The result persists through
+ * [com.sza.fastmediasorter.domain.usecase.SaveCapturedMediaUseCase]: the destination the user chose
+ * for that capture kind, else the phone's camera folder.
  */
 class MainCameraCaptureManager(
     private val activity: FragmentActivity,
     private val coroutineScope: CoroutineScope,
     // S1195: an operation rather than the use case, so the host Activity routes it through its ViewModel.
-    private val saveCapturedMedia: suspend (captured: File, isVideo: Boolean) -> SaveResult,
+    private val saveCapturedMedia: suspend (captured: File, isVideo: Boolean) -> CapturedMediaSave,
     // Owned by the host Activity (registered before STARTED); the host's result callback delegates here.
     private val launcher: ActivityResultLauncher<Intent>,
     private val ioDispatcher: CoroutineDispatcher,
@@ -115,7 +118,7 @@ class MainCameraCaptureManager(
 
     fun handleResult(result: ActivityResult) {
         if (multiCapture) {
-            // S0566/ADR-2: the host already saved every in-session capture to its public folder; the
+            // S0566/ADR-2: the host already saved every in-session capture to its destination; the
             // manager must not move anything. Just drop the scratch bookkeeping for this session.
             clearPending()
             return
@@ -147,12 +150,12 @@ class MainCameraCaptureManager(
                 }
                 return@launch
             }
-            val saveResult = saveCapturedMedia(captured, isVideo)
+            val saved = saveCapturedMedia(captured, isVideo)
             pendingDir = null
             pendingBaseName = null
             withContext(Dispatchers.Main) {
-                when (saveResult) {
-                    is SaveResult.Success -> showSnackbar(activity.getString(R.string.camera_capture_saved, name))
+                when (saved.result) {
+                    is SaveResult.Success -> showSnackbar(savedMessage(name, saved.fallback))
                     SaveResult.Failure.Io -> showSnackbar(R.string.camera_capture_error_io)
                     SaveResult.Failure.Generic -> showSnackbar(R.string.camera_capture_error_save_generic)
                 }
@@ -160,7 +163,11 @@ class MainCameraCaptureManager(
         }
     }
 
-    /** App-private scratch dir; the host writes here and the saver moves the result to a public folder. */
+    private fun savedMessage(name: String, fallback: CaptureSaveFallback?): String =
+        fallback?.let { SaveFallbackNotifier.fallbackText(activity, it.folderLabel, it.unavailableName) }
+            ?: activity.getString(R.string.camera_capture_saved, name)
+
+    /** App-private scratch dir; the host writes here and the saver moves the result to its destination. */
     private fun createScratchDir(): File? = try {
         val base = activity.getExternalFilesDir(null) ?: activity.filesDir
         File(base, "Capture").takeIf { it.exists() || it.mkdirs() }
@@ -190,7 +197,7 @@ class MainCameraCaptureManager(
     /**
      * S0564: persist the pending quick-capture target before the host Activity may be killed (process
      * death while the in-app camera host is foreground). Mirrors [BrowseCameraCaptureManager.saveState]
-     * but simpler - the target is a fixed public folder, so no resource id is persisted. Without this
+     * but simpler - the destination is resolved at save time, so no resource id is persisted. Without this
      * the in-memory fields are lost and [handleResult] abandons the captured file with session_expired.
      */
     fun saveState(outState: Bundle) {

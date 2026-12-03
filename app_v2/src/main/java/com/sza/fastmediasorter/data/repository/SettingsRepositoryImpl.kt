@@ -462,6 +462,7 @@ class SettingsRepositoryImpl @Inject constructor(
                     // but never read back, so a restored backup could not reach the capture services.
                     broadcast = broadcastStored.broadcast,
                     translationSourceLanguage = textRec.translationSourceLanguage,
+                    ocrLanguage = textRec.ocrLanguage,
                     translationTargetLanguage = textRec.translationTargetLanguage,
                     translationLensStyle = textRec.translationLensStyle,
                     enableOcr = textRec.enableOcr,

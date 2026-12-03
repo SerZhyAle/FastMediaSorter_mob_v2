@@ -768,7 +768,7 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
     private fun setupSearchControls() {
         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
         searchControlsManager = SearchControlsManager(
-            binding = binding,
+            safeViews = com.sza.fastmediasorter.ui.player.helpers.PlayerBindingSafeViews(binding),
             textViewerManagerProvider = { viewManager.textViewerManagerProvider() },
             pdfViewerManagerProvider = { viewManager.pdfViewerManagerProvider() },
             epubViewerManagerProvider = { viewManager.epubViewerManagerProvider() },

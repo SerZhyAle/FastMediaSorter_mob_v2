@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -23,6 +24,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphIntrinsics
 import androidx.compose.ui.text.TextStyle
@@ -32,6 +34,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.sza.fastmediasorter.wear.util.GridColumnFit
 
 private val INFORMATION_ROW_VERTICAL_PADDING = 2.dp
 private const val INFORMATION_ROW_COLUMNS = 2
@@ -50,10 +53,12 @@ private val INFORMATION_ROW_COLUMN_GAP = 8.dp
  * @param onClick what a tap does instead of copying. A row that declares one copies on long press.
  * @param copyText what to put in the clipboard instead of the rendered "label: value", for a row
  * whose visible value stands for content it does not itself show - a collapsed set showing its size.
+ * @param toggledState the spoken state of what the tap opens and closes, for a row that discloses a set.
  */
 data class WearInformationRowGestures(
     val onClick: (() -> Unit)? = null,
-    val copyText: String? = null
+    val copyText: String? = null,
+    val toggledState: String? = null
 )
 
 /**
@@ -111,12 +116,18 @@ fun WearInformationRow(
         onLongClick = copy
     )
 
+    // The row is a tap target even when its pair is one short line, so it holds the touch floor and
+    // centres the pair inside it; the floor precedes the padding so the padding is part of the target.
     val commonModifier = interactionModifier
         .fillMaxWidth()
+        .heightIn(min = GridColumnFit.DEFAULT_MIN_TARGET_DP.dp)
         .padding(vertical = INFORMATION_ROW_VERTICAL_PADDING)
-        .semantics(mergeDescendants = true) { contentDescription = description }
+        .semantics(mergeDescendants = true) {
+            contentDescription = description
+            gestures.toggledState?.let { stateDescription = it }
+        }
 
-    BoxWithConstraints(modifier = commonModifier, propagateMinConstraints = true) {
+    BoxWithConstraints(modifier = commonModifier, contentAlignment = Alignment.Center) {
         val stacked = narrow || pairNeedsFullWidth(label, value, constraints)
         InformationRowContent(label, value, accentColor, stacked)
     }
@@ -153,7 +164,7 @@ private fun longestWordWidth(text: String, style: TextStyle): Float {
 @Composable
 private fun InformationRowContent(label: String, value: String, accentColor: Color?, stacked: Boolean) {
     if (stacked) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.caption2,
@@ -168,7 +179,10 @@ private fun InformationRowContent(label: String, value: String, accentColor: Col
             )
         }
     } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(INFORMATION_ROW_COLUMN_GAP)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(INFORMATION_ROW_COLUMN_GAP)
+        ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.caption2,

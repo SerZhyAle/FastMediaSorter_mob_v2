@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.29 23:43</sub>
+<sub class="doc-stamp">26.12.03 00:53</sub>
 
 # Play publishing state
 
@@ -268,6 +268,18 @@ release did not ship - a capability that needs one stays in `noLegal`. The text 
 submitted, the video steps and the rollback are in `store_assets/PLAY_FGS_DECLARATIONS.md`. Allowed
 states are the same as for the Contacts declaration above; the owner updates this block after
 reading each Play verdict.
+
+### Boot foreground-service flag (S5112)
+
+Whether the Console's release page shows "Restricted foreground service types: `BOOT_COMPLETED` receivers"
+(`GOOGLE-PLAY` section 12 item A). The publishing agent adds one row per track after every upload: step 7 of
+the [Play publishing procedure](../scripts/release/README.md#google-play-publishing-procedure).
+
+| Read (UTC) | Track | versionCode | Flag | Symbol and what it is in the shipped bundle | Verdict |
+|------------|-------|-------------|------|---------------------------------------------|---------|
+
+Allowed verdicts: `no flag`, `real path` (with its ticket), `R8 merge only`, `not in mapping`. A flag seen once
+is cleared only by a row of a later upload that reads `no flag`. No row means the page was not read.
 
 ### Location permissions declaration (S4501)
 

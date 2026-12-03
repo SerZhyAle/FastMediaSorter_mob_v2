@@ -2,7 +2,6 @@ package com.sza.fastmediasorter.domain.usecase
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
@@ -10,9 +9,11 @@ import android.graphics.Paint
 import com.sza.fastmediasorter.domain.stats.EditKind
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
-import com.sza.fastmediasorter.util.InPlaceFileReplacer
+import com.sza.fastmediasorter.util.image.ImageFileEditor
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
@@ -36,34 +37,28 @@ class ApplyImageFilterUseCase @Inject constructor(
     /**
      * @param recordStats S0482: record one IMAGE_EDIT metric on success. Disabled by
      *   NetworkImageEditUseCase, which counts once after the upload lands to avoid double-counting.
+     * @param outputPath where to write the result; null replaces [imagePath].
      */
-    suspend fun execute(imagePath: String, filterType: FilterType, recordStats: Boolean = true): Result<Unit> {
-        return try {
+    suspend fun execute(
+        imagePath: String,
+        filterType: FilterType,
+        recordStats: Boolean = true,
+        outputPath: String? = null,
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
             // Applying filter
 
             val file = File(imagePath)
-            if (!file.exists()) {
-                return Result.failure(Exception("File not found: $imagePath"))
-            }
-
-            val originalBitmap = BitmapFactory.decodeFile(imagePath)
-                ?: return Result.failure(Exception("Failed to decode image"))
-
-            val filteredBitmap = when (filterType) {
-                FilterType.GRAYSCALE -> applyGrayscale(originalBitmap)
-                FilterType.SEPIA -> applySepia(originalBitmap)
-                FilterType.NEGATIVE -> applyNegative(originalBitmap)
-            }
-
-            try {
-                InPlaceFileReplacer.replaceWithBitmap(file, filteredBitmap, "filter")
-            } finally {
-                if (filteredBitmap !== originalBitmap) filteredBitmap.recycle()
-                originalBitmap.recycle()
+            ImageFileEditor.edit(file, outputPath?.let(::File) ?: file, "filter") { upright ->
+                when (filterType) {
+                    FilterType.GRAYSCALE -> applyGrayscale(upright)
+                    FilterType.SEPIA -> applySepia(upright)
+                    FilterType.NEGATIVE -> applyNegative(upright)
+                }
             }
 
             // Filter applied successfully
-            MediaStoreNotifier.notifyFile(context, imagePath, "modification")
+            MediaStoreNotifier.notifyFile(context, outputPath ?: imagePath, "modification")
             if (recordStats) statsSink.record(StatsEvent.Edit(EditKind.IMAGE_EDIT))
             Result.success(Unit)
         } catch (e: OutOfMemoryError) {

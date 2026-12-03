@@ -45,7 +45,6 @@
     <string name="calculator_history_cleared">Historie gelöscht.</string>
     <string name="calculator_history_empty">Bisher keine Historie.</string>
     <string name="calculator_history_save_failed">Die Geschichte konnte nicht gerettet werden.</string>
-    <string name="calculator_history_saved_to_downloads">Verlauf unter Downloads gespeichert: %1$s</string>
     <string name="calculator_open_settings">Einstellungen öffnen</string>
     <string name="calculator_share_result_no_target">Es ist keine App verfügbar, um das Ergebnis zu senden.</string>
     <string name="calculator_title">Rechner</string>

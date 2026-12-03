@@ -120,5 +120,5 @@ finally {
     foreach ($f in $fixtures) { Remove-Item -Recurse -Force -LiteralPath $f -ErrorAction SilentlyContinue }
 }
 
-Write-Output "assert-site-head tests: $passed passed, $failed failed"
+Write-Output "assert-site-head.tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"
 exit ([int]($failed -gt 0))

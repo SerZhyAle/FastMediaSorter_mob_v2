@@ -63,6 +63,9 @@ class LinkAutoDownloadResultPresenter @Inject constructor(
             "post-download UX, openInPlayer=$openInPlayer, outcome=$outcomeLabel",
         )
 
+        // Before the branches: launching the player may cancel this coroutine, and the notice must not be lost.
+        result.qualityFallbackText(appContext)?.let { Toast.makeText(appContext, it, Toast.LENGTH_LONG).show() }
+
         when (result) {
             is LinkAutoDownloadCoordinator.Result.Saved -> {
                 if (openInPlayer && result.openInPlayerUri != null) {
@@ -103,6 +106,7 @@ class LinkAutoDownloadResultPresenter @Inject constructor(
             LinkAutoDownloadCoordinator.Result.Failed.DrmBlocked -> toast(R.string.s0116_toast_drm_blocked)
             LinkAutoDownloadCoordinator.Result.Failed.StreamingDisabled -> toast(R.string.s0116_toast_streaming_disabled)
             is LinkAutoDownloadCoordinator.Result.Failed.MuxFailed -> toast(R.string.s0116_toast_mux_failed, result.codec)
+            is LinkAutoDownloadCoordinator.Result.Failed.StreamRefused -> toast(result.reason.messageRes)
             is LinkAutoDownloadCoordinator.Result.Failed.SocialPreviewOnly -> {
                 presentSocialPreviewOnly(result, hostActivity, isAuthRetry, onAuthRetryRequested)
             }
@@ -276,6 +280,8 @@ class LinkAutoDownloadResultPresenter @Inject constructor(
                 appContext.getString(R.string.s0116_toast_streaming_disabled)
             is LinkAutoDownloadCoordinator.Result.Failed.MuxFailed ->
                 appContext.getString(R.string.s0116_toast_mux_failed, failure.codec)
+            is LinkAutoDownloadCoordinator.Result.Failed.StreamRefused ->
+                appContext.getString(failure.reason.messageRes)
             is LinkAutoDownloadCoordinator.Result.Failed.SocialPreviewOnly ->
                 appContext.getString(R.string.s0151_toast_content_unavailable)
             is LinkAutoDownloadCoordinator.Result.Failed.AuthRequired ->

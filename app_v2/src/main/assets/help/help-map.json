@@ -98,6 +98,8 @@
     { "id": "StopwatchActivity", "name": "Stopwatch", "form": "page", "help": "stopwatch" },
     { "id": "NetworkMonitorActivity", "name": "Network Monitor", "form": "page", "help": "network-monitor" },
     { "id": "SystemInfoActivity", "name": "System information", "form": "page", "help": "system-info" },
+    { "id": "LogReviewActivity", "name": "Check before sending", "form": "inherit", "parent": "SettingsActivity",
+      "reason": "The review every log send opens; the settings page explains the log buttons that lead here." },
     { "id": "FrontFlashlightActivity", "name": "Front flashlight", "form": "page", "help": "front-flashlight" },
     { "id": "WaterFlashlightActivity", "name": "Water flashlight", "form": "inherit", "parent": "MainActivity", "ask": "off", "indexHelp": "water-flashlight",
       "reason": "A touch-locked screen left only by a volume button, so it takes no added control and F1 opens nothing (INPUT-PARITY 0.7 K.4, CONTEXT-HELP 0.2 item B); its page stays in the help index, read before the screen is opened." },

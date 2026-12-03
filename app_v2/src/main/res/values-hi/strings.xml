@@ -203,7 +203,6 @@
     <string name="backup_success">%1$d संसाधन, %2$d पसंदीदा और सभी सेटिंग %3$s पर बैकअप की गईं</string>
     <string name="backup_failed">आपकी सेटिंग और संसाधनों का बैकअप नहीं लिया जा सका. फिर कोशिश करें.</string>
     <string name="restore_confirm_title">बैकअप से पुनर्स्थापित करें?</string>
-    <string name="restore_confirm_message">बैकअप स्रोत: %1$s\nडिवाइस: %2$s\nसंसाधन: %3$d\nपसंदीदा: %4$d\n\n• सेटिंग्स बदल दी जाएंगी\n• संसाधन जोड़े जाएंगे (डुप्लिकेट छोड़े जाएंगे)\n• पसंदीदा जोड़े जाएंगे (डुप्लिकेट छोड़े जाएंगे)</string>
     <string name="restore_success">सभी सेटिंग पुनर्स्थापित की गईं। %1$d संसाधन जोड़े गए (%2$d पहले से मौजूद थे)। %3$d पसंदीदा जोड़े गए (%4$d पहले से मौजूद थे)।</string>
     <string name="restore_needs_auth">कुछ पुनर्स्थापित संसाधन क्लाउड खातों (Google Drive, OneDrive, Dropbox) का उपयोग करते हैं। उनमें फिर से साइन इन करें।</string>
     <string name="restore_no_backup">इस खाते के लिए कोई बैकअप नहीं मिला।</string>
@@ -356,7 +355,6 @@
     <string name="resource_name_hint">खाली छोड़ने पर - अपने आप बन जाएगा</string>
     <string name="resource_comment">टिप्पणी</string>
     <string name="resource_pin_code">PIN कोड (वैकल्पिक)</string>
-    <string name="resource_pin_code_hint">इस संसाधन की सुरक्षा के लिए 4-6 अंक</string>
     <string name="access_pin">एक्सेस PIN</string>
     <string name="pin_incorrect">गलत PIN</string>
     <string name="scan_subdirectories">उप-निर्देशिकाएं स्कैन करें</string>
@@ -1520,7 +1518,6 @@
     <string name="profile_picker_title">अपने डिवाइस प्रोफ़ाइल का चयन करें</string>
     <string name="system_info_copy_full_report">पूरी रिपोर्ट की प्रतिलिपि बनाएं</string>
     <string name="system_info_reveal_confirm_title">पूरी रिपोर्ट की कॉपी चाहिए?</string>
-    <string name="system_info_reveal_confirm_message">इस प्रतिलिपि में संवेदनशील मान (हस्ताक्षर हैश, स्थानीय पते, माउंट पथ) शामिल होंगे। जारी रखें?</string>
     <string name="audio_next_track_loading">अगला ट्रैक लोड हो रहा है..</string>
     <string name="widget_quick_audio_recorder_label">त्वरित रिकॉर्डर</string>
     <string name="widget_quick_audio_recorder_description">वॉइस रिकॉर्डिंग शुरू करने के लिए टैप करें; रोकने और सेव करने के लिए दोबारा टैप करें।</string>
@@ -1575,10 +1572,6 @@
     <string name="ext_audio_viz_desc">ऑडियो फ़ाइलें चलाते समय प्लेयर में लूप होने वाले पृष्ठभूमि वीडियो चालू करता है।</string>
     <string name="ext_ffmpeg_dts_title">FFmpeg DTS डिकोडर</string>
     <string name="ext_ffmpeg_dts_desc">FFmpeg के ज़रिये DTS, APE, WMA और WavPack ऑडियो कोडेक चलाने की सुविधा चालू करता है।</string>
-    <string name="ext_lang_rus_title">रूसी OCR मॉडल</string>
-    <string name="ext_lang_rus_desc">ऑफ़लाइन Tesseract OCR पाठ पहचान के लिए उच्च-गुणवत्ता वाला रूसी भाषा मॉडल।</string>
-    <string name="ext_lang_ukr_title">यूक्रेनी OCR मॉडल</string>
-    <string name="ext_lang_ukr_desc">ऑफ़लाइन Tesseract OCR पाठ पहचान के लिए उच्च-गुणवत्ता वाला यूक्रेनी भाषा मॉडल।</string>
     <string name="ext_delete_confirm_title">एक्सटेंशन हटाएं?</string>
     <string name="ext_delete_confirm_message">%1$s हटाकर उसकी जगह खाली करें? आप इसे बाद में फिर से डाउनलोड कर सकते हैं।</string>
     <string name="ext_install_all">सभी इंस्टॉल करें</string>
@@ -1826,7 +1819,6 @@
     <string name="streams_stop">रोकें</string>
     <string name="streams_import_done">%1$d स्ट्रीम आयात किए गए</string>
     <string name="settings_streams_summary">इंटरनेट ऑडियो, वीडियो और RTSP स्ट्रीम खोलें।</string>
-    <string name="crash_report_no_share_target">दुर्घटना रिपोर्ट भेजने के लिए कोई ऐप उपलब्ध नहीं है। रिपोर्ट इसी डिवाइस पर सुरक्षित रहेगी।</string>
     <string name="streams_import_choose_title">सूची आयात करें</string>
     <string name="streams_import_catalog">कैटलॉग इंपोर्ट करें</string>
     <string name="streams_import_from_url">URL से आयात करें</string>
@@ -3246,7 +3238,6 @@
     <string name="mirror_photo_button">फ़ोटो लें</string>
     <string name="mirror_video_button">वीडियो रिकॉर्ड करें</string>
     <string name="mirror_zoom_button">ज़ूम %1$sx</string>
-    <string name="mirror_no_front_camera">इस डिवाइस में सामने का कैमरा नहीं है, इसलिए दर्पण नहीं खुल सकता</string>
     <string name="launcher_settings_screen_timeout_subtitle_no_lock">डेस्कटॉप निष्क्रिय होने पर स्क्रीन काली कर देता है। यह संस्करण डिवाइस को लॉक नहीं कर सकता।</string>
     <string name="launcher_settings_tray_tethering_title">Wi-Fi हॉटस्पॉट</string>
     <string name="launcher_settings_tray_tethering_subtitle">ट्रे में हॉटस्पॉट की स्थिति दिखाएँ</string>
@@ -3304,7 +3295,6 @@
     <string name="stopwatch_result_action_save">फ़ाइल में सहेजें</string>
     <string name="stopwatch_result_action_send">शेयर करें</string>
     <string name="stopwatch_result_share_title">परिणाम भेजें</string>
-    <string name="stopwatch_result_saved">डाउनलोड में सहेजा गया: %1$s</string>
     <string name="stopwatch_result_save_failed">परिणाम सहेजा नहीं जा सका</string>
     <string name="stopwatch_result_laps">लैप</string>
     <string name="stopwatch_result_empty">अभी तक कुछ नहीं मापा गया</string>

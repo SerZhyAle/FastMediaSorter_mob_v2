@@ -28,6 +28,9 @@ import javax.inject.Inject
  * Reachable three ways - the programs surfaces, the Tourist dashboard, and an incoming start from the
  * paired watch - and the third is why [EXTRA_MODE] exists: a signal started on the watch must come up
  * here in the same mode rather than in whatever this phone last used.
+ *
+ * S5141: the first two open the window idle - nothing sounds or flashes until Start is pressed - while a
+ * watch start, and a return from the running signal's notification, show the signal already running.
  */
 @AndroidEntryPoint
 class SosActivity : BaseActivity<ActivitySosBinding>() {
@@ -68,7 +71,10 @@ class SosActivity : BaseActivity<ActivitySosBinding>() {
     private val modeCheckedListener =
         MaterialButtonToggleGroup.OnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
-                viewModel.select(modeOf(checkedId))
+                val mode = modeOf(checkedId)
+                // The service is re-started rather than asked to change: both halves of the signal are
+                // idempotent, so one entry point both starts and reshapes it.
+                if (viewModel.select(mode)) SosService.start(this, mode)
             }
         }
 
@@ -77,50 +83,87 @@ class SosActivity : BaseActivity<ActivitySosBinding>() {
 
     override fun setupViews() {
         helpEntry = HelpOverlayEntryManager(this, binding.sosRoot, javaClass.simpleName, null)
-        binding.btnSosStop.setOnClickListener { stopAndLeave() }
+        binding.btnSosStartStop.setOnClickListener { onStartStopPressed() }
         binding.groupSosMode.addOnButtonCheckedListener(modeCheckedListener)
-        viewModel.resolveInitialMode(intent?.getStringExtra(EXTRA_MODE)?.let(SosMode::fromNameOrDefault))
+        viewModel.refreshTorchAvailability(this)
+        val requested = intent?.getStringExtra(EXTRA_MODE)?.let(SosMode::fromNameOrDefault)
+        // S5141 ADR-2: a mode in the intent is a start already made on the watch, so it needs no press here.
+        if (viewModel.resolveInitialMode(requested) && requested != null) {
+            SosService.start(this, requested)
+        }
     }
 
     override fun observeData() {
         collectOnLifecycle(viewModel.mode) { mode -> mode?.let(::applyMode) }
-        collectOnLifecycle(viewModel.isLit) { lit -> renderStrobe(lit) }
+        collectOnLifecycle(viewModel.running) { renderState() }
+        collectOnLifecycle(viewModel.soundAvailable) { renderState() }
+        collectOnLifecycle(viewModel.torchAvailable) { renderState() }
+        collectOnLifecycle(viewModel.isLit) { renderState() }
     }
 
-    /** Leaving by the system back gesture must end the signal too - a hidden siren is not a paused one. */
+    /**
+     * Leaving by the system back gesture must end the signal too - a hidden siren is not a paused one.
+     * S5141: only a signal that runs is stopped, so leaving an idle screen sends the watch nothing.
+     */
     override fun onDestroy() {
         helpEntry?.release()
         helpEntry = null
         binding.groupSosMode.removeOnButtonCheckedListener(modeCheckedListener)
-        binding.btnSosStop.setOnClickListener(null)
+        binding.btnSosStartStop.setOnClickListener(null)
         applyWindowBrightness(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE)
-        if (isFinishing && !stopRequested) {
+        if (isFinishing && !stopRequested && viewModel.running.value != null) {
             viewModel.requestStopEverywhere()
             SosService.stop(this)
         }
         super.onDestroy()
     }
 
-    /**
-     * Sends the mode to the service and reflects it in the chip group.
-     *
-     * The service is re-started rather than asked to change: both halves of the signal are idempotent,
-     * so one entry point both starts and reshapes it, and there is no second command to keep in step.
-     */
+    /** Reflects the chosen mode in the chip group; starting anything is the Start button's job (ADR-1). */
     private fun applyMode(mode: SosMode) {
         val target = buttonIdOf(mode)
         if (binding.groupSosMode.checkedButtonId != target) {
             binding.groupSosMode.check(target)
         }
+        renderState()
+    }
+
+    private fun onStartStopPressed() {
+        if (viewModel.running.value != null) {
+            stopAndLeave()
+        } else {
+            viewModel.confirmStart()?.let { mode -> SosService.start(this, mode) }
+        }
+    }
+
+    /**
+     * One render for every input, because each of them - the running mode, the chosen mode, the two
+     * availabilities and the strobe phase - changes what more than one view shows.
+     */
+    private fun renderState() {
+        val running = viewModel.running.value
+        val chosen = viewModel.mode.value
+        val soundAvailable = viewModel.soundAvailable.value
+        val lightRunning = running?.engagesLight == true
         // A mode without light leaves the window at its resting colour rather than at whatever phase
         // the previous mode was in when it was switched.
-        if (!mode.engagesLight) {
-            renderStrobe(lit = false)
-        }
+        renderStrobe(lightRunning && viewModel.isLit.value)
         applyWindowBrightness(
-            if (mode.engagesLight) MAX_BRIGHTNESS else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            if (lightRunning) MAX_BRIGHTNESS else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
         )
-        SosService.start(this, mode)
+        binding.btnSosStartStop.setText(if (running != null) R.string.sos_stop_action else R.string.sos_start_action)
+        binding.btnSosStartStop.isEnabled = running != null || (chosen != null && viewModel.canStart(chosen))
+        binding.btnSosModeSoundOnly.isEnabled = soundAvailable || running == SosMode.SOUND_ONLY
+        renderOutputStatus(soundAvailable, viewModel.torchAvailable.value)
+    }
+
+    /** Contract SOS-SIGNAL rule 5: each unavailable output named on its own line, with its reason. */
+    private fun renderOutputStatus(soundAvailable: Boolean, torchAvailable: Boolean) {
+        val lines = buildList {
+            if (!torchAvailable) add(getString(R.string.sos_torch_unavailable))
+            if (!soundAvailable) add(getString(R.string.sos_sound_unavailable))
+        }
+        binding.tvSosOutputStatus.text = lines.joinToString(separator = "\n")
+        binding.tvSosOutputStatus.visibility = if (lines.isEmpty()) View.GONE else View.VISIBLE
     }
 
     /**
@@ -130,8 +173,14 @@ class SosActivity : BaseActivity<ActivitySosBinding>() {
      * the window is the whole of the restore.
      */
     private fun applyWindowBrightness(value: Float) {
+        // renderState runs on every strobe span; rewriting the window attributes that often relayouts the
+        // window for nothing.
+        if (appliedBrightness == value) return
+        appliedBrightness = value
         window.attributes = window.attributes.apply { screenBrightness = value }
     }
+
+    private var appliedBrightness: Float? = null
 
     private fun renderStrobe(lit: Boolean) {
         binding.viewSosFlash.visibility = if (lit) View.VISIBLE else View.GONE

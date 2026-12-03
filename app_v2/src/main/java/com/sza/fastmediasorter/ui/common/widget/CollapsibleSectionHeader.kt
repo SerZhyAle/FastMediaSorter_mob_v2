@@ -26,6 +26,9 @@ import com.sza.fastmediasorter.core.util.AnimationPolicy
  *
  * The view owns only its visual expanded state and emits changes to the caller.
  * Persistence and content-container visibility stay outside this component.
+ *
+ * S5179: the toggle surface ([headerRow]) is an empty view under the header content, not its parent,
+ * so the help button and the trailing control are its siblings with targets of their own.
  */
 class CollapsibleSectionHeader @JvmOverloads constructor(
     context: Context,
@@ -33,7 +36,8 @@ class CollapsibleSectionHeader @JvmOverloads constructor(
     defStyleAttr: Int = 0,
 ) : LinearLayout(context, attrs, defStyleAttr), HelpableRow {
 
-    private val headerRow: LinearLayout
+    private val headerRow: View
+    private val contentRow: LinearLayout
     private val helpIcon: ImageButton
     private val help: HelpRowDelegate
     private val chevronView: ImageView
@@ -63,6 +67,7 @@ class CollapsibleSectionHeader @JvmOverloads constructor(
         LayoutInflater.from(context).inflate(R.layout.view_collapsible_section_header, this, true)
 
         headerRow = findViewById(R.id.csh_headerRow)
+        contentRow = findViewById(R.id.csh_content)
         helpIcon = findViewById(R.id.csh_iconHelp)
         help = HelpRowDelegate(helpIcon, "CollapsibleSectionHeader")
         chevronView = findViewById(R.id.csh_chevron)
@@ -72,6 +77,8 @@ class CollapsibleSectionHeader @JvmOverloads constructor(
         summaryView = findViewById(R.id.csh_summary)
         trailingSlot = findViewById(R.id.csh_trailingSlot)
         defaultHeaderBackground = headerRow.background
+        // The row, not the widget root, is the node a screen reader lands on, so heading navigation needs it there.
+        ViewCompat.setAccessibilityHeading(headerRow, true)
         forwardNextFocusIds()
 
         applyAttributes(attrs, defStyleAttr)
@@ -219,7 +226,7 @@ class CollapsibleSectionHeader @JvmOverloads constructor(
      * becomes lower than that control plus this padding.
      */
     fun setHeaderPadding(horizontalPx: Int, verticalPx: Int) {
-        headerRow.setPadding(horizontalPx, verticalPx, horizontalPx, verticalPx)
+        contentRow.setPadding(horizontalPx, verticalPx, horizontalPx, verticalPx)
     }
 
     /**
@@ -342,11 +349,11 @@ class CollapsibleSectionHeader @JvmOverloads constructor(
             ) {
                 val horizontal = typedArray.getDimensionPixelSize(
                     R.styleable.CollapsibleSectionHeader_csh_headerPaddingHorizontal,
-                    headerRow.paddingLeft,
+                    contentRow.paddingLeft,
                 )
                 val vertical = typedArray.getDimensionPixelSize(
                     R.styleable.CollapsibleSectionHeader_csh_headerPaddingVertical,
-                    headerRow.paddingTop,
+                    contentRow.paddingTop,
                 )
                 setHeaderPadding(horizontal, vertical)
             }

@@ -32,17 +32,32 @@ class ResourcePasswordManager(
      * Check PIN and execute custom action on success.
      *
      * @param resource The protected resource
+     * @param onDismissedWithoutPin Callback invoked when the dialog goes away without a correct PIN
      * @param onPasswordValidated Callback invoked when PIN is correct
      */
-    fun checkResourcePin(resource: MediaResource, onPasswordValidated: () -> Unit) {
+    fun checkResourcePin(
+        resource: MediaResource,
+        onDismissedWithoutPin: () -> Unit = {},
+        onPasswordValidated: () -> Unit,
+    ) {
         showPinDialog(
             title = resource.name,
             correctPin = resource.accessPin ?: "",
             onSuccess = {
                 Timber.d("PIN validated for resource action: ${resource.name}")
                 onPasswordValidated()
-            }
+            },
+            onDismissedWithoutPin = onDismissedWithoutPin,
         )
+    }
+
+    /** Runs [action] at once for an open resource and after the PIN for a protected one. */
+    fun runBehindPin(resource: MediaResource, action: () -> Unit) {
+        if (resource.isPinProtected) {
+            checkResourcePin(resource, onPasswordValidated = action)
+        } else {
+            action()
+        }
     }
     
     /**
@@ -90,12 +105,19 @@ class ResourcePasswordManager(
      * @param title Dialog title (usually resource name)
      * @param correctPin Expected PIN
      * @param onSuccess Callback when PIN is correct
+     * @param onDismissedWithoutPin Callback when the dialog goes away without a correct PIN
      */
     private fun showPinDialog(
         title: String,
         correctPin: String,
-        onSuccess: () -> Unit
+        onSuccess: () -> Unit,
+        onDismissedWithoutPin: () -> Unit = {},
     ) {
+        // SOURCE-PIN 0.1 rule 3: with no PIN to compare against, an empty entry must not open anything.
+        if (correctPin.isBlank()) {
+            showPinMissingDialog(title, onDismissedWithoutPin)
+            return
+        }
         // Inflate dialog layout
         val dialogView = layoutInflater.inflate(R.layout.dialog_access_password, null)
         val etPassword = dialogView.findViewById<TextInputEditText>(R.id.etPassword)
@@ -113,13 +135,17 @@ class ResourcePasswordManager(
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.performClick()
         }
 
+        var validated = false
+        // Dismiss rather than cancel: the Cancel button and the keyboard's dismiss key never raise a cancel.
+        dialog.setOnDismissListener { if (!validated) onDismissedWithoutPin() }
+
         dialog.setOnShowListener {
             val okButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
             okButton.setOnClickListener {
                 val enteredPin = etPassword.text.toString()
                 
                 if (enteredPin == correctPin) {
-                    // PIN correct - dismiss and proceed
+                    validated = true
                     dialog.dismiss()
                     onSuccess()
                 } else {
@@ -135,7 +161,20 @@ class ResourcePasswordManager(
                 android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
             )
         }
-        
+
+        dialog.showBoundToHost(context)
+    }
+
+    /** Says why a resource whose PIN data is gone stays locked; the requested action is not run. */
+    private fun showPinMissingDialog(title: String, onDismissed: () -> Unit) {
+        Timber.w("PIN data missing, resource stays locked: $title")
+        val dialog = MaterialAlertDialogBuilder(context)
+            .setTitle(title)
+            .setMessage(R.string.pin_data_missing_message)
+            .setPositiveButton(R.string.ok, null)
+            .create()
+        DialogKeyboardDelegate.applyTo(dialog) { dialog.dismiss() }
+        dialog.setOnDismissListener { onDismissed() }
         dialog.showBoundToHost(context)
     }
 }

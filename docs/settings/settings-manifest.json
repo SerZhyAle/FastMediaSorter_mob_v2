@@ -986,9 +986,9 @@
       "destination": "OPERATIONS",
       "layout": "fragment_settings_destinations",
       "kind": "TOGGLE_ROW",
-      "titleEn": "Auto-download incoming links",
-      "titleRu": "При получении ссылки - скачать",
-      "titleUk": "Під час отримання посилання - завантажити"
+      "titleEn": "Download incoming links",
+      "titleRu": "При получении ссылки - предложить скачать",
+      "titleUk": "Під час отримання посилання - запропонувати завантажити"
     },
     {
       "key": "rowLinkAutodownloadOpenInPlayer",
@@ -1259,6 +1259,26 @@
       "titleEn": "Video pre-cache size",
       "titleRu": "Размер предварительного кэша видео",
       "titleUk": "Розмір попереднього кешу відео"
+    },
+    {
+      "key": "actvStreamingCleanup",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "fragment_settings_general",
+      "kind": "SPINNER",
+      "titleEn": "Streaming cache cleanup",
+      "titleRu": "Очистка кэша стриминга",
+      "titleUk": "Очищення кешу стримінгу"
+    },
+    {
+      "key": "actvStreamingTtl",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "fragment_settings_general",
+      "kind": "SPINNER",
+      "titleEn": "Streaming cache TTL",
+      "titleRu": "Срок хранения кэша стриминга",
+      "titleUk": "Термін зберігання кешу стримінгу"
     },
     {
       "key": "actvSyncInterval",

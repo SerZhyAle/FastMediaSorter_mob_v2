@@ -9,7 +9,6 @@ import android.os.ParcelFileDescriptor
 import android.view.MotionEvent
 import android.view.View
 import androidx.core.view.isVisible
-import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.sza.fastmediasorter.R
@@ -160,34 +159,77 @@ class PdfViewerManager(
 
     // Text selection mode overlay manager
     private val pdfTextSelectionManager = PdfTextSelectionManager(
-        root               = root,
-        safeViews          = safeViews,
+        root = root,
+        safeViews = safeViews,
         settingsRepository = settingsRepository,
-        coroutineScope     = coroutineScope,
+        coroutineScope = coroutineScope,
         translationManager = translationManager,
-        pdfDispatcher      = pdfDispatcher,
-        onTranslateResult  = { showTranslationCard(it) },
-        onError            = { callback.showError(it) },
-        onReadAloud        = { text -> speakText(text) }
+        pdfDispatcher = pdfDispatcher,
+        onTranslateResult = { showTranslationCard(it) },
+        onError = { callback.showError(it) },
+        onReadAloud = { text -> speakText(text) }
     )
 
     // TTS delegate for "Read Aloud" feature
     private val pdfTtsDelegate = PdfTtsDelegate(
-        context                = root.context,
-        coroutineScope         = coroutineScope,
+        context = root.context,
+        coroutineScope = coroutineScope,
         pdfTextSelectionManager = pdfTextSelectionManager
     )
 
     // Delegate for link detection, tap-to-open, search, OCR text copy, and Google Lens sharing
     private val pdfLinkAndSearchManager = PdfLinkAndSearchManager(
-        root               = root,
-        safeViews          = safeViews,
+        root = root,
+        safeViews = safeViews,
         settingsRepository = settingsRepository,
-        coroutineScope     = coroutineScope,
+        coroutineScope = coroutineScope,
         translationManager = translationManager,
         getCurrentPageIndex = { currentPdfPageIndex },
-        onError            = { callback.showError(it) },
+        onError = { callback.showError(it) },
         onShareToGoogleLens = { file -> callback.shareFileToGoogleLens(file) }
+    )
+
+    // The page asked for last: [currentPdfPageIndex] follows only once its render is on screen.
+    private var requestedPageIndex = 0
+
+    private val findHost = object : PdfFindHost {
+        override val pageCount get() = pdfPageCount
+        override val documentPath get() = currentPdfPath
+        override val isScrollMode get() = isInScrollMode()
+        override val requestedPage get() = if (isInScrollMode()) currentPdfPageIndex else requestedPageIndex
+        override val renderedPage get() = currentPdfPageIndex
+
+        override fun turnToPage(pageIndex: Int) {
+            stopTtsOnPageChange()
+            showPdfPage(pageIndex)
+        }
+
+        override fun scrollToPage(pageIndex: Int) = scrollToPdfPage(pageIndex)
+
+        override suspend fun nativeMarks(pageIndex: Int, query: String): List<List<PdfMarkBox>> {
+            val wrapper = rendererWrapper
+            return if (Build.VERSION.SDK_INT >= PdfNativeTextLayout.API_NATIVE_PDF_TEXT && wrapper != null) {
+                withContext(pdfDispatcher) { wrapper.findNativeMarks(pageIndex, query) }
+            } else {
+                emptyList()
+            }
+        }
+
+        override fun reportTextlessDocument() =
+            callback.showError(root.context.getString(R.string.pdf_search_document_no_text))
+    }
+
+    /** Find in the open document; the search panel drives it directly. */
+    internal val findManager = PdfFindManager(
+        safeViews = safeViews,
+        textSource = rendererPageTextSource(
+            scope = coroutineScope,
+            wrapper = { rendererWrapper },
+            renderDispatcher = pdfDispatcher,
+            settingsRepository = settingsRepository,
+            translationManager = translationManager,
+        ),
+        host = findHost,
     )
 
     init {
@@ -278,8 +320,9 @@ class PdfViewerManager(
             scrollViewLayoutParams.height = android.widget.LinearLayout.LayoutParams.MATCH_PARENT
             scrollViewLayoutParams.setMargins(0, 0, 0, 0)
 
-            safeViews.translationOverlay.setCardBackgroundColor(android.graphics.Color.parseColor("#FF000000")) // Opaque black
-
+            safeViews.translationOverlay.setCardBackgroundColor(
+                android.graphics.Color.parseColor("#FF000000")
+            ) // Opaque black
         } else {
             // Compact mode: wrap_content with maxHeight=300dp, margin, semi-transparent
             layoutParams.width = android.widget.FrameLayout.LayoutParams.MATCH_PARENT
@@ -294,8 +337,9 @@ class PdfViewerManager(
             scrollViewLayoutParams.height = maxHeightPx
             scrollViewLayoutParams.setMargins(0, 0, 0, 0)
 
-            safeViews.translationOverlay.setCardBackgroundColor(android.graphics.Color.parseColor("#B0000000")) // Semi-transparent
-
+            safeViews.translationOverlay.setCardBackgroundColor(
+                android.graphics.Color.parseColor("#B0000000")
+            ) // Semi-transparent
         }
 
         safeViews.translationOverlay.layoutParams = layoutParams
@@ -319,9 +363,12 @@ class PdfViewerManager(
             .setPositiveButton(com.sza.fastmediasorter.R.string.goto_page_button) { dialog, _ ->
                 val pageNumber = editText.text.toString().toIntOrNull()
                 if (pageNumber != null && pageNumber in 1..pdfPageCount) {
+                    stopTtsOnPageChange()
                     showPdfPage(pageNumber - 1) // Convert to 0-based index
                 } else {
-                    callback.showError(context.getString(com.sza.fastmediasorter.R.string.invalid_page_number, pdfPageCount))
+                    callback.showError(
+                        context.getString(com.sza.fastmediasorter.R.string.invalid_page_number, pdfPageCount)
+                    )
                 }
                 dialog.dismiss()
             }
@@ -360,6 +407,8 @@ class PdfViewerManager(
         // renderer is retired.
         pageRenderJob?.cancel()
         pageRenderJob = null
+        // Re-showing the same document keeps the reading going; a switch must not speak the old one.
+        if (currentPdfPath != mediaFile.path) stopTtsOnPageChange()
         closePdfRenderer()
         // S1327: closePdfRenderer leaves the PhotoView image in place, so the next document's first page
         // would capture the previous document's zoom off the stale drawable and re-apply it. Dropping the
@@ -367,7 +416,8 @@ class PdfViewerManager(
         safeViews.photoView.setImageBitmap(null)
         carriedPageMatrix.reset()
         hasCarriedPageMatrix = false
-        pdfLinkAndSearchManager.clearUrlCache()
+        pdfLinkAndSearchManager.clearDocumentState()
+        findManager.onDocumentChanged()
         // Translation cache is intentionally NOT cleared - preserves translations when switching files.
         val isNetworkFile = mediaFile.path.startsWith("smb://") || mediaFile.path.startsWith("sftp://") || mediaFile.path.startsWith("ftp://") || mediaFile.path.startsWith("https://")
         val loadingToastJob = coroutineScope.launch(Dispatchers.Main) {
@@ -465,6 +515,7 @@ class PdfViewerManager(
                                 safeViews.btnPdfPrevPage.isVisible = !isSinglePage
                                 safeViews.btnPdfNextPage.isVisible = !isSinglePage
                                 safeViews.tvPdfPageIndicatorOrNull?.isVisible = !isSinglePage
+                                PdfLinkSupportNotice.showOnce(root.context)
                             } else {
                                 safeViews.tvPdfPageIndicatorOrNull?.text = root.context.getString(R.string.pdf_empty)
                             }
@@ -572,8 +623,11 @@ class PdfViewerManager(
         val wrapper = rendererWrapper ?: return
         val cache = bitmapCache ?: return
         val adapter = PdfPageAdapter(
-            rendererWrapper = wrapper, bitmapCache = cache, coroutineScope = coroutineScope,
+            rendererWrapper = wrapper,
+            bitmapCache = cache,
+            coroutineScope = coroutineScope,
             renderWidth = root.resources.displayMetrics.widthPixels,
+            pageViewListener = findManager,
         ).also { it.setColorFilter(PdfColorConversion.getColorFilter(currentColorMode)) }
         pdfPageAdapter = adapter
         val layoutManager = LinearLayoutManager(root.context, LinearLayoutManager.VERTICAL, false)
@@ -585,6 +639,7 @@ class PdfViewerManager(
                 val firstVisible = layoutManager.findFirstCompletelyVisibleItemPosition()
                 val visiblePage = if (firstVisible >= 0) firstVisible else layoutManager.findFirstVisibleItemPosition()
                 if (visiblePage >= 0 && visiblePage != currentPdfPageIndex) {
+                    stopTtsOnPageChange()
                     currentPdfPageIndex = visiblePage
                     safeViews.tvPdfPageIndicatorOrNull?.text = "${visiblePage + 1} / $pdfPageCount"
                     saveCurrentPagePosition()
@@ -605,6 +660,7 @@ class PdfViewerManager(
         // zoom across it would restore a matrix into a view the user asked to see afresh.
         carriedPageMatrix.reset()
         hasCarriedPageMatrix = false
+        findManager.onViewsReplaced()
 
         // Persist preference
         coroutineScope.launch(ioDispatcher) {
@@ -665,15 +721,21 @@ class PdfViewerManager(
         currentPdfPageIndex = currentPdfPageIndex,
         coroutineScope = coroutineScope,
         isScrollMode = isScrollMode,
-        onPageScrollSelected = { page ->
-            val layoutManager = safeViews.pdfScrollRecyclerView.layoutManager as? LinearLayoutManager
-            layoutManager?.scrollToPositionWithOffset(page, 0)
-            currentPdfPageIndex = page
-            safeViews.tvPdfPageIndicatorOrNull?.text = "${page + 1} / $pdfPageCount"
-            saveCurrentPagePosition()
+        onPageScrollSelected = ::scrollToPdfPage,
+        onPagePicked = { page ->
+            stopTtsOnPageChange()
+            showPdfPage(page)
         },
-        onPagePicked = ::showPdfPage,
     )
+
+    private fun scrollToPdfPage(page: Int) {
+        stopTtsOnPageChange()
+        val layoutManager = safeViews.pdfScrollRecyclerView.layoutManager as? LinearLayoutManager
+        layoutManager?.scrollToPositionWithOffset(page, 0)
+        currentPdfPageIndex = page
+        safeViews.tvPdfPageIndicatorOrNull?.text = "${page + 1} / $pdfPageCount"
+        saveCurrentPagePosition()
+    }
 
     /** Toggle translation on/off for current PDF page */
     fun toggleTranslation() {
@@ -708,7 +770,7 @@ class PdfViewerManager(
     fun extractTextFromCurrentPage() {
         pdfLinkAndSearchManager.extractTextFromCurrentPage(
             currentBitmap = currentPageBitmap,
-            onOcrResult   = { callback.displayOcrText(it) }
+            onOcrResult = { callback.displayOcrText(it) }
         )
     }
 
@@ -732,7 +794,10 @@ class PdfViewerManager(
         pdfTtsDelegate.speakText(text)
     }
 
-    /** Stop TTS when user navigates to another page. */
+    /**
+     * Stop TTS when the displayed page or document changes. Not called from showPdfPage,
+     * which also restores the current page after rotation.
+     */
     fun stopTtsOnPageChange() {
         pdfTtsDelegate.stop()
     }
@@ -756,6 +821,7 @@ class PdfViewerManager(
             pdfTextSelectionManager.exitTextSelectionMode()
         }
         safeViews.photoView.removeOnLayoutChangeListener(rotationCarryLayoutListener)
+        findManager.onViewsReplaced()
         super.rebindLayoutRoot(newRoot)
         safeViews.rebindRoot(newRoot)
         pdfTextSelectionManager.rebindLayoutRoot(newRoot)
@@ -771,7 +837,8 @@ class PdfViewerManager(
         pageRenderJob?.cancel()
         pageRenderJob = null
 
-        pdfLinkAndSearchManager.clearUrlCache()
+        pdfLinkAndSearchManager.clearDocumentState()
+        findManager.onDocumentChanged()
 
         // Detach adapter BEFORE closing renderer to trigger onViewRecycled → cancel render jobs (C1 fix)
         safeViews.pdfScrollRecyclerView.adapter = null
@@ -866,6 +933,8 @@ class PdfViewerManager(
         if (pdfRenderer == null || pdfPageCount == 0) return
         if (index < 0 || index >= pdfPageCount) return
 
+        requestedPageIndex = index
+
         // Cancel previous render job to prevent race condition (C2 fix)
         pageRenderJob?.cancel()
 
@@ -930,6 +999,7 @@ class PdfViewerManager(
                     swapRenderedPageBitmap(bitmap, index)
 
                     currentPdfPageIndex = index
+                    findManager.onPageRendered(index)
                     safeViews.tvPdfPageIndicatorOrNull?.text = "${index + 1} / $pdfPageCount"
 
                     // Hide progress bar AFTER page is fully rendered and displayed
@@ -974,7 +1044,6 @@ class PdfViewerManager(
         safeViews.pdfFullscreenPhotoView?.setImageBitmap(bitmap)
         safeViews.pdfFullscreenPhotoView?.setScale(1f, true)
         safeViews.pdfFullscreenOverlay?.isVisible = true
-
     }
 
     /** Public entry to PDF page-fullscreen, reachable from the overflow `menu_fullscreen` item. Decouples fullscreen from the long-press gesture, which now opens text selection. */
@@ -992,7 +1061,6 @@ class PdfViewerManager(
 
         // Restore UI elements
         callback.onExitFullscreenMode()
-
     }
 
     /** Check if fullscreen mode is active (for back button handling) */
@@ -1069,9 +1137,9 @@ class PdfViewerManager(
         ).show()
         val point = if (!x.isNaN() && !y.isNaN()) android.graphics.PointF(x, y) else null
         pdfTextSelectionManager.enterTextSelectionMode(
-            pageIndex          = currentPdfPageIndex,
-            currentBitmap      = currentPageBitmap,
-            pdfRenderer        = pdfRenderer,
+            pageIndex = currentPdfPageIndex,
+            currentBitmap = currentPageBitmap,
+            pdfRenderer = pdfRenderer,
             point
         )
     }
@@ -1153,28 +1221,15 @@ class PdfViewerManager(
         }
     }
 
-    /** Search for text in current PDF page. Returns total number of matches found on current page. Note: Searches only in current page's cached OCR/translation text. */
-    suspend fun searchInPdf(query: String): Int =
-        pdfLinkAndSearchManager.searchInPdf(query, currentPdfPath, currentPdfPageIndex)
-
-    /** Navigate to next search result (highlights on screen). */
-    fun nextSearchResult() = pdfLinkAndSearchManager.nextSearchResult()
-
-    /** Navigate to previous search result. */
-    fun previousSearchResult() = pdfLinkAndSearchManager.previousSearchResult()
-
-    /** Get current search state as (currentIndex+1, totalMatches, query). */
-    fun getSearchState(): Triple<Int, Int, String> = pdfLinkAndSearchManager.getSearchState()
-
     /** Called on single-tap in page mode. Delegates to [PdfLinkAndSearchManager]. Returns true if a link was found and opened. */
     fun handlePdfTap(tapX: Float, tapY: Float): Boolean =
         pdfLinkAndSearchManager.handlePdfTap(
-            tapX               = tapX,
-            tapY               = tapY,
-            currentPageIndex   = currentPdfPageIndex,
-            currentBitmap      = currentPageBitmap,
-            isScrollMode       = isScrollMode,
-            pdfRendererActive  = pdfRenderer != null
+            tapX = tapX,
+            tapY = tapY,
+            currentPageIndex = currentPdfPageIndex,
+            currentBitmap = currentPageBitmap,
+            isScrollMode = isScrollMode,
+            pdfRendererActive = pdfRenderer != null
         )
 
     /** Share current PDF page to Google Lens for visual search/text recognition. Saves current page bitmap to temp file and delegates to activity callback. */

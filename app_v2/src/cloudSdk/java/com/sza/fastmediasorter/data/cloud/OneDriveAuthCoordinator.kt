@@ -317,6 +317,7 @@ class OneDriveAuthCoordinator(
         callback: (AuthResult) -> Unit
     ) {
         Timber.d("OneDrive signInInternal: starting interactive login, scopes=${SCOPES.toList()}")
+        Timber.d("S5105: interactive OneDrive sign-in on upgraded MSAL")
         val signInCallback = object : AuthenticationCallback {
             override fun onSuccess(authenticationResult: IAuthenticationResult) {
                 applicationScope.launch(Dispatchers.Main) {
@@ -401,6 +402,7 @@ class OneDriveAuthCoordinator(
         }
 
         val scopesToUse = scopes.ifEmpty { SCOPES }
+        Timber.d("S5105: silent OneDrive token acquisition on upgraded MSAL")
 
         @Suppress("DEPRECATION")
         app.acquireTokenSilentAsync(

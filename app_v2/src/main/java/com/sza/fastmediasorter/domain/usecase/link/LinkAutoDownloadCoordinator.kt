@@ -11,9 +11,11 @@ import com.sza.fastmediasorter.data.link.cookie.registrableDomainOrNull
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.SaveFallbackReason
 import com.sza.fastmediasorter.domain.model.link.MediaQualityPreference
+import com.sza.fastmediasorter.domain.model.link.QualityFallback
 import com.sza.fastmediasorter.domain.repository.AuthSessionRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.link.streaming.PipelineOutcome
+import com.sza.fastmediasorter.domain.usecase.link.streaming.StreamRefusal
 import com.sza.fastmediasorter.domain.usecase.link.streaming.StreamingPipeline
 import kotlinx.coroutines.flow.first
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -149,7 +151,7 @@ class LinkAutoDownloadCoordinator @Inject constructor(
     }
 
     suspend fun handle(url: String, callbacks: Callbacks, accountId: String? = null): Result {
-        val settings = settingsRepository.getSettings().first()
+        val settings = settingsRepository.getSettings().first().forCurrentRun()
         if (!settings.linkAutoDownloadEnabled) {
             return Result.Failed.Other(IllegalStateException("auto_download_disabled"))
         }
@@ -225,7 +227,7 @@ class LinkAutoDownloadCoordinator @Inject constructor(
     }
 
     suspend fun handleBatch(urls: List<String>, callbacks: Callbacks): Result {
-        val settings = settingsRepository.getSettings().first()
+        val settings = settingsRepository.getSettings().first().forCurrentRun()
         if (!settings.linkAutoDownloadEnabled) {
             return Result.Failed.Other(IllegalStateException("auto_download_disabled"))
         }
@@ -532,6 +534,7 @@ class LinkAutoDownloadCoordinator @Inject constructor(
         // S0257: capture the URI of the first successfully saved item so the batch result
         // notification can build a tap-to-open PendingIntent on that file.
         var firstSavedUri: Uri? = null
+        var qualityFallback: QualityFallback? = null
         batch.items.forEachIndexed { index, item ->
             val itemIndex = index + 1
             callbacks.onProgress(
@@ -585,11 +588,13 @@ class LinkAutoDownloadCoordinator @Inject constructor(
                     // S0257: first successful save wins the slot - subsequent saves do not
                     // overwrite it, preserving "first downloaded" semantics for the notification.
                     if (firstSavedUri == null) firstSavedUri = itemResult.openInPlayerUri
+                    qualityFallback = qualityFallback ?: itemResult.qualityFallback
                 }
 
                 is Result.FellBackToDownloads -> {
                     successCount += 1
                     if (firstSavedUri == null) firstSavedUri = itemResult.openInPlayerUri
+                    qualityFallback = qualityFallback ?: itemResult.qualityFallback
                 }
 
                 is Result.BatchCompleted -> failures += Result.BatchFailure(
@@ -611,6 +616,7 @@ class LinkAutoDownloadCoordinator @Inject constructor(
                 successCount = successCount,
                 failures = failures,
                 firstSavedUri = firstSavedUri,
+                qualityFallback = qualityFallback,
             ),
         )
     }
@@ -691,6 +697,7 @@ class LinkAutoDownloadCoordinator @Inject constructor(
                             fileName = writeResult.fileName,
                             mime = outcome.mime,
                             openInPlayerUri = writeResult.destinationUri,
+                            qualityFallback = outcome.qualityFallback,
                         )
                         is LinkDownloadWriter.WriteResult.FellBackToDownloads -> Result.FellBackToDownloads(
                             fileName = writeResult.fileName,
@@ -700,6 +707,7 @@ class LinkAutoDownloadCoordinator @Inject constructor(
                                 SaveFallbackReason.ResourceWriteFailed -> FallbackReason.ResourceWriteFailed
                             },
                             openInPlayerUri = writeResult.destinationUri,
+                            qualityFallback = outcome.qualityFallback,
                         )
                         is LinkDownloadWriter.WriteResult.Failed -> Result.Failed.Other(writeResult.cause)
                         is LinkDownloadWriter.WriteResult.Corrupted -> {
@@ -720,6 +728,7 @@ class LinkAutoDownloadCoordinator @Inject constructor(
             PipelineOutcome.DrmBlocked -> Result.Failed.DrmBlocked
             PipelineOutcome.Disabled -> Result.Failed.StreamingDisabled
             is PipelineOutcome.MuxFailed -> Result.Failed.MuxFailed(codec = outcome.codec)
+            is PipelineOutcome.Refused -> Result.Failed.StreamRefused(outcome.reason)
             is PipelineOutcome.NetworkError -> mapIoError(outcome.cause)
         }
     }
@@ -754,12 +763,14 @@ class LinkAutoDownloadCoordinator @Inject constructor(
             val fileName: String,
             val mime: String,
             val openInPlayerUri: Uri?,
+            val qualityFallback: QualityFallback? = null,
         ) : Result
 
         data class FellBackToDownloads(
             val fileName: String,
             val reason: FallbackReason,
             val openInPlayerUri: Uri?,
+            val qualityFallback: QualityFallback? = null,
         ) : Result
 
         data class BatchCompleted(
@@ -776,6 +787,8 @@ class LinkAutoDownloadCoordinator @Inject constructor(
             // notification uses this URI as its content intent so the batch notification
             // tap opens StandalonePlayerActivity on the first downloaded file.
             val firstSavedUri: Uri? = null,
+            /** Fallback of the first item that had one. */
+            val qualityFallback: QualityFallback? = null,
         ) {
             val failureCount: Int
                 get() = failures.size
@@ -798,6 +811,7 @@ class LinkAutoDownloadCoordinator @Inject constructor(
             data object DrmBlocked : Failed
             data object StreamingDisabled : Failed
             data class MuxFailed(val codec: String) : Failed
+            data class StreamRefused(val reason: StreamRefusal) : Failed
             data class AuthRequired(val host: String, val originalUrl: String) : Failed
             data class SocialPreviewOnly(
                 val host: String,

@@ -53,7 +53,6 @@
     <string name="export_fav_success_title">Export abgeschlossen</string>
     <string name="export_import_file_info">Verwendete Datei: Downloads/FastMediaSorter_export.xml</string>
     <string name="export_logs">Debug-Protokolle exportieren</string>
-    <string name="export_logs_failed">Fehler beim Exportieren der Protokolle</string>
     <string name="export_logs_no_files">Es sind keine Protokolldateien zum Export verfügbar.</string>
     <string name="export_logs_no_share_target">Es ist keine App zum Teilen des Protokollarchivs verfügbar.</string>
     <string name="export_logs_subject">Fast Media Sorter &amp; Organizer Debug-Protokolle</string>

@@ -21,12 +21,6 @@ class LocalToSftpStrategy @Inject constructor(
     private val credentialsResolver: NetworkCredentialsResolver
 ) : TransferStrategy {
 
-    override fun supports(sourceScheme: String?, destScheme: String?): Boolean {
-        val isSourceLocal = sourceScheme == "file" || sourceScheme == "content" || sourceScheme == null
-        val isDestSftp = destScheme == "sftp"
-        return isSourceLocal && isDestSftp
-    }
-
     override suspend fun copy(
         source: Uri,
         destination: Uri,
@@ -91,14 +85,14 @@ class LocalToSftpStrategy @Inject constructor(
         
         return@withContext try {
             inputStream.use { input ->
-                val uploadResult = sftpClient.uploadFile(
-                    connectionInfo = connectionInfo,
-                    remotePath = destRemotePath,
-                    inputStream = input,
-                    fileSize = fileSize,
-                    progressCallback = progressCallback
-                )
-                uploadResult.isSuccess
+                (overwrite || isRemoteNameFree(connectionInfo, destRemotePath)) &&
+                    sftpClient.uploadFile(
+                        connectionInfo = connectionInfo,
+                        remotePath = destRemotePath,
+                        inputStream = input,
+                        fileSize = fileSize,
+                        progressCallback = progressCallback
+                    ).isSuccess
             }
         } catch (e: Exception) {
             e.rethrowIfCancellation()
@@ -106,7 +100,25 @@ class LocalToSftpStrategy @Inject constructor(
             false
         }
     }
-    
+
+    /**
+     * A query that fails refuses the write: an unknown name is not a free one.
+     * The check precedes the write without locking it - the client offers no exclusive create.
+     */
+    private suspend fun isRemoteNameFree(
+        connectionInfo: SftpClient.SftpConnectionInfo,
+        remotePath: String
+    ): Boolean = sftpClient.exists(connectionInfo, remotePath).fold(
+        onSuccess = { exists ->
+            if (exists) Timber.w("LocalToSftpStrategy.copy: Destination already exists: $remotePath")
+            !exists
+        },
+        onFailure = { error ->
+            Timber.e(error, "LocalToSftpStrategy.copy: Cannot check destination, upload refused: $remotePath")
+            false
+        }
+    )
+
     /**
      * Extract remote path from SFTP URI
      * Example: sftp://server:22/path/to/file.txt -> /path/to/file.txt

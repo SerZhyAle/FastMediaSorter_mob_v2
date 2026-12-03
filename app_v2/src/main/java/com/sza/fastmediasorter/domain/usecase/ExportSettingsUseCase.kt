@@ -48,6 +48,32 @@ class ExportSettingsUseCase @Inject constructor(
     }
 
     /**
+     * True when Downloads already holds the export file. A failed check answers true: the caller then asks before
+     * replacing, so an unreadable collection can never lead to a silent delete.
+     */
+    suspend fun backupExists(): Boolean = withContext(ioDispatcher) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                context.contentResolver.query(
+                    collection,
+                    arrayOf(MediaStore.Downloads._ID),
+                    "${MediaStore.Downloads.DISPLAY_NAME} = ?",
+                    arrayOf(EXPORT_FILE_NAME),
+                    null,
+                )?.use { cursor -> cursor.count > 0 } ?: true
+            } else {
+                val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                File(downloadsDir, EXPORT_FILE_NAME).exists()
+            }
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            Timber.w(e, "Existing settings backup check failed; the caller asks before replacing")
+            true
+        }
+    }
+
+    /**
      * Write content to Downloads using the appropriate API for the Android version.
      * MediaStore for Android 10+ (API 29+), direct file access below.
      * Returns the content URI (Android 10+) or file path (older).

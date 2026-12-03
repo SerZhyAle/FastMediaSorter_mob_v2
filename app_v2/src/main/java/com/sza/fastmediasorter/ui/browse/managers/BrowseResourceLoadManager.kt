@@ -76,6 +76,8 @@ class BrowseResourceLoadManager(
     private val isLoading: () -> Boolean,
     private val getSettings: suspend () -> AppSettings,
     private val resourceId: Long,
+    // Suspends until the source's PIN is entered; nothing of the source may be read before it returns.
+    private val awaitSourceAccess: suspend (MediaResource) -> Unit,
     private val skipAvailabilityCheck: Boolean,
     private val paginationThreshold: Int,
     // - Job-reference setters (fields owned by BrowseViewModel) -
@@ -148,6 +150,8 @@ class BrowseResourceLoadManager(
                 setLoading(false)
                 return@launch
             }
+
+            awaitSourceAccess(resource)
 
             // Configure ConnectionThrottleManager thread count for this resource
             if (resource.recommendedThreads != null) {

@@ -65,8 +65,7 @@ class ApplyTransferPayloadUseCaseTest {
             credentialsRestored = 0,
             favoritesAdded = 0,
             favoritesSkipped = 0,
-            scheduledOpsAdded = 0,
-            webSessionsRestored = 0
+            scheduledOpsAdded = 0
         )
 
         val result = useCase(

@@ -60,6 +60,8 @@ internal class VideoPlayerLifecycleHelper(
             manager.currentPlayerView?.player = null
             manager.exoPlayer = null
             player.release()
+            // The caption belongs to what this player was playing, and a following non-video file never clears it.
+            manager.playerCallback.onStreamProgramName(null)
             Timber.d("VideoPlayerManager: ExoPlayer released")
         }
 

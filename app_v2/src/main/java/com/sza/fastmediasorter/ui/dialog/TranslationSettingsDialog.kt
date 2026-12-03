@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.domain.delivery.DeliverableSet
 import com.sza.fastmediasorter.domain.models.TranslationFontFamily
 import com.sza.fastmediasorter.domain.models.TranslationFontSize
 import com.sza.fastmediasorter.domain.models.TranslationSessionSettings
+import com.sza.fastmediasorter.domain.ocr.OcrLanguageCatalog
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.delivery.DeliveryEnableInterceptorEntryPoint
@@ -59,12 +60,14 @@ object TranslationSettingsDialog {
             val interfaceLang = settings.language
             var selectedSourceLang = settings.translationSourceLanguage
             var selectedTargetLang = settings.translationTargetLanguage
+            var selectedOcrLang = settings.ocrLanguage
 
             val sourceLanguageCodes = TranslationLanguageCatalog.buildSourceLanguageList(interfaceLang).map { it.code }.toSet()
             val targetLanguageCodes = TranslationLanguageCatalog.buildTargetLanguageList(interfaceLang).map { it.code }.toSet()
 
             val sourceLanguageView = dialogView.findViewById<TextView>(R.id.spinnerSourceLanguage)
             val targetLanguageView = dialogView.findViewById<TextView>(R.id.spinnerTargetLanguage)
+            val ocrLanguageView = dialogView.findViewById<TextView>(R.id.spinnerOcrLanguage)
             val btnSwapLanguages = dialogView.findViewById<android.widget.ImageButton>(R.id.btnSwapLanguages)
             val switchLensStyle = dialogView.findViewById<com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow>(R.id.switchLensStyle)
             // S0567: font size/family dropdowns migrated from raw Spinner to SettingsDropdownRow (ADR-1).
@@ -75,13 +78,24 @@ object TranslationSettingsDialog {
 
             fun updateLanguageViews() {
                 applyLanguageLabel(
-                    context, sourceLanguageView, selectedSourceLang, interfaceLang,
-                    R.string.translation_source_language_and_ocr
+                    context,
+                    sourceLanguageView,
+                    selectedSourceLang,
+                    interfaceLang,
+                    R.string.translation_source_language
                 )
                 applyLanguageLabel(
                     context, targetLanguageView, selectedTargetLang, interfaceLang,
                     R.string.translation_target_language
                 )
+                applyOcrLanguageLabel(context, ocrLanguageView, selectedOcrLang, interfaceLang)
+            }
+
+            ocrLanguageView.setOnClickListener {
+                showOcrLanguagePicker(context, selectedOcrLang, interfaceLang) { code ->
+                    selectedOcrLang = code
+                    updateLanguageViews()
+                }
             }
 
             sourceLanguageView.setOnClickListener {
@@ -162,6 +176,7 @@ object TranslationSettingsDialog {
                             current.copy(
                                 translationSourceLanguage = selectedSourceLang,
                                 translationTargetLanguage = selectedTargetLang,
+                                ocrLanguage = selectedOcrLang,
                                 translationLensStyle = newLensStyle,
                                 enableTranslation = true,
                                 ocrDefaultFontSize = newFontSize.name,
@@ -244,6 +259,41 @@ object TranslationSettingsDialog {
             interfaceLanguage = interfaceLanguage,
             requestKey = requestKey
         ).show(manager, tag)
+    }
+
+    /** Empty [selectedCode] stores "follow the translation source"; every other entry is a catalogue language. */
+    private fun showOcrLanguagePicker(
+        context: Context,
+        selectedCode: String,
+        interfaceLanguage: String,
+        onSelected: (String) -> Unit
+    ) {
+        val displayLocale = Locale.forLanguageTag(interfaceLanguage)
+        val codes = listOf("") + OcrLanguageCatalog.languages.map { it.mlKitCode }
+        val labels = codes.map { ocrLanguageName(context, it, displayLocale) as CharSequence }.toTypedArray()
+        val checked = codes.indexOfFirst { it.equals(selectedCode, ignoreCase = true) }.coerceAtLeast(0)
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.translation_ocr_language)
+            .setSingleChoiceItems(labels, checked) { picker, which ->
+                onSelected(codes[which])
+                picker.dismiss()
+            }
+            .show()
+    }
+
+    private fun applyOcrLanguageLabel(context: Context, view: TextView, code: String, interfaceLanguage: String) {
+        val name = ocrLanguageName(context, code, Locale.forLanguageTag(interfaceLanguage))
+        view.text = name
+        view.contentDescription = "${context.getString(R.string.translation_ocr_language)}: $name"
+    }
+
+    private fun ocrLanguageName(context: Context, code: String, displayLocale: Locale): String {
+        val language = OcrLanguageCatalog.byMlKitCode(code)
+        return when {
+            code.isBlank() -> context.getString(R.string.translation_ocr_language_follow_source)
+            language != null -> OcrLanguageCatalog.displayName(language.tag, displayLocale)
+            else -> code.uppercase(Locale.ROOT)
+        }
     }
 
     private fun applyLanguageLabel(

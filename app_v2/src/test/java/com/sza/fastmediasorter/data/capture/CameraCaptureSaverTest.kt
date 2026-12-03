@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.data.capture
 
 import android.os.Environment
 import com.sza.fastmediasorter.core.clipboard.ImageClipboardWriter
+import com.sza.fastmediasorter.data.transfer.UnifiedFileOperationHandler
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationCategory
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
@@ -11,6 +12,9 @@ import com.sza.fastmediasorter.domain.model.SaveFallbackReason
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
 import com.sza.fastmediasorter.testing.fakes.FakeSettingsRepository
+import com.sza.fastmediasorter.util.CaptureDestinationPolicy
+import io.mockk.coEvery
+import io.mockk.mockk
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
@@ -27,6 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.IOException
 import java.io.OutputStream
 import java.util.concurrent.Executors
 
@@ -51,6 +56,13 @@ class CameraCaptureSaverTest {
         override suspend fun flushNow() {}
     }
 
+    private val fileWriter = FilesystemWriter()
+
+    // The destination folder holds nothing unless a test says otherwise.
+    private val transfer = mockk<UnifiedFileOperationHandler> {
+        coEvery { findFreeName(any(), any()) } coAnswers { Result.success(secondArg<String>()) }
+    }
+
     // S0469 added settingsRepository + imageClipboardWriter. The fake repo keeps the default
     // cameraCaptureCopyToClipboard=false, so the clipboard branch is inert and these routing tests
     // stay focused on the three save destinations.
@@ -59,15 +71,53 @@ class CameraCaptureSaverTest {
         LocalCaptureDestinationWriter(
             context,
             LocalDestinationClassifier(),
-            FilesystemWriter(),
+            fileWriter,
         ),
         noOpStatsSink,
         FakeSettingsRepository(),
         ImageClipboardWriter(context),
+        transfer,
     )
+
+    @Test
+    fun `network upload runs under the name the destination folder has free`() = runTest {
+        coEvery { transfer.findFreeName("smb://host/share", "photo.jpg") } returns Result.success("photo (2).jpg")
+        val target = CameraCaptureTarget.Resource(1L, "NAS", "smb://host/share", ResourceType.SMB)
+        var sentName: String? = null
+
+        val result = saver.save(newTempFile(), "photo.jpg", target) { _, name, _ ->
+            sentName = name
+            true
+        } as SaveResult.Success
+
+        assertEquals("photo (2).jpg", sentName)
+        assertEquals("photo (2).jpg", result.savedName)
+        assertEquals("smb://host/share/photo (2).jpg", result.savedPath)
+    }
+
+    @Test
+    fun `network folder that cannot answer is not written to`() = runTest {
+        coEvery { transfer.findFreeName(any(), any()) } returns Result.failure(IOException("offline"))
+        val target = CameraCaptureTarget.Resource(1L, "NAS", "smb://host/share", ResourceType.SMB)
+        var uploads = 0
+
+        val result = saver.save(newTempFile(), "unasked.jpg", target) { _, _, _ ->
+            uploads++
+            true
+        } as SaveResult.Success
+
+        assertEquals(0, uploads)
+        assertEquals(SaveFallbackReason.ResourceWriteFailed, result.fallbackReason)
+    }
 
     /** Writes both public and non-public categories straight to disk so routing can be asserted. */
     private class FilesystemWriter : LocalDestinationWriter {
+        /** Folders that answer with a failed write, the way an unwritable folder does. */
+        val refused = mutableSetOf<String>()
+
+        /** Folders whose write throws, the way the media store refuses an insert. */
+        val throwing = mutableSetOf<String>()
+
         override suspend fun open(
             destination: LocalDestinationCategory,
             overwrite: Boolean,
@@ -79,6 +129,9 @@ class CameraCaptureSaverTest {
                     destination.displayName,
                 )
             }
+            val path = file.absolutePath.replace('\\', '/')
+            if (throwing.any { path.contains(it) }) throw SecurityException("insert refused: $path")
+            if (refused.any { path.contains(it) }) return Result.failure(IOException("refused: $path"))
             file.parentFile?.mkdirs()
             return Result.success(FilesystemSink(file))
         }
@@ -179,8 +232,9 @@ class CameraCaptureSaverTest {
         assertFalse(temp.exists())
     }
 
+    // No document provider answers this tree, so the SAF write is refused.
     @Test
-    fun `local SAF resource stays on local writer path`() = runTest {
+    fun `refusing SAF folder hands over to the camera folder without upload`() = runTest {
         val temp = newTempFile()
         val target = CameraCaptureTarget.Resource(
             id = 6L,
@@ -193,8 +247,68 @@ class CameraCaptureSaverTest {
             error("upload must not run for a local SAF resource")
         }
 
-        assertEquals(SaveResult.Failure.Generic, result)
+        assertLandedInCamera(result as SaveResult.Success, "saf.jpg")
         assertFalse(temp.exists())
+    }
+
+    @Test
+    fun `refusing local folder hands over to the camera folder`() = runTest {
+        val temp = newTempFile()
+        fileWriter.refused += LOCKED_ROOT
+
+        val result = saver.save(temp, "locked.jpg", lockedFolderTarget()) { _, _, _ -> false }
+
+        assertLandedInCamera(result as SaveResult.Success, "locked.jpg")
+        assertFalse(temp.exists())
+    }
+
+    @Test
+    fun `local folder that throws on write hands over to the camera folder`() = runTest {
+        val temp = newTempFile()
+        fileWriter.throwing += LOCKED_ROOT
+
+        val result = saver.save(temp, "revoked.jpg", lockedFolderTarget()) { _, _, _ -> false }
+
+        assertLandedInCamera(result as SaveResult.Success, "revoked.jpg")
+        assertFalse(temp.exists())
+    }
+
+    @Test
+    fun `refusing local folder and camera folder land in Download`() = runTest {
+        val temp = newTempFile()
+        fileWriter.refused += listOf(LOCKED_ROOT, CAMERA_PATH)
+
+        val result = saver.save(temp, "chain.jpg", lockedFolderTarget()) { _, _, _ -> false }
+
+        assertLandedInDownload(result as SaveResult.Success, "chain.jpg")
+    }
+
+    @Test
+    fun `capture refused by the local folder and both default folders stays on disk`() = runTest {
+        val temp = newTempFile()
+        fileWriter.refused += listOf(LOCKED_ROOT, CAMERA_PATH, DOWNLOAD_PATH)
+
+        val result = saver.save(temp, "nowhere.jpg", lockedFolderTarget()) { _, _, _ -> false }
+
+        assertEquals(SaveResult.Failure.Generic, result)
+        assertTrue("the only copy must survive", temp.exists())
+    }
+
+    private fun lockedFolderTarget() = CameraCaptureTarget.Resource(
+        id = 11L,
+        name = "Locked",
+        path = File(context.cacheDir, LOCKED_ROOT).absolutePath,
+        type = ResourceType.LOCAL,
+    )
+
+    private fun assertLandedInCamera(success: SaveResult.Success, name: String) {
+        assertEquals(SaveFallbackReason.ResourceWriteFailed, success.fallbackReason)
+        assertEquals(CaptureDestinationPolicy.CAMERA_FOLDER_LABEL, success.fallbackFolderLabel)
+        assertTrue(
+            "expected DCIM/Camera fallback path, got ${success.savedPath}",
+            success.savedPath.replace('\\', '/').endsWith("$CAMERA_PATH$name"),
+        )
+        assertTrue("expected fallback file on disk", File(success.savedPath).exists())
     }
 
     @Test
@@ -215,12 +329,94 @@ class CameraCaptureSaverTest {
         assertTrue(result is SaveResult.Success)
         val success = result as SaveResult.Success
         assertEquals(SaveFallbackReason.ResourceWriteFailed, success.fallbackReason)
+        assertEquals(CaptureDestinationPolicy.CAMERA_FOLDER_LABEL, success.fallbackFolderLabel)
         assertTrue(
             "expected DCIM/Camera fallback path, got ${success.savedPath}",
             success.savedPath.replace('\\', '/').endsWith("/DCIM/Camera/fail.jpg"),
         )
         assertTrue("expected fallback file on disk", File(success.savedPath).exists())
         assertFalse(temp.exists())
+    }
+
+    @Test
+    fun `refused camera folder saves to Download and names it`() = runTest {
+        val temp = newTempFile()
+        fileWriter.refused += CAMERA_PATH
+
+        val result = saver.save(temp, "dl.jpg", CameraCaptureTarget.CameraFolder) { _, _, _ ->
+            error("upload must not run for camera folder")
+        }
+
+        assertLandedInDownload(result as SaveResult.Success, "dl.jpg")
+        assertFalse(temp.exists())
+    }
+
+    @Test
+    fun `camera folder that throws on write still reaches Download`() = runTest {
+        val temp = newTempFile()
+        fileWriter.throwing += CAMERA_PATH
+
+        val result = saver.save(temp, "thrown.jpg", CameraCaptureTarget.CameraFolder) { _, _, _ -> false }
+
+        assertLandedInDownload(result as SaveResult.Success, "thrown.jpg")
+    }
+
+    @Test
+    fun `failed upload with a refused camera folder lands in Download`() = runTest {
+        val temp = newTempFile()
+        fileWriter.refused += CAMERA_PATH
+        val target = CameraCaptureTarget.Resource(
+            id = 10L,
+            name = "FTP",
+            path = "ftp://host/dir",
+            type = ResourceType.FTP,
+        )
+
+        val result = saver.save(temp, "both.jpg", target) { _, _, _ -> false }
+
+        assertLandedInDownload(result as SaveResult.Success, "both.jpg")
+    }
+
+    @Test
+    fun `capture that no default folder takes stays on disk`() = runTest {
+        val temp = newTempFile()
+        fileWriter.refused += listOf(CAMERA_PATH, DOWNLOAD_PATH)
+
+        val result = saver.save(temp, "lost.jpg", CameraCaptureTarget.CameraFolder) { _, _, _ -> false }
+
+        assertEquals(SaveResult.Failure.Generic, result)
+        assertTrue("the only copy must survive", temp.exists())
+    }
+
+    private fun assertLandedInDownload(success: SaveResult.Success, name: String) {
+        assertEquals(SaveFallbackReason.ResourceWriteFailed, success.fallbackReason)
+        assertEquals(CaptureDestinationPolicy.DOWNLOADS_FOLDER_LABEL, success.fallbackFolderLabel)
+        assertTrue(
+            "expected Download fallback path, got ${success.savedPath}",
+            success.savedPath.replace('\\', '/').endsWith("$DOWNLOAD_PATH$name"),
+        )
+        assertTrue("expected fallback file on disk", File(success.savedPath).exists())
+    }
+
+    @Test
+    fun `failed video upload falls back to the camera folder`() = runTest {
+        val temp = newTempFile()
+        val target = CameraCaptureTarget.Resource(
+            id = 9L,
+            name = "FTP",
+            path = "ftp://host/dir",
+            type = ResourceType.FTP,
+        )
+
+        val result = saver.save(temp, "fail.mp4", target) { _, _, _ -> false }
+
+        assertTrue(result is SaveResult.Success)
+        val success = result as SaveResult.Success
+        assertEquals(SaveFallbackReason.ResourceWriteFailed, success.fallbackReason)
+        assertTrue(
+            "expected DCIM/Camera fallback path, got ${success.savedPath}",
+            success.savedPath.replace('\\', '/').endsWith("/DCIM/Camera/fail.mp4"),
+        )
     }
 
     /**
@@ -255,20 +451,31 @@ class CameraCaptureSaverTest {
     }
 
     @Test
-    fun `upload throwing IOException maps to Io failure`() = runTest {
+    fun `upload throwing IOException hands over to the camera folder`() = runTest {
         val temp = newTempFile()
-        val target = CameraCaptureTarget.Resource(
-            id = 5L,
-            name = "SFTP",
-            path = "sftp://host/dir",
-            type = ResourceType.SFTP,
-        )
 
-        val result = saver.save(temp, "io.jpg", target) { _, _, _ -> throw java.io.IOException("boom") }
+        val result = saver.save(temp, "io.jpg", sftpTarget()) { _, _, _ -> throw IOException("boom") }
 
-        assertEquals(SaveResult.Failure.Io, result)
+        assertLandedInCamera(result as SaveResult.Success, "io.jpg")
         assertFalse(temp.exists())
     }
+
+    @Test
+    fun `upload throwing a runtime error hands over to the camera folder`() = runTest {
+        val temp = newTempFile()
+
+        val result = saver.save(temp, "rt.jpg", sftpTarget()) { _, _, _ -> throw UnsupportedOperationException() }
+
+        assertLandedInCamera(result as SaveResult.Success, "rt.jpg")
+        assertFalse(temp.exists())
+    }
+
+    private fun sftpTarget() = CameraCaptureTarget.Resource(
+        id = 5L,
+        name = "SFTP",
+        path = "sftp://host/dir",
+        type = ResourceType.SFTP,
+    )
 
     /**
      * S1573: the saver must own its dispatcher instead of inheriting the caller's. Every production
@@ -309,5 +516,8 @@ class CameraCaptureSaverTest {
 
     private companion object {
         const val CALLER_THREAD_NAME = "s1573-caller"
+        const val CAMERA_PATH = "/DCIM/Camera/"
+        const val DOWNLOAD_PATH = "/Download/"
+        const val LOCKED_ROOT = "s5187-locked-root"
     }
 }

@@ -51,6 +51,9 @@ class FlashlightShortcutNotifier @Inject constructor(
 
     private val torchCallback = object : CameraManager.TorchCallback() {
         override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+            // Reported before the shown check: the torch is in this state whether or not the entry is drawn,
+            // and the next toggle must start from it.
+            deviceActionHandler.reportTorchState(enabled)
             if (shown) {
                 render(enabled)
             }

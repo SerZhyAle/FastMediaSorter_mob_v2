@@ -1272,7 +1272,7 @@
       "surface": "app.launcher",
       "path": "app_v2/src/main/res/drawable/ic_launcher_monochrome.xml",
       "format": "xml",
-      "sha256": "b6d44d6dadb4fdd77f748def98e157479f034939050df06d9ae817ebd9271fba"
+      "sha256": "49d8cf256582c7cbbc82103bad66cd38c8808c6d160f141f517604f18b0b34af"
     },
     {
       "surface": "app.notification",
@@ -1290,7 +1290,7 @@
       "surface": "app.wear",
       "path": "wear/src/main/res/drawable/ic_launcher_monochrome.xml",
       "format": "xml",
-      "sha256": "b6d44d6dadb4fdd77f748def98e157479f034939050df06d9ae817ebd9271fba"
+      "sha256": "49d8cf256582c7cbbc82103bad66cd38c8808c6d160f141f517604f18b0b34af"
     },
     {
       "surface": "app.notification",

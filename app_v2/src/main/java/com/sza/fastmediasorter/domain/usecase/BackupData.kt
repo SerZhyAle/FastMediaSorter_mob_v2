@@ -24,7 +24,8 @@ data class BackupPayload(
     val resources: List<BackupResource>? = null,
     val favorites: List<BackupFavorite>? = null,
     val scheduledOperations: List<BackupScheduledOperation>? = null,
-    // S0406: secret-bearing sections, nullable so older (v4) backups still deserialize.
+    // S5117: credentials travel without their password or key; site sign-ins are only ever read from a
+    // copy written before v9, and their cookies are ignored on restore.
     val networkCredentials: List<BackupNetworkCredential>? = null,
     val webAuthSessions: List<BackupWebAuthSession>? = null,
     // S1740: Launcher desktop items (shortcuts, gadgets, sections)
@@ -47,22 +48,24 @@ data class BackupPayload(
         // S4238: no bump - [exchangeAccounts] and the exchange fields of [BackupResource] and
         // [BackupScheduledOperation] are additive and null by default, so an older reader ignores them
         // and an older payload reads as "knows nothing" and keeps what the device already holds.
-        const val CURRENT_VERSION = 8
+        // S5115: no bump - [BackupResource.pinRequired] is additive in the same way.
+        // S5117: v8->v9 - the payload carries no secret. An older build must refuse it: its restore takes
+        // a missing credential password as the new value and would blank the one stored on the device.
+        const val CURRENT_VERSION = 9
     }
 }
 
 /**
- * Subset of AppSettings carried by the backup. Since S0406 it includes the default network login
- * ([defaultUser], [defaultPassword]) in plain text.
+ * Subset of AppSettings carried by the backup. The default network login travels; its password is
+ * written by no build since S5117 and is ignored when an older copy carries it.
  */
 data class BackupSettings(
     val isResourceGridMode: Boolean = false,
     val isResourceTableMode: Boolean = false,
     val resourceGridCellSize: String = "MEDIUM",
     val language: String = "en",
-    // S0406: global default network login carried for max portability (plaintext per ADR-2).
     val defaultUser: String = "",
-    val defaultPassword: String = "",
+    val defaultPassword: String? = null,
     val preventSleep: Boolean = true,
     val keepScreenOnPlayer: Boolean = true,
     val showSmallControls: Boolean = false,
@@ -126,6 +129,8 @@ data class BackupSettings(
     // does not enable.
     val enableTranslation: Boolean = AppSettings.DEFAULTS.enableTranslation,
     val translationSourceLanguage: String = "auto",
+    // Empty restores "follow the translation source", the meaning of a backup written before the split.
+    val ocrLanguage: String = "",
     val translationTargetLanguage: String = "ru",
     val translationLensStyle: Boolean = true,
     val enableOcr: Boolean = AppSettings.DEFAULTS.enableOcr,
@@ -605,7 +610,9 @@ data class BackupResource(
     val hostKeyFingerprint: String? = null,
     val altAccessPaths: List<BackupHostPort>? = null,
     val exchangeAccount: String? = null,
-    val exchangeResourceId: String? = null
+    val exchangeResourceId: String? = null,
+    // S5115: true on a PIN-protected resource, so a payload without the PIN restores it locked.
+    val pinRequired: Boolean? = null
 )
 
 /**
@@ -663,9 +670,9 @@ data class BackupFavorite(
 )
 
 /**
- * S0406: serializable network credential including the plaintext password and SSH key.
- * Secrets travel in clear text by owner decision (ADR-2) - the backup file lives in the
- * user's private space. Restored via re-encryption through the Keystore-backed CryptoHelper.
+ * Serializable network credential: server, login and the id resources link to. [password] and
+ * [sshPrivateKey] are only ever filled in a copy written before v9 (S0406) and are ignored on restore
+ * (S5117, SETTINGS-BACKUP 0.1 rule 2).
  */
 data class BackupNetworkCredential(
     val credentialId: String = "",
@@ -677,12 +684,12 @@ data class BackupNetworkCredential(
     val shareName: String? = null,
     val sshPrivateKey: String? = null,
     val accountId: String = "",
-    val password: String = ""
+    val password: String? = null
 )
 
 /**
  * S0406: serializable saved site authorization (cookies) for link downloads.
- * Only active sessions with live cookies are exported; expired cookies are dropped on load.
+ * S5117: written by no build since v9; a copy that still carries it is parsed and its cookies ignored.
  */
 data class BackupWebAuthSession(
     val host: String = "",

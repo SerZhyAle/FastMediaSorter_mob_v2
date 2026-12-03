@@ -448,7 +448,7 @@ Remove-Item install.ps1  # External: Maestro installer
 - **媒体：** ExoPlayer（Media3 1.2.1）
 - **图片加载：** Glide 5.0.9，配合自定义的 NetworkFileModelLoader
 - **网络协议：**
-  - SMB：SMBJ 0.12.1，附带 BouncyCastle（传递依赖）
+  - SMB：SMBJ 0.15.0，附带 BouncyCastle（传递依赖）
   - SFTP：JSch 0.2.26（com.github.mwiede 分支，内置 Ed25519）
   - FTP：Apache Commons Net 3.10.0
 - **云端：** Google Drive API、OneDrive（MSAL）、使用 OAuth 2.0 的 Dropbox API

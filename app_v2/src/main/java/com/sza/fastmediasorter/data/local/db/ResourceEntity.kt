@@ -126,5 +126,10 @@ data class ResourceEntity(
     val exchangeAccount: String? = null,
 
     @ColumnInfo(name = "exchange_resource_id", defaultValue = "NULL")
-    val exchangeResourceId: String? = null
+    val exchangeResourceId: String? = null,
+
+    // S5115, SOURCE-PIN 0.1 rule 3: protected state stored apart from accessPin.
+    // defaultValue="0" matches MIGRATION_64_65.
+    @ColumnInfo(name = "pin_required", defaultValue = "0")
+    val pinRequired: Boolean = false
 )

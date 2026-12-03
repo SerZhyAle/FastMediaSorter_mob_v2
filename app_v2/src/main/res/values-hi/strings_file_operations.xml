@@ -53,7 +53,6 @@
     <string name="export_fav_success_title">निर्यात पूर्ण</string>
     <string name="export_import_file_info">फ़ाइल का उपयोग किया जा रहा है: Downloads/FastMediaSorter_export.xml</string>
     <string name="export_logs">डिबग लॉग निर्यात करें</string>
-    <string name="export_logs_failed">लॉग निर्यात करने में विफल</string>
     <string name="export_logs_no_files">निर्यात के लिए कोई लॉग फ़ाइल उपलब्ध नहीं है</string>
     <string name="export_logs_no_share_target">लॉग संग्रह साझा करने के लिए कोई ऐप उपलब्ध नहीं है</string>
     <string name="export_logs_subject">Fast Media Sorter &amp; Organizer डीबग लॉग</string>

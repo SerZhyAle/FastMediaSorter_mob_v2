@@ -18,12 +18,6 @@ class FtpToLocalStrategy @Inject constructor(
     private val credentialsResolver: NetworkCredentialsResolver
 ) : TransferStrategy {
 
-    override fun supports(sourceScheme: String?, destScheme: String?): Boolean {
-        val isSourceFtp = sourceScheme == "ftp"
-        val isDestLocal = destScheme == "file" || destScheme == "content" || destScheme == null
-        return isSourceFtp && isDestLocal
-    }
-
     override suspend fun copy(
         source: Uri,
         destination: Uri,
@@ -32,13 +26,13 @@ class FtpToLocalStrategy @Inject constructor(
         progressCallback: ByteProgressCallback?
     ): Boolean {
         // Resolve source credentials
-        val sourceCredentials = credentialsResolver.getCredentials(source.toString())
+        val sourceCredentials = credentialsResolver.getCredentials(source.toString(), sourceCredentialsId)
         if (sourceCredentials == null) {
             Timber.e("FtpToLocalStrategy.copy: No credentials for source $source")
             return false
         }
-        
-        val sourceRemotePath = extractRemotePath(source, sourceCredentials.server, sourceCredentials.port)
+
+        val sourceRemotePath = remotePathOf(source)
         
         val outputStream = try {
             when (destination.scheme) {
@@ -62,41 +56,27 @@ class FtpToLocalStrategy @Inject constructor(
             return false
         }
         
-        // Connect to FTP
-        val connectResult = ftpClient.connect(
-            host = sourceCredentials.server,
-            port = sourceCredentials.port,
-            username = sourceCredentials.username,
-            password = sourceCredentials.password
-        )
-        
-        if (connectResult.isFailure) {
-            Timber.e("FtpToLocalStrategy.copy: Connection failed")
-            return false
+        // Own connection: the singleton one is shared with browsing, and a long download on it
+        // would collide with any FTP listing started meanwhile.
+        val downloadResult = outputStream.use { output ->
+            ftpClient.downloadFileWithNewConnection(
+                host = sourceCredentials.server,
+                port = sourceCredentials.port,
+                username = sourceCredentials.username,
+                password = sourceCredentials.password,
+                remotePath = sourceRemotePath,
+                outputStream = output,
+                fileSize = 0L,
+                progressCallback = progressCallback
+            )
         }
-        
-        return try {
-            outputStream.use { output ->
-                val downloadResult = ftpClient.downloadFile(
-                    remotePath = sourceRemotePath,
-                    outputStream = output,
-                    fileSize = 0L,
-                    progressCallback = progressCallback
-                )
-                downloadResult.isSuccess
-            }
-        } finally {
-            ftpClient.disconnect()
+        if (downloadResult.isFailure) {
+            Timber.e(downloadResult.exceptionOrNull(), "FtpToLocalStrategy.copy: download failed for $source")
         }
+        return downloadResult.isSuccess
     }
-    
-    /**
-     * Extract remote path from FTP URI
-     * Example: ftp://server:21/path/to/file.txt -> /path/to/file.txt
-     */
-    private fun extractRemotePath(uri: Uri, host: String, port: Int): String {
-        val full = uri.toString()
-        val prefix = "ftp://$host:$port"
-        return full.removePrefix(prefix).ifBlank { "/" }
-    }
+
+    /** Remote path from the URI itself, not from a prefix built out of the credential's host. */
+    private fun remotePathOf(uri: Uri): String =
+        uri.toString().substringAfter("://").substringAfter('/', "").let { "/$it" }
 }

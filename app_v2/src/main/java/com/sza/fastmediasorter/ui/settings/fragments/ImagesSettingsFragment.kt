@@ -12,6 +12,7 @@ import com.sza.fastmediasorter.core.letterbox.LetterboxFillMath
 import com.sza.fastmediasorter.databinding.FragmentSettingsImagesBinding
 import com.sza.fastmediasorter.di.MediaCapabilitiesEntryPoint
 import com.sza.fastmediasorter.domain.model.LetterboxHaloSettings
+import com.sza.fastmediasorter.ui.settings.SettingsOptionLabels
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.ui.settings.exitAllFilesForManualSupportToggle
 import com.sza.fastmediasorter.ui.settings.helpers.DefaultPlayerHelper
@@ -42,15 +43,11 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
     companion object {
         private const val KB_TO_BYTES = 1024L
 
+        // Index-aligned with SettingsOptionLabels.letterboxHaloSpeed.
         private val HALO_SPEEDS = listOf(
             LetterboxFillMath.SPEED_SLOW,
             LetterboxFillMath.SPEED_MEDIUM,
             LetterboxFillMath.SPEED_FAST,
-        )
-        private val HALO_SPEED_LABELS = listOf(
-            R.string.pref_letterbox_halo_speed_slow,
-            R.string.pref_letterbox_halo_speed_medium,
-            R.string.pref_letterbox_halo_speed_fast,
         )
     }
 
@@ -111,7 +108,7 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
             updateLetterboxHalo { copy(growth = isChecked) }
         }
         binding.rowLetterboxHaloSpeed.setEntries(
-            HALO_SPEED_LABELS.map { getString(it) }
+            SettingsOptionLabels.letterboxHaloSpeed.map { getString(it) }
         )
         bindDropdown(binding.rowLetterboxHaloSpeed) { index ->
             val speed = HALO_SPEEDS.getOrNull(index) ?: return@bindDropdown

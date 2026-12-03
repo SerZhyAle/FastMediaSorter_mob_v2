@@ -44,7 +44,6 @@
     <string name="calculator_history_cleared">History cleared.</string>
     <string name="calculator_history_empty">No history yet.</string>
     <string name="calculator_history_save_failed">Couldn\'t save history.</string>
-    <string name="calculator_history_saved_to_downloads">History saved to Downloads: %1$s</string>
     <string name="calculator_memory_indicator">M %1$s</string>
     <string name="calculator_open_settings">Open Settings</string>
     <string name="calculator_share_result_no_target">No app available to send the result.</string>

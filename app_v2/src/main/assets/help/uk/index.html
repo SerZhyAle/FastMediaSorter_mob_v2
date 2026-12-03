@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../help.css">
 </head>
 <body class="help">
+<div class="doc-stamp">26.12.03 06:12</div>
 <main class="container">
 <header class="hero">
 <div class="title-line">
@@ -235,6 +236,7 @@
 <li><b>Запустити</b> <a href="scheduled-operations.html#op-run-now">Операції над файлами за розкладом</a></li>
 <li><b>Запустити всі зараз</b> <a href="scheduled-operations.html#run-all">Операції над файлами за розкладом</a></li>
 <li><b>Запустити плеєр</b> <a href="main.html#start-player">Список ресурсів</a></li>
+<li><b>Запустити сигнал і Зупинити сигнал</b> <a href="sos.html#stop">Аварійний сигнал SOS</a></li>
 <li><b>Застосувати</b> <a href="calculator.html#set-apply">Калькулятор</a>, <a href="stopwatch.html#set-apply">Секундомір</a>, <a href="camera-capture.html#s-apply">Камера</a>, <a href="camera-ocr-translate.html#crop-confirm">Швидкий переклад з камери</a></li>
 <li><b>Захист від петлі</b> <a href="settings-media.html#feedback-guard">Налаштування: Медіа</a></li>
 <li><b>Захищати секретні екрани</b> <a href="settings-general.html#secure-screens">Налаштування: Загальні</a></li>
@@ -270,7 +272,6 @@
 <li><b>Зробити фото</b> <a href="mirror.html#photo">Дзеркало</a>, <a href="camera-capture.html#shutter">Камера</a></li>
 <li><b>Зупинити</b> <a href="network-monitor.html#internet-stop">Мережевий монітор</a>, <a href="streams.html#mini-stop">Трансляції</a></li>
 <li><b>Зупинити мовлення</b> <a href="broadcast.html#stop">Керування мовленням</a></li>
-<li><b>Зупинити сигнал</b> <a href="sos.html#stop">Аварійний сигнал SOS</a></li>
 <li><b>Ігрове поле</b> <a href="game.html#board">Кривавиця і Чудовисько</a></li>
 <li><b>Ім'я користувача</b> <a href="add-resource.html#smb-username">Додати ресурс</a></li>
 <li><b>Ім'я ресурсу /папки</b> <a href="add-resource.html#smb-share-name">Додати ресурс</a></li>
@@ -379,6 +380,7 @@
 <li><b>Наступний файл</b> <a href="player.html#next-file">Плеєр</a></li>
 <li><b>Наступний хід</b> <a href="game.html#skip">Кривавиця і Чудовисько</a></li>
 <li><b>Натисніть клавішу або кнопку..</b> <a href="keybinding-remap.html#capture-prompt">Керування та клавіші</a></li>
+<li><b>Недоступний вихід</b> <a href="sos.html#status">Аварійний сигнал SOS</a></li>
 <li><b>Немає збережених авторизацій</b> <a href="auth-sessions.html#empty">Збережені авторизації</a></li>
 <li><b>Нова гра</b> <a href="game.html#reset">Кривавиця і Чудовисько</a></li>
 <li><b>Нова нотатка</b> <a href="notes.html#new-note">Нотатки</a></li>
@@ -434,7 +436,7 @@
 <li><b>Перемотати вперед на 10 секунд</b> <a href="player.html#forward">Плеєр</a></li>
 <li><b>Перемотати назад на 10 секунд</b> <a href="player.html#rewind">Плеєр</a></li>
 <li><b>Переходити до наступного після копіювання</b> <a href="settings-operations.html#next-after-copy">Налаштування: Управління</a></li>
-<li><b>Під час отримання посилання - завантажити</b> <a href="settings-operations.html#link-autodownload">Налаштування: Управління</a></li>
+<li><b>Під час отримання посилання - запропонувати завантажити</b> <a href="settings-operations.html#link-autodownload">Налаштування: Управління</a></li>
 <li><b>Підказка</b> <a href="wear-companion.html#sel-hint">Wear-супутник</a></li>
 <li><b>Підключати все автоматично</b> <a href="my-devices.html#menu-auto-attach">Media Exchange Server: Мої пристрої</a></li>
 <li><b>Підключені зараз</b> <a href="network-monitor.html#bt-devices">Мережевий монітор</a></li>
@@ -601,6 +603,7 @@
 <li><b>Скинути розділ Загальні</b> <a href="settings-general.html#reset-general">Налаштування: Загальні</a></li>
 <li><b>Скинути розділ Медіа</b> <a href="settings-media.html#reset-media">Налаштування: Медіа</a></li>
 <li><b>Скопіювати</b> <a href="network-monitor.html#tools-copy">Мережевий монітор</a></li>
+<li><b>Скопіювати результат</b> <a href="stopwatch.html#res-copy">Секундомір</a></li>
 <li><b>Слайдшоу</b> <a href="player.html#slideshow">Плеєр</a></li>
 <li><b>Слайдшоу (с)</b> <a href="settings-playback.html#slideshow-interval">Налаштування: Плеєр</a></li>
 <li><b>Сортування</b> <a href="browse.html#sort">Браузер файлів</a>, <a href="streams.html#sort">Трансляції</a>, <a href="wear-companion.html#pick-sort">Wear-супутник</a></li>
@@ -815,7 +818,7 @@
 <dt id="term-shortcut">ярлик</dt><dd>Ярлик - це значок, який ви розміщуєте на домашньому екрані або на робочому столі лаунчера і який одразу відкриває один ресурс, канал, програму або контакт.</dd>
 </dl>
 <footer class="help-foot">
-<span>Fast Media Sorter &amp; Organizer, 2026-12-02</span>
+<span>Fast Media Sorter &amp; Organizer</span>
 <a href="index.html">Зміст довідки</a>
 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">Поставити запитання або повідомити про проблему</a>
 </footer>

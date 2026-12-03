@@ -96,15 +96,12 @@ class ImageDrawOverlayManager(
         fun onShareRequested(overlayBitmap: Bitmap)
         fun onCancelRequested()
         fun onDeleteRequested()
-    }
 
-    /**
-     * S0192 Phase 06 - in-place save callback. Fired by the `[Save]` button to
-     * overwrite the current file. The activity-side implementation decides on
-     * the read-only / non-local silent fallback per ADR-4.
-     */
-    interface DrawOverlayInPlaceSaveCallback {
-        fun onInPlaceSaveRequested(overlayBitmap: Bitmap)
+        /** True when cancelling this session removes the file itself, as for a staged new drawing. */
+        fun discardDeletesFile(): Boolean = false
+
+        /** False, once the host has told the user why, when it no longer shows the session's file. */
+        fun isSessionFileShown(): Boolean = true
     }
 
     var isDrawModeActive: Boolean = false
@@ -116,7 +113,6 @@ class ImageDrawOverlayManager(
     var selectedColorArgb: Int = 0xFFE53935.toInt() // Red default
 
     var saveCallback: DrawOverlaySaveCallback? = null
-    var inPlaceSaveCallback: DrawOverlayInPlaceSaveCallback? = null
     var actionCallback: DrawOverlayActionCallback? = null
 
     // S0679 - draw-editor crop apply seam; the host (player / standalone) wires this to the compositor.
@@ -191,14 +187,17 @@ class ImageDrawOverlayManager(
     }
 
     private fun handleSaveRequest(overlayBitmap: Bitmap) {
-        val originalName = currentFile?.name ?: "image"
+        promptSaveAs { filename -> saveCallback?.onSaveRequested(overlayBitmap, filename) }
+    }
+
+    /** Asks for the name of a new copy, offering the derived draw name in a format the editor can write. */
+    fun promptSaveAs(onNamed: (String) -> Unit) {
+        val originalName = currentFile?.name ?: "image.jpg"
         val dotIndex = originalName.lastIndexOf('.')
         val baseName = if (dotIndex > 0) originalName.substring(0, dotIndex) else originalName
-        val ext = if (dotIndex > 0) originalName.substring(dotIndex) else ""
-        val extNoDot = ext.trimStart('.').ifBlank { "jpg" }
-        val defaultFilename = ImageEditorFileNamer.buildName(baseName, extNoDot, ImageEditorFileNamer.DRAW)
+        val extension = DrawImageFormat.targetFor(originalName).fileName.substringAfterLast('.')
+        val defaultFilename = ImageEditorFileNamer.buildName(baseName, extension, ImageEditorFileNamer.DRAW)
 
-        // Show filename dialog; on confirm invoke saveCallback
         val editText = EditText(activity).apply {
             setText(defaultFilename)
             hint = activity.getString(R.string.draw_overlay_filename_hint)
@@ -209,7 +208,7 @@ class ImageDrawOverlayManager(
             .setPositiveButton(R.string.ok) { _, _ ->
                 val confirmedFilename = editText.text?.toString()?.trim()
                     ?.takeIf { it.isNotEmpty() } ?: defaultFilename
-                saveCallback?.onSaveRequested(overlayBitmap, confirmedFilename)
+                onNamed(confirmedFilename)
             }
             .setNegativeButton(R.string.cancel, null)
             .showBoundToHost(activity)
@@ -234,16 +233,17 @@ class ImageDrawOverlayManager(
     fun getOverlayBitmap(): Bitmap? = drawCanvasView?.getBitmap()
 
     // S0679 - host calls this after swapping to the cropped base so the crop stays undoable (ADR-4)
-    // until the next annotation. [restoreBase] reverts the host's displayed image on undo.
-    fun beginCropUndo(restoreBase: () -> Unit) {
-        drawCanvasView?.beginCropUndo(restoreBase)
+    // until the next annotation. [restoreBase] reverts the host's displayed image on undo,
+    // [reapplyBase] swaps the cropped one back in on redo.
+    fun beginCropUndo(restoreBase: () -> Unit, reapplyBase: () -> Unit) {
+        drawCanvasView?.beginCropUndo(restoreBase, reapplyBase)
     }
 
     // ── Back press ─────────────────────────────────────────────────────────
 
     /**
-     * Returns true if Draw Mode was active and has been cancelled; false otherwise.
-     * Caller must check this before its own back-navigation logic.
+     * Returns true if Draw Mode was active and took the press (cancelled, or asked about unsaved
+     * changes); false otherwise. Caller must check this before its own back-navigation logic.
      */
     fun handleBackPress(): Boolean {
         if (!isDrawModeActive) return false
@@ -255,8 +255,27 @@ class ImageDrawOverlayManager(
             }
             return true
         }
-        actionCallback?.onCancelRequested() ?: exitDrawMode(save = false)
+        requestClose()
         return true
+    }
+
+    // IMAGE-EDITOR rule 3: a session that differs from its last save closes only through an explicit choice.
+    private fun requestClose() {
+        val canvas = drawCanvasView
+        if (canvas == null || !canvas.hasUnsavedChanges()) {
+            cancelSession()
+            return
+        }
+        DrawUnsavedCloseDialog.show(
+            activity = activity,
+            deletesFile = actionCallback?.discardDeletesFile() == true,
+            onSave = { actionCallback?.onSaveAndCloseRequested(canvas.getBitmap()) },
+            onDiscard = ::cancelSession,
+        )
+    }
+
+    private fun cancelSession() {
+        actionCallback?.onCancelRequested() ?: exitDrawMode(save = false)
     }
 
     // ── Toolbar binding (Phase 05) ─────────────────────────────────────────
@@ -395,7 +414,7 @@ class ImageDrawOverlayManager(
 
         // ── Close button (X) ─────────────────────────────────────────────
         root.findViewById<android.widget.ImageButton>(com.sza.fastmediasorter.R.id.btn_draw_close)
-            ?.setOnClickListener { actionCallback?.onCancelRequested() ?: exitDrawMode(save = false) }
+            ?.setOnClickListener { requestClose() }
 
         // ── Overflow menu (⋮) ────────────────────────────────────────────
         val overflowBtn = root.findViewById<android.widget.ImageButton>(
@@ -404,10 +423,11 @@ class ImageDrawOverlayManager(
         overflowBtn?.setOnClickListener { anchor ->
             android.widget.PopupMenu(activity, anchor).apply {
                 menuInflater.inflate(com.sza.fastmediasorter.R.menu.menu_draw_overflow, menu)
-                val canUndo = drawCanvasView?.hasActions() == true ||
-                    drawCanvasView?.hasPendingCropUndo() == true
+                val canUndo = drawCanvasView?.canUndo() == true
                 menu.findItem(com.sza.fastmediasorter.R.id.draw_overflow_undo_last)
                     ?.isEnabled = canUndo
+                menu.findItem(com.sza.fastmediasorter.R.id.draw_overflow_redo)
+                    ?.isEnabled = drawCanvasView?.canRedo() == true
                 menu.findItem(com.sza.fastmediasorter.R.id.draw_overflow_undo_all)
                     ?.isEnabled = canUndo
                 // S0360: "Delete file" only when a source file is open.
@@ -424,6 +444,9 @@ class ImageDrawOverlayManager(
                         com.sza.fastmediasorter.R.id.draw_overflow_undo_last -> {
                             drawCanvasView?.undoLast(); true
                         }
+                        com.sza.fastmediasorter.R.id.draw_overflow_redo -> {
+                            drawCanvasView?.redo(); true
+                        }
                         com.sza.fastmediasorter.R.id.draw_overflow_undo_all -> {
                             drawCanvasView?.undoAll(); true
                         }
@@ -432,7 +455,8 @@ class ImageDrawOverlayManager(
                             true
                         }
                         com.sza.fastmediasorter.R.id.draw_overflow_send_to -> {
-                            launchSendTo()
+                            // Send to composes here, past the host's save path, so it asks the host itself.
+                            if (actionCallback?.isSessionFileShown() != false) launchSendTo()
                             true
                         }
                         com.sza.fastmediasorter.R.id.draw_overflow_delete_file -> {
@@ -585,16 +609,9 @@ class ImageDrawOverlayManager(
         View(context) {
 
         // S0192 Phase 01 - action-list replay model. The single accumulator bitmap
-        // is gone: every stroke/shape lives in `actions` and is replayed on each
+        // is gone: every stroke/shape lives in `history` and is replayed on each
         // onDraw. Off-screen rendering is needed only at export time (getBitmap).
-        private val actions = mutableListOf<DrawAction>()
-        private var revision: Int = 0
-        private var cleanRevision: Int = 0
-
-        // S0679 ADR-4: a crop is reversible until the first new annotation. While undoable, this holds
-        // the pre-crop annotation snapshot and the host's base-image restore hook.
-        private var pendingCropRestore: (() -> Unit)? = null
-        private var preCropActions: List<DrawAction>? = null
+        private val history = DrawHistory<DrawAction>()
 
         // Tracking for rectangle preview during drag
         private var startX: Float = 0f
@@ -661,7 +678,7 @@ class ImageDrawOverlayManager(
          * Shared by onDraw (per-frame paint) and getBitmap (export rendering).
          */
         private fun replay(canvas: android.graphics.Canvas) {
-            for (action in actions) {
+            for (action in history.items) {
                 when (action) {
                     is DrawAction.Stroke -> {
                         paint.style = android.graphics.Paint.Style.STROKE
@@ -745,9 +762,8 @@ class ImageDrawOverlayManager(
                             color = color,
                             width = width
                         )
-                        actions.add(stroke)
                         currentStroke = stroke
-                        noteMutation()
+                        commit(stroke)
                     }
                     invalidate()
                 }
@@ -768,7 +784,7 @@ class ImageDrawOverlayManager(
                     currentX = x; currentY = y
                     when (selectedTool) {
                         DrawTool.RECTANGLE -> {
-                            actions.add(
+                            commit(
                                 DrawAction.ShapeRect(
                                     left = minOf(startX, x),
                                     top = minOf(startY, y),
@@ -779,10 +795,9 @@ class ImageDrawOverlayManager(
                                     width = DrawEditorPrefs.getBrushSize(context).toFloat()
                                 )
                             )
-                            noteMutation()
                         }
                         DrawTool.OVAL -> {
-                            actions.add(
+                            commit(
                                 DrawAction.ShapeOval(
                                     left = minOf(startX, x),
                                     top = minOf(startY, y),
@@ -793,7 +808,6 @@ class ImageDrawOverlayManager(
                                     width = DrawEditorPrefs.getBrushSize(context).toFloat()
                                 )
                             )
-                            noteMutation()
                         }
                         DrawTool.BRUSH, DrawTool.ERASER -> {
                             currentStroke?.let {
@@ -815,63 +829,31 @@ class ImageDrawOverlayManager(
         }
 
         fun undoLast() {
-            if (actions.isEmpty() && pendingCropRestore != null) {
-                restoreCrop()
-                return
-            }
-            if (actions.removeLastOrNull() != null) {
-                noteMutation()
-                invalidate()
-            }
+            if (history.undo()) onHistoryChanged()
         }
 
         fun undoAll() {
-            if (actions.isEmpty() && pendingCropRestore != null) {
-                restoreCrop()
-                return
-            }
-            if (actions.isNotEmpty()) {
-                actions.clear()
-                noteMutation()
-                invalidate()
-            }
+            if (history.undoAll()) onHistoryChanged()
         }
 
-        // S0679 ADR-4: snapshot the annotations baked into the new crop for a single-level undo. The
-        // host swaps the base image separately; the snapshot lets undo restore both base and overlay.
-        fun beginCropUndo(restoreBase: () -> Unit) {
-            preCropActions = ArrayList(actions)
-            actions.clear()
-            pendingCropRestore = restoreBase
-            // Mark dirty directly, not via noteMutation() - that path commits (clears) the crop.
-            revision += 1
-            this@ImageDrawOverlayManager.updateToolbarDirtyState()
-            invalidate()
+        fun redo() {
+            if (history.redo()) onHistoryChanged()
         }
 
-        private fun restoreCrop() {
-            val restore = pendingCropRestore
-            val snapshot = preCropActions
-            pendingCropRestore = null
-            preCropActions = null
-            if (snapshot != null) {
-                actions.clear()
-                actions.addAll(snapshot)
-            }
-            restore?.invoke()
-            noteMutation()
-            invalidate()
+        // S0679 ADR-4: the annotations are baked into the new crop; the host swaps the base image.
+        fun beginCropUndo(restoreBase: () -> Unit, reapplyBase: () -> Unit) {
+            history.crop(restoreBase, reapplyBase)
+            onHistoryChanged()
         }
 
-        fun hasActions(): Boolean = actions.isNotEmpty()
+        fun canUndo(): Boolean = history.canUndo
 
-        /** S0679 ADR-4: a crop with no strokes is still undoable via [pendingCropRestore]. */
-        fun hasPendingCropUndo(): Boolean = pendingCropRestore != null
+        fun canRedo(): Boolean = history.canRedo
 
-        fun hasUnsavedChanges(): Boolean = revision != cleanRevision
+        fun hasUnsavedChanges(): Boolean = history.isDirty
 
         fun markClean() {
-            cleanRevision = revision
+            history.markSaved()
             this@ImageDrawOverlayManager.updateToolbarDirtyState()
         }
 
@@ -896,7 +878,7 @@ class ImageDrawOverlayManager(
                     val argb = (selectedColorArgb and 0x00FFFFFF) or
                         (DrawEditorPrefs.opacityAlpha(context) shl 24)
                     val textSizePx = DrawEditorPrefs.textSizePx(context)
-                    actions.add(
+                    commit(
                         DrawAction.TextEntry(
                             x = tapX,
                             y = tapY,
@@ -905,18 +887,18 @@ class ImageDrawOverlayManager(
                             textSizePx = textSizePx
                         )
                     )
-                    noteMutation()
-                    invalidate()
                 }
                 .showBoundToHost(activity)
         }
 
-        private fun noteMutation() {
-            revision += 1
-            // S0679 ADR-4: the first annotation after a crop fixes it - no longer reversible.
-            pendingCropRestore = null
-            preCropActions = null
+        private fun commit(action: DrawAction) {
+            history.add(action)
+            onHistoryChanged()
+        }
+
+        private fun onHistoryChanged() {
             this@ImageDrawOverlayManager.updateToolbarDirtyState()
+            invalidate()
         }
 
         fun getBitmap(): Bitmap {

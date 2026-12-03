@@ -37,6 +37,19 @@
         android:visibility="gone" />
 
     <ImageButton
+        android:id="@+id/btnSearchOptions"
+        android:layout_width="@dimen/player_search_button_size"
+        android:layout_height="@dimen/player_search_button_size"
+        android:src="@drawable/ic_tune"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        app:tint="@color/selector_player_button_tint"
+        android:scaleType="fitCenter"
+        android:padding="@dimen/player_search_panel_padding"
+        android:contentDescription="@string/search_options"
+        android:focusable="true"
+        android:visibility="gone" />
+
+    <ImageButton
         android:id="@+id/btnSearchPrev"
         android:layout_width="@dimen/player_search_button_size"
         android:layout_height="@dimen/player_search_button_size"

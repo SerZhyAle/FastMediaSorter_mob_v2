@@ -12,6 +12,9 @@ import com.sza.fastmediasorter.core.capability.CapabilityAvailabilityAccessor
 import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.text.BinaryContentDetector
+import com.sza.fastmediasorter.domain.text.LineNumberedText
+import com.sza.fastmediasorter.domain.text.TextSearchOptions
 import com.sza.fastmediasorter.utils.CharsetDetector
 import com.sza.fastmediasorter.utils.SyntaxHighlighter
 import com.sza.fastmediasorter.utils.UserActionLogger
@@ -29,6 +32,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.IOException
 import java.nio.charset.Charset
 
 /**
@@ -166,6 +170,7 @@ class TextViewerManager(
     // S0189 Phase 07: auto-fit font manager; created fresh on each enterEditMode
     private var autoFitFontManager: TextEditorAutoFitFontManager? = null
     private val safeViews = PlayerBindingSafeViews(root)
+    private val contentNotices = TextContentNoticeManager(context, safeViews)
     private val rebindStateManager = TextViewerRebindStateManager()
     private var pendingRebindSnapshot: TextViewerRebindStateManager.Snapshot? = null
 
@@ -259,7 +264,20 @@ class TextViewerManager(
         setTouchZonesEnabled = callback::setTouchZonesEnabled,
         loadingIndicatorCoordinator = loadingIndicatorCoordinator,
     )
-    private val searchManager = TextViewerSearchManager(safeViews)
+    private val searchManager = TextViewerSearchManager(
+        safeViews = safeViews,
+        ioDispatcher = ioDispatcher,
+        host = object : TextViewerSearchManager.Host {
+            override fun pager() = textFilePager
+            override fun rendersMarkdown() = isMarkdownRenderingOn()
+            override suspend fun showPage(pager: TextFilePager, page: Int) {
+                // Read-aloud speaks the page that is about to leave the screen.
+                if (page != pager.currentPage) ttsManager?.stop()
+                this@TextViewerManager.showPage(pager, page)
+            }
+            override fun rerenderPage() = reloadCurrentPage()
+        },
+    )
 
     fun setupControls() {
         // Setup gesture detectors for font size adjustment
@@ -351,12 +369,7 @@ class TextViewerManager(
         }
 
         // Text action buttons (now in top command panel)
-        safeViews.btnCopyTextCmd.setOnClickListener {
-            val text = safeViews.tvTextContent.text.toString()
-            if (text.isNotEmpty()) {
-                context.copyTextToClipboard("text", text)
-            }
-        }
+        safeViews.btnCopyTextCmd.setOnClickListener { copyShownText() }
 
         safeViews.btnEditTextCmd.setOnClickListener {
             enterEditMode()
@@ -390,7 +403,9 @@ class TextViewerManager(
         findReplaceManager.setupEditorToolbar()
 
         safeViews.btnTranslateTextCmd.setOnClickListener {
-            translationOverlayManager.toggleTranslation { originalTextForTranslation() }
+            if (!contentNotices.refuseAction()) {
+                translationOverlayManager.toggleTranslation { originalTextForTranslation() }
+            }
         }
         safeViews.btnTranslateTextCmd.setOnLongClickListener {
             callback.showTranslationSettingsDialog()
@@ -613,13 +628,17 @@ class TextViewerManager(
             clearAutoOpenEditMode = { autoOpenEditMode = false },
             enterEditMode = { autoOpen -> enterEditMode(autoOpen) },
             loadingIndicatorCoordinator = loadingIndicatorCoordinator,
-            onTextCopyClicked = {
-                val text = safeViews.tvTextContent.text.toString()
-                if (text.isNotEmpty()) {
-                    context.copyTextToClipboard("text", text)
-                }
-            },
+            onTextCopyClicked = ::copyShownText,
+            contentNotices = contentNotices,
         )
+    }
+
+    private fun copyShownText() {
+        if (contentNotices.refuseAction()) return
+        val text = safeViews.tvTextContent.text.toString()
+        if (text.isNotEmpty()) {
+            context.copyTextToClipboard("text", text)
+        }
     }
 
     fun displayText(mediaFile: MediaFile, isWritable: Boolean) {
@@ -654,15 +673,7 @@ class TextViewerManager(
         startLineNumber: Int
     ): String {
         if (!showLineNumbers || text.isEmpty()) return text
-
-        val lines = text.lines()
-        val maxLineNum = startLineNumber + lines.size - 1
-        val numWidth = maxLineNum.toString().length
-
-        return lines.mapIndexed { index, line ->
-            val lineNum = (startLineNumber + index).toString().padStart(numWidth, ' ')
-            "$lineNum │ $line"
-        }.joinToString("\n")
+        return LineNumberedText.of(text, startLineNumber).display
     }
 
     fun nextPage() {
@@ -712,38 +723,76 @@ class TextViewerManager(
     /** Reopen current file with a different encoding. */
     fun reopenWithEncoding(charset: Charset) {
         val file = currentLocalFile ?: return
-        currentFile ?: return
+        val media = currentFile ?: return
 
         // Re-read replaces the buffer TTS is speaking; stop first.
         ttsManager?.stop()
         closePager()
+        // closePager forgets the file, yet saving, sharing and the next re-open still need it.
+        currentLocalFile = file
         currentCharset = charset
 
-        try {
-            val pager = TextFilePager(file, charset)
-            pager.open()
-            textFilePager = pager
-        } catch (e: Exception) {
-            Timber.e(e, "TextViewerManager: Failed to reopen with charset=$charset")
-            callback.showError(context.getString(R.string.text_file_reopen_failed))
-            return
-        }
-
-        val activePager = textFilePager ?: return
-        coroutineScope.launch(ioDispatcher) {
-            val pageText = activePager.readPage(0)
-            originalTextWithoutNumbers = pageText
-
-            val settings = settingsRepository.getSettings().first()
-            val startLine = activePager.getStartLineNumber(0)
-
-            withContext(Dispatchers.Main) {
-                renderPageContent(pageText, settings.showTextLineNumbers, startLine)
-                safeViews.textScrollView.scrollTo(0, 0)
-                safeViews.tvTextEncodingIndicator.text = charset.name()
-                updatePageIndicator()
+        coroutineScope.launch {
+            // Held outside the IO block: a cancellation on the way back must not drop an open file.
+            var opened: TextFilePager? = null
+            try {
+                withContext(ioDispatcher) { opened = openUnlessBinary(file, charset) }
+                // Another file or another encoding may have been chosen while this one was probed.
+                if (currentFile === media && currentCharset == charset && textFilePager == null) {
+                    safeViews.tvTextEncodingIndicator.text = charset.name()
+                    val pager = opened
+                    if (pager == null) showReopenRefusal() else showReopenedPager(pager)
+                }
+            } catch (e: IOException) {
+                Timber.e(e, "TextViewerManager: Failed to reopen with charset=$charset")
+                callback.showError(context.getString(R.string.text_file_reopen_failed))
+            } finally {
+                opened?.takeIf { it !== textFilePager }?.close()
             }
         }
+    }
+
+    /** @return null when [file] read as [charset] is binary data. */
+    private fun openUnlessBinary(file: java.io.File, charset: Charset): TextFilePager? =
+        if (BinaryContentDetector.isBinaryFile(file, charset)) {
+            null
+        } else {
+            TextFilePager(file, charset).apply { open() }
+        }
+
+    private fun showReopenRefusal() {
+        if (isEditorOpen()) exitEditMode()
+        originalTextWithoutNumbers = ""
+        contentNotices.refuse()
+    }
+
+    private suspend fun showReopenedPager(pager: TextFilePager) {
+        textFilePager = pager
+        contentNotices.lift()
+        showPage(pager, 0)
+        // The page read suspends; another file may have taken the viewer meanwhile.
+        if (textFilePager !== pager) return
+        safeViews.textScrollView.scrollTo(0, 0)
+        viewerLoader.applyPagingChrome(pager)
+    }
+
+    /** Read [page] of [pager] and put it on screen; nothing happens once the pager has been replaced. */
+    private suspend fun showPage(pager: TextFilePager, page: Int) {
+        val loaded = try {
+            withContext(ioDispatcher) {
+                pager.readPageIfOpen(page)?.let { text ->
+                    Triple(text, pager.getStartLineNumber(page), settingsRepository.getSettings().first())
+                }
+            }
+        } catch (e: IOException) {
+            Timber.w(e, "TextViewerManager: page $page could not be read")
+            null
+        }
+        if (loaded == null || textFilePager !== pager) return
+        val (text, startLine, settings) = loaded
+        originalTextWithoutNumbers = text
+        renderPageContent(text, settings.showTextLineNumbers, startLine)
+        updatePageIndicator()
     }
 
     /** Get the list of supported charsets for the encoding picker. */
@@ -770,6 +819,7 @@ class TextViewerManager(
     }
 
     private fun closePager() {
+        searchManager.invalidate()
         textFilePager?.close()
         textFilePager = null
         currentLocalFile = null
@@ -872,6 +922,8 @@ class TextViewerManager(
         return ext == "md" || ext == "markdown" || ext == "mdown"
     }
 
+    private fun isMarkdownRenderingOn(): Boolean = isMarkdownFile() && markdownRendered
+
     private fun getFileExtension(): String =
         currentFile?.path?.substringAfterLast('.', "")?.lowercase() ?: ""
 
@@ -889,55 +941,54 @@ class TextViewerManager(
     ) {
         // A highlight still computing for the previous page must not overwrite this one.
         highlightJob?.cancel()
-        if (pageText.isEmpty()) {
+        searchManager.onPageReplaced()
+        announceUnreadableBytes()
+        when {
             // S0189: leave the viewer blank for empty files (new notes start blank). The
             // previous "File is empty" placeholder leaked into the editor as initial text.
-            safeViews.tvTextContent.text = ""
-            return
-        }
-
-        val ext = getFileExtension()
-
-        // 1. Markdown rendering (raw text, no line numbers)
-        if (isMarkdownFile() && markdownRendered) {
-            markwon.setMarkdown(safeViews.tvTextContent, pageText)
-            applyThemeToViews()
-            return
-        }
-
-        // 2. Syntax highlighting for code files
-        if (syntaxHighlightingEnabled && SyntaxHighlighter.isSupported(ext)) {
-            val displayText = applyLineNumbers(pageText, showLineNumbers, startLineNumber)
-            val palette = com.sza.fastmediasorter.utils.SyntaxPalette.forBackground(currentReaderTheme.bgColor)
-            // Plain text first, spans once computed: up to 100k chars of regex passes stay off the UI thread.
-            safeViews.tvTextContent.text = displayText
-            applyThemeToViews()
-            highlightJob = coroutineScope.launch(Dispatchers.Main) {
-                val highlighted = withContext(Dispatchers.Default) {
-                    SyntaxHighlighter.highlight(displayText, ext, palette)
-                }
-                if (highlighted != null) safeViews.tvTextContent.text = highlighted
+            pageText.isEmpty() -> safeViews.tvTextContent.text = ""
+            // Match offsets point into the source, so a page with matches is shown as source.
+            isMarkdownRenderingOn() && !searchManager.hasMatches -> {
+                markwon.setMarkdown(safeViews.tvTextContent, pageText)
+                applyThemeToViews()
             }
-            return
+            else -> renderSource(pageText, showLineNumbers, startLineNumber)
         }
+    }
 
-        // 3. Plain text with line numbers
-        val displayText = applyLineNumbers(pageText, showLineNumbers, startLineNumber)
+    private fun renderSource(pageText: String, showLineNumbers: Boolean, startLineNumber: Int) {
+        val numbers = if (showLineNumbers) LineNumberedText.of(pageText, startLineNumber) else null
+        val displayText = numbers?.display ?: pageText
+        val page = textFilePager?.currentPage ?: 0
         safeViews.tvTextContent.text = displayText
         applyThemeToViews()
+        searchManager.onSourceRendered(page, numbers)
+
+        val ext = getFileExtension()
+        if (!syntaxHighlightingEnabled || !SyntaxHighlighter.isSupported(ext)) return
+        val palette = com.sza.fastmediasorter.utils.SyntaxPalette.forBackground(currentReaderTheme.bgColor)
+        // Plain text first, spans once computed: up to 100k chars of regex passes stay off the UI thread.
+        highlightJob = coroutineScope.launch(Dispatchers.Main) {
+            val highlighted = withContext(Dispatchers.Default) {
+                SyntaxHighlighter.highlight(displayText, ext, palette)
+            }
+            if (highlighted != null) {
+                safeViews.tvTextContent.text = highlighted
+                searchManager.onSourceRendered(page, numbers)
+            }
+        }
+    }
+
+    private fun announceUnreadableBytes() {
+        val pager = textFilePager ?: return
+        if (pager.hasDecodingErrors(pager.currentPage)) {
+            contentNotices.announceUnreadableBytes(currentFile?.path.orEmpty(), pager.charset)
+        }
     }
 
     private fun reloadCurrentPage() {
         val pager = textFilePager ?: return
-        coroutineScope.launch(ioDispatcher) {
-            val pageText = pager.readPage(pager.currentPage)
-            originalTextWithoutNumbers = pageText
-            val settings = settingsRepository.getSettings().first()
-            val startLine = pager.getStartLineNumber(pager.currentPage)
-            withContext(Dispatchers.Main) {
-                renderPageContent(pageText, settings.showTextLineNumbers, startLine)
-            }
-        }
+        coroutineScope.launch { showPage(pager, pager.currentPage) }
     }
 
     /**
@@ -946,11 +997,15 @@ class TextViewerManager(
      * The host can restore its command panel before the editor asks it to refresh availability.
      */
     fun rerenderAfterRebind(beforeEditorReattach: () -> Unit = {}) {
+        // The new tree's search panel is closed, so the old matches must not stay painted without it.
+        searchManager.invalidate()
         val snapshot = pendingRebindSnapshot
         pendingRebindSnapshot = null
         if (snapshot?.isViewerVisible == true) {
             rebindStateManager.applyVisibility(safeViews, snapshot)
             applyTextFontSize()
+            // The re-inflated text view is empty and a refused file has no pager to refill it.
+            if (contentNotices.isRefused) contentNotices.refuse()
         }
         if (textFilePager != null) {
             reloadCurrentPage()
@@ -993,6 +1048,7 @@ class TextViewerManager(
             getUndoRedoManager = { undoRedoManager },
             setUndoRedoManager = { undoRedoManager = it },
             applyLineNumbers = ::applyLineNumbers,
+            onFileSaved = ::refreshPagerAfterSave,
             showError = callback::showError,
             ioDispatcher = ioDispatcher,
             loadingIndicatorCoordinator = loadingIndicatorCoordinator,
@@ -1004,7 +1060,27 @@ class TextViewerManager(
         }
     }
 
-    internal fun enterEditMode(autoOpen: Boolean = false) = editorModeController.enterEditMode(autoOpen)
+    internal fun enterEditMode(autoOpen: Boolean = false) {
+        if (contentNotices.refuseAction()) return
+        textFilePager?.takeIf { it.isSinglePage() && it.hasDecodingErrors(0) }
+            ?.let { contentNotices.repeatUnreadableBytes(it.charset) }
+        editorModeController.enterEditMode(autoOpen)
+    }
+
+    /** The editor saves UTF-8, so the paged copy takes the saved bytes and its offsets are rebuilt. */
+    private suspend fun refreshPagerAfterSave(content: String) {
+        val pager = textFilePager ?: return
+        try {
+            withContext(ioDispatcher) {
+                pager.charset = Charsets.UTF_8
+                pager.replaceCachedContents(content.toByteArray(Charsets.UTF_8))
+            }
+        } catch (e: IOException) {
+            Timber.w(e, "TextViewerManager: the saved text could not refresh the paged copy")
+        }
+        currentCharset = Charsets.UTF_8
+        safeViews.tvTextEncodingIndicator.text = Charsets.UTF_8.name()
+    }
 
     /** S0189: after a successful Save of a new note, append the resulting file directly to [com.sza.fastmediasorter.core.cache.MediaFilesCacheManager] for its resource. Browse's `onResume` Reconciler (S0242 Phase 03) sees no pending journal entry for the new note, so the cache append is the canonical signal - the new entry appears in the Browse list on next resume without triggering a full network rescan. Skipped for non-staged edits (the file already exists in the resource list). */
     private fun cacheNewlySavedNote(
@@ -1068,6 +1144,7 @@ class TextViewerManager(
 
     /** Force enable translation and translate current text. Used when settings are changed via long-press dialog. */
     fun forceTranslate() {
+        if (contentNotices.refuseAction()) return
         translationOverlayManager.forceTranslate { originalTextForTranslation() }
     }
 
@@ -1098,6 +1175,7 @@ class TextViewerManager(
     fun displayOcrText(text: String) {
         ttsManager?.stop()
         currentFile = null
+        contentNotices.reset()
         originalTextWithoutNumbers = text
         ocrDisplayManager.displayOcrText(text)
     }
@@ -1111,15 +1189,17 @@ class TextViewerManager(
     fun displayTranslatedText(text: String) {
         ttsManager?.stop()
         currentFile = null
+        contentNotices.reset()
         ocrDisplayManager.displayTranslatedText(text)
     }
 
-    fun searchText(query: String): Int = searchManager.searchText(query)
+    /** Search the whole file and bring the first match at or after the shown page on screen. */
+    suspend fun searchText(query: String, options: TextSearchOptions): TextSearchStatus =
+        searchManager.search(query, options)
 
-    fun highlightSearchMatch(query: String, matchIndex: Int) =
-        searchManager.highlightSearchMatch(query, matchIndex)
+    suspend fun stepSearch(forward: Boolean): TextSearchStatus = searchManager.step(forward)
 
-    fun clearSearch() = searchManager.clearSearch()
+    fun clearSearch() = searchManager.clear()
 
     fun scrollToTop() = searchManager.scrollToTop()
 
@@ -1206,7 +1286,11 @@ class TextViewerManager(
 
     /** Returns the text to translate: original page text without line numbers, or displayed text. */
     private fun originalTextForTranslation(): String =
-        originalTextWithoutNumbers.ifBlank { safeViews.tvTextContent.text.toString() }
+        if (contentNotices.isRefused) {
+            "" // The view holds the refusal, not the file.
+        } else {
+            originalTextWithoutNumbers.ifBlank { safeViews.tvTextContent.text.toString() }
+        }
 
     /** S0459: app-scoped accessor for [SendToMenuManager] (Singleton) from the manually-built viewer. */
     @dagger.hilt.EntryPoint

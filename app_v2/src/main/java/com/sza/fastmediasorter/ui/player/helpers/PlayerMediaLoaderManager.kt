@@ -667,6 +667,7 @@ class PlayerMediaLoaderManager(
 
         // Primary: use credentialsId from resource (same as VideoPlayerManager) - avoids server/share string mismatch
         var creds = if (credentialsId != null) credentialsRepository?.getByCredentialId(credentialsId) else null
+        if (creds == null) creds = credentialsRepository?.getByResourcePath(path)
         // Fallback: lookup by server + share string
         if (creds == null) creds = credentialsRepository?.getByServerAndShare(server, shareName)
         if (creds == null) {
@@ -701,6 +702,7 @@ class PlayerMediaLoaderManager(
 
         // Primary: use credentialsId from resource - avoids host/port string mismatch
         var creds = if (credentialsId != null) credentialsRepository?.getByCredentialId(credentialsId) else null
+        if (creds == null) creds = credentialsRepository?.getByResourcePath(path)
         if (creds == null) creds = credentialsRepository?.getByTypeServerAndPort("SFTP", host, port)
         if (creds == null) {
             creds = credentialsRepository?.getCredentialsByHost(host)
@@ -727,6 +729,7 @@ class PlayerMediaLoaderManager(
 
         // Primary: use credentialsId from resource - avoids host/port string mismatch
         var creds = if (credentialsId != null) credentialsRepository?.getByCredentialId(credentialsId) else null
+        if (creds == null) creds = credentialsRepository?.getByResourcePath(path)
         if (creds == null) creds = credentialsRepository?.getByTypeServerAndPort("FTP", host, port)
         if (creds == null) {
             creds = credentialsRepository?.getCredentialsByHost(host)
@@ -1155,6 +1158,10 @@ class PlayerMediaLoaderManager(
             return
         }
 
+        // Stream offload: a saved copy replaces the network read, and a slow resource gets the offer.
+        videoPlayerManager.localPlaybackOverride = viewModel::resolveLocalPlayback
+        currentFile?.let { viewModel.onVideoSessionStarted(it) }
+
         if (currentFile != null &&
             (resourceType == ResourceType.SMB || resourceType == ResourceType.SFTP ||
              resourceType == ResourceType.FTP || resourceType == ResourceType.CLOUD)) {
@@ -1177,6 +1184,9 @@ class PlayerMediaLoaderManager(
                             // Fresh player instances must inherit the persisted playback-order mode.
                             syncVideoPlaybackOrderMode()
                             exoPlayerControlsManager.updatePlaybackOrderButtonState()
+                            videoPlayerManager.getPlayer()?.let {
+                                viewModel.attachStallTracker(it, videoPlayerManager.bufferingTarget())
+                            }
                         }
                     )
                 }
@@ -1190,6 +1200,9 @@ class PlayerMediaLoaderManager(
                     onComplete = {
                         syncVideoPlaybackOrderMode()
                         exoPlayerControlsManager.updatePlaybackOrderButtonState()
+                        videoPlayerManager.getPlayer()?.let {
+                            viewModel.attachStallTracker(it, videoPlayerManager.bufferingTarget())
+                        }
                     }
                 )
             }

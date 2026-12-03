@@ -38,8 +38,14 @@
     Device state touched - app locale, night mode, rotation lock, System UI demo mode - is read before the
     first capture and written back at the end, also after a failure.
 
+    Every published image gets an entry in <OutRoot>/captures.json (lib/help-captures.ps1): the versionName of
+    the installed package without its flavor or build-type suffix, the date of this run and the image hash.
+    The page footer is rendered from that entry (CONTEXT-HELP rule 8 item 7). A release package that reports
+    no version or the build sentinel is refused before the first frame; a debug package that does so is
+    captured without a record.
+
     Pages are not regenerated here: run scripts/docs/help/generate-help-pages.ps1 afterwards so each page
-    embeds its image.
+    embeds its image and its footer names the capture.
 
 .PARAMETER DeviceId
     adb serial. Required when more than one device is attached. Check docs/DEVICE_FLEET.md first.
@@ -98,7 +104,8 @@
       1 - a required element was missing from a frame, a frame carried a debug stamp or a public IPv4 address, or a
           capture step failed; the other pages were still captured
       2 - no device, no adb.ps1, no ffmpeg with libwebp, System.Drawing unavailable, the help map / a page source is
-          missing, or a debug package was named for a capture without -AllowDebugPackage
+          missing, a debug package was named for a capture without -AllowDebugPackage, or a release package reports
+          no recordable version (none installed, unreadable, or the build sentinel)
 #>
 [CmdletBinding()]
 param(
@@ -130,6 +137,7 @@ $sourceRoot = Join-Path $repoRoot 'docs/content/help'
 if ([string]::IsNullOrWhiteSpace($OutRoot)) { $OutRoot = Join-Path $repoRoot 'app_v2/src/main/assets/help/img' }
 elseif (-not [System.IO.Path]::IsPathRooted($OutRoot)) { $OutRoot = Join-Path $repoRoot $OutRoot }
 $workDir = Join-Path $repoRoot 'temp/scratch/help-screenshots'
+. (Join-Path $PSScriptRoot '../lib/help-captures.ps1')
 
 $settingsComponent = 'com.sza.fastmediasorter.ui.settings.SettingsActivity'
 $mainComponent = 'com.sza.fastmediasorter.ui.main.MainActivity'
@@ -462,7 +470,26 @@ if (-not $F1Proof -and -not $AllowDebugPackage -and $Package -match '\.debug$') 
 $devices = Invoke-AdbVerb @('devices') -AllowFail
 if (-not $devices -or -not $devices.ok -or @($devices.data | Where-Object { $_.state -eq 'ok' }).Count -eq 0) { Write-Fail 'no device online (adb.ps1 devices)'; exit 2 }
 
-$map = Get-Content -Raw $mapPath | ConvertFrom-Json
+# Read before any device state is touched, so a refusal leaves the device as it was.
+$captureVersion = $null
+$captureDate = (Get-Date).ToString('yyyy-MM-dd', [cultureinfo]::InvariantCulture)
+if (-not $F1Proof) {
+    try { $sentinel = Get-HelpSentinelVersion (Join-Path $repoRoot 'app_v2/build.gradle.kts') }
+    catch { Write-Fail $_.Exception.Message; exit 2 }
+    $versionLine = Invoke-DeviceShell "dumpsys package $Package | grep -m1 versionName="
+    $installed = if ($versionLine -match 'versionName=(\S+)') { $Matches[1] } else { '' }
+    $captureVersion = ConvertTo-HelpCaptureVersion $installed
+    if (-not $captureVersion -or $captureVersion -eq $sentinel) {
+        if ($Package -notmatch '\.debug$') {
+            Write-Fail "package '$Package' reports versionName '$installed', which names no build: the page footer cannot record this capture. Install a stamped release build."
+            exit 2
+        }
+        Write-Host "capture-help-screenshots: $Package reports versionName '$installed', which names no build, so no capture record is written." -ForegroundColor Yellow
+        $captureVersion = $null
+    }
+}
+
+$map =Get-Content -Raw $mapPath | ConvertFrom-Json
 $pageIds = @(Get-PageIds $map)
 if ($Help) {
     $wanted = @($Help -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -585,7 +612,8 @@ try {
                     $target = Join-Path $OutRoot "$label.webp"
                     & $ffmpeg -loglevel error -y -i $marked -vf "scale=${publishWidth}:-2:flags=lanczos" -c:v libwebp -quality $Quality $target
                     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $target)) { throw 'ffmpeg webp encode failed' }
-                    $kb = [int]((Get-Item $target).Length / 1KB)
+                    if ($captureVersion) { Set-HelpCaptureRecord -ImageRoot $OutRoot -ImageName "$label.webp" -Version $captureVersion -Date $captureDate }
+                    $kb =[int]((Get-Item $target).Length / 1KB)
                     Write-Host "CAPTURED $label ($($markers.Count) marker(s), $kb KB)" -ForegroundColor Green
                     $written++
                 } catch {
@@ -615,7 +643,8 @@ try {
 if ($F1Proof) {
     Write-Host "capture-help-screenshots: $written screen(s) answered F1 with the help viewer, $($failures.Count) failure(s)"
 } else {
-    Write-Host "capture-help-screenshots: $written image(s) written to $OutRoot, $($failures.Count) failure(s)"
+    $recorded = if ($captureVersion) { "recorded as version $captureVersion, $captureDate" } else { 'not recorded' }
+    Write-Host "capture-help-screenshots: $written image(s) written to $OutRoot ($recorded), $($failures.Count) failure(s)"
 }
 if ($failures.Count -gt 0) { exit 1 }
 exit 0

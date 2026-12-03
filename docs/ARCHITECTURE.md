@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.02 02:24</sub>
+<sub class="doc-stamp">26.12.03 07:47</sub>
 
 # FastMediaSorter v2: Architecture & Flow
 
@@ -115,6 +115,8 @@ Mechanical gate: the `caption-value-split` rule in `scripts/quality/lib/source-m
 ## UI Patterns - Trigger Row (MANDATORY)
 
 Every toggle/switch or checkbox control that carries a description **must** follow one of the two canonical row patterns below. Mixing the patterns or using ad-hoc sizes is prohibited.
+
+**Help target.** A row widget with a help icon keeps a glyph-sized slot in its caption line and lays a row-level help button out as a 48 by 48 dp target around that slot through `HelpTargetPlacer`; it never sizes the target itself and never uses a touch delegate for it (`UI-SIZING` rules 4 and 5).
 
 ### Pattern A - Switch/Toggle row (settings fragments)
 
@@ -375,7 +377,7 @@ Rules:
 
 ## External I/O contract
 
-Every operation that leaves the process - a network round trip, a file write, a cloud request - obeys one contract, and the contract is a property of the seam rather than of any one protocol. The seam is the **transfer strategy layer** under `data/transfer/`: the `FileOperationStrategy` interface, its per-protocol adapters (`LocalOperationStrategy`, `SafOperationStrategy`, `SmbOperationStrategy`, `SftpOperationStrategy`, `FtpOperationStrategy`, `CloudOperationStrategy`), the cross-protocol pairs under `data/transfer/strategies/`, and the byte-level `FileAccess` adapters under `data/transfer/access/`. SMB, FTP, SFTP, cloud and local are five instances of one rule; an adapter family added later joins the same rule rather than negotiating its own.
+Every operation that leaves the process - a network round trip, a file write, a cloud request - obeys one contract, and the contract is a property of the seam rather than of any one protocol. The seam is the **transfer strategy layer** under `data/transfer/`: the `FileOperationStrategy` interface, its per-protocol adapters (`LocalOperationStrategy`, `SafOperationStrategy`, `SmbOperationStrategy`, `SftpOperationStrategy`, `FtpOperationStrategy`, `CloudOperationStrategy`), the local-to-remote and remote-to-local pairs under `data/transfer/strategies/`, and the local address probe `LocalFileAccess` under `data/transfer/access/`. SMB, FTP, SFTP, cloud and local are five instances of one rule; an adapter family added later joins the same rule rather than negotiating its own.
 
 - **Bounded in time.** Every call declares its own timeout - connect, read and whole-operation - and no call inherits "whatever the library defaults to". A budget that expires surfaces as `NetworkTimeoutException`; a whole-scan watchdog surfaces as `ScanTimeoutException`, which is deliberately a separate type because it reports the backstop firing rather than one socket giving up. An operation with no declared bound is the defect: the user sees a spinner that never resolves and no log line says why.
 - **Cooperatively cancellable.** Strategy methods are `suspend` functions and cancellation travels on the coroutine, so the caller cancels a job and never kills a thread. A long walk checks the job between units of work, not only at the boundaries: `DirectoryTreeTransferManager` and the directory operations check it per entry through the progress callback, so a cancelled transfer stops at the entry in flight. Progress reporting is part of the contract, not decoration - `ByteProgressCallback` and `TransferProgressReporter` are how the surface learns the operation stopped.

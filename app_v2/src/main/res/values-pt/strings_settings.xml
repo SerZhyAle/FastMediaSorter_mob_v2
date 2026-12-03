@@ -227,7 +227,6 @@
     <string name="setting_camera_photos_destination_title">Destino das fotos da câmera</string>
     <string name="setting_camera_photos_destination_default_camera">Padrão: pasta da câmera do aparelho</string>
     <string name="setting_video_recording_destination_title">Destino das gravações de vídeo</string>
-    <string name="setting_video_recording_destination_default_movies">Padrão: se a fonte atual estiver indisponível, a pasta Movies do aparelho</string>
     <string name="setting_select_destination">Escolher fonte..</string>
     <string name="settings_default_player_btn_images">Visualizador de imagens padrão</string>
     <string name="settings_default_player_btn_audio">Tocador de áudio padrão</string>

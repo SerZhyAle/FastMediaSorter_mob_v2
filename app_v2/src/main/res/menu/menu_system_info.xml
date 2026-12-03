@@ -20,6 +20,7 @@
         android:id="@+id/action_system_info_save"
         android:icon="@drawable/ic_save"
         android:title="@string/save"
+        android:alphabeticShortcut="s"
         app:showAsAction="never" />
 
     <item

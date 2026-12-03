@@ -47,7 +47,8 @@ internal suspend fun VideoPlayerManager.playCloudVideo(path: String, playWhenRea
         useCloudDefaults = !isAudio,
         isAudio = isAudio,
         useNetworkAudioDefaults = isAudio,
-        tag = if (isAudio) "cloud-audio" else "cloud"
+        tag = if (isAudio) "cloud-audio" else "cloud",
+        multiplier = prefetchCacheMultiplier
     )
 
     val audioAttributes = AudioAttributes.Builder()

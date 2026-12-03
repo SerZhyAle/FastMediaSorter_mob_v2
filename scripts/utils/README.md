@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.26 09:17</sub>
+<sub class="doc-stamp">26.12.03 04:57</sub>
 
 # Utility Scripts
 
@@ -61,6 +61,10 @@ Development utilities and tools for FastMediaSorter v2.
 .\scripts\utils\check-typo-lint.ps1 -SkipLint                  # typo + Activity checks
 .\scripts\utils\check-typo-lint.ps1 -FailOnActivityWarnings    # non-zero exit on Activity warnings
 ```
+
+### Room Schema
+
+- `derive-room-schema.ps1` - writes the declared database version's exported schema without a compile, for additive migrations; `-Check` compares it with the file on disk.
 
 ### Process Helpers
 

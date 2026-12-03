@@ -17,6 +17,19 @@ data class SystemInfoSection(
         get() = group?.key ?: title
 }
 
+/** What a collector writes when it read nothing; masking one would claim a value that is not there. */
+private val UNREAD_VALUES = setOf("unknown", "none", "offline")
+
+/**
+ * Replace the values of the fields labelled in [sensitiveLabels] with [REDACTED]. A placeholder such
+ * as "unknown" stays readable, so the masked report never claims a value that was not read.
+ */
+fun SystemInfoSection.redacted(sensitiveLabels: Collection<String>): SystemInfoSection = copy(
+    fields = fields.map { (label, value) ->
+        label to if (label in sensitiveLabels && value !in UNREAD_VALUES) REDACTED else value
+    },
+)
+
 /**
  * Render a list of [SystemInfoSection] into the grouped text format used by the
  * System info dialog: a title line, then `  label: value` per field, with a blank

@@ -453,7 +453,7 @@ Tests run automatically on every push via GitHub Actions. See [`.github/workflow
 - **Media**: ExoPlayer (Media3 1.2.1)
 - **Image Loading**: Glide 5.0.9 with custom NetworkFileModelLoader
 - **Network Protocols**:
-  - SMB: SMBJ 0.12.1 with BouncyCastle (transitive)
+  - SMB: SMBJ 0.15.0 with BouncyCastle (transitive)
   - SFTP: JSch 0.2.26 (com.github.mwiede fork, Ed25519 built in)
   - FTP: Apache Commons Net 3.10.0
 - **Cloud**: Google Drive API, OneDrive (MSAL), Dropbox API with OAuth 2.0

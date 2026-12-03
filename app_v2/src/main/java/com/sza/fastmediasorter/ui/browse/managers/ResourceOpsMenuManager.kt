@@ -27,6 +27,7 @@ import com.sza.fastmediasorter.ui.browse.BrowseActivity
 import com.sza.fastmediasorter.ui.browse.BrowseViewModel
 import com.sza.fastmediasorter.ui.duplicates.DuplicatesActivity
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
+import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.util.DrawingTargetPolicy
 import com.sza.fastmediasorter.util.TextNoteTargetPolicy
 import com.sza.fastmediasorter.util.VirtualPathUtils
@@ -448,7 +449,7 @@ class ResourceOpsMenuManager @Inject constructor(
         // S0189: no pre-creation rename dialog. The name is requested by the save-with-rename
         // dialog when the user actually commits the note (defer-creation contract). Until then
         // the file does not exist on disk, so asking for a name now is pure friction.
-        val default = com.sza.fastmediasorter.util.TextNoteFileNameProvider.defaultName()
+        val default = CaptureFileNamer.shared.allocate(CaptureFileNamer.CaptureKind.TEXT, ".txt")
         viewModel.createTextNote(default)
     }
 
@@ -461,7 +462,9 @@ class ResourceOpsMenuManager @Inject constructor(
         // S0191 needs real image bytes before the editor opens, so the "defer everything until
         // Save" trick from text notes does not apply. We still skip the pre-create rename dialog
         // to keep the Browse flow one-tap: the user can rename on Save inside the editor.
-        val default = com.sza.fastmediasorter.core.files.FileNameDefaultProvider("jpg").defaultName()
-        viewModel.createDrawing(default)
+        // CAPTURE-OUTPUT rule 16: one clock read, so the time written into the file equals its name's.
+        val capturedAtMillis = System.currentTimeMillis()
+        val default = CaptureFileNamer.shared.allocate(CaptureFileNamer.CaptureKind.DRAWING, ".jpg", capturedAtMillis)
+        viewModel.createDrawing(default, capturedAtMillis)
     }
 }

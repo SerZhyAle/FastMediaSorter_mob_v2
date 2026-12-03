@@ -15,11 +15,14 @@ import com.sza.fastmediasorter.domain.model.FavoritesConflictStrategy
 import com.sza.fastmediasorter.domain.model.FavoritesExportResult
 import com.sza.fastmediasorter.domain.model.FavoritesImportPreview
 import com.sza.fastmediasorter.domain.model.FavoritesImportResult
+import com.sza.fastmediasorter.domain.model.SettingsRestoreMode
+import com.sza.fastmediasorter.domain.model.SettingsRestorePreview
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.usecase.BackupToGoogleDriveUseCase
 import com.sza.fastmediasorter.domain.usecase.ExportResourcesToFileUseCase
 import com.sza.fastmediasorter.domain.usecase.RestoreFromGoogleDriveUseCase
 import com.sza.fastmediasorter.ui.settings.helpers.SzaResourcesImporter
+import com.sza.fastmediasorter.ui.settings.helpers.settingsRestoreMessage
 import com.sza.fastmediasorter.util.VirtualPathUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -84,7 +87,7 @@ sealed class BackupRestoreUiState {
     object FetchingInfo : BackupRestoreUiState()
     data class BackupSuccess(val resourceCount: Int, val favoritesCount: Int, val accountEmail: String) : BackupRestoreUiState()
     data class RestoreSuccess(val result: RestoreFromGoogleDriveUseCase.RestoreResult) : BackupRestoreUiState()
-    data class BackupInfoReady(val info: RestoreFromGoogleDriveUseCase.BackupInfo) : BackupRestoreUiState()
+    data class BackupInfoReady(val info: SettingsRestorePreview) : BackupRestoreUiState()
     data class Error(val message: String) : BackupRestoreUiState()
 }
 
@@ -248,9 +251,9 @@ class BackupRestoreViewModel @Inject constructor(
     }
 
     /** After user confirms restore in dialog */
-    fun confirmRestore() {
+    fun confirmRestore(mode: SettingsRestoreMode = SettingsRestoreMode.REPLACE) {
         viewModelScope.launch {
-            performRestore()
+            performRestore(mode)
         }
     }
 
@@ -261,7 +264,8 @@ class BackupRestoreViewModel @Inject constructor(
         _uiState.value = BackupRestoreUiState.Idle
     }
 
-    private fun getRestoreFailureMessage(errorMessage: String?): String {
+    private fun getRestoreFailureMessage(error: Throwable): String {
+        val errorMessage = error.message
         // Keep the missing-backup guidance specific without surfacing raw backend text.
         return if (
             errorMessage?.contains("no backup", ignoreCase = true) == true ||
@@ -269,7 +273,7 @@ class BackupRestoreViewModel @Inject constructor(
         ) {
             context.getString(R.string.restore_no_backup)
         } else {
-            context.getString(R.string.restore_failed)
+            context.getString(settingsRestoreMessage(error) ?: R.string.restore_failed)
         }
     }
 
@@ -302,22 +306,22 @@ class BackupRestoreViewModel @Inject constructor(
         }.onFailure { error ->
             Timber.e(error, "Failed to fetch backup info")
             _uiState.value = BackupRestoreUiState.Error(
-                getRestoreFailureMessage(error.message)
+                getRestoreFailureMessage(error)
             )
         }
     }
 
-    private suspend fun performRestore() {
+    private suspend fun performRestore(mode: SettingsRestoreMode) {
         _uiState.value = BackupRestoreUiState.Restoring
         val result = withGoogleDriveGmsOnlySuspending {
-            restoreUseCase()
+            restoreUseCase(mode)
         }
         result.onSuccess { restoreResult ->
             _uiState.value = BackupRestoreUiState.RestoreSuccess(restoreResult)
         }.onFailure { error ->
             Timber.e(error, "Restore failed")
             _uiState.value = BackupRestoreUiState.Error(
-                context.getString(R.string.restore_failed)
+                context.getString(settingsRestoreMessage(error) ?: R.string.restore_failed)
             )
         }
     }
@@ -388,7 +392,7 @@ class BackupRestoreViewModel @Inject constructor(
                 .map { it.id }
             _exportResState.value = when (val result = exportResourcesToFileUseCase(ids, target)) {
                 is ExportResourcesToFileUseCase.ExportResult.Success ->
-                    ResourceShareExportUiState.Success(result.exported, result.skippedKeyAuth)
+                    ResourceShareExportUiState.Success(result.exported, result.skipped)
                 is ExportResourcesToFileUseCase.ExportResult.Failure -> {
                     Timber.e(result.error, "Resource export failed")
                     ResourceShareExportUiState.Error(context.getString(R.string.resource_share_export_failed))

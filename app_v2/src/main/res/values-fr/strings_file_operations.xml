@@ -53,7 +53,6 @@
     <string name="export_fav_success_title">Exportation terminée</string>
     <string name="export_import_file_info">Utilisation du fichier : Downloads/FastMediaSorter_export.xml</string>
     <string name="export_logs">Exporter les journaux de débogage</string>
-    <string name="export_logs_failed">Échec de l\'exportation des journaux</string>
     <string name="export_logs_no_files">Aucun fichier journal disponible pour l\'exportation</string>
     <string name="export_logs_no_share_target">Aucune application disponible pour partager les archives de journaux</string>
     <string name="export_logs_subject">Journaux de débogage de Fast Media Sorter &amp; Organizer</string>

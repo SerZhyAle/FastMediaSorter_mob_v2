@@ -15,8 +15,9 @@ import com.sza.fastmediasorter.domain.usecase.notes.DeleteNoteUseCase
 import com.sza.fastmediasorter.domain.usecase.notes.EnsureNotesResourceUseCase
 import com.sza.fastmediasorter.domain.usecase.notes.ListNotesUseCase
 import com.sza.fastmediasorter.domain.usecase.notes.SyncNotesThroughExchangeUseCase
+import com.sza.fastmediasorter.util.CaptureFileNamer
+import com.sza.fastmediasorter.util.CaptureFileNamer.CaptureKind
 import com.sza.fastmediasorter.util.NotesFolderPolicy
-import com.sza.fastmediasorter.util.TextNoteFileNameProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -219,7 +220,7 @@ class NotesViewModel @Inject constructor(
                 createTextNote(
                     resource,
                     NotesFolderPolicy.notesDirectory().absolutePath,
-                    TextNoteFileNameProvider.defaultName(),
+                    CaptureFileNamer.shared.allocate(CaptureKind.TEXT, NotesFolderPolicy.NOTE_EXTENSION),
                 )
             }
             result

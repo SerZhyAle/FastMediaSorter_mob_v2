@@ -103,9 +103,10 @@ class LauncherResourceActionManager(
             ResourceMenuAction.ADD_TO_HOME_SCREEN -> pinShortcut(resource)
             ResourceMenuAction.EDIT -> edit(resource)
             ResourceMenuAction.COPY -> copy(resource)
-            ResourceMenuAction.EXPORT -> confirmExport(resource)
-            ResourceMenuAction.SHARE_SFTP_ACCESS -> shareSftpAccess(resource)
-            ResourceMenuAction.SCAN -> scan(resource)
+            ResourceMenuAction.EXPORT -> passwordManager.runBehindPin(resource) { confirmExport(resource) }
+            ResourceMenuAction.SHARE_SFTP_ACCESS ->
+                passwordManager.runBehindPin(resource) { shareSftpAccess(resource) }
+            ResourceMenuAction.SCAN -> passwordManager.runBehindPin(resource) { scan(resource) }
             ResourceMenuAction.DELETE -> confirmDelete(resource)
             // Unreachable while [supports] and the desktop surface gate the rows; a warning rather
             // than silence, because a row that quietly does nothing is the defect this ticket removes.
@@ -131,11 +132,7 @@ class LauncherResourceActionManager(
      * does - the desktop must not become the cheap way around it.
      */
     private fun startBehindPin(resource: MediaResource, intent: Intent) {
-        if (resource.accessPin.isNullOrBlank()) {
-            activity.startActivity(intent)
-            return
-        }
-        passwordManager.checkResourcePin(resource) { activity.startActivity(intent) }
+        passwordManager.runBehindPin(resource) { activity.startActivity(intent) }
     }
 
     /** The same request, icon and message the main window's "Add to home screen" produces. */

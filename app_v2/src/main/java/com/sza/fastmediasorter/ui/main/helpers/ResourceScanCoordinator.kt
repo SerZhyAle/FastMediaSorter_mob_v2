@@ -124,7 +124,7 @@ class ResourceScanCoordinator @Inject constructor(
         val staleIds = try {
             resourceRepository.get().getAllResourcesSync()
                 .filter {
-                    it.fileCount == 0 &&
+                    it.fileCount == 0 && !it.isPinProtected &&
                         (VirtualPathUtils.isVirtualPath(it.path) || it.type == ResourceType.LOCAL)
                 }
                 .map { it.id }
@@ -149,7 +149,9 @@ class ResourceScanCoordinator @Inject constructor(
         smbOperationsUseCase.clearAllConnectionPools()
 
         // S0391: never connection-test or count a disabled source's resources - they are inert.
-        val resources = getResourcesUseCase().first().filter { remoteSourceGate.isEnabled(it) }
+        // A PIN-protected source is contacted only by its own scan, which asks for the PIN first.
+        val resources = getResourcesUseCase().first()
+            .filter { remoteSourceGate.isEnabled(it) && !it.isPinProtected }
         Timber.d("Starting scan of ${resources.size} resources")
 
         var unavailableCount = 0

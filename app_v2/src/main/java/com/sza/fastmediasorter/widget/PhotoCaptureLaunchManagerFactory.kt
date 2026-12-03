@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.widget
 
 import android.app.Activity
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
+import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.SaveCapturedMediaUseCase
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraLocationProvider
@@ -18,6 +19,7 @@ class PhotoCaptureLaunchManagerFactory @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val mediaCapabilities: MediaCapabilities,
     private val saveCapturedMedia: SaveCapturedMediaUseCase,
+    @param:ApplicationScope private val applicationScope: CoroutineScope,
 ) {
 
     @Suppress("LongParameterList") // Mirrors the manager's host-supplied surface one-to-one.
@@ -34,6 +36,7 @@ class PhotoCaptureLaunchManagerFactory @Inject constructor(
         settingsRepository = settingsRepository,
         mediaCapabilities = mediaCapabilities,
         saveCapturedMedia = saveCapturedMedia,
+        applicationScope = applicationScope,
         coroutineScope = coroutineScope,
         autoAction = autoAction,
         capturer = capturer,

@@ -1,10 +1,10 @@
 package com.sza.fastmediasorter.ui.settings.helpers
 
 import androidx.fragment.app.Fragment
-import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.FragmentSettingsGeneralBinding
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.ResourceGridCellSize
+import com.sza.fastmediasorter.ui.settings.SettingsOptionLabels
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import timber.log.Timber
 
@@ -25,7 +25,9 @@ class GeneralSettingsGridCellSizeHelper(
     private var isUpdatingSpinner = false
 
     fun setup() {
-        val labels = ResourceGridCellSize.values().map { cellSizeLabel(it) as CharSequence }
+        val labels = ResourceGridCellSize.values().map {
+            fragment.getString(SettingsOptionLabels.gridCellSizeLabel(it)) as CharSequence
+        }
         binding.rowResourceGridCellSize.setEntries(labels)
         binding.rowResourceGridCellSize.setOnItemSelectedListener { position ->
             if (isUpdatingSpinner) return@setOnItemSelectedListener
@@ -40,12 +42,6 @@ class GeneralSettingsGridCellSizeHelper(
         isUpdatingSpinner = true
         binding.rowResourceGridCellSize.setSelection(settings.resourceGridCellSize.ordinal)
         isUpdatingSpinner = false
-    }
-
-    private fun cellSizeLabel(size: ResourceGridCellSize): String = when (size) {
-        ResourceGridCellSize.SMALL -> fragment.getString(R.string.pref_resource_grid_cell_size_small)
-        ResourceGridCellSize.MEDIUM -> fragment.getString(R.string.pref_resource_grid_cell_size_medium)
-        ResourceGridCellSize.LARGE -> fragment.getString(R.string.pref_resource_grid_cell_size_large)
     }
 
     private fun saveSettings(transform: (AppSettings) -> AppSettings) {

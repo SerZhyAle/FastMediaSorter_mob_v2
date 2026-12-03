@@ -133,12 +133,16 @@ class FrontFlashlightActivity : BaseActivity<ActivityFrontFlashlightBinding>() {
      * The screen is one large close target, so the same must be reachable without touch. A focused
      * control consumes the key first, which keeps the colour button usable from a D-pad (§3.2).
      */
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER) {
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean = when {
+        keyCode in CLOSE_KEYS -> {
             finish()
-            return true
+            true
         }
-        return super.onKeyDown(keyCode, event)
+        brightnessManager.applyKey(keyCode) -> {
+            applyBrightness()
+            true
+        }
+        else -> super.onKeyDown(keyCode, event)
     }
 
     private fun applyControlInsets() {
@@ -251,5 +255,6 @@ class FrontFlashlightActivity : BaseActivity<ActivityFrontFlashlightBinding>() {
         private const val SUBJECT_GLOW = "front_flashlight_glow"
         private const val STATE_BRIGHTNESS_LEVEL = "state_brightness_level"
         private const val MINUTE_MS = 60_000L
+        private val CLOSE_KEYS = setOf(KeyEvent.KEYCODE_ESCAPE, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER)
     }
 }

@@ -12,7 +12,9 @@ import com.sza.fastmediasorter.domain.model.PrefetchCacheMultiplier
 import com.sza.fastmediasorter.domain.model.StreamViabilityState
 import com.sza.fastmediasorter.domain.usecase.StreamOffloadUseCase
 import com.sza.fastmediasorter.ui.player.PlayerActivity
+import com.sza.fastmediasorter.ui.player.reopenCurrentFromLocalCopy
 import com.sza.fastmediasorter.ui.player.views.PrefetchOverlayView
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -34,6 +36,12 @@ internal class PlayerPrefetchManager(private val activity: PlayerActivity) {
     private var suppressCleanupPromptForSession = false
     // Mirrors PrefetchCacheMultiplier.LESS setting: suppresses overlay + offload offer.
     private var overlayEnabled = true
+
+    // Position when the offer paused the stream; null while no offer is open or downloading.
+    private var pausedForOffloadAtMs: Long? = null
+
+    // File the overlay state belongs to; kept here so a restart of the collectors does not reset it.
+    private var overlayMediaPath: String? = null
 
     // ── Setup ──────────────────────────────────────────────────────────────────
 
@@ -90,11 +98,19 @@ internal class PlayerPrefetchManager(private val activity: PlayerActivity) {
                     }
                 }
 
+                // current file → overlay state, including a tap dismissal, ends with it
+                launch {
+                    vm.state.map { it.currentFile?.path }.collect(::onMediaPathChanged)
+                }
+
                 // prefetchProgress → drive overlay
                 launch {
                     vm.prefetchProgress.collect { progress ->
                         overlayView.update(progress)
-                        if (progress.viability == StreamViabilityState.NOT_VIABLE) {
+                        // A Picture-in-Picture window has no room for the pill.
+                        if (progress.viability == StreamViabilityState.NOT_VIABLE ||
+                            activity.pipManager?.isInPipMode == true
+                        ) {
                             overlayView.visibility = View.GONE
                         }
                     }
@@ -105,6 +121,10 @@ internal class PlayerPrefetchManager(private val activity: PlayerActivity) {
                     vm.offloadOffer.collect { offer ->
                         showOffloadOffer(offer)
                     }
+                }
+
+                launch {
+                    vm.offloadDeclined.collect { resumeStreamAfterOffer() }
                 }
 
                 // offloadProgress → drive FileCopyProgressDialog
@@ -138,6 +158,11 @@ internal class PlayerPrefetchManager(private val activity: PlayerActivity) {
         val fm = activity.supportFragmentManager
         if (fm.findFragmentByTag(StreamOffloadOfferDialog.TAG) != null) return
 
+        // Stream and download must not share the link; the stream resumes from here on decline.
+        activity._videoPlayerManager?.let { manager ->
+            pausedForOffloadAtMs = manager.getPlayer()?.currentPosition ?: 0L
+            manager.pause()
+        }
         StreamOffloadOfferDialog.newInstance(offer)
             .show(fm, StreamOffloadOfferDialog.TAG)
         Timber.d("PlayerPrefetchManager: showing offload offer dialog")
@@ -169,19 +194,34 @@ internal class PlayerPrefetchManager(private val activity: PlayerActivity) {
                 fileCopyProgressDialog = null
                 val sizeLabel = Formatter.formatShortFileSize(activity, progress.entry.sizeBytes)
                 overlayView.showLocalCopyMode(sizeLabel)
+                val resumeAt = pausedForOffloadAtMs ?: 0L
+                pausedForOffloadAtMs = null
+                activity._videoPlayerManager?.reopenCurrentFromLocalCopy(resumeAt)
                 Timber.i("PlayerPrefetchManager: offload completed - playing from local copy")
             }
             is StreamOffloadUseCase.OffloadProgress.Failed -> {
                 fileCopyProgressDialog?.dismiss()
                 fileCopyProgressDialog = null
+                resumeStreamAfterOffer()
                 Timber.w("PlayerPrefetchManager: offload failed - reason=%s", progress.reason)
             }
             is StreamOffloadUseCase.OffloadProgress.Cancelled -> {
                 fileCopyProgressDialog?.dismiss()
                 fileCopyProgressDialog = null
+                resumeStreamAfterOffer()
                 Timber.d("PlayerPrefetchManager: offload cancelled")
             }
             null -> { /* initial / idle state */ }
+        }
+    }
+
+    /** Back to the stream at the paused position; a no-op when the offer did not pause it. */
+    private fun resumeStreamAfterOffer() {
+        val resumeAt = pausedForOffloadAtMs ?: return
+        pausedForOffloadAtMs = null
+        activity._videoPlayerManager?.let { manager ->
+            manager.getPlayer()?.seekTo(resumeAt)
+            manager.play()
         }
     }
 
@@ -201,14 +241,10 @@ internal class PlayerPrefetchManager(private val activity: PlayerActivity) {
         )
     }
 
-    /** Called when a new media session starts (e.g., user navigates to next file). */
-    fun onNewMediaSession() {
+    private fun onMediaPathChanged(path: String?) {
+        if (path == overlayMediaPath) return
+        overlayMediaPath = path
         overlayView.reset()
-    }
-
-    /** Called when ExoPlayer reaches STATE_READY + isPlaying. */
-    fun onPlaybackReady() {
-        overlayView.markPlaybackReady()
     }
 
     // ── Utils ──────────────────────────────────────────────────────────────────

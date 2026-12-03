@@ -75,6 +75,9 @@ private class PlaylistGadgetView(
             is LoadLauncherGadgetFilesUseCase.Result.Unavailable ->
                 showMessage(context.getString(R.string.launcher_home_cell_unavailable))
 
+            is LoadLauncherGadgetFilesUseCase.Result.Locked ->
+                showMessage(context.getString(R.string.source_pin_locked))
+
             is LoadLauncherGadgetFilesUseCase.Result.Files -> {
                 binding.gadgetListTitle.text = result.resourceName
                 binding.gadgetListMessage.isVisible = false

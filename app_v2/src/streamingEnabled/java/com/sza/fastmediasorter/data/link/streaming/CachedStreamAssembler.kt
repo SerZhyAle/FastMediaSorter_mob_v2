@@ -16,10 +16,13 @@ import androidx.media3.exoplayer.dash.manifest.RangedUri
 import androidx.media3.exoplayer.dash.manifest.Representation
 import androidx.media3.exoplayer.hls.playlist.HlsMediaPlaylist
 import androidx.media3.exoplayer.hls.playlist.HlsMultivariantPlaylist
+import androidx.media3.exoplayer.hls.playlist.HlsPlaylist
 import androidx.media3.exoplayer.hls.playlist.HlsPlaylistParser
 import androidx.media3.exoplayer.upstream.ParsingLoadable
 import com.sza.fastmediasorter.domain.model.link.MediaQualityPreference
 import com.sza.fastmediasorter.domain.model.link.StreamingManifest
+import com.sza.fastmediasorter.domain.usecase.link.streaming.PipelineOutcome
+import com.sza.fastmediasorter.domain.usecase.link.streaming.StreamRefusal
 import java.io.File
 
 /**
@@ -34,9 +37,13 @@ import java.io.File
 internal class CachedStreamAssembler(
     private val networkSource: DataSource,
     private val cacheOnlySource: DataSource,
+    private val budget: StreamFetchBudget,
 ) {
 
-    /** Loads the root manifest through [networkSource], which also leaves it cached for the downloader. */
+    /**
+     * Loads the manifests through [networkSource], which also leaves them cached for the downloader.
+     * Throws [StreamRefusedException] when a chosen stream is live, protected or too long.
+     */
     fun select(manifest: StreamingManifest, quality: MediaQualityPreference): StreamSelection {
         val uri = Uri.parse(manifest.manifestUrl)
         return when (manifest) {
@@ -58,6 +65,7 @@ internal class CachedStreamAssembler(
     private fun selectHls(uri: Uri, quality: MediaQualityPreference): StreamSelection.Hls {
         val root = ParsingLoadable.load(networkSource, HlsPlaylistParser(), uri, C.DATA_TYPE_MANIFEST)
         if (root !is HlsMultivariantPlaylist || root.variants.isEmpty()) {
+            requireSaveable(root)
             return StreamSelection.Hls(listOf(uri), emptyList())
         }
         val variantIndex = pickVideoIndex(root.variants.map { it.format }, quality.maxResolutionPx)
@@ -74,14 +82,40 @@ internal class CachedStreamAssembler(
             if (keepVideo) add(variant.url)
             if (audioUri != null) add(audioUri)
         }
+        uris.forEach {
+            requireSaveable(ParsingLoadable.load(networkSource, HlsPlaylistParser(), it, C.DATA_TYPE_MANIFEST))
+        }
         return StreamSelection.Hls(uris, keys)
+    }
+
+    private fun requireSaveable(playlist: HlsPlaylist) {
+        val media = playlist as? HlsMediaPlaylist ?: throw StreamingDownloadException("not a media playlist")
+        hlsRefusal(media)?.let { throw StreamRefusedException(it) }
+        budget.checkSegmentCount(media.segments.size.toLong())
     }
 
     private fun selectDash(uri: Uri, quality: MediaQualityPreference): StreamSelection.Dash {
         val manifest = DashUtil.loadManifest(networkSource, uri)
+        if (manifest.dynamic) throw StreamRefusedException(StreamRefusal.LIVE)
         val tracks = (0 until manifest.periodCount).flatMap { selectDashPeriod(manifest, it, quality) }
+        tracks.forEach { requireSaveable(manifest, it) }
         return StreamSelection.Dash(manifest, tracks, tracks.map { it.streamKey })
     }
+
+    private fun requireSaveable(manifest: DashManifest, track: DashTrack) {
+        val representation = representationOf(manifest, track)
+        if (representation.format.drmInitData != null) throw StreamRefusedException(PipelineOutcome.DrmBlocked)
+        representation.index?.let { index ->
+            val count = index.getSegmentCount(manifest.getPeriodDurationUs(track.periodIndex))
+            if (count == DashSegmentIndex.INDEX_UNBOUNDED.toLong()) throw StreamRefusedException(StreamRefusal.LIVE)
+            budget.checkSegmentCount(count)
+        }
+    }
+
+    private fun representationOf(manifest: DashManifest, track: DashTrack): Representation =
+        manifest.getPeriod(track.periodIndex)
+            .adaptationSets[track.adaptationSetIndex]
+            .representations[track.representationIndex]
 
     private fun selectDashPeriod(
         manifest: DashManifest,
@@ -108,7 +142,7 @@ internal class CachedStreamAssembler(
     private fun hlsSegmentSpecs(playlistUri: Uri): List<DataSpec> {
         val playlist = ParsingLoadable.load(cacheOnlySource, HlsPlaylistParser(), playlistUri, C.DATA_TYPE_MANIFEST)
         if (playlist !is HlsMediaPlaylist) {
-            throw StreamingDownloadException("not a media playlist: $playlistUri")
+            throw StreamingDownloadException("not a media playlist")
         }
         var lastInit: Pair<Uri, Long>? = null
         return buildList {
@@ -132,9 +166,7 @@ internal class CachedStreamAssembler(
         DataSpec(UriUtil.resolveToUri(baseUri, segment.url), segment.byteRangeOffset, segment.byteRangeLength)
 
     private fun dashSegmentSpecs(manifest: DashManifest, track: DashTrack): List<DataSpec> {
-        val representation = manifest.getPeriod(track.periodIndex)
-            .adaptationSets[track.adaptationSetIndex]
-            .representations[track.representationIndex]
+        val representation = representationOf(manifest, track)
         val ranges = buildList {
             representation.initializationUri?.let(::add)
             addAll(dashMediaRanges(representation, track.trackType, manifest.getPeriodDurationUs(track.periodIndex)))
@@ -156,9 +188,6 @@ internal class CachedStreamAssembler(
             return List(chunks.length) { RangedUri(null, chunks.offsets[it], chunks.sizes[it].toLong()) }
         }
         val count = index.getSegmentCount(periodDurationUs)
-        if (count == DashSegmentIndex.INDEX_UNBOUNDED.toLong()) {
-            throw StreamingDownloadException("live DASH representation has no bounded segment list")
-        }
         val first = index.firstSegmentNum
         return (first until first + count).map { index.getSegmentUrl(it) }
     }
@@ -171,6 +200,15 @@ internal class CachedStreamAssembler(
         }
         return target
     }
+}
+
+/** Why [playlist] cannot be saved, or null for a finished, unencrypted one. */
+@UnstableApi
+internal fun hlsRefusal(playlist: HlsMediaPlaylist): PipelineOutcome? = when {
+    !playlist.hasEndTag -> PipelineOutcome.Refused(StreamRefusal.LIVE)
+    playlist.protectionSchemes != null || playlist.segments.any { it.fullSegmentEncryptionKeyUri != null } ->
+        PipelineOutcome.DrmBlocked
+    else -> null
 }
 
 /**

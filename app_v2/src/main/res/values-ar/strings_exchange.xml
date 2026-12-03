@@ -238,7 +238,6 @@
     <string name="exchange_failure_details">التفاصيل</string>
     <string name="exchange_failure_details_code">الرمز: %1$s</string>
     <string name="exchange_failure_send_log">إرسال السجل</string>
-    <string name="exchange_failure_log_none">لا يوجد سجل لإرساله بعد.</string>
     <string name="exchange_failure_certificate_changed">لا يبدو هذا الخادم كالذي اتصلت به من قبل.</string>
     <string name="exchange_failure_clipboard_empty">لا يوجد شيء في الحافظة على الخادم.</string>
     <string name="exchange_failure_refused">رفض الخادم هذا.</string>

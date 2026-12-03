@@ -16,15 +16,19 @@ import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.usecase.MergeDrawOverlayUseCase
 import com.sza.fastmediasorter.ui.player.helpers.DrawCropCompositor
+import com.sza.fastmediasorter.ui.player.helpers.DrawImageFormat
 import com.sza.fastmediasorter.ui.player.helpers.DrawKeepExportHelper
 import com.sza.fastmediasorter.ui.player.helpers.ImageCropManager
 import com.sza.fastmediasorter.ui.player.helpers.ImageDrawOverlayManager
 import com.sza.fastmediasorter.ui.player.helpers.ImageEditorFileNamer
 import com.sza.fastmediasorter.ui.player.helpers.ScreenRotationManager
+import com.sza.fastmediasorter.util.ContentUriOverwriter
+import com.sza.fastmediasorter.util.image.ImageMetadataReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.File
 
 /**
  * S0410: drives the shared [ImageDrawOverlayManager] for the standalone image viewer. The standalone
@@ -58,6 +62,10 @@ class StandaloneDrawSaveHelper(
     // S0837: source URI to overwrite on a default save (screenshot flow); null keeps save-as-new.
     private val getOverwriteTargetUri: () -> Uri? = { null },
 ) {
+    private companion object {
+        const val URI_BACKUP_DIR = "draw_backup"
+    }
+
     private val manager = ImageDrawOverlayManager(
         activity = activity,
         imageContainer = imageContainer,
@@ -83,8 +91,9 @@ class StandaloneDrawSaveHelper(
                 manager.exitDrawMode(save = false)
             }
             override fun onDeleteRequested() {
-                onDelete()
+                if (isStillOnSessionFile()) onDelete()
             }
+            override fun isSessionFileShown(): Boolean = isStillOnSessionFile()
         }
         manager.saveCallback = object : ImageDrawOverlayManager.DrawOverlaySaveCallback {
             override fun onSaveRequested(overlayBitmap: Bitmap, filename: String) =
@@ -105,31 +114,35 @@ class StandaloneDrawSaveHelper(
     /** True if draw mode was active and consumed the back press. */
     fun handleBackPress(): Boolean = manager.handleBackPress()
 
+    val isDrawModeActive: Boolean get() = manager.isDrawModeActive
+
+    // The strokes belong to the file the editor was opened on; on any other one a save would rewrite it.
+    private fun isStillOnSessionFile(): Boolean {
+        val unchanged = manager.currentFile?.path == getCurrentFile()?.path
+        if (!unchanged) {
+            Timber.w("Standalone draw session file changed")
+            Toast.makeText(activity, R.string.draw_save_file_changed, Toast.LENGTH_LONG).show()
+        }
+        return unchanged
+    }
+
     private fun save(overlay: Bitmap, filename: String?, close: Boolean) {
+        if (!isStillOnSessionFile()) return
         val base = getDisplayedBitmap() ?: run {
-            // Base bitmap unavailable (image not yet loaded or load failed). Exit draw mode so
-            // the user is not left stuck in the overlay with no way to dismiss it.
-            Timber.w("Standalone draw save: base bitmap null, exiting draw mode")
-            manager.exitDrawMode(save = false)
+            // Base bitmap unavailable (image not yet loaded or load failed). The strokes stay: the
+            // editor's close, with its unsaved question, is always a way out.
+            Timber.w("Standalone draw save: base bitmap null")
             Toast.makeText(activity, R.string.draw_overlay_save_failed, Toast.LENGTH_SHORT).show()
             return
         }
-        val current = getCurrentFile()
-        val ext = current?.name?.substringAfterLast('.', "")?.lowercase().orEmpty()
-        val format = if (ext == "jpg" || ext == "jpeg") Bitmap.CompressFormat.JPEG else Bitmap.CompressFormat.PNG
-        val baseName = current?.name?.substringBeforeLast('.')?.takeIf { it.isNotBlank() } ?: "drawing"
-        val defaultExt = ext.ifEmpty { if (format == Bitmap.CompressFormat.JPEG) "jpg" else "png" }
-        val chosen = filename?.takeIf { it.isNotBlank() }
-            ?: ImageEditorFileNamer.buildName(baseName, defaultExt, ImageEditorFileNamer.DRAW)
-        val finalName = ImageEditorFileNamer.ensureExtension(
-            chosen,
-            if (format == Bitmap.CompressFormat.JPEG) "jpg" else "png",
-        )
+        val sourceName = getCurrentFile()?.name?.takeIf { it.isNotBlank() } ?: "drawing.png"
+        // S0837: a default save (no chosen filename) overwrites the launched screenshot in place, when
+        // the editor can encode its format; "Save as.." (filename != null) always writes a new file.
+        val sourceFormat = DrawImageFormat.of(sourceName)
+        val overwriteUri = if (filename == null && sourceFormat != null) getOverwriteTargetUri() else null
+        val target = DrawImageFormat.targetFor(newFileName(filename, sourceName))
+        val format = sourceFormat?.takeIf { overwriteUri != null } ?: target.format
         val displayRect = getImageDisplayRect()
-        val mime = if (format == Bitmap.CompressFormat.JPEG) "image/jpeg" else "image/png"
-        // S0837: a default save (no chosen filename) overwrites the launched screenshot in place;
-        // "Save as.." (filename != null) always falls through to the new-file path below.
-        val overwriteUri = if (filename == null) getOverwriteTargetUri() else null
         lifecycleScope.launch {
             // Wrap the whole pipeline: a crop-geometry edge case, a merge failure, or a scoped-storage
             // write denial must surface a toast, never crash the activity. Default target is MediaStore
@@ -139,38 +152,67 @@ class StandaloneDrawSaveHelper(
                 val cropped = withContext(Dispatchers.Default) {
                     cropOverlayToImage(overlay, displayRect, base.width, base.height)
                 }
-                val bytes = mergeDrawOverlayUseCase.execute(base, cropped, format).getOrThrow()
+                val sourcePath = getCurrentFile()?.path.orEmpty()
+                val bytes = mergeDrawOverlayUseCase.execute(
+                    baseBitmap = base,
+                    overlayBitmap = cropped,
+                    outputFormat = format.compressFormat,
+                    metadata = withContext(Dispatchers.IO) { ImageMetadataReader.read(activity, sourcePath) },
+                ).getOrThrow()
                 withContext(Dispatchers.IO) {
                     if (overwriteUri != null) {
-                        // "wt" truncates then writes; keeps the original MediaStore entry, name and path.
-                        activity.contentResolver.openOutputStream(overwriteUri, "wt")
-                            ?.use { it.write(bytes) } ?: return@withContext false
+                        // Keeps the original MediaStore entry, name and path.
+                        val backupDir = File(activity.filesDir, URI_BACKUP_DIR)
+                        ContentUriOverwriter.overwrite(activity.contentResolver, overwriteUri, bytes, backupDir)
                         true
                     } else {
-                        val values = ContentValues().apply {
-                            put(MediaStore.Images.Media.DISPLAY_NAME, finalName)
-                            put(MediaStore.Images.Media.MIME_TYPE, mime)
-                            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES)
-                        }
-                        val uri = activity.contentResolver.insert(
-                            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values
-                        ) ?: return@withContext false
-                        activity.contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
-                        true
+                        insertIntoPictures(target, bytes)
                     }
                 }
             } catch (e: Exception) {
                 e.errorUnlessCancellation("Standalone draw save failed")
                 false
             }
-            manager.exitDrawMode(save = false)
             Toast.makeText(
                 activity,
                 if (saved) R.string.draw_save_ok_toast else R.string.draw_overlay_save_failed,
                 Toast.LENGTH_SHORT
             ).show()
-            if (saved && close) activity.finish()
+            // A failed save keeps the editor and its strokes, so the user can try again.
+            if (!saved) return@launch
+            manager.exitDrawMode(save = false)
+            if (close) activity.finish()
         }
+    }
+
+    private fun newFileName(chosen: String?, sourceName: String): String {
+        val extension = DrawImageFormat.targetFor(sourceName).format.extension
+        val baseName = sourceName.substringBeforeLast('.').ifBlank { "drawing" }
+        val name = chosen?.takeIf { it.isNotBlank() }
+            ?: ImageEditorFileNamer.buildName(baseName, extension, ImageEditorFileNamer.DRAW)
+        return ImageEditorFileNamer.ensureExtension(name, extension)
+    }
+
+    // MediaStore numbers a taken display name itself, so an insert never replaces an existing picture.
+    private fun insertIntoPictures(target: DrawImageFormat.Target, bytes: ByteArray): Boolean {
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, target.fileName)
+            put(MediaStore.Images.Media.MIME_TYPE, target.format.mimeType)
+            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES)
+        }
+        val resolver = activity.contentResolver
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values) ?: return false
+        var written = false
+        try {
+            resolver.openOutputStream(uri)?.use {
+                it.write(bytes)
+                written = true
+            }
+        } finally {
+            // An empty row would show up in the gallery as a broken picture.
+            if (!written) resolver.delete(uri, null, null)
+        }
+        return written
     }
 
     // S0679 - apply the draw-editor crop: compose the cropped working image and swap it in, keeping
@@ -223,9 +265,10 @@ class StandaloneDrawSaveHelper(
             }
             withContext(Dispatchers.Main) {
                 setDisplayedBitmap(cropped)
-                manager.beginCropUndo {
-                    setDisplayedBitmap(base)
-                }
+                manager.beginCropUndo(
+                    restoreBase = { setDisplayedBitmap(base) },
+                    reapplyBase = { setDisplayedBitmap(cropped) },
+                )
             }
         }
     }

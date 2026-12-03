@@ -286,7 +286,10 @@ class GoogleDriveRestClient @Inject constructor(
                     }
                     CloudResult.Success(GoogleDriveRestClientUtils.parseItem(json, parentId))
                 } else {
-                    CloudResult.Error(context.getString(R.string.cloud_metadata_failed))
+                    CloudResult.Error(
+                        context.getString(R.string.cloud_metadata_failed),
+                        isNotFound = response.httpCode == HTTP_CODE_NOT_FOUND
+                    )
                 }
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
@@ -509,9 +512,12 @@ class GoogleDriveRestClient @Inject constructor(
             val token = currentAccessToken() ?: return@withContext CloudResult.Error(googleDriveReauthRequiredMessage())
             val resolvedParentId = resolveFolderId(parentFolderId)
             if (!overwrite) {
-                val existsResult = fileExists(fileName, resolvedParentId ?: "root")
-                if (existsResult is CloudResult.Success && existsResult.data) {
-                    return@withContext CloudResult.Error(context.getString(R.string.error_reason_already_exists))
+                when (val existsResult = fileExists(fileName, resolvedParentId ?: "root")) {
+                    // S5196: an unanswered check refuses too - Drive would store a second file of that name.
+                    is CloudResult.Error -> return@withContext existsResult
+                    is CloudResult.Success -> if (existsResult.data) {
+                        return@withContext CloudResult.Error(context.getString(R.string.error_reason_already_exists))
+                    }
                 }
             }
             val target = com.sza.fastmediasorter.data.cloud.helpers.DriveUploadTarget(
@@ -747,7 +753,9 @@ class GoogleDriveRestClient @Inject constructor(
 
                 // Escape backslash and single quote per Drive API query language spec
                 val escapedFileName = fileName.replace("\\", "\\\\").replace("'", "\\'")
-                val query = "name = '$escapedFileName' and '$parentId' in parents and trashed = false"
+                // A parent named by nothing is the root, as in resolveFileIdFromName.
+                val escapedParent = parentId.ifBlank { "root" }.replace("\\", "\\\\").replace("'", "\\'")
+                val query = "name = '$escapedFileName' and '$escapedParent' in parents and trashed = false"
                 val encodedQuery = URLEncoder.encode(query, "UTF-8")
                 val fields = URLEncoder.encode("files(id)", "UTF-8")
 
@@ -756,12 +764,14 @@ class GoogleDriveRestClient @Inject constructor(
                 val url = URL(urlString)
                 val response = makeAuthenticatedRequest(url, "GET", token)
 
-                if (response.isSuccess && response.data != null) {
-                    val json = JSONObject(response.data)
-                    val files = json.getJSONArray("files")
-                    CloudResult.Success(files.length() > 0)
-                } else {
-                    CloudResult.Error(context.getString(R.string.cloud_check_failed))
+                when {
+                    response.isSuccess && response.data != null -> {
+                        val files = JSONObject(response.data).getJSONArray("files")
+                        CloudResult.Success(files.length() > 0)
+                    }
+                    // Drive answers 404 for a parent it does not have, so nothing exists inside it.
+                    response.httpCode == HTTP_CODE_NOT_FOUND -> CloudResult.Success(false)
+                    else -> CloudResult.Error(context.getString(R.string.cloud_check_failed))
                 }
             } catch (e: Exception) {
                 e.rethrowIfCancellation()

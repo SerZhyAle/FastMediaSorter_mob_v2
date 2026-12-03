@@ -45,6 +45,22 @@ class SettingsKeyboardNavigationManagerTest {
     }
 
     @Test
+    fun `one escape closes the search overlay from its focused field`() {
+        every { callback.isTextEditorFocused() } returns true
+        every { callback.isSearchVisible() } returns true
+
+        val consumed = manager.handleKeyDown(
+            KeyEvent.KEYCODE_ESCAPE,
+            KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE),
+        )
+
+        assertTrue(consumed)
+        verify(exactly = 1) { callback.closeSearchOverlay() }
+        verify(exactly = 0) { callback.clearFocusedTextEditor() }
+        verify(exactly = 0) { callback.navigateBack() }
+    }
+
+    @Test
     fun `focused editor bypasses shortcut layer for ctrl f`() {
         every { callback.isTextEditorFocused() } returns true
 

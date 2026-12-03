@@ -26,7 +26,9 @@ plugins {
     id("com.google.devtools.ksp") version "2.3.8" apply false
     id("com.google.dagger.hilt.android") version "2.59" apply false
     id("org.jetbrains.kotlin.plugin.compose") version "2.2.10" apply false
-    id("androidx.baselineprofile") version "1.5.0-alpha07" apply false
+    // 1.6.0-alpha03: first line whose benchmark libraries pull wire-runtime 7.x (6.4.0 has an open advisory);
+    // keep in lockstep with the benchmark-* dependencies in benchmark/build.gradle.kts.
+    id("androidx.baselineprofile") version "1.6.0-alpha03" apply false
     // S0174: Chaquopy Python runtime - applied only in app_v2 (noLegal flavor).
     // 17.0.0: first version supporting AGP 9.x / Gradle 9.x (removes VersionNumber dependency).
     id("com.chaquo.python") version "17.0.0" apply false

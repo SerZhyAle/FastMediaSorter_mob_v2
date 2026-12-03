@@ -226,7 +226,6 @@
     <string name="setting_camera_photos_destination_title">ক্যামেরার ছবির গন্তব্য</string>
     <string name="setting_camera_photos_destination_default_camera">ডিফল্ট: ডিভাইসের ক্যামেরা ফোল্ডার</string>
     <string name="setting_video_recording_destination_title">ভিডিও রেকর্ডিংয়ের গন্তব্য</string>
-    <string name="setting_video_recording_destination_default_movies">ডিফল্ট: বর্তমান উৎস না মিললে ডিভাইসের Movies ফোল্ডার</string>
     <string name="setting_select_destination">উৎস বেছে নিন..</string>
     <string name="settings_default_player_btn_images">ডিফল্ট ছবি দর্শক</string>
     <string name="settings_default_player_btn_audio">ডিফল্ট অডিও প্লেয়ার</string>

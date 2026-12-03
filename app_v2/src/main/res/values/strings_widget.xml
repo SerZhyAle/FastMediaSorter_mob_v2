@@ -85,4 +85,5 @@
     <string name="widget_front_flashlight_description">Turns the screen into a lamp in one tap</string>
     <string name="widget_stopwatch_label">Stopwatch</string>
     <string name="widget_stopwatch_description">Start and stop a measurement from the home screen</string>
+    <string name="source_pin_locked">Protected by a PIN</string>
 </resources>

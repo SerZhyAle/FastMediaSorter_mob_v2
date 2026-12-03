@@ -246,7 +246,10 @@ class OneDriveRestClientImpl @Inject constructor(
                 CloudResult.Success(parseItem(json, parentId))
             } else {
                 Timber.e("OneDrive.getFileMetadata: FAILED - ${response.errorMessage}")
-                CloudResult.Error(context.getString(R.string.cloud_metadata_failed))
+                CloudResult.Error(
+                    context.getString(R.string.cloud_metadata_failed),
+                    isNotFound = response.httpCode == HttpURLConnection.HTTP_NOT_FOUND
+                )
             }
         }
     }
@@ -539,27 +542,29 @@ class OneDriveRestClientImpl @Inject constructor(
         recoverGraphFailure("Failed to check file existence", R.string.cloud_check_failed) {
             val token = auth.accessToken ?: return@withContext CloudResult.Error(oneDriveReauthRequiredMessage())
 
-            val endpoint = if (parentId == "root" || parentId.isEmpty()) {
-                "$GRAPH_API_BASE/me/drive/root/children"
-            } else {
-                "$GRAPH_API_BASE/me/drive/items/$parentId/children"
-            }
+            // S5196: asked by path rather than by a children filter - Graph then answers 404 for a free
+            // name, and a parent given by name is answered without being created.
+            val response = makeAuthenticatedRequest(childItemUrl(fileName, parentId), "GET", token)
 
-            // OData string literals escape a single quote by doubling it.
-            val filter = "name eq '${fileName.replace("'", "''")}'"
-            val encodedFilter = java.net.URLEncoder.encode(filter, "UTF-8")
-            val url = URL("$endpoint?\$filter=$encodedFilter")
-
-            val response = makeAuthenticatedRequest(url, "GET", token)
-
-            if (response.isSuccess && response.data != null) {
-                val json = JSONObject(response.data)
-                val items = json.getJSONArray("value")
-                CloudResult.Success(items.length() > 0)
-            } else {
-                CloudResult.Error(context.getString(R.string.cloud_check_failed))
+            when {
+                response.isSuccess -> CloudResult.Success(true)
+                response.httpCode == HttpURLConnection.HTTP_NOT_FOUND -> CloudResult.Success(false)
+                else -> CloudResult.Error(context.getString(R.string.cloud_check_failed))
             }
         }
+    }
+
+    /** The address of the child [fileName]; [parentId] is root, an item id or a folder path. */
+    private fun childItemUrl(fileName: String, parentId: String): URL {
+        val name = Uri.encode(fileName)
+        val isItemId = !parentId.contains('/') &&
+            (parentId.contains('!') || parentId.length >= GRAPH_ITEM_ID_MIN_LENGTH)
+        val address = when {
+            parentId.isEmpty() || parentId == "root" -> "root:/$name"
+            isItemId -> "items/$parentId:/$name"
+            else -> "root:/${parentId.trim('/').split('/').joinToString("/") { Uri.encode(it) }}/$name"
+        }
+        return URL("$GRAPH_API_BASE/me/drive/$address")
     }
 
     override suspend fun searchFiles(query: String, mimeType: String?): CloudResult<List<CloudFile>> = withContext(

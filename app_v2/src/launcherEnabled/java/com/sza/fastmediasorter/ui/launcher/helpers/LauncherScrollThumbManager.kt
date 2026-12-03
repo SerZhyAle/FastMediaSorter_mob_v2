@@ -53,9 +53,9 @@ class LauncherScrollThumbManager(
     private fun contentView(): View? = scrollView.getChildAt(0)
 
     /**
-     * True when a visible edit-mode control of a cell covers the screen point. The remove badge and the resize
-     * handle sit on the right edge of the last column, under the thumb's wider touch zone; without this the
-     * thumb takes the touch and the control never sees it.
+     * True when a visible edit-mode control of a cell covers the screen point. The remove badge, the resize
+     * handle and a section header's actions button sit on the right edge of the last column, under the
+     * thumb's wider touch zone; without this the thumb takes the touch and the control never sees it.
      */
     private fun isOverCellControl(rawX: Int, rawY: Int): Boolean {
         val desktop = contentView() as? ViewGroup ?: return false
@@ -74,7 +74,7 @@ class LauncherScrollThumbManager(
     }
 
     private companion object {
-        val CELL_CONTROL_IDS = intArrayOf(R.id.cellRemoveBadge, R.id.resizeHandle)
+        val CELL_CONTROL_IDS = intArrayOf(R.id.cellRemoveBadge, R.id.resizeHandle, R.id.sectionActionsButton)
     }
 
     private fun syncThumb() {

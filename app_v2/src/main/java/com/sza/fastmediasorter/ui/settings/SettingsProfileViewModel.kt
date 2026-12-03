@@ -13,6 +13,8 @@ import com.sza.fastmediasorter.domain.usecase.ProfileImpliesAllFilesUseCase
 import com.sza.fastmediasorter.domain.usecase.ResetSettingsToProfileDefaultsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
@@ -46,20 +48,22 @@ class SettingsProfileViewModel @Inject constructor(
      * profile's overrides on top.
      *
      * The catch-all is the screen's boundary: the reset writes DataStore and Room, whose failures
-     * are undeclared runtime types, and a failed reset must be logged rather than crash settings.
+     * are undeclared runtime types, and a failed reset must be reported rather than crash settings.
+     * The result holds the failure, or null when the reset went through.
      */
     @Suppress("TooGenericExceptionCaught")
-    fun resetSettingsToProfileDefaults() {
-        viewModelScope.launch {
+    fun resetSettingsToProfileDefaults(): Deferred<Exception?> =
+        viewModelScope.async {
             try {
                 resetSettingsToProfileDefaultsUseCase()
+                null
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "SettingsProfileViewModel: failed to reset settings to profile defaults")
+                e
             }
         }
-    }
 
     fun saveProfile(type: DeviceProfileType, ensureAllFilesResource: Boolean = false) {
         viewModelScope.launch {

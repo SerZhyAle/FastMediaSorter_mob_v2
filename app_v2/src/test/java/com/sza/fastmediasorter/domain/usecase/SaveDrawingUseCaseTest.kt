@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.testing.createMediaResource
 import com.sza.fastmediasorter.testing.fakes.FakeResourceRepository
 import io.mockk.coEvery
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -208,6 +209,49 @@ class SaveDrawingUseCaseTest {
         assertTrue(outcome.isLocalSaveOnly)
         assertTrue(outcome.remoteFailureMessage!!.contains("network down"))
         assertTrue(stagingRegistry.snapshot().any { it.localFile.absolutePath == current.absolutePath })
+    }
+
+    @Test
+    fun `network staged drawing takes a free name when the remote one is taken`() = runTest {
+        val current = seedStagedNetworkDrawing("drawing_session_4", "taken.png", uploadedName = null)
+        coEvery { fileOperationUseCase.execute(any()) } returnsMany listOf(
+            FileOperationResult.Success(0, FileOperation.Delete(emptyList()), skippedCount = 1),
+            FileOperationResult.Success(1, FileOperation.Delete(emptyList())),
+        )
+
+        val outcome = useCase(current, intendedName = "taken.png", imageBytes = bytes, keepEditableCopy = true)
+            .getOrThrow()
+
+        assertEquals("taken (2).png", outcome.finalName)
+        assertTrue(outcome.renamedDueToConflict)
+        assertEquals("taken (2).png", stagingRegistry.snapshot().single().uploadedName)
+    }
+
+    @Test
+    fun `a second save replaces the file this session uploaded`() = runTest {
+        val current = seedStagedNetworkDrawing("drawing_session_5", "mine.png", uploadedName = "mine.png")
+        val operation = slot<FileOperation>()
+        coEvery { fileOperationUseCase.execute(capture(operation)) } returns
+            FileOperationResult.Success(1, FileOperation.Delete(emptyList()))
+
+        useCase(current, intendedName = "mine.png", imageBytes = bytes, keepEditableCopy = false).getOrThrow()
+
+        assertTrue((operation.captured as FileOperation.Copy).overwrite)
+    }
+
+    private fun seedStagedNetworkDrawing(session: String, name: String, uploadedName: String?): File {
+        val current = File(tempFolder.newFolder(session), name).apply { writeBytes(byteArrayOf(9)) }
+        resourceRepository.setResources(listOf(createMediaResource(id = 6L)))
+        stagingRegistry.register(
+            file = current,
+            targetResourceId = 6L,
+            targetParentPath = "smb://host/share",
+            intendedName = name,
+            kind = StagedKind.DRAWING,
+            location = LocalStagingRegistry.Location.NETWORK_STAGED,
+            uploadedName = uploadedName,
+        )
+        return current
     }
 
     @Test

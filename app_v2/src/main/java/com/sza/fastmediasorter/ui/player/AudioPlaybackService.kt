@@ -72,6 +72,7 @@ import com.sza.fastmediasorter.ui.player.helpers.AudioServiceController
 import com.sza.fastmediasorter.ui.player.helpers.BroadcastStoppedNotifier
 import com.sza.fastmediasorter.ui.player.helpers.NetworkAwareMediaSourceFactory
 import com.sza.fastmediasorter.ui.player.helpers.PositionSaveLoop
+import com.sza.fastmediasorter.ui.player.helpers.ServiceRadioTrackInfoPublisher
 import com.sza.fastmediasorter.ui.player.helpers.createPlaybackRenderersFactory
 import com.sza.fastmediasorter.widget.AudioNowPlayingSnapshotStore
 import dagger.hilt.android.AndroidEntryPoint
@@ -157,6 +158,8 @@ class AudioPlaybackService : MediaSessionService() {
     }
     // Position persistence for SFTP/SMB/FTP/Cloud audio
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val radioTrackInfo =
+        ServiceRadioTrackInfoPublisher(serviceScope, { player }) { getString(R.string.streams_no_track_info) }
     private var positionSaveLoop: PositionSaveLoop? = null
     // Number of tracks skipped in a row due to skippable source errors; reset once a track actually
     // reaches STATE_READY. Bounds the skip loop under REPEAT_MODE_ALL (see S0413 research/03).
@@ -334,6 +337,7 @@ class AudioPlaybackService : MediaSessionService() {
         /** Suppress repeat skip toasts within this window so a run of bad files does not spam (S0413). */
         private const val SKIP_TOAST_DEBOUNCE_MS = 3_000L
         private const val STREAM_OUTCOME_OK = "OK"
+        private const val STREAM_KIND_AUDIO = "AUDIO"
         /** Matches VideoPlayerManager.POSITION_SAVE_INTERVAL_MS (15 s). */
         private const val POSITION_SAVE_INTERVAL_MS = 15_000L
         const val ACTION_WIDGET_COMMAND = "com.sza.fastmediasorter.action.AUDIO_WIDGET_COMMAND"
@@ -497,7 +501,10 @@ class AudioPlaybackService : MediaSessionService() {
                 for (i in 0 until metadata.length()) {
                     val entry = metadata.get(i)
                     if (entry is IcyInfo) {
-                        entry.title?.takeIf { it.isNotBlank() }?.let { applyLiveIcyMetadata(it) }
+                        entry.title?.takeIf { it.isNotBlank() }?.let {
+                            radioTrackInfo.onTrack()
+                            applyLiveIcyMetadata(it)
+                        }
                     }
                 }
             }
@@ -512,6 +519,7 @@ class AudioPlaybackService : MediaSessionService() {
                 }
                 // S1142: a new station may legitimately repeat a previous track string - forget the last.
                 lastIcyTitle = null
+                radioTrackInfo.reset()
                 val itemUrl = mediaItem?.localConfiguration?.uri?.toString()
                 // S4609: an address swapped in for the same broadcast continues its outage, so its ladder stays.
                 if (broadcastFailover.consumeSwap(itemUrl)) {
@@ -1104,6 +1112,7 @@ class AudioPlaybackService : MediaSessionService() {
             // item made an ordinary file (e.g. FILE_NOT_FOUND after cache eviction) retry forever
             // instead of taking the fatal-error path that stops the service.
             streamRetryPolicy.onCatalogStreamPlaying(streamUrl)
+            if (source.mediaKind == STREAM_KIND_AUDIO) radioTrackInfo.onRadioReady(streamUrl)
             if (firstReady) {
                 // S1536: the use case owns the StreamPlayed statistic; going to the repository direct
                 // is what left background radio out of the "streams played" count entirely.

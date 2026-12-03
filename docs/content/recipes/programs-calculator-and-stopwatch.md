@@ -67,7 +67,7 @@ steps:
     id: history-and-settings
     title: Use the history and set the calculator up
     text: |
-      Every result goes into the history. You can select any part of it and copy it. Pinch the history with two fingers to make its text bigger or smaller - five sizes, remembered for next time. **Save history** writes it into your Downloads folder: **History saved to Downloads**.
+      Every result goes into the history. You can select any part of it and copy it. Pinch the history with two fingers to make its text bigger or smaller - five sizes, remembered for next time. **Save history** writes it into your Documents folder, and a message shows the file it saved.
 
       **Calculator settings** in the menu has three choices:
 
@@ -104,7 +104,7 @@ steps:
     text: |
       - **Start all** starts every visible participant at once, and the same button becomes **Stop all**. Each area also has its own **Start**, **Stop**, **Lap** and **Reset**; **Reset all** clears everyone.
       - **Lap** records the time of each round; before the first one the area says **No laps yet - press Lap while it runs.**
-      - **Result** opens **Stopwatch result**: add a **Description** and a **Note**, check the **Preview**, then **Save to file** (it goes to Downloads: **Saved to Downloads**) or tap the share icon to send it to a chat or email. The result carries the date and time it was measured - **Measured at** - in the preview, the file and the sent text alike.
+      - **Result** opens **Stopwatch result**: add a **Description** and a **Note**, check the **Preview**, then **Save to file** (it goes to your Documents folder, and a message shows the file), tap the copy icon beside the preview to copy the text, or tap the share icon to send it to a chat or email. The result carries the date and time it was measured - **Measured at** - in the preview, the file and the sent text alike.
     image_bookmark:
       shot_id: programs.stopwatch-result
       device_profile: phone
@@ -137,6 +137,6 @@ next_recipes:
     description: Put the calculator and the stopwatch on your home screen.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.03 04:25</sub>
 
 Two everyday [programs](term:program) come with Fast Media Sorter & Organizer: a calculator that shows the answer as you type and keeps a history, and a stopwatch for up to four people. This page shows how to open them, what each key and button does, and how to set them up.

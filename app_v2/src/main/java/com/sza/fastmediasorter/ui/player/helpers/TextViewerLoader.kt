@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.text.BinaryContentDetector
 import com.sza.fastmediasorter.utils.CharsetDetector
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +27,7 @@ import java.nio.charset.Charset
  * the host class under the 1000-LOC budget. S0380: decoupled from `ActivityPlayerUnifiedBinding` -
  * all views go through [PlayerBindingSafeViews] (media/overlay views via nullable `*OrNull`).
  */
+@Suppress("LongParameterList") // the host's viewer state is passed as accessors, one per field it owns
 internal class TextViewerLoader(
     private val context: Context,
     private val safeViews: PlayerBindingSafeViews,
@@ -50,6 +52,7 @@ internal class TextViewerLoader(
     private val clearAutoOpenEditMode: () -> Unit,
     private val enterEditMode: (Boolean) -> Unit,
     private val onTextCopyClicked: () -> Unit,
+    private val contentNotices: TextContentNoticeManager,
     // S0704: non-null only in the unified player; null in standalone (direct progressBar write).
     private val loadingIndicatorCoordinator: PlayerLoadingIndicatorCoordinator? = null,
 ) {
@@ -71,6 +74,7 @@ internal class TextViewerLoader(
         val generation = loadGeneration
         loadJob?.cancel()
         closePager()
+        contentNotices.reset()
         safeViews.imageViewOrNull?.isVisible = false
         safeViews.photoViewOrNull?.isVisible = false
         safeViews.playerViewOrNull?.isVisible = false
@@ -169,7 +173,10 @@ internal class TextViewerLoader(
                     return@launch
                 }
 
-                val charset = CharsetDetector.detect(file)
+                val detection = CharsetDetector.detectDetailed(file)
+                val charset = detection.charset
+                if (refusedAsBinary(file, charset, generation)) return@launch
+
                 val pager = TextFilePager(file, charset)
                 pendingPager = pager
                 pager.open()
@@ -189,26 +196,9 @@ internal class TextViewerLoader(
                     setCurrentReaderTheme(resolveTheme(settings.textReaderTheme))
                     setTextLoadSpinner(false)
                     renderPageContent(pageText, settings.showTextLineNumbers, startLine)
-                    val multiPage = !pager.isSinglePage()
-                    safeViews.textPageNavigation.isVisible = multiPage
-                    if (multiPage) {
-                        updatePageIndicator()
-                        safeViews.textScrollView.setPadding(
-                            safeViews.textScrollView.paddingLeft,
-                            safeViews.textScrollView.paddingTop,
-                            safeViews.textScrollView.paddingRight,
-                            (48 * context.resources.displayMetrics.density).toInt(),
-                        )
-                        safeViews.btnEditTextCmd.isVisible = false
-                    } else {
-                        safeViews.textScrollView.setPadding(
-                            safeViews.textScrollView.paddingLeft,
-                            safeViews.textScrollView.paddingTop,
-                            safeViews.textScrollView.paddingRight,
-                            0,
-                        )
-                    }
+                    applyPagingChrome(pager)
                     safeViews.tvTextEncodingIndicator.text = charset.name()
+                    contentNotices.announceDetection(mediaFile.path, detection)
                     if (isAutoOpenEditMode()) {
                         clearAutoOpenEditMode()
                         enterEditMode(true)
@@ -226,5 +216,49 @@ internal class TextViewerLoader(
                 pendingPager?.close()
             }
         }
+    }
+
+    /** The page bar and the room it takes under the text; a paged file cannot be edited. */
+    fun applyPagingChrome(pager: TextFilePager) {
+        val multiPage = !pager.isSinglePage()
+        safeViews.textPageNavigation.isVisible = multiPage
+        val bottomPadding =
+            if (multiPage) (PAGE_BAR_HEIGHT_DP * context.resources.displayMetrics.density).toInt() else 0
+        safeViews.textScrollView.setPadding(
+            safeViews.textScrollView.paddingLeft,
+            safeViews.textScrollView.paddingTop,
+            safeViews.textScrollView.paddingRight,
+            bottomPadding,
+        )
+        if (multiPage) {
+            updatePageIndicator()
+            safeViews.btnEditTextCmd.isVisible = false
+        }
+    }
+
+    /** @return true when [file] holds binary data, so the refusal takes the place of its text. */
+    private suspend fun refusedAsBinary(file: File, charset: Charset, generation: Long): Boolean {
+        val isBinary = BinaryContentDetector.isBinaryFile(file, charset)
+        if (isBinary) {
+            withContext(Dispatchers.Main) {
+                if (generation == loadGeneration) showBinaryRefusal(file, charset)
+            }
+        }
+        return isBinary
+    }
+
+    /** The file stays known to the host, so it can still be re-opened with another encoding. */
+    private fun showBinaryRefusal(file: File, charset: Charset) {
+        setCurrentCharset(charset)
+        setCurrentLocalFile(file)
+        setOriginalTextWithoutNumbers("")
+        clearAutoOpenEditMode()
+        setTextLoadSpinner(false)
+        safeViews.tvTextEncodingIndicator.text = charset.name()
+        contentNotices.refuse()
+    }
+
+    private companion object {
+        const val PAGE_BAR_HEIGHT_DP = 48
     }
 }

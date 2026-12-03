@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.main.helpers
 
 import android.content.Context
+import android.view.LayoutInflater
 import android.widget.Toast
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -56,6 +57,10 @@ class ResourceVrCinemaLaunchManager @Inject constructor(
 
     /** Opens [resource] in the immersive browser; the use-case preflights XR availability. */
     fun launch(resource: MediaResource) {
+        ResourcePasswordManager(context, LayoutInflater.from(context)).runBehindPin(resource) { start(resource) }
+    }
+
+    private fun start(resource: MediaResource) {
         val owner = context as? LifecycleOwner ?: return
         owner.lifecycleScope.launch {
             val request = StartVrPlaybackRequest.resourceBrowse(

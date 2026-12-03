@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.01 20:52</sub>
+<sub class="doc-stamp">26.12.03 04:57</sub>
 
 # FastMediaSorter v2: OPS & Guidelines
 
@@ -778,14 +778,14 @@ The bound is one declared block, `concurrency` in `.sza-profile.json`, and nothi
 - `maxSessions` - the owner's ruling of 2026-09-19, currently 6.
 - `activeAgentWindowMinutes` - how recently an agent must have acted to count. **Active is the owner's definition of 2026-09-19**: it talked in the chat, wrote a file or ran a script inside that window. A hung agent, an interrupted one, one stopped by usage limits, one that finished its task and sits idle, and one the owner has declared dead are all out of the count - the bound measures load, and an open window is not load. This is why the count is of recent activity and not of running processes: 12 agent processes were live on 2026-09-19 while the chat showed 7 that had acted at all.
 - `idleRunSharePercentMax` - the share of runner runs that moved no status, above which more lanes buy nothing.
-- `fastCheckLagSecondsMax` - how far past its documented duration the phone code fast check may run. 14.1 s of lag is the check taking twice the documented figure.
+- `queueWaitP90SecondsMax` - the P90 wait of short-class checks for `Build.Phone` above which another lane is refused; 60 s is the foreground wait budget. It replaced `fastCheckLagSecondsMax`, a ceiling on how far the code fast check ran past its documented 14.1 s. A check's duration is counted from the moment it holds the domain, so that figure left the queue out and measured the size of the edit instead: on 2026-12-03 it refused a lane at 31.6 s of lag while 19 short checks of the previous 75 minutes had waited 1 s at most, and compiling runs with no neighbouring check within 15 minutes had a median of 77 s over 22 runs. The unattended compile check passes `-BlockThrough`, so a lane's wait lands in the log as time; an interactive check refused on a busy domain has no measurable wait and is counted beside the P90, never folded into it. The lag is still printed by the summary, as a report.
 - `holdSecondsMax` - the age at which a Rule 23 domain hold is reported as having outlived its edit window.
 
 - `loadWindowMinutes` / `loadMinSamples` - how recently, and over how many runs, the two measured sides are read when a lane is being started.
 
-**The launcher reads load over the short window, never over the summary's 24-hour default.** "Is this machine loaded" is a question about now, and a median taken across a day the machine was loaded keeps answering yes long after it went quiet: the first lane started under this rule, on 2026-09-19, was refused at 39.6 s of lag on a machine that had run no fast check for an hour. A window holding fewer than `loadMinSamples` checks refuses nothing - it is not evidence of a busy machine or a quiet one. The summary itself still defaults to 24 hours, because an audit is asking the opposite question.
+**The launcher reads load over the short window, never over the summary's 24-hour default.** "Is this machine loaded" is a question about now, and a figure taken across a day the machine was loaded keeps answering yes long after it went quiet: the first lane started under this rule, on 2026-09-19, was refused on a machine that had run no fast check for an hour. A window holding fewer than `loadMinSamples` checks refuses nothing - it is not evidence of a busy machine or a quiet one. The summary itself still defaults to 24 hours, because an audit is asking the opposite question.
 
-`a.ps1 r1`/`r2`/`r3` read that block before starting and **exit 4** naming the bound crossed, with the measured value beside the declared one. `r0` is exempt: it starts a pq worker, and pq bounds its own workers per repository (`maxWorkers` in the portfolio registry). The measured side comes from `scripts/utils/measure-process-throughput.ps1`, which sweeps the three journals that were already being written - the runner's run rows, `temp/metrics/gate-executions.jsonl` and the fast-check logs - and answers any window with the five values plus the model each policy actually produced, a warning for a declared policy that never ran, and the long-hold report below. Nothing swept them before, so every process audit re-mined the same corpus by hand and its numbers died with the conversation.
+`a.ps1 r1`/`r2`/`r3` read that block before starting and **exit 4** naming the bound crossed, with the measured value beside the declared one. `r0` is exempt: it starts a pq worker, and pq bounds its own workers per repository (`maxWorkers` in the portfolio registry). The measured side comes from `scripts/utils/measure-process-throughput.ps1`, which sweeps the three journals that were already being written - the runner's run rows, `temp/metrics/gate-executions.jsonl` and the fast-check logs - and answers any window with its throughput values plus the model each policy actually produced, a warning for a declared policy that never ran, and the long-hold report below. Nothing swept them before, so every process audit re-mined the same corpus by hand and its numbers died with the conversation.
 
 **A hold that outlived its edit window is now reported, not discovered afterwards.** Rule 23 releases a domain at the last file a step writes. On 2026-09-19 one `Code.Scripts` hold ran at least 41 minutes with no release, against 4 to 418 seconds for every other hold of that domain in the same stretch, and alone produced the window's longest wait - 747 s served by a neighbouring session. The summary pairs acquire and release events from the agent progress records and the queue handoffs, prints every hold past `holdSecondsMax` with its domain, holder and duration, and carries **an acquire with no release as `still held`** rather than dropping it for having no end stamp - that shape is precisely what a dropped hold looks like. The longest wait printed beside a hold is a lower bound: the grant itself is not journalled, so a waiter that took a ticket during the hold is credited only with the time up to the hold's end.
 
@@ -1663,6 +1663,14 @@ Static half, in every closure that touches `data/local/db`, an exported schema o
 `assert-migration-test-pairing.ps1` (a migration with no test). They judge text and do not replace the
 run. Release half: `/spec-prerelease` step 1.4, gating.
 
+### Room schema export without a compile - S5151
+
+`scripts/utils/derive-room-schema.ps1` writes the declared version's exported schema between releases.
+
+- A tool and not a Rule 37 exception: the KSP export is part of the module compile, far over the 5 s line.
+- Proof taken 2026-12-03: the recomputed identity hash matched all 37 exported schemas of both modules, and the compiler-written phone `64.json` was reproduced byte for byte from `63.json`.
+- Attributes come from the `@Entity` source, never from the migration SQL alone: a schema mirrored from the SQL would make the conformance gate compare the SQL with itself and hide the S2251 defect.
+- Release check, after the first compile that follows a derivation: `pwsh -NoProfile -File scripts/utils/derive-room-schema.ps1 -Database <key> -Check`. A difference means the compiler and the derivation disagree; the compiler's file is the truth and the tool needs the fix.
 
 ### Device self-test - S3741
 
@@ -2605,7 +2613,7 @@ Cast is disabled in `vr` (Horizon OS lacks the Google Play Services Cast module)
 
 ## DATABASE
 
-Room schema version: 64 (`@Database(version = ..)` in `AppDatabase.kt` is the source of truth - read it rather than this line).
+Room schema version: 65 (`@Database(version = ..)` in `AppDatabase.kt` is the source of truth - read it rather than this line).
 Library: `room-runtime:2.7.0`.
 Migrations: one `MigrationNNToNN.kt` file per step in `data/local/db/`, registered in `core/di/DatabaseModule.kt`.
 Exported schemas: `app_v2/schemas/<db-class>/<version>.json`, generated by the build and committed.

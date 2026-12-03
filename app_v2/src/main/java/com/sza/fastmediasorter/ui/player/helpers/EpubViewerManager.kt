@@ -166,7 +166,10 @@ class EpubViewerManager(
         bookProvider = { currentBook },
         currentChapterIndexProvider = { currentChapterIndex },
         chapterCountProvider = { chapterCount },
-        onNavigateToChapter = ::showChapter
+        onNavigateToChapter = { index ->
+            stopTtsOnChapterChange()
+            showChapter(index)
+        }
     )
 
     /** JS interface injected into WebView to capture text selection events. The JS snippet in preprocessHtml fires `EpubSelectionBridge.onSelectionChanged` on every `selectionchange` DOM event. */
@@ -328,6 +331,8 @@ class EpubViewerManager(
         safeViews.epubWebView.isVisible = true
         safeViews.epubControlsLayout.isVisible = true
 
+        // Re-showing the same book keeps the reading going; a switch must not speak the old book.
+        if (currentEpubPath != mediaFile.path) stopTtsOnChapterChange()
         closeEpubBook()
         val context = root.context
 
@@ -555,6 +560,7 @@ class EpubViewerManager(
             .setPositiveButton(R.string.epub_go_to_chapter_go) { dialog, _ ->
                 val chapterNumber = editText.text.toString().toIntOrNull()
                 if (chapterNumber != null && chapterNumber in 1..chapterCount) {
+                    stopTtsOnChapterChange()
                     launchChapterLoad { showChapter(chapterNumber - 1) }
                 } else {
                     callback.showError(context.getString(R.string.epub_invalid_chapter_number, chapterCount))
@@ -623,7 +629,10 @@ class EpubViewerManager(
     /** Toggle TTS Read Aloud for the current EPUB chapter. */
     fun toggleReadAloud() = ttsDelegate.toggle(webView)
 
-    /** Stop TTS on chapter navigation. */
+    /**
+     * Stop TTS when the displayed chapter or book changes. Not called from showChapter, which also
+     * reloads the current chapter after a font-size change.
+     */
     fun stopTtsOnChapterChange() = ttsDelegate.stop()
 
     /** Release all resources on activity destroy */

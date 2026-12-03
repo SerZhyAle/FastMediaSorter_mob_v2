@@ -12,21 +12,23 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Resolves the raw entry's title/subtitle/hint references across all `SupportedSearchLocales`
+ * Resolves the raw entry's title/subtitle/hint/option references across every interface language
  * (plus the display language when it is outside that set) and packs the results into a
  * `SettingsSearchIndex` consumable by the search UI.
  *
  * The displayed title is the string of the app's display language, so a result reads like the
- * settings row it leads to. The keyword pool is built from the EN/RU/UK strings of the title and
- * subtitle (de-duplicated, lowercased, trimmed), so a query in any authored language still matches.
- * Help-popup text is excluded by design (strategic spec §6.3).
+ * settings row it leads to. The keyword pool holds the title, subtitle and option names in all those
+ * languages (de-duplicated, lowercased, trimmed), so a query in any of them still matches. A language
+ * whose strings the install does not carry resolves to the English fallback.
+ * Option names are indexed, the chosen value never is; help-popup text is excluded by design
+ * (strategic spec §6.3).
  */
 @Singleton
 class LocalizedKeywordCollector @Inject constructor(
     @ApplicationContext private val context: Context
 ) : SettingsSearchKeywordCollector {
 
-    private val resourcesByTag = ConcurrentHashMap<String, Resources>()
+    private val contextsByTag = ConcurrentHashMap<String, Context>()
 
     override fun displayLanguage(): String = LocaleHelper.getLanguage(context)
 
@@ -34,7 +36,9 @@ class LocalizedKeywordCollector @Inject constructor(
         val tags = searchTags(displayLanguage)
         val titleStrings = resolveTitleStrings(raw, tags)?.takeIf { titles -> titles.values.any { it.isNotBlank() } }
         val displayTitle = titleStrings?.let { pickDisplayTitle(it, displayLanguage) }
-        val keywords = titleStrings?.let { buildKeywordPool(it, resolveSubtitleStrings(raw, tags)) }.orEmpty()
+        val keywords = titleStrings?.let {
+            buildKeywordPool(it.values + resolveSubtitleStrings(raw, tags).values + resolveOptionStrings(raw, tags))
+        }.orEmpty()
         val assignment = SettingsSearchTabMapping.assignmentFor(raw.layoutResId)
 
         return if (displayTitle == null || keywords.isEmpty() || assignment == null) {
@@ -52,10 +56,10 @@ class LocalizedKeywordCollector @Inject constructor(
         }
     }
 
-    // The display language joins the authored set so a locale outside en/ru/uk still gets a title in
-    // its own language instead of falling back to English.
+    // The display language joins the interface set so a language outside it still gets a title in
+    // its own words instead of falling back to English.
     private fun searchTags(displayLanguage: String): List<String> =
-        (SupportedSearchLocales.tags + displayLanguage).distinct()
+        (SupportedSearchLocales.interfaceTags(context) + displayLanguage).distinct()
 
     private fun resolveTitleStrings(raw: RawSettingsSearchEntry, tags: List<String>): Map<String, String>? = when {
         raw.titleResId != null -> resolveAcrossLocales(raw.titleResId, tags)
@@ -71,11 +75,25 @@ class LocalizedKeywordCollector @Inject constructor(
         else -> emptyMap()
     }
 
+    // Option names come either from the layout's entries array or, for a row filled in code, from the catalog.
+    private fun resolveOptionStrings(raw: RawSettingsSearchEntry, tags: List<String>): List<String> =
+        tags.flatMap { tag ->
+            val localized = contextFor(tag)
+            val declared = raw.optionArrayResId?.let { stringArray(localized.resources, it) }.orEmpty()
+            declared + SettingsSearchOptionCatalog.optionLabels(raw.viewId, localized, Locale.forLanguageTag(tag))
+        }
+
+    private fun stringArray(resources: Resources, resId: Int): List<String> = try {
+        resources.getStringArray(resId).toList()
+    } catch (_: Resources.NotFoundException) {
+        emptyList()
+    }
+
     private fun resolveAcrossLocales(resId: Int, tags: List<String>): Map<String, String> {
         val map = LinkedHashMap<String, String>(tags.size)
         for (tag in tags) {
             map[tag] = try {
-                resourcesFor(tag).getString(resId)
+                contextFor(tag).resources.getString(resId)
             } catch (_: Resources.NotFoundException) {
                 ""
             }
@@ -86,10 +104,10 @@ class LocalizedKeywordCollector @Inject constructor(
     private fun staticAcrossLocales(value: String, tags: List<String>): Map<String, String> =
         tags.associateWith { value }
 
-    private fun resourcesFor(tag: String): Resources = resourcesByTag.getOrPut(tag) {
+    private fun contextFor(tag: String): Context = contextsByTag.getOrPut(tag) {
         val base = Configuration(context.resources.configuration)
         base.setLocale(Locale.forLanguageTag(tag))
-        context.createConfigurationContext(base).resources
+        context.createConfigurationContext(base)
     }
 
     // English is the fallback when a locale has no string for the entry, then any locale that has one.
@@ -99,21 +117,10 @@ class LocalizedKeywordCollector @Inject constructor(
             .firstOrNull()
             ?: localized.values.firstOrNull { it.isNotBlank() }
 
-    private fun buildKeywordPool(
-        titles: Map<String, String>,
-        subtitles: Map<String, String>
-    ): List<String> {
-        val pool = LinkedHashSet<String>()
-        for (value in titles.values) {
-            val cleaned = value.trim().lowercase()
-            if (cleaned.isNotEmpty()) pool += cleaned
-        }
-        for (value in subtitles.values) {
-            val cleaned = value.trim().lowercase()
-            if (cleaned.isNotEmpty()) pool += cleaned
-        }
-        return pool.toList()
-    }
+    private fun buildKeywordPool(values: List<String>): List<String> =
+        values.map { it.trim().lowercase() }
+            .filter { it.isNotEmpty() }
+            .distinct()
 
     private fun safeKeyFor(viewId: Int): String = try {
         context.resources.getResourceEntryName(viewId)

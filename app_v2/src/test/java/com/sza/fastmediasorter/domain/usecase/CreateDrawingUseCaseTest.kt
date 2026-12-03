@@ -31,11 +31,13 @@ class CreateDrawingUseCaseTest {
     // probed isWritable - clearing isReadOnly alone no longer reaches name validation.
     private val writableResource = createMediaResource(isReadOnly = false, isWritable = true)
 
+    private val capturedAtMillis = 0L
+
     @Test
     fun `read-only resource is rejected`() = runTest {
         val resource = createMediaResource(isReadOnly = true)
 
-        val result = useCase(resource, "/parent", "drawing.jpg")
+        val result = useCase(resource, "/parent", "drawing.jpg", capturedAtMillis)
 
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull()?.message?.contains("write operations") == true)
@@ -45,7 +47,7 @@ class CreateDrawingUseCaseTest {
     fun `local resource without probed write access is rejected`() = runTest {
         val resource = createMediaResource(isReadOnly = false, isWritable = false)
 
-        val result = useCase(resource, "/parent", "drawing.jpg")
+        val result = useCase(resource, "/parent", "drawing.jpg", capturedAtMillis)
 
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull()?.message?.contains("write operations") == true)
@@ -53,7 +55,7 @@ class CreateDrawingUseCaseTest {
 
     @Test
     fun `blank file name is rejected`() = runTest {
-        val result = useCase(writableResource, "/parent", "   ")
+        val result = useCase(writableResource, "/parent", "   ", capturedAtMillis)
 
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull()?.message?.contains("empty") == true)
@@ -61,7 +63,7 @@ class CreateDrawingUseCaseTest {
 
     @Test
     fun `file name with forbidden characters is rejected`() = runTest {
-        val result = useCase(writableResource, "/parent", "bad/name?.jpg")
+        val result = useCase(writableResource, "/parent", "bad/name?.jpg", capturedAtMillis)
 
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull()?.message?.contains("invalid characters") == true)
@@ -69,7 +71,7 @@ class CreateDrawingUseCaseTest {
 
     @Test
     fun `overlong file name is rejected`() = runTest {
-        val result = useCase(writableResource, "/parent", "a".repeat(256))
+        val result = useCase(writableResource, "/parent", "a".repeat(256), capturedAtMillis)
 
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull()?.message?.contains("too long") == true)

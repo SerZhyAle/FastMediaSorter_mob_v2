@@ -16,6 +16,7 @@ import android.view.ViewGroup
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ListAdapter
@@ -722,6 +723,9 @@ class ResourceAdapter(
 
                 this@GridViewHolder.applySelectionVisual(resource, selectedId)
 
+                // SOURCE-PIN 0.1 rule 1: every protected source says so, destinations included.
+                ivPinProtected.isVisible = resource.isPinProtected
+
                 // Writable/Lock indicator - not shown for virtual aggregate paths
                 val isVirtualResource = resource.path.startsWith("virtual://")
                 tvWritableIndicator.visibility = if (!resource.isDestination && !resource.isWritable && !isVirtualResource && resource.id != -100L) {
@@ -990,6 +994,8 @@ class ResourceAdapter(
                     binding.tvDestinationBadge.visibility = android.view.View.GONE
                     binding.viewDestinationBorder.visibility = android.view.View.GONE
                 }
+
+                ivPinProtected.isVisible = resource.isPinProtected
 
                 // Show lock icon only for non-destination, non-virtual resources without write access
                 // Destinations are expected to be writable; virtual paths are aggregate views, not folders

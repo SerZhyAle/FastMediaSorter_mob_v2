@@ -9,6 +9,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -49,6 +50,7 @@ class SettingsToggleRow @JvmOverloads constructor(
     private val trailingSlot: FrameLayout
     private val textGroup: LinearLayout
     private val titleLineSpacer: View
+    private val helpTarget: HelpTargetPlacer
 
     private var checkedChangeListener: ((Boolean) -> Unit)? = null
 
@@ -85,8 +87,11 @@ class SettingsToggleRow @JvmOverloads constructor(
         iconView = findViewById(R.id.str_icon)
         titleView = findViewById(R.id.str_title)
         subtitleView = findViewById(R.id.str_subtitle)
-        help = HelpRowDelegate(findViewById(R.id.str_iconHelp), "SettingsToggleRow")
+        val helpButton = findViewById<ImageButton>(R.id.str_iconHelp)
+        val helpSlot = findViewById<View>(R.id.str_helpSlot)
+        help = HelpRowDelegate(helpButton, "SettingsToggleRow", helpSlot)
         trailingSlot = findViewById(R.id.str_trailingSlot)
+        helpTarget = HelpTargetPlacer(this, helpButton, helpSlot) { listOf(trailingSlot) }
         textGroup = findViewById(R.id.str_textGroup)
         titleLineSpacer = findViewById(R.id.str_titleLineSpacer)
 
@@ -94,6 +99,19 @@ class SettingsToggleRow @JvmOverloads constructor(
         bindAccessibility()
         applyAttributes(attrs, defStyleAttr)
         help.syncVisibility()
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        val floor = helpTarget.heightFloor()
+        if (measuredHeight < floor) {
+            setMeasuredDimension(measuredWidth, resolveSize(floor, heightMeasureSpec))
+        }
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        helpTarget.place()
     }
 
     /**

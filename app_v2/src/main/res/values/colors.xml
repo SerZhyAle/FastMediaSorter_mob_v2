@@ -631,4 +631,7 @@
 
     <!-- S3252: 20% opacity red background for the IP address field's invalid-input state. -->
     <color name="ip_error_background">#33FF0000</color>
+    <color name="pdf_search_match">#66FFEB3B</color>
+    <color name="pdf_search_match_current">#80FF9800</color>
+    <color name="pdf_search_match_current_outline">#FFE65100</color>
 </resources>

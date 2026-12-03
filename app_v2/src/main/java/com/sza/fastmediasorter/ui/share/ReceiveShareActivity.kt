@@ -22,8 +22,8 @@ import androidx.work.workDataOf
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.di.ApplicationScope
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.LocaleHelper
-import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.browser.CctAvailabilityChecker
 import com.sza.fastmediasorter.data.browser.CctUnavailableException
@@ -38,21 +38,23 @@ import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferSource
 import com.sza.fastmediasorter.ui.exchange.ExchangeSignInActivity
 import com.sza.fastmediasorter.ui.share.auth.WebViewAuthDialogFragment
 import com.sza.fastmediasorter.ui.share.helpers.AccountSelectionManager
+import com.sza.fastmediasorter.ui.share.helpers.LinkDownloadConsentManager
 import com.sza.fastmediasorter.ui.share.helpers.ReceiveShareUiFactory
+import com.sza.fastmediasorter.ui.share.helpers.SharedPayloadIntakeManager
+import com.sza.fastmediasorter.ui.share.helpers.SharedPayloadScreen
+import com.sza.fastmediasorter.ui.share.helpers.SharedPayloadText
 import com.sza.fastmediasorter.util.showBoundToHost
-import com.sza.fastmediasorter.utils.queryDisplayName
 import com.sza.fastmediasorter.worker.LinkDownloadProgressCodec
 import com.sza.fastmediasorter.worker.LinkDownloadWorker
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.util.UUID
 import javax.inject.Inject
 
 /**
@@ -84,6 +86,10 @@ class ReceiveShareActivity : AppCompatActivity() {
     @ApplicationScope
     lateinit var applicationScope: kotlinx.coroutines.CoroutineScope
 
+    @Inject
+    @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
+
     private lateinit var accountSelectionManager: AccountSelectionManager
 
     companion object {
@@ -94,6 +100,9 @@ class ReceiveShareActivity : AppCompatActivity() {
          * action after a background download returned [SocialPreviewOnly].
          */
         const val EXTRA_REAUTH_URL = "extra_reauth_url"
+
+        /** S5122: the confirmed destination travelling with [EXTRA_REAUTH_URL], encoded as one long. */
+        const val EXTRA_REAUTH_DESTINATION = "extra_reauth_destination"
 
         /**
          * S0202: dedup key for [WorkManager.enqueueUniqueWork]. The KEEP policy ignores a
@@ -110,10 +119,21 @@ class ReceiveShareActivity : AppCompatActivity() {
         }
     }
 
+    // S5123: one directory per share, so a second share cannot overwrite the sources that an earlier
+    // background copy is still reading.
     private val tempDir: File by lazy {
-        cacheDir.resolve("temp_share").also { it.mkdirs() }
+        cacheDir.resolve("temp_share/${UUID.randomUUID()}").also { it.mkdirs() }
     }
 
+    private val intake by lazy {
+        SharedPayloadIntakeManager(
+            activity = this,
+            dialogContext = dialogContext,
+            ioDispatcher = ioDispatcher,
+            stagingDirectory = { tempDir },
+            screen = SharedPayloadScreen({ cachedFiles = it }, ::proceedWith, ::cleanupAndFinish),
+        )
+    }
     private var cachedFiles: List<File> = emptyList()
     private var isFinishTriggered = false
     private var folderPickerActive = false
@@ -132,6 +152,9 @@ class ReceiveShareActivity : AppCompatActivity() {
     // dialog through an explicit Material-themed context instead of the raw host theme chain so the
     // dialog UI keeps the normal app palette and avoids transparent-host theming edge cases.
     private val dialogContext: Context by lazy { ContextThemeWrapper(this, R.style.Theme_FastMediaSorter) }
+
+    // S5122: the destination confirmed for this share, so an auth retry saves where the person chose.
+    private var confirmedDestination: Long? = null
 
     // S0170 BUG-1: the unknown-host auth offer must fire at most once per Activity instance.
     // Without this guard a host whose extraction keeps returning NoMediaFound (e.g. Facebook)
@@ -175,8 +198,12 @@ class ReceiveShareActivity : AppCompatActivity() {
         // S0161: re-auth flow initiated from the worker's "Sign in" notification action.
         // The user tapped "Sign in" after a download failed with SocialPreviewOnly.
         // Must be checked BEFORE the action guard below, which would reject this Intent.
+        // S5122: the share aliases are exported, so an outside sender must not reach this path - it
+        // starts a request without asking.
         val reAuthUrl = intent?.getStringExtra(EXTRA_REAUTH_URL)
+            ?.takeIf { LinkDownloadConsentManager.isInAppIntent(this) }
         if (reAuthUrl != null) {
+            confirmedDestination = LinkDownloadConsentManager.destinationFrom(intent, EXTRA_REAUTH_DESTINATION)
             handleReAuthFromNotification(reAuthUrl)
             return
         }
@@ -199,9 +226,9 @@ class ReceiveShareActivity : AppCompatActivity() {
             try {
                 // S0003: when no stream is attached, inspect EXTRA_TEXT for an http(s) URL
                 // and route through the auto-download channel if the user opted in.
-                val streams = withContext(Dispatchers.IO) { extractStreams(intent) }
+                val streams = withContext(ioDispatcher) { intake.streams(intent) }
+                val text = SharedPayloadText.read(intent)
                 if (streams.isEmpty()) {
-                    val text = intent.getStringExtra(Intent.EXTRA_TEXT)
                     // S5093: this is the app's one text row while the receiver is on, so a server string
                     // arrives here too. It is never logged - an invitation string is a secret.
                     if (viewModel.opensExchangeSignIn(text)) {
@@ -213,29 +240,13 @@ class ReceiveShareActivity : AppCompatActivity() {
                     val urls = UrlInTextDetector.httpUrls(text)
                     if (urls.isNotEmpty() && viewModel.isLinkAutoDownloadEnabled()) {
                         loadingDialog.dismiss()
-                        if (urls.size == 1) {
-                            routeSingleLinkAutoDownload(urls.first())
-                        } else {
-                            processLinkAutoDownloadBatch(urls)
-                        }
+                        startAfterConsent(intent, urls, text.orEmpty())
                         return@launch
                     }
                 }
-                val files = withContext(Dispatchers.IO) { extractAndCacheFiles(intent, streams) }
+                val staged = withContext(ioDispatcher) { intake.stage(intent, streams, text) }
                 loadingDialog.dismiss()
-                if (files.isEmpty()) {
-                    Toast.makeText(
-                        this@ReceiveShareActivity,
-                        R.string.receive_share_no_content,
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    finish()
-                    return@launch
-                }
-                cachedFiles = files
-                val earlyPick = deferredFolderPick
-                deferredFolderPick = null
-                if (earlyPick == null) showDestinationDialog() else onFolderPicked(earlyPick.treeUri)
+                intake.offer(intent, staged, message = text.takeIf { streams.isNotEmpty() })
             } catch (e: Exception) {
                 loadingDialog.dismiss()
                 Timber.e(e, "ReceiveShareActivity: failed to process share intent")
@@ -249,16 +260,40 @@ class ReceiveShareActivity : AppCompatActivity() {
         }
     }
 
-    // S1195: suspend, not plain - it copies shared streams to disk and is only ever entered from
-    // withContext(Dispatchers.IO). Declaring that makes the confinement checkable at this level
-    // instead of one caller further out.
-    private suspend fun extractAndCacheFiles(intent: Intent, streams: List<Uri>): List<File> {
-        return if (streams.isNotEmpty()) {
-            cacheStreams(streams)
-        } else {
-            val text = intent.getStringExtra(Intent.EXTRA_TEXT)
-            if (!text.isNullOrBlank()) listOf(createTextFile(intent, text)) else emptyList()
+    // S5122: a link the person typed in this app is already their own request; one received from
+    // another app reaches the network only after the consent dialog is confirmed.
+    private suspend fun startAfterConsent(intent: Intent, urls: List<String>, text: String) {
+        val start = {
+            if (urls.size == 1) routeSingleLinkAutoDownload(urls.first()) else processLinkAutoDownloadBatch(urls)
         }
+        if (LinkDownloadConsentManager.isInAppIntent(this)) {
+            start()
+            return
+        }
+        LinkDownloadConsentManager(
+            activity = this,
+            dialogContext = dialogContext,
+            urls = urls,
+            options = viewModel.linkDestinationOptions(),
+            // S5123: the download leaves the surrounding text behind, so the dialog shows it and can keep it.
+            message = intake.linkMessage(intent, text, urls),
+            onConfirmed = { destination ->
+                confirmedDestination = destination
+                start()
+            },
+            onDeclined = { cleanupAndFinish() },
+        ).show()
+    }
+
+    private fun proceedWith(files: List<File>) {
+        if (files.isEmpty()) {
+            cleanupAndFinish()
+            return
+        }
+        cachedFiles = files
+        val earlyPick = deferredFolderPick
+        deferredFolderPick = null
+        if (earlyPick == null) showDestinationDialog() else onFolderPicked(earlyPick.treeUri)
     }
 
     /**
@@ -515,6 +550,7 @@ class ReceiveShareActivity : AppCompatActivity() {
                     LinkDownloadWorker.KEY_URL to url,
                     LinkDownloadWorker.KEY_ACCOUNT_ID to accountId,
                     LinkDownloadWorker.KEY_IS_AUTH_RETRY to isAuthRetry,
+                    LinkDownloadWorker.KEY_DESTINATION to confirmedDestination,
                 ),
             )
             .build()
@@ -617,47 +653,15 @@ class ReceiveShareActivity : AppCompatActivity() {
         Timber.i("ReceiveShareActivity: enqueue batch download count=%d", urls.size)
         val request = OneTimeWorkRequestBuilder<LinkDownloadWorker>()
             .setInputData(
-                workDataOf(LinkDownloadWorker.KEY_URLS to urls.toTypedArray()),
+                workDataOf(
+                    LinkDownloadWorker.KEY_URLS to urls.toTypedArray(),
+                    LinkDownloadWorker.KEY_DESTINATION to confirmedDestination,
+                ),
             )
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .build()
         WorkManager.getInstance(this).enqueue(request)
         cleanupAndFinish()
-    }
-
-    @Suppress("DEPRECATION") // getParcelableExtra deprecated in API 33; minSdk 26 needs the old path
-    private fun extractStreams(intent: Intent): List<Uri> {
-        return when {
-            intent.action == Intent.ACTION_SEND_MULTIPLE -> {
-                intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM) ?: emptyList()
-            }
-            intent.hasExtra(Intent.EXTRA_STREAM) -> {
-                listOfNotNull(intent.getParcelableExtra(Intent.EXTRA_STREAM))
-            }
-            else -> emptyList()
-        }
-    }
-
-    private suspend fun cacheStreams(uris: List<Uri>): List<File> = uris.mapNotNull { uri ->
-        runCatching {
-            val name = contentResolver.queryDisplayName(uri) ?: "shared_${System.currentTimeMillis()}"
-            val dest = tempDir.resolve(name)
-            contentResolver.openInputStream(uri)?.use { input ->
-                dest.outputStream().use { input.copyTo(it) }
-            }
-            if (dest.exists() && dest.length() > 0) dest else null
-        }.onFailure { it.errorUnlessCancellation("ReceiveShareActivity: failed to cache $uri") }.getOrNull()
-    }
-
-    private fun createTextFile(intent: Intent, text: String): File {
-        val rawSender = referrer?.host?.replace(".", "_")
-            ?: intent.getStringExtra(Intent.EXTRA_SUBJECT)?.take(20)
-            ?: "SharedText"
-        val sender = rawSender.replace(Regex("[^a-zA-Z0-9_\\-]"), "_").take(30)
-        val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        val file = tempDir.resolve("${sender}_$timestamp.txt")
-        file.writeText(text)
-        return file
     }
 
     // ── Destination dialog ───────────────────────────────────────────────────

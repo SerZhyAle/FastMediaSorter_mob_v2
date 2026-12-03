@@ -17,8 +17,11 @@ import javax.inject.Inject
 /**
  * Writes the given resources (with their network credentials) into a share file at [target] (S0422).
  *
- * Key-auth SFTP resources are skipped: their credential carries only a bundled-asset SSH key, which
- * is not portable to another device, so exporting them would yield an unusable resource.
+ * Two kinds of resource are skipped and counted in [ExportResult.Success.skipped]:
+ * - key-auth SFTP resources: their credential carries only a bundled-asset SSH key, which is not
+ *   portable to another device, so exporting them would yield an unusable resource;
+ * - PIN-protected sources (S5117, contract SOURCE-PIN rule 3): the file must not carry the PIN, and
+ *   a protected source without it would arrive either open or unopenable.
  */
 class ExportResourcesToFileUseCase @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -27,7 +30,7 @@ class ExportResourcesToFileUseCase @Inject constructor(
     private val serializer: ResourceShareSerializer,
 ) {
     sealed interface ExportResult {
-        data class Success(val exported: Int, val skippedKeyAuth: Int) : ExportResult
+        data class Success(val exported: Int, val skipped: Int) : ExportResult
         data class Failure(val error: Throwable) : ExportResult
     }
 
@@ -37,7 +40,7 @@ class ExportResourcesToFileUseCase @Inject constructor(
                 val resources = resourceIds.mapNotNull { resourceRepository.getResourceById(it) }
                 val credentialsById = mutableMapOf<String, NetworkCredentialsEntity>()
                 val exportable = mutableListOf<MediaResource>()
-                var skippedKeyAuth = 0
+                var skipped = 0
 
                 for (resource in resources) {
                     val credId = resource.credentialsId
@@ -45,8 +48,8 @@ class ExportResourcesToFileUseCase @Inject constructor(
                     val keyOnly = credential != null &&
                         credential.encryptedPassword.isEmpty() &&
                         credential.sshPrivateKey != null
-                    if (keyOnly) {
-                        skippedKeyAuth++
+                    if (keyOnly || resource.isPinProtected) {
+                        skipped++
                         continue
                     }
                     if (credId != null && credential != null) {
@@ -61,7 +64,7 @@ class ExportResourcesToFileUseCase @Inject constructor(
                         IllegalStateException("Cannot open output stream for $target")
                     )
                 stream.use { it.write(xml.toByteArray(Charsets.UTF_8)) }
-                ExportResult.Success(exported = exportable.size, skippedKeyAuth = skippedKeyAuth)
+                ExportResult.Success(exported = exportable.size, skipped = skipped)
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
                 Timber.e(e, "Resource export failed")

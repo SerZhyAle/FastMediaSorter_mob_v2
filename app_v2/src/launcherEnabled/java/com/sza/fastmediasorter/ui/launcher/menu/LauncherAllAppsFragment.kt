@@ -115,6 +115,9 @@ class LauncherAllAppsFragment : DialogFragment() {
     private var restorePending = true
     private var currentSections: List<LauncherAppGroupSection> = emptyList()
 
+    // Never persisted, so the "All" group is collapsed on every call of the screen.
+    private var allGroupExpanded = false
+
     /** S2736: resolved from the laid-out grid; the floor is what the block occupied before it was measured. */
     private var previewRows = LauncherAllAppsPreviewGeometry.MIN_PREVIEW_ROWS
     private var letterGroupCount = 0
@@ -417,9 +420,10 @@ class LauncherAllAppsFragment : DialogFragment() {
             categoryManager.groupApps(
                 apps = latestApps,
                 catalog = latestCatalog,
-                expandedKeys = expandedCategoryKeys,
+                expandedKeys = shownCategoryKeys(),
                 labelOf = categoryLabels::labelOf,
                 unknownLabel = categoryLabels.unknownLabel(),
+                allLabel = categoryLabels.allLabel(),
             )
         } else {
             groupManager.groupApps(latestApps, spanCount, expandedGroupKeys, previewRows)
@@ -487,7 +491,16 @@ class LauncherAllAppsFragment : DialogFragment() {
         grid.post { if (_binding != null) renderGroups() }
     }
 
+    /** The stored category state plus the "All" group, which only this instance remembers. */
+    private fun shownCategoryKeys(): Set<String> =
+        if (allGroupExpanded) expandedCategoryKeys + LauncherCategoryAppGroupManager.KEY_ALL else expandedCategoryKeys
+
     private fun toggleGroup(key: String) {
+        if (key == LauncherCategoryAppGroupManager.KEY_ALL) {
+            allGroupExpanded = !allGroupExpanded
+            renderGroups()
+            return
+        }
         val category = LauncherCategoryAppGroupManager.isCategoryKey(key)
         val keys = if (category) expandedCategoryKeys else expandedGroupKeys
         if (!keys.add(key)) keys.remove(key)

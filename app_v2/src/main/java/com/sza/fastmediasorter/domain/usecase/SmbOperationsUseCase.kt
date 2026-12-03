@@ -188,14 +188,17 @@ class SmbOperationsUseCase @Inject constructor(
             val parts = normalizedShareName.split('/', limit = 2)
             val actualShareName = parts.getOrElse(0) { "" }
 
-            val existingCredentials = credentialsRepository.getByServerAndShare(server, actualShareName)
+            // S5186: SMB accounts are case-insensitive, so "User" and "user" are one row.
+            val existingCredentials = credentialsRepository.getAllByTypeServerAndPort(TYPE_SMB, server, port)
+                .firstOrNull { it.shareName == actualShareName && it.username.equals(username, ignoreCase = true) }
 
             if (existingCredentials != null) {
                 Timber.d("saveCredentials: Updating existing credentials for $server/$actualShareName (id=${existingCredentials.credentialId})")
                 val updatedEntity = existingCredentials.copy(
                     username = username,
-                    encryptedPassword = com.sza.fastmediasorter.data.local.db.CryptoHelper.encrypt(password) ?: "",
-                    domain = domain,
+                    encryptedPassword = keptOrEncrypted(existingCredentials.encryptedPassword, password),
+                    // The resource editor has no domain field and always passes a blank one.
+                    domain = domain.ifBlank { existingCredentials.domain },
                     port = port
                 )
                 credentialsRepository.update(updatedEntity)
@@ -378,11 +381,12 @@ class SmbOperationsUseCase @Inject constructor(
         privateKey: String? = null
     ): Result<String> = withContext(ioDispatcher) {
         try {
-            val existingCredentials = credentialsRepository.getByTypeServerAndPort("SFTP", host, port)
+            val existingCredentials = findSameUserRow(TYPE_SFTP, host, port, username)
 
             if (existingCredentials != null) {
                 Timber.d("saveSftpCredentials: Updating existing credentials for $host:$port (id=${existingCredentials.credentialId})")
-                // S0987: non-destructive merge on a host:port credential collision (shared one-row model).
+                // S0987: non-destructive merge on a host:port credential collision (shared one-row model,
+                // narrowed by S5186 to the same user).
                 // Never null an existing SSH key or clobber a stored secret with a blank - create/import
                 // callers that omit a field must not destroy the field the existing credential already holds.
                 val mergedPrivateKey = privateKey ?: existingCredentials.sshPrivateKey
@@ -461,13 +465,13 @@ class SmbOperationsUseCase @Inject constructor(
         password: String
     ): Result<String> = withContext(ioDispatcher) {
         try {
-            val existingCredentials = credentialsRepository.getByTypeServerAndPort("FTP", host, port)
+            val existingCredentials = findSameUserRow(TYPE_FTP, host, port, username)
 
             if (existingCredentials != null) {
                 Timber.d("saveFtpCredentials: Updating existing credentials for $host:$port (id=${existingCredentials.credentialId})")
                 val updatedEntity = existingCredentials.copy(
                     username = username,
-                    encryptedPassword = com.sza.fastmediasorter.data.local.db.CryptoHelper.encrypt(password) ?: ""
+                    encryptedPassword = keptOrEncrypted(existingCredentials.encryptedPassword, password)
                 )
                 credentialsRepository.update(updatedEntity)
                 Result.success(existingCredentials.credentialId)
@@ -745,6 +749,26 @@ class SmbOperationsUseCase @Inject constructor(
         }
     }
     
+    /**
+     * S5186: a save on a known server reuses a row only for the same user. Every row of the server is
+     * searched, because the first one may belong to another resource whose user must not be rewritten.
+     */
+    private suspend fun findSameUserRow(
+        type: String,
+        host: String,
+        port: Int,
+        username: String
+    ): NetworkCredentialsEntity? =
+        credentialsRepository.getAllByTypeServerAndPort(type, host, port).firstOrNull { it.username == username }
+
+    /** A blank input is "not retyped", the same reading the resource editor gives an empty password field. */
+    private fun keptOrEncrypted(stored: String, password: String): String =
+        if (password.isBlank()) {
+            stored
+        } else {
+            com.sza.fastmediasorter.data.local.db.CryptoHelper.encrypt(password) ?: stored
+        }
+
     /** Clear all pooled SMB/S/FTP connections; call on resource refresh or connection issues. */
     suspend fun clearAllConnectionPools() = withContext(ioDispatcher) {
         try {
@@ -756,5 +780,11 @@ class SmbOperationsUseCase @Inject constructor(
             e.rethrowIfCancellation()
             Timber.e(e, "Error clearing connection pools")
         }
+    }
+
+    private companion object {
+        const val TYPE_SMB = "SMB"
+        const val TYPE_SFTP = "SFTP"
+        const val TYPE_FTP = "FTP"
     }
 }

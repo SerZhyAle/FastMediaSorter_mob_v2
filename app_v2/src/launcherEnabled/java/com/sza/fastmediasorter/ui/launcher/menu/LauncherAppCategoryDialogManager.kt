@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.text.InputType
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -12,7 +13,10 @@ import android.widget.LinearLayout
 import android.widget.ListAdapter
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.LinearLayoutCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.updateLayoutParams
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
@@ -82,22 +86,23 @@ class LauncherAppCategoryDialogManager(
         dismiss()
         val categories = catalog.orderedCategories(labels::labelOf)
         val checked = categories.map { it.id in checkedIds }.toBooleanArray()
-        dialog = MaterialAlertDialogBuilder(context)
+        fun ticked() = categories.filterIndexed { index, _ -> checked[index] }.mapTo(HashSet()) { it.id }
+        val builder = MaterialAlertDialogBuilder(context)
+        builder
             .setTitle(context.getString(R.string.launcher_app_category_dialog_title, appLabel))
             .setMultiChoiceItems(categories.map(labels::labelOf).toTypedArray(), checked) { _, index, isChecked ->
                 checked[index] = isChecked
             }
-            .setPositiveButton(R.string.save) { _, _ ->
-                onSave(packageName, categories.filterIndexed { index, _ -> checked[index] }.mapTo(HashSet()) { it.id })
-            }
+            // S5153: a third button does not fit the bar and stacks the pair, so this action sits under the list.
+            .setView(newCategoryControl(builder.context) { showNameInput(packageName, appLabel, catalog, ticked()) })
+            .setPositiveButton(R.string.save) { _, _ -> onSave(packageName, ticked()) }
             .setNegativeButton(R.string.cancel, null)
-            .setNeutralButton(R.string.launcher_app_category_new) { _, _ ->
-                val kept = categories.filterIndexed { index, _ -> checked[index] }.mapTo(HashSet()) { it.id }
-                showNameInput(packageName, appLabel, catalog, kept)
-            }
-            .showBoundToHost(context)
+        dialog = builder.showBoundToHost(context)
             ?.also { chooser ->
                 val list = chooser.listView
+                // With a list and a custom view both shown, AlertDialogLayout measures as a plain linear layout
+                // and Material weights neither panel, so without this a long list pushes the buttons off.
+                (list.parent as View).updateLayoutParams<LinearLayoutCompat.LayoutParams> { weight = 1f }
                 val rows = list.adapter
                 // Keep the dialog's native checked rows and decorate them as they are bound or recycled.
                 list.adapter = object : ListAdapter by rows {
@@ -110,6 +115,26 @@ class LauncherAppCategoryDialogManager(
                 }
                 checked.forEachIndexed { index, isChecked -> list.setItemChecked(index, isChecked) }
             }
+    }
+
+    private fun newCategoryControl(dialogContext: Context, onClick: () -> Unit): View {
+        val button = MaterialButton(dialogContext, null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
+            setText(R.string.launcher_app_category_new)
+            foreground = ContextCompat.getDrawable(dialogContext, R.drawable.focus_button_background)
+            setOnClickListener { onClick() }
+        }
+        val side = dialogContext.resources.getDimensionPixelSize(R.dimen.margin_normal)
+        return FrameLayout(dialogContext).apply {
+            setPadding(side, 0, side, 0)
+            addView(
+                button,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    Gravity.START,
+                ),
+            )
+        }
     }
 
     private fun showNameInput(

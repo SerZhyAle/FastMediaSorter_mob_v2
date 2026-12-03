@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="../help.css">
 </head>
 <body class="help">
+<div class="doc-stamp">26.12.03 06:12</div>
 <main class="container">
 <nav class="help-crumbs" aria-label="Help index">
 <a href="index.html">Help index</a><span class="sep" aria-hidden="true">/</span><span>Stopwatch</span>
@@ -145,64 +146,70 @@
 <p>It lists the description, the note, the moment of the measurement (Measured at) and one line for each participant with the total time and the laps. What you read here is what leaves the screen. The times are frozen at the moment you pressed Result, even if the stopwatch keeps running behind the window, so the preview, the file and the sent text agree.</p>
 </div>
 </details>
+<details class="el" id="res-copy">
+<summary><span class="mk">16</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16,1L4,1C2.9,1 2,1.9 2,3L2,17L4,17L4,3L16,3L16,1ZM19,5L8,5C6.9,5 6,5.9 6,7L6,21C6,22.1 6.9,23 8,23L19,23C20.1,23 21,22.1 21,21L21,7C21,5.9 20.1,5 19,5ZM19,21L8,21L8,7L19,7L19,21Z" fill="currentColor"/></svg>Copy result</span><span class="one">Copies the text of the preview.</span></span></summary>
+<div class="full">
+<p>It puts exactly what the preview shows on the clipboard and leaves the window open, so you can still save or send it.</p>
+</div>
+</details>
 <details class="el" id="res-cancel">
-<summary><span class="mk">16</span><span><span class="name">Cancel</span><span class="one">Closes the window without saving or sending anything.</span></span></summary>
+<summary><span class="mk">17</span><span><span class="name">Cancel</span><span class="one">Closes the window without saving or sending anything.</span></span></summary>
 <div class="full">
 <p>The stopwatch behind it is untouched.</p>
 </div>
 </details>
 <details class="el" id="res-save">
-<summary><span class="mk">17</span><span><span class="name">Save to file</span><span class="one">Writes the result to a text file in your Downloads folder.</span></span></summary>
+<summary><span class="mk">18</span><span><span class="name">Save to file</span><span class="one">Writes the result to a text file in your Documents folder.</span></span></summary>
 <div class="full">
-<p>The file is named FastMediaSorter_stopwatch plus the date and time, and a message tells you its name. If the file cannot be written, a message says so and nothing is saved. Press it once; a second press while it writes is ignored.</p>
+<p>The file name is text, the date, the time and the word stopwatch, for example text_261203_141500_stopwatch.txt, and a message shows the folder and the name. If Documents cannot be written, the file goes to Download and the message shows that. If neither folder takes it, a message says the result could not be saved. Press it once; a second press while it writes is ignored.</p>
 </div>
 </details>
 <details class="el" id="res-send">
-<summary><span class="mk">18</span><span><span class="name">Share</span><span class="one">Passes the result to another app, such as a chat or email.</span></span></summary>
+<summary><span class="mk">19</span><span><span class="name">Share</span><span class="one">Passes the result to another app, such as a chat or email.</span></span></summary>
 <div class="full">
 <p>It opens the system share sheet with the text of the preview. Which apps you see depends on what is installed on the phone.</p>
 </div>
 </details>
 <h3>Stopwatch settings window</h3>
 <details class="el" id="set-participants">
-<summary><span class="mk">19</span><span><span class="name">Participants</span><span class="one">Chooses how many people you time: 1, 2 or 4.</span></span></summary>
+<summary><span class="mk">20</span><span><span class="name">Participants</span><span class="one">Chooses how many people you time: 1, 2 or 4.</span></span></summary>
 <div class="full">
 <p>The screen is split into that many areas. Changing the number does not stop a run in progress; areas that are no longer shown are simply hidden.</p>
 </div>
 </details>
 <details class="el" id="set-music">
-<summary><span class="mk">20</span><span><span class="name">Play music while it runs</span><span class="one">Plays the chosen track while any participant is running.</span></span></summary>
+<summary><span class="mk">21</span><span><span class="name">Play music while it runs</span><span class="one">Plays the chosen track while any participant is running.</span></span></summary>
 <div class="full">
 <p>The track loops for as long as a measurement is running, so a long run never falls silent halfway. It stops when everyone is stopped, and also when you leave the screen, although the times keep counting. The switch and the track row are hidden where the edition has no audio. Choosing a track turns the switch on.</p>
 </div>
 </details>
 <details class="el" id="set-track">
-<summary><span class="mk">21</span><span><span class="name">Track</span><span class="one">Opens the list of music on your phone to pick the track.</span></span></summary>
+<summary><span class="mk">22</span><span><span class="name">Track</span><span class="one">Opens the list of music on your phone to pick the track.</span></span></summary>
 <div class="full">
 <p>The row shows the chosen track, or Not chosen. Tapping it opens the music chooser, where you tap one track; the choice comes back to this window and takes effect when you press Apply.</p>
 </div>
 </details>
 <details class="el" id="set-volume-keys">
-<summary><span class="mk">22</span><span><span class="name">Volume keys start and stop</span><span class="one">Lets the volume buttons of the phone start, lap and stop the stopwatch.</span></span></summary>
+<summary><span class="mk">23</span><span><span class="name">Volume keys start and stop</span><span class="one">Lets the volume buttons of the phone start, lap and stop the stopwatch.</span></span></summary>
 <div class="full">
 <p>On: while the stopwatch is open, volume up starts or records a lap and volume down stops, so you can use it with gloves or without looking. The buttons act on the area that has focus, or on Participant 1 when nothing has. The phone volume does not change while you use them; use the slider on the screen instead. Off: the buttons go back to the system.</p>
 </div>
 </details>
 <details class="el" id="set-cancel">
-<summary><span class="mk">23</span><span><span class="name">Cancel</span><span class="one">Closes the window and drops your changes.</span></span></summary>
+<summary><span class="mk">24</span><span><span class="name">Cancel</span><span class="one">Closes the window and drops your changes.</span></span></summary>
 <div class="full">
 <p>The settings stay as they were when you opened the window.</p>
 </div>
 </details>
 <details class="el" id="set-apply">
-<summary><span class="mk">24</span><span><span class="name">Apply</span><span class="one">Saves the four choices and closes the window.</span></span></summary>
+<summary><span class="mk">25</span><span><span class="name">Apply</span><span class="one">Saves the four choices and closes the window.</span></span></summary>
 <div class="full">
 <p>Only the stopwatch's own options are written, and an open stopwatch follows them at once.</p>
 </div>
 </details>
 <h3>Music chooser</h3>
 <details class="el" id="music-picker">
-<summary><span class="mk">25</span><span><span class="name">Choose music</span><span class="one">Lists the music on your phone so you can pick one track.</span></span></summary>
+<summary><span class="mk">26</span><span><span class="name">Choose music</span><span class="one">Lists the music on your phone so you can pick one track.</span></span></summary>
 <div class="full">
 <p>Each row shows the title and, when known, the artist and the length. Tap a row to choose it; the window closes and the track appears in the settings. Only audio files that the phone has indexed are listed. When there are none, the window says no music was found on this device and suggests copying audio files to it.</p>
 </div>
@@ -219,7 +226,7 @@
 <li><a href="index.html"><b>Help index</b></a></li>
 </ul>
 <footer class="help-foot">
-<span>Fast Media Sorter &amp; Organizer, 2026-12-02</span>
+<span>Fast Media Sorter &amp; Organizer</span>
 <a href="index.html">Help index</a>
 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">Ask a question or report a problem</a>
 </footer>

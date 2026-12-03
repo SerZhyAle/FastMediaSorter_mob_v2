@@ -1187,4 +1187,10 @@
     <string name="wear_tourist_cardinal_sw">SW</string>
     <string name="wear_tourist_cardinal_w">W</string>
     <string name="wear_tourist_cardinal_nw">NW</string>
+    <string name="wear_sos_flashing_notice">Light modes flash brightly. Avoid them if flashing light can trigger seizures.</string>
+    <string name="wear_sos_no_responders">Sound and light only. Emergency services are not called.</string>
+    <string name="wear_sos_sound_unavailable">Sound unavailable on this watch. Light still works.</string>
+    <string name="phone_resource_pin_locked">Locked with PIN</string>
+    <string name="system_info_state_expanded">Expanded</string>
+    <string name="system_info_state_collapsed">Collapsed</string>
 </resources>

@@ -22,10 +22,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import timber.log.Timber
 import java.io.ByteArrayInputStream
-import java.io.IOException
 import java.io.InputStream
 import java.util.zip.CRC32
 
@@ -38,16 +36,25 @@ class NetworkFileModelLoader(
 ) : ModelLoader<NetworkFileData, InputStream> {
 
     override fun buildLoadData(model: NetworkFileData, width: Int, height: Int, options: Options): ModelLoader.LoadData<InputStream>? =
-        ModelLoader.LoadData(model, NetworkFileDataFetcher(model, smbClient, sftpClient, ftpClient, credentialsRepository))
+        ModelLoader.LoadData(
+            model,
+            NetworkFileDataFetcher(model, smbClient, sftpClient, ftpClient, credentialsRepository)
+        )
 
     override fun handles(model: NetworkFileData): Boolean {
         // Skip PDF/EPUB (dedicated loaders) and video (dedicated decoder - avoids HEIF fallback errors)
         val extension = model.path.substringAfterLast('.', "").lowercase()
         val isVideo = extension in VIDEO_EXTENSIONS
-        if (isVideo) Timber.d("NetworkFileModelLoader.handles: REJECTED video file ${model.path.substringAfterLast('/')}")
-        return (model.path.startsWith("smb://", ignoreCase = true) ||
-            model.path.startsWith("sftp://", ignoreCase = true) ||
-            model.path.startsWith("ftp://", ignoreCase = true)) &&
+        if (isVideo) {
+            Timber.d(
+                "NetworkFileModelLoader.handles: REJECTED video file ${model.path.substringAfterLast('/')}"
+            )
+        }
+        return (
+            model.path.startsWith("smb://", ignoreCase = true) ||
+                model.path.startsWith("sftp://", ignoreCase = true) ||
+                model.path.startsWith("ftp://", ignoreCase = true)
+            ) &&
             !model.path.endsWith(".pdf", ignoreCase = true) &&
             !model.path.endsWith(".epub", ignoreCase = true) && !isVideo
     }
@@ -70,13 +77,13 @@ class NetworkFileDataFetcher(
 ) : DataFetcher<InputStream> {
 
     companion object {
-        private const val LOCAL_THUMBNAIL_TIMEOUT_MS = 20_000L      // Local storage
-        private const val SMB_THUMBNAIL_TIMEOUT_MS = 30_000L        // SMB shares
-        private const val REMOTE_THUMBNAIL_TIMEOUT_MS = 30_000L     // FTP/SFTP (reduced from 40s)
+        private const val LOCAL_THUMBNAIL_TIMEOUT_MS = 20_000L // Local storage
+        private const val SMB_THUMBNAIL_TIMEOUT_MS = 30_000L // SMB shares
+        private const val REMOTE_THUMBNAIL_TIMEOUT_MS = 30_000L // FTP/SFTP (reduced from 40s)
 
-        private const val LOCAL_FULL_IMAGE_TIMEOUT_MS = 60_000L     // Local storage full image
-        private const val SMB_FULL_IMAGE_TIMEOUT_MS = 60_000L       // SMB full image (reduced from 90s)
-        private const val REMOTE_FULL_IMAGE_TIMEOUT_MS = 90_000L    // FTP/SFTP full image (reduced from 120s)
+        private const val LOCAL_FULL_IMAGE_TIMEOUT_MS = 60_000L // Local storage full image
+        private const val SMB_FULL_IMAGE_TIMEOUT_MS = 60_000L // SMB full image (reduced from 90s)
+        private const val REMOTE_FULL_IMAGE_TIMEOUT_MS = 90_000L // FTP/SFTP full image (reduced from 120s)
 
         private const val THUMBNAIL_MAX_BYTES = 5120 * 1024L // 5MB limit for thumbnails
 
@@ -195,7 +202,11 @@ class NetworkFileDataFetcher(
         fun clearTransientFailuresForResource(resourceKey: String) {
             val cleared = transientFailedVideos.keys.filter { pathBelongsToResource(it, resourceKey) }
             cleared.forEach { transientFailedVideos.remove(it) }
-            if (cleared.isNotEmpty()) Timber.i("[scope=thumbnail resource=$resourceKey] Cleared ${cleared.size} transient failures")
+            if (cleared.isNotEmpty()) {
+                Timber.i(
+                    "[scope=thumbnail resource=$resourceKey] Cleared ${cleared.size} transient failures"
+                )
+            }
         }
 
         @Deprecated(
@@ -211,7 +222,9 @@ class NetworkFileDataFetcher(
         /** Mark video file as permanently failed. PUBLIC API for NetworkVideoFrameDecoder. */
         fun markVideoAsFailed(path: String) {
             failedVideos[path] = true
-            Timber.d("Added to failed video cache (${failedVideos.size}/$MAX_FAILED_CACHE): ${path.substringAfterLast('/')}")
+            Timber.d(
+                "Added to failed video cache (${failedVideos.size}/$MAX_FAILED_CACHE): ${path.substringAfterLast('/')}"
+            )
             try {
                 VideoExtractionFailurePersistence.persistFailure(path)
             } catch (e: Exception) {
@@ -246,7 +259,11 @@ class NetworkFileDataFetcher(
         /** Mark thumbnail as failed. PUBLIC API for MediaFileAdapter and decoders. */
         fun markThumbnailAsFailed(path: String) {
             failedVideos[path] = true
-            Timber.d("Added to failed thumbnail cache (${failedVideos.size}/$MAX_FAILED_CACHE): ${path.substringAfterLast('/')}")
+            Timber.d(
+                "Added to failed thumbnail cache (${failedVideos.size}/$MAX_FAILED_CACHE): ${path.substringAfterLast(
+                    '/'
+                )}"
+            )
             try {
                 VideoExtractionFailurePersistence.persistFailure(path)
             } catch (e: Exception) {
@@ -267,7 +284,10 @@ class NetworkFileDataFetcher(
 
     override fun loadData(priority: Priority, callback: DataFetcher.DataCallback<in InputStream>) {
         val fileName = data.path.substringAfterLast('/')
-        Timber.v("NetworkFileDataFetcher.loadData (CACHE MISS): $fileName, priority=$priority, loadFullImage=${data.loadFullImage}")
+        Timber.v(
+            "NetworkFileDataFetcher.loadData (CACHE MISS): $fileName," +
+                " priority=$priority, loadFullImage=${data.loadFullImage}"
+        )
 
         if (isCancelled) {
             Timber.v("NetworkFileDataFetcher.loadData CANCELLED before start: $fileName")
@@ -324,7 +344,8 @@ class NetworkFileDataFetcher(
                             Timber.w("NetworkFileDataFetcher: FTP retry returned null for $fileName")
                         }
                     } else if (data.path.startsWith("smb://", ignoreCase = true) &&
-                        !data.loadFullImage && isJpegFile(fileName)) {
+                        !data.loadFullImage && isJpegFile(fileName)
+                    ) {
                         Timber.w("NetworkFileDataFetcher: JPEG thumbnail failed validation on SMB, retrying with full-size read for $fileName")
                         val retryBytes = fetchBytesFromSmb(Long.MAX_VALUE)
                         if (retryBytes != null) {
@@ -373,7 +394,7 @@ class NetworkFileDataFetcher(
         val pathParts = if (parts.size > 1) parts[1] else ""
         val server = serverPort.substringBefore(':')
         val port = serverPort.substringAfter(':', "").toIntOrNull() ?: 445
-        val resourceKey = "smb://${server}:${port}"
+        val resourceKey = "smb://$server:$port"
 
         return ConnectionThrottleManager.withThrottle(
             protocol = ConnectionThrottleManager.ProtocolLimits.SMB,
@@ -383,11 +404,15 @@ class NetworkFileDataFetcher(
             val credentials = if (data.credentialsId != null) {
                 credentialsRepository.getByCredentialId(data.credentialsId)
             } else {
-                credentialsRepository.getByTypeServerAndPort("SMB", server, port)
+                credentialsRepository.getByResourcePath(data.path)
+                    ?: credentialsRepository.getByTypeServerAndPort("SMB", server, port)
             }
 
             if (credentials == null) {
-                Timber.e("fetchBytesFromSmb: No credentials found for server=$server, port=$port, credentialsId=${data.credentialsId}")
+                Timber.e(
+                    "fetchBytesFromSmb: No credentials found for server=$server, port=$port," +
+                        " credentialsId=${data.credentialsId}"
+                )
                 return@withThrottle null
             }
 
@@ -447,7 +472,7 @@ class NetworkFileDataFetcher(
         val remotePath = if (parts.size > 1) "/${parts[1]}" else "/"
         val server = serverPort.substringBefore(':')
         val port = serverPort.substringAfter(':', "").toIntOrNull() ?: 22
-        val resourceKey = "sftp://${server}:${port}"
+        val resourceKey = "sftp://$server:$port"
 
         return ConnectionThrottleManager.withThrottle(
             protocol = ConnectionThrottleManager.ProtocolLimits.SFTP,
@@ -457,11 +482,15 @@ class NetworkFileDataFetcher(
             val credentials = if (data.credentialsId != null) {
                 credentialsRepository.getByCredentialId(data.credentialsId)
             } else {
-                credentialsRepository.getByTypeServerAndPort("SFTP", server, port)
+                credentialsRepository.getByResourcePath(data.path)
+                    ?: credentialsRepository.getByTypeServerAndPort("SFTP", server, port)
             }
 
             if (credentials == null) {
-                Timber.e("fetchBytesFromSftp: No credentials found for server=$server, port=$port, credentialsId=${data.credentialsId}")
+                Timber.e(
+                    "fetchBytesFromSftp: No credentials found for server=$server, port=$port," +
+                        " credentialsId=${data.credentialsId}"
+                )
                 return@withThrottle null
             }
 
@@ -506,7 +535,7 @@ class NetworkFileDataFetcher(
         val remotePath = if (parts.size > 1) "/${parts[1]}" else "/"
         val server = serverPort.substringBefore(':')
         val port = serverPort.substringAfter(':', "").toIntOrNull() ?: 21
-        val resourceKey = "ftp://${server}:${port}"
+        val resourceKey = "ftp://$server:$port"
 
         return ConnectionThrottleManager.withThrottle(
             protocol = ConnectionThrottleManager.ProtocolLimits.FTP,
@@ -516,11 +545,15 @@ class NetworkFileDataFetcher(
             val credentials = if (data.credentialsId != null) {
                 credentialsRepository.getByCredentialId(data.credentialsId)
             } else {
-                credentialsRepository.getByTypeServerAndPort("FTP", server, port)
+                credentialsRepository.getByResourcePath(data.path)
+                    ?: credentialsRepository.getByTypeServerAndPort("FTP", server, port)
             }
 
             if (credentials == null) {
-                Timber.e("fetchBytesFromFtp: No credentials found for server=$server, port=$port, credentialsId=${data.credentialsId}")
+                Timber.e(
+                    "fetchBytesFromFtp: No credentials found for server=$server, port=$port," +
+                        " credentialsId=${data.credentialsId}"
+                )
                 return@withThrottle null
             }
 
@@ -576,7 +609,8 @@ class NetworkFileDataFetcher(
         if (bytes.size < 8) return false
 
         if (bytes[0] == 0x89.toByte() && bytes[1] == 0x50.toByte() && // PNG: 89 50 4E 47
-            bytes[2] == 0x4E.toByte() && bytes[3] == 0x47.toByte()) {
+            bytes[2] == 0x4E.toByte() && bytes[3] == 0x47.toByte()
+        ) {
             return isValidPngData(bytes)
         }
 
@@ -592,7 +626,10 @@ class NetworkFileDataFetcher(
                 if (bytes[index - 1] == 0xFF.toByte() && bytes[index] == 0xD9.toByte()) {
                     val distanceFromEnd = bytes.size - index
                     if (distanceFromEnd > 64 * 1024) {
-                        Timber.d("isValidImageData: JPEG EOI found ${distanceFromEnd / 1024}KB from end - likely motion photo (size=${bytes.size})")
+                        Timber.d(
+                            "isValidImageData: JPEG EOI found ${distanceFromEnd / 1024}KB from end - " +
+                                "likely motion photo (size=${bytes.size})"
+                        )
                     }
                     return true
                 }
@@ -606,8 +643,9 @@ class NetworkFileDataFetcher(
         if (bytes.size >= 12 &&
             bytes[0] == 0x52.toByte() && bytes[1] == 0x49.toByte() && // "RI"
             bytes[2] == 0x46.toByte() && bytes[3] == 0x46.toByte() && // "FF"
-            bytes[8] == 0x57.toByte() && bytes[9] == 0x45.toByte() &&  // "WE"
-            bytes[10] == 0x42.toByte() && bytes[11] == 0x50.toByte()) { // "BP"
+            bytes[8] == 0x57.toByte() && bytes[9] == 0x45.toByte() && // "WE"
+            bytes[10] == 0x42.toByte() && bytes[11] == 0x50.toByte()
+        ) { // "BP"
             val riffPayloadSize = readUInt32LittleEndian(bytes, 4)
             if (riffPayloadSize < 4) return false
             return riffPayloadSize + 8 <= bytes.size.toLong()
@@ -615,7 +653,8 @@ class NetworkFileDataFetcher(
 
         // Check GIF signature: GIF87a or GIF89a
         if (bytes.size >= 6 &&
-            bytes[0] == 0x47.toByte() && bytes[1] == 0x49.toByte() && bytes[2] == 0x46.toByte()) {
+            bytes[0] == 0x47.toByte() && bytes[1] == 0x49.toByte() && bytes[2] == 0x46.toByte()
+        ) {
             // GIF trailer must end with ';' (0x3B)
             return bytes[bytes.size - 1] == 0x3B.toByte()
         }
@@ -626,14 +665,17 @@ class NetworkFileDataFetcher(
             return true
         }
 
-        Timber.w("isValidImageData: Unknown format - first 8 bytes: ${bytes.take(8).joinToString(" ") { "%02X".format(it) }}")
+        Timber.w(
+            "isValidImageData: Unknown format - first 8 bytes: ${bytes.take(8).joinToString(" ") { "%02X".format(it) }}"
+        )
         return false
     }
 
     private fun isValidPngData(bytes: ByteArray): Boolean {
         if (bytes.size < 33) return false
         if (bytes[0] != 0x89.toByte() || bytes[1] != 0x50.toByte() || bytes[2] != 0x4E.toByte() || bytes[3] != 0x47.toByte() ||
-            bytes[4] != 0x0D.toByte() || bytes[5] != 0x0A.toByte() || bytes[6] != 0x1A.toByte() || bytes[7] != 0x0A.toByte()) {
+            bytes[4] != 0x0D.toByte() || bytes[5] != 0x0A.toByte() || bytes[6] != 0x1A.toByte() || bytes[7] != 0x0A.toByte()
+        ) {
             return false
         }
 

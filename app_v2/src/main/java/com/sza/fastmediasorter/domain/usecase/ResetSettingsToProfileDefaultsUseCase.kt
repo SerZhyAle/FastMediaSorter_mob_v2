@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.domain.repository.DeviceProfileRepository
+import com.sza.fastmediasorter.domain.repository.RawSettingsRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
@@ -24,10 +25,13 @@ import javax.inject.Inject
  */
 class ResetSettingsToProfileDefaultsUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
+    private val rawSettingsRepository: RawSettingsRepository,
     private val profileRepository: DeviceProfileRepository,
     private val applyProfilePresetUseCase: ApplyProfilePresetUseCase,
 ) {
-    suspend operator fun invoke() {
+    suspend operator fun invoke() = rawSettingsRepository.withSettingsRollback { reset() }
+
+    private suspend fun reset() {
         settingsRepository.resetToDefaults()
         val profileType = profileRepository.getCurrentProfile().first().type
         if (profileType == DeviceProfileType.OTHER) return

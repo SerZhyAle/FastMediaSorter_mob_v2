@@ -23,7 +23,7 @@ private const val CAMERA_APP_VIEW_TIMEOUT_SECONDS = 3L
 
 /**
  * Coordinates gathering the system-information report off the main thread and confirming the
- * unmasked full-report copy when sensitive extended-diagnostics fields are present.
+ * unmasked full-report copy when the report holds masked fields.
  */
 class SystemInfoDialogManager @Inject constructor(
     private val gatherSystemInfoUseCase: GatherSystemInfoUseCase
@@ -41,7 +41,7 @@ class SystemInfoDialogManager @Inject constructor(
     fun confirmAndCopyFullReport(context: Context, fullText: String) {
         MaterialAlertDialogBuilder(context)
             .setTitle(R.string.system_info_reveal_confirm_title)
-            .setMessage(R.string.system_info_reveal_confirm_message)
+            .setMessage(R.string.system_info_reveal_confirm_text)
             .setPositiveButton(R.string.system_info_copy_full_report) { _, _ ->
                 context.copyTextToClipboard("System info", fullText)
             }

@@ -5,9 +5,14 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.ui.common.widget.CropFrameView
 import com.sza.fastmediasorter.ui.player.contracts.PlayerActionHost
+import com.sza.fastmediasorter.util.image.ImageSaveBlock
+import com.sza.fastmediasorter.util.image.ImageSavePlan
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Handles the crop overlay lifecycle. S0393: consumes the binding-agnostic [PlayerActionHost] seam
@@ -28,6 +33,22 @@ class PlayerCropDelegate(
 
     fun enterCropMode(mode: ImageCropManager.CropMode) {
         val file = host.actionCurrentFile ?: return
+        if (mode != ImageCropManager.CropMode.CROP) {
+            openCrop(mode, file)
+            return
+        }
+        host.hostScope.launch {
+            val block = withContext(Dispatchers.IO) { ImageSavePlan.blockFor(file.path.removePrefix("file://")) }
+            if (block != null) Toast.makeText(host.hostActivity, block.reason, Toast.LENGTH_LONG).show()
+            when (block) {
+                null -> openCrop(mode, file)
+                ImageSaveBlock.MISSING -> host.onCropFlowCancelled()
+                else -> openCrop(ImageCropManager.CropMode.CROP_TO_FILE, file)
+            }
+        }
+    }
+
+    private fun openCrop(mode: ImageCropManager.CropMode, file: MediaFile) {
         val resource = host.actionCurrentResource
         imageCropManager.enterCropMode(mode, file, resource, imageCropCallback)
         host.prepareImageSurfacesForCrop()

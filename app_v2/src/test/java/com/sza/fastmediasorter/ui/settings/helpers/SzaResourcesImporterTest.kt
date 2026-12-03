@@ -4,6 +4,7 @@ import android.net.Uri
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
 import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
@@ -88,8 +89,25 @@ class SzaResourcesImporterTest {
         assertTrue(thrown is CancellationException)
     }
 
-    private fun entry(name: String, path: String): String =
-        """<resource name="$name" path="$path" type="SMB" username="user" />"""
+    @Test
+    fun `S5115 a file cannot replace the PIN of a protected resource`() = runBlocking {
+        val held = MediaResource(id = 5L, name = "A", path = "smb://10.0.0.5/media/a", type = ResourceType.SMB)
+        coEvery { resourceRepository.getAllResourcesSync() } returns listOf(held.copy(accessPin = "0420"))
+
+        importer.importFromUri(shareFile(entry("A", held.path, """ pin="9999"""")))
+
+        coVerify { resourceRepository.updateResource(match { it.accessPin == "0420" && it.pinRequired }) }
+    }
+
+    @Test
+    fun `S5115 a new resource marked protected without a PIN is imported locked`() = runBlocking {
+        importer.importFromUri(shareFile(entry("A", "smb://10.0.0.5/media/a", """ pinRequired="true"""")))
+
+        coVerify { resourceRepository.addResource(match { it.isPinMissing }) }
+    }
+
+    private fun entry(name: String, path: String, extra: String = ""): String =
+        """<resource name="$name" path="$path" type="SMB" username="user"$extra />"""
 
     private fun shareFile(vararg entries: String): Uri {
         val file = File(folder.root, "share.xml")

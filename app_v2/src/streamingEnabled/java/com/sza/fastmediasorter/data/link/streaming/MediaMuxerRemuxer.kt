@@ -23,6 +23,8 @@ import javax.inject.Singleton
  *
  * Any other MIME → terminate with [RemuxResult.MuxFailed]; the caller surfaces a
  * `PipelineOutcome.MuxFailed(codec)` toast. No partial MP4 is produced.
+ *
+ * Success means the file was finalized and then accepted by [SavedMp4Verifier].
  */
 @Singleton
 class MediaMuxerRemuxer @Inject constructor() {
@@ -41,7 +43,7 @@ class MediaMuxerRemuxer @Inject constructor() {
         }
         val session = MuxSession(muxer)
         return try {
-            session.run(bundle.segmentFiles, outputFile)
+            session.run(bundle.segmentFiles) ?: SavedMp4Verifier.verify(outputFile, session.trackCount)
         } catch (t: Throwable) {
             if (t is kotlinx.coroutines.CancellationException) throw t
             RemuxResult.MuxFailed(codec = "remux_runtime_failed:${t::class.simpleName}")
@@ -57,7 +59,10 @@ class MediaMuxerRemuxer @Inject constructor() {
         private var videoTrack = NO_TRACK
         private var audioTrack = NO_TRACK
 
-        fun run(files: List<File>, outputFile: File): RemuxResult {
+        val trackCount: Int get() = listOf(videoTrack, audioTrack).count { it != NO_TRACK }
+
+        /** Returns a failure, or null once every sample is written and the file is finalized. */
+        fun run(files: List<File>): RemuxResult.MuxFailed? {
             // MediaMuxer refuses addTrack after start(), and a stream with a separate audio
             // rendition arrives as a second file - so no sample is written before every file was read.
             val registrationFailure = files.firstNotNullOfOrNull(::registerTracks)
@@ -67,23 +72,24 @@ class MediaMuxerRemuxer @Inject constructor() {
             }
             val copied = if (started) files.map(::copySamples) else emptyList()
             val sampleCount = copied.sumOf { it.samples }
-            val result = registrationFailure
+            val failure = registrationFailure
                 ?: copied.firstNotNullOfOrNull { it.failure }
-                ?: if (sampleCount == 0) RemuxResult.MuxFailed("no_samples") else RemuxResult.Success(outputFile)
-            if (result is RemuxResult.Success) {
+                ?: if (sampleCount == 0) RemuxResult.MuxFailed("no_samples") else null
+            if (failure == null) {
+                // stop() writes the MP4 index, so its failure is the failure of the whole save.
+                started = false
+                muxer.stop()
                 LinkDownloadTrace.verbose(
                     "media-muxer-remuxer wrote samples=$sampleCount files=${files.size} " +
                         "video=${videoTrack != NO_TRACK} audio=${audioTrack != NO_TRACK}",
                 )
             }
-            return result
+            return failure
         }
 
         fun close() {
-            runCatching {
-                if (started) muxer.stop()
-                muxer.release()
-            }
+            if (started) runCatching { muxer.stop() }
+            runCatching { muxer.release() }
         }
 
         /** Returns a failure, or null once the supported tracks of [file] are known to the muxer. */
@@ -183,6 +189,7 @@ class MediaMuxerRemuxer @Inject constructor() {
 }
 
 sealed interface RemuxResult {
-    data class Success(val file: File) : RemuxResult
+    /** [videoShortSidePx] is null when the file has no video track. */
+    data class Success(val file: File, val videoShortSidePx: Int? = null) : RemuxResult
     data class MuxFailed(val codec: String) : RemuxResult
 }

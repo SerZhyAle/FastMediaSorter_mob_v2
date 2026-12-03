@@ -1189,4 +1189,10 @@
     <string name="wear_tourist_cardinal_sw">ЮЗ</string>
     <string name="wear_tourist_cardinal_w">З</string>
     <string name="wear_tourist_cardinal_nw">СЗ</string>
+    <string name="wear_sos_flashing_notice">Режимы со светом ярко мигают. Не включайте их, если мигание может вызвать приступ.</string>
+    <string name="wear_sos_no_responders">Только звук и свет. Экстренные службы не вызываются.</string>
+    <string name="wear_sos_sound_unavailable">Звук на этих часах недоступен. Свет работает.</string>
+    <string name="phone_resource_pin_locked">Под PIN-кодом</string>
+    <string name="system_info_state_expanded">Развёрнуто</string>
+    <string name="system_info_state_collapsed">Свёрнуто</string>
 </resources>

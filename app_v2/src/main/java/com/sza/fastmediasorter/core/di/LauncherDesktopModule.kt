@@ -5,11 +5,13 @@ import com.sza.fastmediasorter.data.repository.LauncherJournalRepositoryImpl
 import com.sza.fastmediasorter.data.repository.LauncherPinsRepositoryImpl
 import com.sza.fastmediasorter.data.repository.LauncherSectionVisibilityRepositoryImpl
 import com.sza.fastmediasorter.data.repository.LauncherShortcutSyncRepositoryImpl
+import com.sza.fastmediasorter.data.repository.ProgramLaunchHistoryRepositoryImpl
 import com.sza.fastmediasorter.domain.repository.LauncherDesktopRepository
 import com.sza.fastmediasorter.domain.repository.LauncherJournalRepository
 import com.sza.fastmediasorter.domain.repository.LauncherPinsRepository
 import com.sza.fastmediasorter.domain.repository.LauncherSectionVisibilityRepository
 import com.sza.fastmediasorter.domain.repository.LauncherShortcutSyncRepository
+import com.sza.fastmediasorter.domain.repository.ProgramLaunchHistoryRepository
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -32,6 +34,12 @@ abstract class LauncherDesktopModule {
     abstract fun bindLauncherJournalRepository(
         impl: LauncherJournalRepositoryImpl
     ): LauncherJournalRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindProgramLaunchHistoryRepository(
+        impl: ProgramLaunchHistoryRepositoryImpl
+    ): ProgramLaunchHistoryRepository
 
     @Binds
     @Singleton

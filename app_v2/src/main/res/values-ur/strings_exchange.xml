@@ -238,7 +238,6 @@
     <string name="exchange_failure_details">تفصیلات</string>
     <string name="exchange_failure_details_code">کوڈ: %1$s</string>
     <string name="exchange_failure_send_log">لاگ بھیجیں</string>
-    <string name="exchange_failure_log_none">ابھی بھیجنے کے لیے کوئی لاگ نہیں ہے۔</string>
     <string name="exchange_failure_certificate_changed">یہ سرور اس سرور جیسا نہیں لگتا جس سے آپ پہلے جڑے تھے۔</string>
     <string name="exchange_failure_clipboard_empty">سرور پر کلپ بورڈ میں کچھ نہیں ہے۔</string>
     <string name="exchange_failure_refused">سرور نے اسے مسترد کر دیا۔</string>

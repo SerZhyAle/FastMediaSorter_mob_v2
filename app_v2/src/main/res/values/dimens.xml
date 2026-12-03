@@ -373,6 +373,8 @@
     <dimen name="checkbox_subtitle_margin_start">16dp</dimen>
     <!-- Default inter-field gap for FormFieldPairLayout (Host+Port, User+Password, ..). -->
     <dimen name="form_field_pair_spacing">8dp</dimen>
+    <!-- Below this width a pair holding a PIN field stacks, so the field's limit note is not wrapped into a narrow column. -->
+    <dimen name="form_field_pair_pin_stack_threshold">600dp</dimen>
 
     <!-- Welcome Activity -->
     <dimen name="welcome_button_min_height">48dp</dimen>
@@ -437,6 +439,13 @@
     <dimen name="settings_switch_margin_end">10dp</dimen>
     <dimen name="settings_help_icon_size">@dimen/icon_tier_24</dimen>
     <dimen name="settings_help_icon_margin">4dp</dimen>
+    <!-- S5185: a 48dp help target around the 24dp glyph - inner padding, and the outset that keeps the glyph in place. -->
+    <dimen name="settings_help_target_inset">12dp</dimen>
+    <dimen name="settings_help_target_outset">-12dp</dimen>
+    <!-- S5188: settings_help_icon_margin minus settings_help_target_inset, so a caption line glyph keeps its place. -->
+    <dimen name="settings_help_target_label_margin">-8dp</dimen>
+    <!-- S5185: inner padding of the 48dp key binding group reset target; the glyph stays 36dp. -->
+    <dimen name="keybinding_reset_glyph_inset">6dp</dimen>
     <dimen name="settings_nested_margin_start">24dp</dimen>
     <!-- S1161: below this a settings group card stops fitting its own rows, so the multi-column
          group layout falls back to one column regardless of the requested count. -->

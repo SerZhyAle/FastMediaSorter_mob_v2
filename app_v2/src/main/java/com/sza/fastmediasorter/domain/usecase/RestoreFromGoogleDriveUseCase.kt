@@ -1,12 +1,12 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import android.content.Context
-import com.google.gson.GsonBuilder
-import com.google.gson.JsonSyntaxException
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.cloud.CloudFile
 import com.sza.fastmediasorter.data.cloud.CloudResult
 import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
+import com.sza.fastmediasorter.domain.model.SettingsRestoreMode
+import com.sza.fastmediasorter.domain.model.SettingsRestorePreview
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,15 +29,6 @@ class RestoreFromGoogleDriveUseCase @Inject constructor(
         private const val FILE_NAME_PREFIX = "backup_"
     }
 
-    /** Metadata about the backup file, shown in confirmation dialog. */
-    data class BackupInfo(
-        val createdAt: String,
-        val resourceCount: Int,
-        val appVersionName: String,
-        val deviceModel: String,
-        val favoritesCount: Int = 0
-    )
-
     /** Result of a restore operation. */
     data class RestoreResult(
         val settingsRestored: Boolean,
@@ -49,10 +40,9 @@ class RestoreFromGoogleDriveUseCase @Inject constructor(
     )
 
     /**
-     * Fetches backup metadata without downloading the full file.
-     * Used to show info in the confirmation dialog.
+     * Downloads and checks the latest backup and says what it holds, for the confirmation dialog.
      */
-    suspend fun getBackupInfo(): Result<BackupInfo> = withContext(Dispatchers.IO) {
+    suspend fun getBackupInfo(): Result<SettingsRestorePreview> = withContext(Dispatchers.IO) {
         try {
             if (!googleDriveClient.isAuthenticated()) {
                 return@withContext Result.failure(Exception("Not authenticated with Google Drive"))
@@ -61,15 +51,7 @@ class RestoreFromGoogleDriveUseCase @Inject constructor(
             val payload = downloadAndParseBackup()
                 ?: return@withContext Result.failure(Exception("No backup found"))
 
-            Result.success(
-                BackupInfo(
-                    createdAt = payload.createdAt.orEmpty(),
-                    resourceCount = payload.resources?.size ?: 0,
-                    appVersionName = payload.appVersionName.orEmpty(),
-                    deviceModel = payload.deviceModel.orEmpty(),
-                    favoritesCount = payload.favorites?.size ?: 0
-                )
-            )
+            Result.success(applyBackupPayloadUseCase.preview(payload))
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             Timber.e(e, "Failed to get backup info")
@@ -78,9 +60,11 @@ class RestoreFromGoogleDriveUseCase @Inject constructor(
     }
 
     /**
-     * Performs the full restore: settings replaced, resources appended with dedup.
+     * Performs the full restore: settings per [mode], resources appended with dedup.
      */
-    suspend operator fun invoke(): Result<RestoreResult> = withContext(Dispatchers.IO) {
+    suspend operator fun invoke(
+        mode: SettingsRestoreMode = SettingsRestoreMode.REPLACE
+    ): Result<RestoreResult> = withContext(Dispatchers.IO) {
         try {
             if (!googleDriveClient.isAuthenticated()) {
                 return@withContext Result.failure(Exception("Not authenticated with Google Drive"))
@@ -91,12 +75,14 @@ class RestoreFromGoogleDriveUseCase @Inject constructor(
 
             // Shared applier owns version check, settings/resources/favorites/scheduled-ops merge,
             // plus the new secret sections (network credentials, saved site authorizations).
-            val summary = applyBackupPayloadUseCase(payload)
+            val summary = applyBackupPayloadUseCase(payload, mode)
 
             Timber.i(
-                "RestoreGDrive complete: %d added, %d updated, %d need auth, %d favorites, %d sessions",
-                summary.resourcesAdded, summary.resourcesUpdated, summary.resourcesNeedingAuth,
-                summary.favoritesAdded, summary.webSessionsRestored
+                "RestoreGDrive complete: %d added, %d updated, %d need auth, %d favorites",
+                summary.resourcesAdded,
+                summary.resourcesUpdated,
+                summary.resourcesNeedingAuth,
+                summary.favoritesAdded
             )
 
             Result.success(
@@ -109,9 +95,6 @@ class RestoreFromGoogleDriveUseCase @Inject constructor(
                     favoritesSkipped = summary.favoritesSkipped
                 )
             )
-        } catch (e: JsonSyntaxException) {
-            Timber.e(e, "Backup file is corrupted")
-            Result.failure(Exception("Backup file is damaged. Cannot restore."))
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             Timber.e(e, "Restore from Google Drive failed")
@@ -128,19 +111,20 @@ class RestoreFromGoogleDriveUseCase @Inject constructor(
         } ?: return null
 
         // List files in folder and find latest backup (backup_YYMMDD-HHmm.json pattern)
-        val fileId = listAllFiles(folderId)
+        val file = listAllFiles(folderId)
             .filter { it.name.startsWith(FILE_NAME_PREFIX) && it.name.endsWith(".json") }
             .maxByOrNull { it.modifiedDate }
-            ?.id
             ?: return null
+        BackupPayloadReader.requireSize(file.size)
 
         // Download
         val outputStream = ByteArrayOutputStream()
-        val downloadResult = googleDriveClient.downloadFile(fileId, outputStream, null)
+        val downloadResult = googleDriveClient.downloadFile(file.id, outputStream, null)
         return when (downloadResult) {
             is CloudResult.Success -> {
+                BackupPayloadReader.requireSize(outputStream.size().toLong())
                 val json = outputStream.toString(Charsets.UTF_8.name())
-                GsonBuilder().setLenient().create().fromJson(json, BackupPayload::class.java)
+                BackupPayloadReader.parse(json)
             }
             is CloudResult.Error -> {
                 Timber.e("Download failed: ${downloadResult.message}")

@@ -6,8 +6,8 @@ import androidx.fragment.app.FragmentActivity
 import com.google.android.material.imageview.ShapeableImageView
 import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.di.IoDispatcher
+import com.sza.fastmediasorter.core.save.SaveFallbackNotifier
 import com.sza.fastmediasorter.domain.model.AppSettings
-import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.SaveCapturedMediaUseCase
 import com.sza.fastmediasorter.ui.common.widget.OutlinedTextView
@@ -18,15 +18,15 @@ import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
 /**
- * S1195: owns the camera host's domain dependencies - the settings it reads and writes, the capture
- * saver and the destination lookup - so `CameraCaptureActivity` injects no repository or use case of
- * its own (CLAUDE.md Rule 3). The lifecycle-bound helpers it builds still receive their views and
+ * S1195: owns the camera host's domain dependencies - the settings it reads and writes and the capture
+ * saving chain - so `CameraCaptureActivity` injects no repository or use case of its own (CLAUDE.md
+ * Rule 3). The lifecycle-bound helpers it builds still receive their views and
  * scope from the host, which Hilt cannot supply.
  */
 class CameraCaptureHelperFactory @Inject constructor(
     private val settingsRepository: SettingsRepository,
-    private val resourceRepository: ResourceRepository,
     private val saveCapturedMedia: SaveCapturedMediaUseCase,
+    private val saveFallbackNotifier: SaveFallbackNotifier,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     @param:ApplicationScope private val applicationScope: CoroutineScope,
 ) {
@@ -65,6 +65,7 @@ class CameraCaptureHelperFactory @Inject constructor(
         sessionManager = sessionManager,
         settingsRepository = settingsRepository,
         saveCapturedMedia = saveCapturedMedia,
+        saveFallbackNotifier = saveFallbackNotifier,
         ioDispatcher = ioDispatcher,
         sendToMenuManager = sendToMenuManager,
         galleryThumbnail = galleryThumbnail,
@@ -83,8 +84,7 @@ class CameraCaptureHelperFactory @Inject constructor(
     ): CameraCaptureSaveDestinationLabelManager = CameraCaptureSaveDestinationLabelManager(
         intent = intent,
         flowManager = flowManager,
-        settingsRepository = settingsRepository,
-        resourceRepository = resourceRepository,
+        saveCapturedMedia = saveCapturedMedia,
         rotationManager = rotationManager,
         destinationLabel = destinationLabel,
         scenarioLabel = scenarioLabel,

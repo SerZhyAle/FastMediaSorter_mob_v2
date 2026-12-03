@@ -486,7 +486,10 @@ class ResourceFormViewModel @Inject constructor(
         val copyForm = state.formData.copy(
             id = null,
             mode = ResourceEditorMode.COPY,
-            name = generateUniqueCopyName(state.formData.name, takenNames)
+            name = generateUniqueCopyName(state.formData.name, takenNames),
+            copySourceId = state.formData.id,
+            // The destination slot is the source's own; the save assigns the copy the next free one.
+            destinationOrder = null
         )
         val copyNameTaken = takenNames.any { it.equals(copyForm.name.trim(), ignoreCase = true) }
         val canSaveCopy = !state.isSaving && !state.isTestingConnection && !copyNameTaken &&

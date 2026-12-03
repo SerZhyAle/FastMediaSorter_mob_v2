@@ -18,6 +18,7 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ScheduledOpType
 import com.sza.fastmediasorter.domain.model.ScheduledOperation
 import com.sza.fastmediasorter.domain.model.ScheduledOperationDraft
+import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.queryDisplayName
 import com.sza.fastmediasorter.utils.queryTreeDisplayName
@@ -61,6 +62,8 @@ class ScheduledOperationsDialogManager(
 ) {
 
     private var currentDialog: ScheduledOperationDialog? = null
+
+    private val pinPrompt by lazy { ResourcePasswordManager(host, host.layoutInflater) }
 
     init {
         host.lifecycle.addObserver(
@@ -115,11 +118,18 @@ class ScheduledOperationsDialogManager(
                 },
                 onPickWatchImage = { imagePickerLauncher.launch(arrayOf(IMAGE_MIME_TYPES)) },
                 onSave = { draft ->
-                    if (draft.operation.operationType == ScheduledOpType.FILL_FREE_SPACE) {
-                        confirmFill(draft, augmentedResources)
-                    } else {
-                        scheduledViewModel.saveOperation(draft)
+                    // SOURCE-PIN rule 2: a run reads the source unattended and cannot ask, so the PIN
+                    // is proven when the schedule is saved; Cancel saves nothing.
+                    val source = augmentedResources.firstOrNull { it.id == draft.operation.sourceResourceId }
+                        .takeIf { draft.sourceFolderPath == null }
+                    val save: () -> Unit = {
+                        if (draft.operation.operationType == ScheduledOpType.FILL_FREE_SPACE) {
+                            confirmFill(draft, augmentedResources)
+                        } else {
+                            scheduledViewModel.saveOperation(draft)
+                        }
                     }
+                    if (source == null) save() else pinPrompt.runBehindPin(source, save)
                 },
             )
             dialog.setOnDismissListener {

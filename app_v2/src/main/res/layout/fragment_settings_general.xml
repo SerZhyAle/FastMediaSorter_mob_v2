@@ -327,7 +327,7 @@
 
                         </com.google.android.material.textfield.TextInputLayout>
 
-                        <ImageButton android:id="@+id/iconHelpGridSize" android:layout_width="@dimen/settings_help_icon_size" android:layout_height="@dimen/settings_help_icon_size" android:layout_marginStart="@dimen/settings_help_icon_margin" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/cd_help_grid_size" android:src="@drawable/ic_help_outline" app:tint="@color/text_color_secondary" />
+                        <ImageButton android:id="@+id/iconHelpGridSize" style="@style/Widget.FastMediaSorter.SettingsIconTarget" android:contentDescription="@string/cd_help_grid_size" android:src="@drawable/ic_help_outline" app:tint="@color/text_color_secondary" />
 
                         <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
                             android:id="@+id/rowDefaultGridMode"
@@ -889,7 +889,7 @@
 
                         </com.google.android.material.textfield.TextInputLayout>
 
-                        <ImageButton android:id="@+id/iconHelpDefaultCredentials" android:layout_width="@dimen/settings_help_icon_size" android:layout_height="@dimen/settings_help_icon_size" android:layout_marginStart="@dimen/settings_help_icon_margin" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/cd_help_default_credentials" android:src="@drawable/ic_help_outline" app:layout_constraintBottom_toBottomOf="@+id/tilDefaultPassword" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toEndOf="@+id/tilDefaultPassword" app:layout_constraintTop_toTopOf="@+id/tilDefaultPassword" app:layout_constraintVertical_bias="0.5" app:tint="@color/text_color_secondary" />
+                        <ImageButton android:id="@+id/iconHelpDefaultCredentials" style="@style/Widget.FastMediaSorter.SettingsIconTarget" android:contentDescription="@string/cd_help_default_credentials" android:src="@drawable/ic_help_outline" app:layout_constraintBottom_toBottomOf="@+id/tilDefaultPassword" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toEndOf="@+id/tilDefaultPassword" app:layout_constraintTop_toTopOf="@+id/tilDefaultPassword" app:layout_constraintVertical_bias="0.5" app:tint="@color/text_color_secondary" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -942,7 +942,7 @@
 
                         <com.google.android.material.button.MaterialButton android:id="@+id/btnImportSettings" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/import_settings" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_import" />
 
-                        <ImageButton android:id="@+id/btnHelpExportImport" android:layout_width="@dimen/settings_help_icon_size" android:layout_height="@dimen/settings_help_icon_size" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/export_import_file_info" android:src="@drawable/ic_help_outline" android:tooltipText="@string/export_import_file_info" app:tint="@color/text_color_secondary" />
+                        <ImageButton android:id="@+id/btnHelpExportImport" style="@style/Widget.FastMediaSorter.SettingsIconTarget" android:contentDescription="@string/export_import_file_info" android:src="@drawable/ic_help_outline" android:tooltipText="@string/export_import_file_info" app:tint="@color/text_color_secondary" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -955,7 +955,7 @@
 
                         <com.google.android.material.button.MaterialButton android:id="@+id/btnRestore" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/restore_from_google_drive" app:icon="@drawable/ic_cloud_download" app:iconGravity="start" />
 
-                        <ImageButton android:id="@+id/iconHelpBackupInfo" android:layout_width="@dimen/settings_help_icon_size" android:layout_height="@dimen/settings_help_icon_size" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/cd_help_backup_info" android:src="@drawable/ic_help_outline" app:tint="@color/text_color_secondary" />
+                        <ImageButton android:id="@+id/iconHelpBackupInfo" style="@style/Widget.FastMediaSorter.SettingsIconTarget" android:contentDescription="@string/cd_help_backup_info" android:src="@drawable/ic_help_outline" app:tint="@color/text_color_secondary" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -1256,7 +1256,7 @@
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Reset General Section button (moved out of the System collapsible group; sits between System and Debug sections). -->
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetGeneralSection" style="@style/Widget.FastMediaSorter.SettingsButton.Destructive" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:layout_marginTop="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:text="@string/reset_general_section" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetGeneralSection" style="@style/Widget.FastMediaSorter.SettingsButton.Text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:layout_marginTop="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:text="@string/reset_general_section" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
 
         <!-- DEBUG SECTION -->
         <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="@dimen/margin_small" app:cardCornerRadius="@dimen/card_corner_radius" app:cardElevation="2dp" app:contentPadding="0dp">

@@ -28,6 +28,7 @@ import com.sza.fastmediasorter.core.memory.MemoryProbe
 import com.sza.fastmediasorter.core.network.NetworkContextAnalyzer
 import com.sza.fastmediasorter.core.orientation.isWideLayout
 import com.sza.fastmediasorter.core.panel.InternalRouteCatalog
+import com.sza.fastmediasorter.core.save.SaveFallbackNotifier
 import com.sza.fastmediasorter.core.screencapture.ScreenRecordingStateController
 import com.sza.fastmediasorter.core.screencapture.ScreenVideoRecordingController
 import com.sza.fastmediasorter.core.ui.BaseActivity
@@ -35,7 +36,7 @@ import com.sza.fastmediasorter.core.ui.UiState
 import com.sza.fastmediasorter.core.util.AnimationPolicy
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.core.util.StoragePermissionRule
-import com.sza.fastmediasorter.data.capture.LocalCaptureDestinationWriter
+import com.sza.fastmediasorter.data.capture.MicRecordingSaver
 import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.network.glide.NetworkFileDataFetcher
 import com.sza.fastmediasorter.data.repository.streams.FaviconAtlasStore
@@ -48,7 +49,6 @@ import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.domain.networkmonitor.NetworkMonitorContract
-import com.sza.fastmediasorter.domain.stats.StatsSink
 import com.sza.fastmediasorter.domain.usecase.link.LinkAutoDownloadCoordinator
 import com.sza.fastmediasorter.ui.calculator.helpers.CalculatorAprilFoolsPrankManager
 import com.sza.fastmediasorter.ui.common.AppUpdateNoticeManager
@@ -133,7 +133,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
 
     /** The editor, behind the resource's PIN when it has one; shared by the list, the table and the keyboard. */
     private val openResourceEditor: (MediaResource) -> Unit = { resource ->
-        if (!resource.accessPin.isNullOrBlank()) {
+        if (resource.isPinProtected) {
             passwordManager.checkResourcePinForEdit(resource)
         } else {
             startActivity(ResourceEditorActivity.createEditIntent(this, resource.id))
@@ -331,10 +331,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     lateinit var screenRecordingStateController: ScreenRecordingStateController
 
     @Inject
-    lateinit var localCaptureDestinationWriter: LocalCaptureDestinationWriter
+    lateinit var micRecordingSaver: MicRecordingSaver
 
     @Inject
-    lateinit var statsSink: StatsSink
+    lateinit var saveFallbackNotifier: SaveFallbackNotifier
 
     @Inject
     lateinit var gamepadInputManager: GamepadInputManager
@@ -943,7 +943,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         wearCompanionMenuManager = MainWearCompanionMenuManager(this)
         streamsMenuManager = MainStreamsMenuManager(this)
         voiceCaptureManager = MainVoiceCaptureManager(
-            this, lifecycleScope, localCaptureDestinationWriter, statsSink, ioDispatcher,
+            this, lifecycleScope, micRecordingSaver, saveFallbackNotifier, ioDispatcher,
             requestRecordAudioPermission = {
                 quickCaptureRecordAudioLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
             },
@@ -1018,6 +1018,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 },
                 // S0962 (VR Cinema, Pillar 1): tap prompts for a resource, then opens the immersive browser.
                 onVrCinemaSelected = { resourceVrCinemaLaunchManager.promptResourceAndLaunch() },
+                onProgramLaunched = mainHelperFactory.createProgramLaunchReporter(lifecycleScope),
             ),
         )
         // S0755: programs panel renders the same menu the dropdown builds (single source of order/gates).
@@ -1134,23 +1135,27 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             onMoveToTopClick = { resource -> viewModel.moveResourceToTop(resource) },
             onMoveToBottomClick = { resource -> viewModel.moveResourceToBottom(resource) },
             onScanClick = { resource ->
-                viewModel.scanSingleResource(resource)
+                passwordManager.runBehindPin(resource) { viewModel.scanSingleResource(resource) }
             },
             onExportClick = { resource ->
-                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.resource_share_export_title)
-                    .setMessage(R.string.resource_share_credentials_warning)
-                    .setPositiveButton(R.string.ok) { _, _ -> viewModel.exportResourceForShare(resource) }
-                    .setNegativeButton(R.string.cancel, null)
-                    .showBoundToHost(this@MainActivity)
+                passwordManager.runBehindPin(resource) {
+                    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.resource_share_export_title)
+                        .setMessage(R.string.resource_share_credentials_warning)
+                        .setPositiveButton(R.string.ok) { _, _ -> viewModel.exportResourceForShare(resource) }
+                        .setNegativeButton(R.string.cancel, null)
+                        .showBoundToHost(this@MainActivity)
+                }
             },
             onShareSftpAccessClick = { resource ->
-                sftpShareManager.show(resource) { includePassword, method ->
-                    when (method) {
-                        MainSftpShareManager.ShareMethod.FILE ->
-                            viewModel.shareSftpResourceConfig(resource, includePassword)
-                        MainSftpShareManager.ShareMethod.QR ->
-                            viewModel.shareSftpResourceConfigAsQr(resource, includePassword)
+                passwordManager.runBehindPin(resource) {
+                    sftpShareManager.show(resource) { includePassword, method ->
+                        when (method) {
+                            MainSftpShareManager.ShareMethod.FILE ->
+                                viewModel.shareSftpResourceConfig(resource, includePassword)
+                            MainSftpShareManager.ShareMethod.QR ->
+                                viewModel.shareSftpResourceConfigAsQr(resource, includePassword)
+                        }
                     }
                 }
             },

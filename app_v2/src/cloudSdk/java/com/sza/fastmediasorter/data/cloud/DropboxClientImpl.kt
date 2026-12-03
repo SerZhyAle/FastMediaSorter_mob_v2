@@ -141,6 +141,13 @@ class DropboxClientImpl @Inject constructor(
             // Ensure path starts with /
             return if (path.startsWith("/")) path else "/$path"
         }
+
+        // Dropbox addresses an item by a rooted path or by one of these tagged forms.
+        private val ADDRESS_PREFIXES = listOf("/", "id:", "rev:", "ns:")
+
+        /** S5196: a cloud path of one segment arrives without the leading slash Dropbox requires. */
+        private fun metadataAddress(fileId: String): String =
+            if (ADDRESS_PREFIXES.any { fileId.startsWith(it) }) fileId else "/$fileId"
     }
 
     // Save to both the legacy single-account key and the per-account key (keyed by accountEmail).
@@ -570,15 +577,20 @@ class DropboxClientImpl @Inject constructor(
             try {
                 val client = dbxClient ?: return@withContext CloudResult.Error(dropboxReauthRequiredMessage())
 
+                val address = metadataAddress(fileId)
                 val metadata = withRetry("getFileMetadata") {
-                    client.files().getMetadata(fileId)
+                    client.files().getMetadata(address)
                 }
-                val parentPath = fileId.substringBeforeLast('/', "")
+                val parentPath = address.substringBeforeLast('/', "")
 
                 CloudResult.Success(metadataToCloudFile(metadata, parentPath))
             } catch (e: GetMetadataErrorException) {
                 Timber.e(e, "File not found: $fileId")
-                CloudResult.Error(context.getString(R.string.error_reason_not_found), e)
+                CloudResult.Error(
+                    context.getString(R.string.error_reason_not_found),
+                    e,
+                    isNotFound = e.errorValue.isPath && e.errorValue.pathValue.isNotFound
+                )
             } catch (e: DbxException) {
                 Timber.e(e, "Failed to get file metadata: $fileId")
                 CloudResult.Error(context.getString(R.string.cloud_metadata_failed), e)

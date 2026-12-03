@@ -207,7 +207,6 @@
     <string name="backup_success">تم نسخ %1$d موردًا و%2$d عنصرًا من المفضلة وجميع الإعدادات احتياطيًا إلى %3$s</string>
     <string name="backup_failed">تعذّر نسخ إعداداتك ومواردك احتياطيًا. حاول مرة أخرى.</string>
     <string name="restore_confirm_title">الاستعادة من نسخة احتياطية؟</string>
-    <string name="restore_confirm_message">النسخ الاحتياطي من: %1$s\nالجهاز: %2$s\nالموارد: %3$d\nالمفضلة: %4$d\n\n• سيتم استبدال الإعدادات\n• سيتم إلحاق الموارد (يتم تخطي التكرارات)\n• سيتم إلحاق المفضلة (يتم تخطي التكرارات)</string>
     <string name="restore_success">تمت استعادة جميع الإعدادات. أُضيف %1$d موردًا (%2$d موجود مسبقًا). أُضيف %3$d عنصرًا من المفضلة (%4$d موجود مسبقًا).</string>
     <string name="restore_needs_auth">تستخدم بعض الموارد المستعادة حسابات سحابية (Google Drive وOneDrive وDropbox). سجّل الدخول إليها مجددًا.</string>
     <string name="restore_no_backup">لم يتم العثور على نسخة احتياطية لهذا الحساب.</string>
@@ -360,7 +359,6 @@
     <string name="resource_name_hint">إذا تُرك فارغًا - يُنشأ تلقائيًا</string>
     <string name="resource_comment">تعليق</string>
     <string name="resource_pin_code">رمز PIN (اختياري)</string>
-    <string name="resource_pin_code_hint">من 4 إلى 6 أرقام لحماية هذا المورد</string>
     <string name="access_pin">رمز PIN للوصول</string>
     <string name="pin_incorrect">رمز PIN غير صحيح</string>
     <string name="scan_subdirectories">فحص المجلدات الفرعية</string>
@@ -1540,7 +1538,6 @@
     <string name="profile_picker_title">اختر ملف تعريف جهازك</string>
     <string name="system_info_copy_full_report">انسخ التقرير الكامل</string>
     <string name="system_info_reveal_confirm_title">هل تريد نسخ التقرير الكامل؟</string>
-    <string name="system_info_reveal_confirm_message">ستتضمن النسخة قيمًا حساسة (تجزئة التوقيع، والعناوين المحلية، ومسارات التحميل). هل تريد المتابعة؟</string>
     <string name="audio_next_track_loading">جارٍ تحميل المقطع التالي..</string>
     <string name="widget_quick_audio_recorder_label">مسجل سريع</string>
     <string name="widget_quick_audio_recorder_description">انقر لبدء تسجيل صوتي؛ انقر مرة أخرى للإيقاف والحفظ</string>
@@ -1595,10 +1592,6 @@
     <string name="ext_audio_viz_desc">يفعّل مقاطع فيديو خلفية متكررة في المشغّل أثناء تشغيل الملفات الصوتية.</string>
     <string name="ext_ffmpeg_dts_title">وحدة فك ترميز FFmpeg DTS</string>
     <string name="ext_ffmpeg_dts_desc">يفعّل دعم تشغيل ترميزات الصوت DTS وAPE وWMA وWavPack عبر FFmpeg.</string>
-    <string name="ext_lang_rus_title">نموذج OCR للروسية</string>
-    <string name="ext_lang_rus_desc">نموذج لغة روسية عالي الجودة للتعرّف على النص دون اتصال عبر Tesseract OCR.</string>
-    <string name="ext_lang_ukr_title">نموذج OCR للأوكرانية</string>
-    <string name="ext_lang_ukr_desc">نموذج لغة أوكرانية عالي الجودة للتعرّف على النص دون اتصال عبر Tesseract OCR.</string>
     <string name="ext_delete_confirm_title">حذف الإضافة؟</string>
     <string name="ext_delete_confirm_message">إزالة %1$s وتحرير مساحتها؟ يمكنك تنزيلها مرة أخرى لاحقًا.</string>
     <string name="ext_install_all">تثبيت الكل</string>
@@ -1846,7 +1839,6 @@
     <string name="streams_stop">إيقاف</string>
     <string name="streams_import_done">تم استيراد %1$d بثًا</string>
     <string name="settings_streams_summary">افتح بثوث الصوت والفيديو وRTSP عبر الإنترنت.</string>
-    <string name="crash_report_no_share_target">لا يوجد تطبيق متاح لإرسال تقرير العطل. سيتم حفظ التقرير على هذا الجهاز.</string>
     <string name="streams_import_choose_title">استيراد قائمة</string>
     <string name="streams_import_catalog">استيراد الفهرس</string>
     <string name="streams_import_from_url">استيراد من رابط</string>
@@ -3267,7 +3259,6 @@
     <string name="mirror_photo_button">التقاط صورة</string>
     <string name="mirror_video_button">تسجيل فيديو</string>
     <string name="mirror_zoom_button">تكبير %1$sx</string>
-    <string name="mirror_no_front_camera">لا توجد كاميرا أمامية في هذا الجهاز، لذا لا يمكن فتح المرآة</string>
     <string name="launcher_settings_screen_timeout_subtitle_no_lock">يجعل الشاشة سوداء عندما يكون سطح المكتب خاملاً. لا يمكن لهذا الإصدار قفل الجهاز.</string>
     <string name="launcher_settings_tray_tethering_title">نقطة اتصال Wi-Fi</string>
     <string name="launcher_settings_tray_tethering_subtitle">إظهار حالة نقطة الاتصال في شريط الإشعارات</string>
@@ -3325,7 +3316,6 @@
     <string name="stopwatch_result_action_save">حفظ في ملف</string>
     <string name="stopwatch_result_action_send">مشاركة</string>
     <string name="stopwatch_result_share_title">إرسال النتيجة</string>
-    <string name="stopwatch_result_saved">تم الحفظ في التنزيلات: %1$s</string>
     <string name="stopwatch_result_save_failed">تعذّر حفظ النتيجة</string>
     <string name="stopwatch_result_laps">لفات</string>
     <string name="stopwatch_result_empty">لم يُقَس شيء بعد</string>

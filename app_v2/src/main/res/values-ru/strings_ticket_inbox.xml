@@ -53,4 +53,7 @@
     <string name="ticket_inbox_restore_confirm_title">Заменить текущий черновик?</string>
     <string name="ticket_inbox_restore_confirm_message">Загрузка этого тикета заменит текст и вложения, которые сейчас в форме.</string>
     <string name="ticket_inbox_restore_confirm_action">Заменить</string>
+    <string name="ticket_inbox_voice_caption">Запись</string>
+    <string name="ticket_inbox_attach_caption">Файл</string>
+    <string name="ticket_inbox_logs_caption">Лог</string>
 </resources>

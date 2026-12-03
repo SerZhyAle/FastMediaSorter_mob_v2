@@ -17,6 +17,7 @@ import com.sza.fastmediasorter.ui.player.DestinationButtonsManager
 import com.sza.fastmediasorter.ui.player.PlayerActivity
 import com.sza.fastmediasorter.ui.player.PlayerDialogHelper
 import com.sza.fastmediasorter.ui.player.PlayerViewModel
+import com.sza.fastmediasorter.ui.player.state.PlayerImageEditMode
 import com.sza.fastmediasorter.util.showBoundTo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -172,15 +173,23 @@ class PlayerDialogAndUiStateManager(
     fun showPdfEditDialog() {
         Timber.d("PlayerDialogAndUiStateManager: showPdfEditDialog()")
         
-        val options = arrayOf(
-            activity.getString(R.string.pdf_export_to_jpg)
-        )
-        
+        val pageCount = activity.pdfViewerManager.pdfPageCount
+        val options = buildList {
+            add(activity.getString(R.string.pdf_export_to_jpg))
+            if (pageCount > 1) add(activity.getString(R.string.pdf_export_selected_to_jpg))
+        }.toTypedArray()
+
         val dialog = MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.pdf_edit_title)
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> exportPdfToJpg()
+                    1 -> PdfPageSelectionDialog.show(
+                        activity = activity,
+                        currentPageIndex = activity.pdfViewerManager.currentPageIndex(),
+                        pageCount = pageCount,
+                        onSelected = ::exportPdfToJpg,
+                    )
                 }
             }
             .setNegativeButton(R.string.cancel, null)
@@ -193,7 +202,7 @@ class PlayerDialogAndUiStateManager(
      * Export PDF pages to JPG images.
      * Handles network file download and conversion.
      */
-    private fun exportPdfToJpg() {
+    private fun exportPdfToJpg(pageIndexes: List<Int>? = null) {
         Timber.d("PlayerDialogAndUiStateManager: exportPdfToJpg()")
         
         val currentFile = viewModel.state.value.currentFile ?: return
@@ -215,7 +224,8 @@ class PlayerDialogAndUiStateManager(
                 
                 val result = com.sza.fastmediasorter.utils.PdfExportHelper.exportPdfPagesToJpg(
                     activity,
-                    fileToExport
+                    fileToExport,
+                    pageIndexes
                 )
                 
                 withContext(Dispatchers.Main) {
@@ -311,10 +321,20 @@ class PlayerDialogAndUiStateManager(
         // Hide panel only for photo slideshows (IMAGE/GIF). VIDEO/AUDIO use isSlideShowActive
         // for auto-advance only - their command panel must stay visible (gesture zones rely on it).
         val shouldHideForSlideshow = state.isPhotoSlideshowActive
-        
-        Timber.d("PlayerDialogAndUiStateManager: updatePanelVisibility(showCommandPanel=$showCommandPanel, isAudio=$isAudioFile, photoSlideshow=${state.isPhotoSlideshowActive}, RESULT=${forceShowPanel && !shouldHideForSlideshow})")
-        
-        if (forceShowPanel && !shouldHideForSlideshow) {
+        // An edit overlay owns the screen: a later state change must not bring the panel back over it.
+        val editOverlayActive = state.imageEditMode != PlayerImageEditMode.NONE
+
+        val showPanel = forceShowPanel && !shouldHideForSlideshow && !editOverlayActive
+        Timber.d(
+            "updatePanelVisibility(show=%s, audio=%s, slideshow=%s, editOverlay=%s) -> %s",
+            showCommandPanel,
+            isAudioFile,
+            shouldHideForSlideshow,
+            editOverlayActive,
+            showPanel,
+        )
+
+        if (showPanel) {
             // Command panel mode
             binding.topCommandPanel.isVisible = true
             // Filename overlay visibility in command-panel mode is managed by

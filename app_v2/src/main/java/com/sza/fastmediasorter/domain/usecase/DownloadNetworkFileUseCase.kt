@@ -81,7 +81,8 @@ class DownloadNetworkFileUseCase @Inject constructor(
         val shareName = pathSegments[0]
         val filePathInShare = pathSegments.drop(1).joinToString("/")
         
-        val credentials = credentialsRepository.getByServerAndShare(server, shareName)
+        val credentials = credentialsRepository.getByResourcePath(remotePath)
+            ?: credentialsRepository.getByServerAndShare(server, shareName)
             ?: return false
         
         val connectionInfo = SmbConnectionInfo(
@@ -131,7 +132,8 @@ class DownloadNetworkFileUseCase @Inject constructor(
         val port = uri.port.takeIf { it > 0 } ?: 22
         val filePath = uri.path ?: return false
         
-        val credentials = credentialsRepository.getByTypeServerAndPort("SFTP", server, port)
+        val credentials = credentialsRepository.getByResourcePath(remotePath)
+            ?: credentialsRepository.getByTypeServerAndPort("SFTP", server, port)
             ?: return false
         
         val connectionInfo = SftpClient.SftpConnectionInfo(
@@ -176,7 +178,8 @@ class DownloadNetworkFileUseCase @Inject constructor(
         val port = uri.port.takeIf { it > 0 } ?: 21
         val filePath = uri.path ?: return false
 
-        val credentials = credentialsRepository.getByTypeServerAndPort("FTP", server, port)
+        val credentials = credentialsRepository.getByResourcePath(remotePath)
+            ?: credentialsRepository.getByTypeServerAndPort("FTP", server, port)
             ?: return false
 
         val progressCallbackAdapter = if (progressCallback != null) {

@@ -238,6 +238,10 @@ class BackgroundMusicManager @Inject constructor(
             if (resource == null) {
                 Timber.w("BackgroundMusic: Resource not found: $resourceId")
                 null
+            } else if (resource.isPinProtected) {
+                // SOURCE-PIN rule 2: music plays with no dialog moment, and a PIN mid-show would stop it.
+                Timber.w("BackgroundMusic: music source $resourceId is PIN-protected - treated as unavailable")
+                null
             } else {
                 getMediaFilesUseCase(resource = resource, sortMode = SortMode.NAME_ASC, showHiddenFiles = false)
                     .first()

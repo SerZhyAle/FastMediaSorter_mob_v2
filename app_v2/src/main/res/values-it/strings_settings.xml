@@ -227,7 +227,6 @@
     <string name="setting_camera_photos_destination_title">Destinazione delle foto della fotocamera</string>
     <string name="setting_camera_photos_destination_default_camera">Predefinita: cartella fotocamera del dispositivo</string>
     <string name="setting_video_recording_destination_title">Destinazione delle registrazioni video</string>
-    <string name="setting_video_recording_destination_default_movies">Predefinita: se la risorsa attuale non è disponibile, la cartella Movies del dispositivo</string>
     <string name="setting_select_destination">Scegli una risorsa..</string>
     <string name="settings_default_player_btn_images">Visualizzatore di immagini predefinito</string>
     <string name="settings_default_player_btn_audio">Lettore audio predefinito</string>

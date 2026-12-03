@@ -21,7 +21,7 @@ import timber.log.Timber
 import java.io.File
 
 /**
- * Manages PDF link detection, tap-to-open, full-text search, OCR text copy,
+ * Manages PDF link detection, tap-to-open, OCR text copy,
  * and Google Lens page sharing for PdfViewerManager.
  *
  * Extracted from PdfViewerManager (Wave 44 / S0002) to keep that class ≤ 1500 LOC.
@@ -42,19 +42,10 @@ class PdfLinkAndSearchManager(
 
     private val urlBoxCache = mutableMapOf<Int, List<Pair<RectF, String>>>()
 
-    // ── Search state ──────────────────────────────────────────────────────────────
-
-    private val searchResults = mutableListOf<Int>() // Match positions in current page text
-    private var currentSearchIndex = -1
-    private var lastSearchQuery = ""
-    private var currentPageText = "" // Cache of current page OCR text
-
     // ── Link extraction ───────────────────────────────────────────────────────────
 
-    /**
-     * Clear the URL link cache (call when a new PDF is loaded).
-     */
-    fun clearUrlCache() {
+    /** Forgets everything keyed by page index; call when the document changes. */
+    fun clearDocumentState() {
         urlBoxCache.clear()
     }
 
@@ -166,76 +157,6 @@ class PdfLinkAndSearchManager(
         }
     }
 
-    // ── Search ────────────────────────────────────────────────────────────────────
-
-    /**
-     * Search for text in current PDF page.
-     * Returns total number of matches found on current page.
-     *
-     * Searches in [currentPageText] if non-blank, otherwise falls back to the global
-     * [TranslationCacheManager] for the given [currentPdfPath] / [currentPageIndex].
-     */
-    suspend fun searchInPdf(
-        query: String,
-        currentPdfPath: String?,
-        currentPageIndex: Int
-    ): Int {
-        if (query.isBlank()) {
-            searchResults.clear()
-            currentSearchIndex = -1
-            lastSearchQuery = ""
-            return 0
-        }
-
-        lastSearchQuery = query
-        searchResults.clear()
-        currentSearchIndex = -1
-
-        return withContext(Dispatchers.IO) {
-            val cachedText = currentPageText.ifBlank {
-                com.sza.fastmediasorter.core.cache.TranslationCacheManager.getTranslation(
-                    currentPdfPath ?: "",
-                    currentPageIndex
-                ) ?: ""
-            }
-
-            if (cachedText.isNotBlank()) {
-                val matches = Regex(Regex.escape(query), RegexOption.IGNORE_CASE).findAll(cachedText)
-                matches.forEach { searchResults.add(it.range.first) }
-            }
-
-            Timber.d("PDF search for '$query': found ${searchResults.size} matches on current page")
-            searchResults.size
-        }
-    }
-
-    /** Navigate to next search result. */
-    fun nextSearchResult() {
-        if (searchResults.isEmpty()) return
-        currentSearchIndex = (currentSearchIndex + 1) % searchResults.size
-        Timber.d("Navigated to search result ${currentSearchIndex + 1}/${searchResults.size}")
-    }
-
-    /** Navigate to previous search result. */
-    fun previousSearchResult() {
-        if (searchResults.isEmpty()) return
-        currentSearchIndex = if (currentSearchIndex <= 0) {
-            searchResults.size - 1
-        } else {
-            currentSearchIndex - 1
-        }
-        Timber.d("Navigated to search result ${currentSearchIndex + 1}/${searchResults.size}")
-    }
-
-    /**
-     * Get current search state as (currentIndex+1, totalMatches, query).
-     */
-    fun getSearchState(): Triple<Int, Int, String> = Triple(
-        if (searchResults.isEmpty()) 0 else currentSearchIndex + 1,
-        searchResults.size,
-        lastSearchQuery
-    )
-
     // ── OCR text extraction ───────────────────────────────────────────────────────
 
     /**
@@ -254,7 +175,7 @@ class PdfLinkAndSearchManager(
 
         coroutineScope.launch(Dispatchers.IO) {
             val settings = settingsRepository.getSettings().first()
-            val sourceLang = TranslationManager.languageCodeToMLKit(settings.translationSourceLanguage)
+            val sourceLang = TranslationManager.languageCodeToMLKit(settings.effectiveOcrLanguage())
 
             val originalBitmap = currentBitmap
             val shouldScale = originalBitmap.width >= 1500 && originalBitmap.height >= 1500
@@ -295,7 +216,7 @@ class PdfLinkAndSearchManager(
 
         coroutineScope.launch(Dispatchers.IO) {
             val settings = settingsRepository.getSettings().first()
-            val sourceLang = TranslationManager.languageCodeToMLKit(settings.translationSourceLanguage)
+            val sourceLang = TranslationManager.languageCodeToMLKit(settings.effectiveOcrLanguage())
 
             val shouldScale = currentBitmap.width >= 1500 && currentBitmap.height >= 1500
             val ocrBitmap = if (shouldScale) {

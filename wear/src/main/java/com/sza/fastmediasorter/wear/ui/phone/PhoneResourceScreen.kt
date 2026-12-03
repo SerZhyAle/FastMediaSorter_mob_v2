@@ -715,26 +715,83 @@ private fun ScalingLazyListScope.entryItems(
 ) {
     if (columns == SINGLE_COLUMN) {
         items(items, key = { it.token }) { entry ->
-            ThumbnailRequestEffect(entry, thumbnails, onRequestThumbnail)
-            EntryTileRow(
-                entry = entry,
-                thumbnail = thumbnails[entry.token] ?: WearThumbnail.Unavailable,
-                onEntryClick = onEntryClick,
-                onEntryLongClick = onEntryLongClick
-            )
+            if (entry.isLockedSource) {
+                LockedSourceRow(entry)
+            } else {
+                ThumbnailRequestEffect(entry, thumbnails, onRequestThumbnail)
+                EntryTileRow(
+                    entry = entry,
+                    thumbnail = thumbnails[entry.token] ?: WearThumbnail.Unavailable,
+                    onEntryClick = onEntryClick,
+                    onEntryLongClick = onEntryLongClick
+                )
+            }
         }
     } else {
-        items(items.chunked(columns)) { rowEntries ->
-            EntryRow(
-                entries = rowEntries,
-                columns = columns,
-                thumbnails = thumbnails,
-                onRequestThumbnail = onRequestThumbnail,
-                onEntryClick = onEntryClick,
-                onEntryLongClick = onEntryLongClick
-            )
+        items(phoneEntryRows(items, columns)) { rowEntries ->
+            val first = rowEntries.first()
+            if (first.isLockedSource) {
+                LockedSourceRow(first)
+            } else {
+                EntryRow(
+                    entries = rowEntries,
+                    columns = columns,
+                    thumbnails = thumbnails,
+                    onRequestThumbnail = onRequestThumbnail,
+                    onEntryClick = onEntryClick,
+                    onEntryLongClick = onEntryLongClick
+                )
+            }
         }
     }
+}
+
+private val WearPhoneResourceItem.isLockedSource: Boolean
+    get() = isPinProtected == true
+
+/**
+ * S5146: the grid rows, in list order. A locked source takes a row of its own because its reason does
+ * not fit a grid cell, and the entries around it keep their places.
+ */
+internal fun phoneEntryRows(
+    items: List<WearPhoneResourceItem>,
+    columns: Int
+): List<List<WearPhoneResourceItem>> {
+    val rows = mutableListOf<List<WearPhoneResourceItem>>()
+    val pending = mutableListOf<WearPhoneResourceItem>()
+    items.forEach { item ->
+        if (item.isLockedSource) {
+            rows.addAll(pending.chunked(columns))
+            rows.add(listOf(item))
+            pending.clear()
+        } else {
+            pending.add(item)
+        }
+    }
+    rows.addAll(pending.chunked(columns))
+    return rows
+}
+
+/**
+ * S5146 (SOURCE-PIN rule 4): a source the phone holds behind a PIN - named, explained and inert. It
+ * asks for no thumbnail, because the phone serves nothing from inside it.
+ */
+@Composable
+private fun LockedSourceRow(entry: WearPhoneResourceItem) {
+    SingleColumnTileCell(
+        thumbnail = WearThumbnail.Unavailable,
+        caption = entry.displayName,
+        onClick = {},
+        secondaryText = stringResource(R.string.phone_resource_pin_locked),
+        enabled = false,
+        fallback = { glyphModifier ->
+            Icon(
+                painter = painterResource(R.drawable.ic_lock),
+                contentDescription = null,
+                modifier = glyphModifier
+            )
+        }
+    )
 }
 
 /**

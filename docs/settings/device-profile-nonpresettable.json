@@ -73,6 +73,7 @@
     { "field": "language", "reason": "owned by the first-run language step (strategic 3.2 Localization)" },
     { "field": "translationSourceLanguage", "reason": "derived from the device locale, not from a device profile" },
     { "field": "translationTargetLanguage", "reason": "derived from the device locale, not from a device profile" },
+    { "field": "ocrLanguage", "reason": "empty follows the translation source; a profile may not pick a language pack the user has not installed" },
 
     { "field": "ocrEngineType", "reason": "flavor-gated engine choice - a profile may not enable an engine the build omits" },
     { "field": "paddleOcrModel", "reason": "flavor-gated engine choice - a profile may not enable a model the build omits" },

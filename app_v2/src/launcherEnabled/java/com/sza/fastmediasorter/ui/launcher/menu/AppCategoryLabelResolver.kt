@@ -19,6 +19,8 @@ class AppCategoryLabelResolver(private val resources: Resources) {
 
     fun unknownLabel(): String = resources.getString(R.string.launcher_app_category_unknown)
 
+    fun allLabel(): String = resources.getString(R.string.launcher_app_category_all)
+
     private fun systemLabelOf(systemCategory: Int?): Int = when (systemCategory) {
         CATEGORY_GAME -> R.string.launcher_app_category_game
         CATEGORY_AUDIO -> R.string.launcher_app_category_audio

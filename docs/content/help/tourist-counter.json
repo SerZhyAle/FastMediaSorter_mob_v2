@@ -76,7 +76,7 @@
         },
         "reset": {
           "summary": "Finishes the current count and starts over from the starting number.",
-          "details": "A window asks first and tells you which number the counter will return to. The finished count goes to the top of the history with the time it began and the time it ended. If nothing was counted since the last reset, nothing is archived.",
+          "details": "A window asks first and tells you which number the counter will return to. The finished count goes to the top of the history with the time it began and the time it ended. If nothing was counted since the last reset, nothing is archived. When there is nothing to reset, the button is grayed out.",
           "undo": "The total goes back to the starting number. The finished count is kept in the history, so you can read it there, but you cannot put it back on the counter."
         },
         "history": {
@@ -166,7 +166,7 @@
         },
         "reset": {
           "summary": "Завершает текущий подсчёт и начинает заново с начального числа.",
-          "details": "Сначала появляется окно и сообщает, к какому числу вернётся счётчик. Законченный подсчёт попадает в начало истории со временем начала и окончания. Если после прошлого сброса ничего не считали, ничего и не архивируется.",
+          "details": "Сначала появляется окно и сообщает, к какому числу вернётся счётчик. Законченный подсчёт попадает в начало истории со временем начала и окончания. Если после прошлого сброса ничего не считали, ничего и не архивируется. Когда сбрасывать нечего, кнопка неактивна.",
           "undo": "Итог возвращается к начальному числу. Законченный подсчёт остаётся в истории, где его можно прочитать, но вернуть на счётчик нельзя."
         },
         "history": {
@@ -256,7 +256,7 @@
         },
         "reset": {
           "summary": "Завершує поточний підрахунок і починає заново з початкового числа.",
-          "details": "Спершу з’являється вікно й повідомляє, до якого числа повернеться лічильник. Завершений підрахунок потрапляє на початок історії з часом початку й закінчення. Якщо після попереднього скидання нічого не рахували, нічого й не архівується.",
+          "details": "Спершу з’являється вікно й повідомляє, до якого числа повернеться лічильник. Завершений підрахунок потрапляє на початок історії з часом початку й закінчення. Якщо після попереднього скидання нічого не рахували, нічого й не архівується. Коли скидати нічого, кнопка неактивна.",
           "undo": "Підсумок повертається до початкового числа. Завершений підрахунок лишається в історії, де його можна прочитати, але повернути на лічильник не можна."
         },
         "history": {

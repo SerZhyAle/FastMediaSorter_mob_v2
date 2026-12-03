@@ -33,6 +33,7 @@ import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.remote.ftp.FtpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpEndpointResolver
+import com.sza.fastmediasorter.domain.model.PrefetchCacheMultiplier
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.domain.models.TranslationFontFamily
@@ -435,6 +436,11 @@ class VideoPlayerManager(
     // See PLAN/spec_adaptive-playback-strategy.md §5.5.
     internal var activePrefetchPlan: com.sza.fastmediasorter.domain.model.PrefetchPlan? = null
 
+    // "Video pre-cache size" setting, read synchronously by the network playback helpers at player
+    // build time; an async per-file plan would land after the build and leak into the next file.
+    @Volatile
+    internal var prefetchCacheMultiplier: PrefetchCacheMultiplier = PrefetchCacheMultiplier.DEFAULT
+
     /**
      * Set the plan used for the next [createPlayer] / play*Video invocation. Idempotent;
      * does not touch the currently-running player (swap requires a fresh LoadControl, and
@@ -519,6 +525,12 @@ class VideoPlayerManager(
             .onEach { config ->
                 stereoDetectionConfig = config
             }
+            .launchIn(managerScope)
+
+        settingsRepository.getSettings()
+            .map { it.prefetchCacheMultiplier }
+            .distinctUntilChanged()
+            .onEach { prefetchCacheMultiplier = it }
             .launchIn(managerScope)
 
         // S3268: seat the session's stored hue/brightness on the neutral [videoColorProcessor] from a
@@ -851,26 +863,28 @@ class VideoPlayerManager(
                     return@launch
                 }
 
-                when (resourceType) {
-                    ResourceType.CLOUD -> playCloudVideo(path, playWhenReady)
-                    ResourceType.SMB -> playSmbVideo(path, credentialsId, playWhenReady)
-                    ResourceType.SFTP -> playSftpVideo(path, credentialsId, playWhenReady)
-                    ResourceType.FTP -> playFtpVideo(path, credentialsId, playWhenReady)
-                    ResourceType.LOCAL -> playLocalVideoInternal(path, playWhenReady)
-                    ResourceType.HTTP_STREAM, ResourceType.RTSP_STREAM -> playStreamVideo(path, playWhenReady)
-                    ResourceType.WEAR_WATCH -> {
-                        // S1861: nothing on the watch is playable in place - ExoPlayer has no reader for
-                        // a Data Layer channel, so the bytes have to land on this device first and are
-                        // then played as an ordinary local file.
-                        Timber.w(
-                            "VideoPlayerManager: playback refused - transfer watch media first, path=%s",
-                            path
-                        )
-                        playerCallback.onPlaybackError(
-                            IllegalStateException("watch media is not playable in place"),
-                            context.getString(R.string.error_resource_unavailable, path.substringAfterLast('/')),
-                        )
-                        return@launch
+                if (!playLocalCopyIfAny(path, resourceType, playWhenReady)) {
+                    when (resourceType) {
+                        ResourceType.CLOUD -> playCloudVideo(path, playWhenReady)
+                        ResourceType.SMB -> playSmbVideo(path, credentialsId, playWhenReady)
+                        ResourceType.SFTP -> playSftpVideo(path, credentialsId, playWhenReady)
+                        ResourceType.FTP -> playFtpVideo(path, credentialsId, playWhenReady)
+                        ResourceType.LOCAL -> playLocalVideoInternal(path, playWhenReady)
+                        ResourceType.HTTP_STREAM, ResourceType.RTSP_STREAM -> playStreamVideo(path, playWhenReady)
+                        ResourceType.WEAR_WATCH -> {
+                            // S1861: nothing on the watch is playable in place - ExoPlayer has no reader for
+                            // a Data Layer channel, so the bytes have to land on this device first and are
+                            // then played as an ordinary local file.
+                            Timber.w(
+                                "VideoPlayerManager: playback refused - transfer watch media first, path=%s",
+                                path
+                            )
+                            playerCallback.onPlaybackError(
+                                IllegalStateException("watch media is not playable in place"),
+                                context.getString(R.string.error_resource_unavailable, path.substringAfterLast('/')),
+                            )
+                            return@launch
+                        }
                     }
                 }
 
@@ -916,6 +930,9 @@ class VideoPlayerManager(
     // ═══════════════════════════════════════════════════════════════════════
 
     fun getPlayer(): ExoPlayer? = exoPlayer
+
+    /** Returns the local copy to read for an original network path, or null to stream it. */
+    var localPlaybackOverride: (suspend (String) -> String?)? = null
 
     fun setRepeatMode(repeatMode: Int) = playbackControlsHelper.setRepeatMode(repeatMode)
 
@@ -1061,3 +1078,37 @@ class VideoPlayerManager(
 }
 
 internal fun VideoPlayerManager.isActiveSourceLive(): Boolean = exoPlayer?.isCurrentMediaItemLive == true
+
+/**
+ * Re-open the current file after its local copy landed. The file list did not change, so no
+ * observer reloads it; the override in `playVideo` now routes the read to the copy.
+ */
+internal fun VideoPlayerManager.reopenCurrentFromLocalCopy(positionMs: Long) {
+    val path = currentFilePath
+    val type = lastResourceType
+    if (path == null || type == null) return
+    releasePlayer()
+    playVideo(path, type, lastCredentialsId) {
+        if (positionMs > 0) exoPlayer?.seekTo(positionMs)
+    }
+}
+
+private val REMOTE_FILE_TYPES = setOf(ResourceType.SMB, ResourceType.SFTP, ResourceType.FTP, ResourceType.CLOUD)
+
+/**
+ * Plays the downloaded copy of a network file when one exists. Only the read source changes:
+ * `path` stays the file identity for position saving and every file operation. A network player
+ * is released first because its media source factory reads only its own protocol.
+ */
+private suspend fun VideoPlayerManager.playLocalCopyIfAny(
+    path: String,
+    resourceType: ResourceType,
+    playWhenReady: Boolean
+): Boolean {
+    val localCopy = if (resourceType in REMOTE_FILE_TYPES) localPlaybackOverride?.invoke(path) else null
+    if (localCopy != null) {
+        if (exoPlayer != null) releasePlayer(cancelPendingLoad = false)
+        playLocalVideoInternal(localCopy, playWhenReady)
+    }
+    return localCopy != null
+}

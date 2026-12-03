@@ -14,8 +14,8 @@ import com.sza.fastmediasorter.domain.repository.NotesPutOutcome
 import com.sza.fastmediasorter.domain.repository.NotesSyncRemote
 import com.sza.fastmediasorter.domain.repository.RemoteNote
 import com.sza.fastmediasorter.domain.repository.RemoteNoteContent
+import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.util.NotesFolderPolicy
-import com.sza.fastmediasorter.util.TextNoteFileNameProvider
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
@@ -309,7 +309,7 @@ internal class NotesSyncRun(
                 Timber.w("Notes sync: unparsable createdAt (%s)", e.javaClass.simpleName)
                 System.currentTimeMillis()
             }
-            TextNoteFileNameProvider.defaultName(now = created)
+            CaptureFileNamer.nameAt(CaptureFileNamer.CaptureKind.TEXT, NotesFolderPolicy.NOTE_EXTENSION, created)
         } else {
             "$title.${NotesFolderPolicy.NOTE_EXTENSION}"
         }

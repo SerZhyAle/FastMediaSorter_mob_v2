@@ -14,6 +14,16 @@
     "ru": "Задаёт объём заранее кэшируемого видео при воспроизведении, чтобы уменьшить буферизацию.",
     "uk": "Задає обсяг заздалегідь кешованого відео під час відтворення, щоб зменшити буферизацію."
   },
+  "actvStreamingCleanup": {
+    "en": "Decides what happens to the cached copy of a streamed video when you leave the player: ask, delete it or keep it.",
+    "ru": "Определяет, что делать с кэшированной копией стримингового видео при выходе из плеера: спрашивать, удалять или оставлять.",
+    "uk": "Визначає, що робити з кешованою копією стримінгового відео під час виходу з плеєра: запитувати, видаляти чи залишати."
+  },
+  "actvStreamingTtl": {
+    "en": "Sets how long cached copies of streamed video are kept before they are removed automatically.",
+    "ru": "Задаёт, как долго хранятся кэшированные копии стримингового видео, прежде чем удаляются автоматически.",
+    "uk": "Задає, як довго зберігаються кешовані копії стримінгового відео, перш ніж видаляються автоматично."
+  },
   "actvSyncInterval": {
     "en": "Sets how often, in minutes, the app checks remote resources during background sync.",
     "ru": "Задаёт, как часто (в минутах) приложение проверяет удалённые ресурсы при фоновой синхронизации.",
@@ -750,9 +760,9 @@
     "uk": "Автоматично копіює кожне зняте фото в буфер обміну після збереження."
   },
   "rowCameraGeotag": {
-    "en": "Saves your GPS location in the EXIF of photos taken with the built-in camera. Needs location permission and is off by default.",
-    "ru": "Сохраняет ваши GPS-координаты в EXIF фото, снятых встроенной камерой. Требует разрешение на геолокацию; по умолчанию выключено.",
-    "uk": "Зберігає ваші GPS-координати в EXIF фото, знятих вбудованою камерою. Потрібен дозвіл на геолокацію; типово вимкнено."
+    "en": "Saves GPS coordinates in the EXIF of photos taken with the built-in camera; they travel with a photo when you share it. The newest position the device has is used, so it may be old or only approximate. If it cannot be added, the photo is kept and the app says so. Needs location permission and is off by default.",
+    "ru": "Сохраняет GPS-координаты в EXIF фото, снятых встроенной камерой; при отправке фото они уходят вместе с ним. Берётся самое новое положение, известное устройству, поэтому оно может быть старым или лишь приблизительным. Если добавить его не удалось, фото сохраняется, а приложение сообщает об этом. Требует разрешение на геолокацию; по умолчанию выключено.",
+    "uk": "Зберігає GPS-координати в EXIF фото, знятих вбудованою камерою; коли ви ділитеся фото, вони передаються разом із ним. Береться найновіше положення, відоме пристрою, тому воно може бути застарілим або лише приблизним. Якщо додати його не вдалося, фото зберігається, а застосунок повідомляє про це. Потрібен дозвіл на геолокацію; типово вимкнено."
   },
   "rowCameraGrid": {
     "en": "Shows a composition grid overlay in the camera viewfinder.",
@@ -1005,9 +1015,9 @@
     "uk": "Відкриває екран операцій над файлами за розкладом - створення, редагування й запуск операцій, перегляд історії запусків."
   },
   "rowEnableStatistics": {
-    "en": "Enables anonymous usage statistics collection to help improve the app.",
-    "ru": "Включает сбор анонимной статистики использования для улучшения приложения.",
-    "uk": "Вмикає збір анонімної статистики використання для вдосконалення застосунку."
+    "en": "Enables anonymous usage statistics collection to help improve the app. It is on by default; switching it off asks first and erases the detailed counters.",
+    "ru": "Включает сбор анонимной статистики использования для улучшения приложения. По умолчанию включено; при выключении сначала спрашивается подтверждение, а подробные счётчики стираются.",
+    "uk": "Вмикає збір анонімної статистики використання для вдосконалення застосунку. За замовчуванням увімкнено; під час вимкнення спочатку запитується підтвердження, а докладні лічильники стираються."
   },
   "rowEnableStopwatch": {
     "en": "Enables a stopwatch within the app, for one run or several in a row.",
@@ -1475,9 +1485,9 @@
     "uk": "Налаштовує прозорість підкладки віджетів на робочому столі лаунчера (від 0% прозоро до 100% непрозоро; за замовчуванням 25%)."
   },
   "rowLinkAutodownloadEnabled": {
-    "en": "Automatically downloads a file when a link is shared into the app.",
-    "ru": "Автоматически скачивает файл при получении ссылки через меню «Поделиться».",
-    "uk": "Автоматично завантажує файл при отриманні посилання через меню «Поділитися»."
+    "en": "Offers to download the file behind a link shared into the app. Every download is confirmed first, with a choice of destination.",
+    "ru": "Предлагает скачать файл по ссылке, присланной через меню «Поделиться». Каждая загрузка сначала подтверждается, с выбором места сохранения.",
+    "uk": "Пропонує завантажити файл за посиланням, надісланим через меню «Поділитися». Кожне завантаження спершу підтверджується, з вибором місця збереження."
   },
   "rowLinkAutodownloadOpenInPlayer": {
     "en": "Opens the downloaded file in the player immediately after the auto-download finishes.",

@@ -3222,7 +3222,6 @@ scripts/docs/help/generate-help-pages.ps1
   Generates the offline in-app help pages (CONTEXT-HELP 0.1) and their portal copies from one source per surface.
   Params:
     -RepoRoot           [String] = (Join-Path $PSScriptRoot '../../..')
-    -Date               [String] = (Get-Date -Format 'yyyy-MM-dd')
     -Locales            [String[]] = @('en', 'ru', 'uk')
     -HelpIds            [String[]] = @()
     -SourceRoot         [String] = ''
@@ -3264,6 +3263,15 @@ Helpers that read the addresses of the site held outside it - app sources, listi
 ```
 scripts/docs/lib/held-addresses.ps1
   Helpers that read the addresses of the site held outside it - app sources, listings and READMEs (S4101).
+  (no param block)
+```
+
+### help-captures.ps1
+S5176 - the help screenshot capture record behind the help page footer (CONTEXT-HELP rule 8 item 7).
+
+```
+scripts/docs/lib/help-captures.ps1
+  S5176 - the help screenshot capture record behind the help page footer (CONTEXT-HELP rule 8 item 7).
   (no param block)
 ```
 
@@ -3366,6 +3374,18 @@ Shared Android VectorDrawable -> web SVG converter (S0815 core, extracted S0889)
 scripts/docs/lib/vectordrawable-svg.ps1
   Shared Android VectorDrawable -> web SVG converter (S0815 core, extracted S0889).
   (no param block)
+```
+
+## scripts\docs\lib\help-captures.tests
+
+### Run-Tests.ps1
+Contract tests for help-captures.ps1 (S5176, CONTEXT-HELP rule 8 item 7).
+
+```
+scripts/docs/lib/help-captures.tests/Run-Tests.ps1
+  Contract tests for help-captures.ps1 (S5176, CONTEXT-HELP rule 8 item 7).
+  (no param block)
+  Exit: 0 - every case passed; 1 - at least one case failed
 ```
 
 ## scripts\docs\oss-notices.tests
@@ -8509,10 +8529,12 @@ scripts/release/fetch-deobfuscation.ps1
     -Destination         [String] = 'temp/deobfuscation'
     -List                [SwitchParameter]
     -Verify              [SwitchParameter]
+    -Symbol              [String[]]
+    -Bundle              [String]
     -Json                [SwitchParameter]
     -ArchiveRoot         [String]
     -Help                [SwitchParameter]
-  Exit: 0 - request answered: payload extracted, verification passed, or -List
+  Exit: 0 - request answered: payload extracted, verification passed, -List printed
 ```
 
 ### gen_fastlane_changelog.ps1
@@ -8679,6 +8701,21 @@ scripts/release/release-campaign.ps1
     -Json              [SwitchParameter]
     -Help              [SwitchParameter]
   Exit: 0 the verb succeeded (Phase also when no campaign is open - nothing recorded).; 2 unusable arguments, or the campaign record exists but could not be read or written.; 3 Status / End: no campaign is open. Report: no campaign record exists.; 4 Start refused: a campaign is already open (pass -Force to replace it).
+```
+
+### report-derived-port-drift.ps1
+S5135 - the source side of PORT-LEDGER rule 11: what a derived product has not carried from this tree, and which of its reverse-port notices nobody here has triaged.
+
+```
+scripts/release/report-derived-port-drift.ps1
+  S5135 - the source side of PORT-LEDGER rule 11: what a derived product has not carried from this tree, and which of its reverse-port notices nobody here has triaged.
+  Params:
+    -SourceRoot           [String]
+    -Product              [String[]] = @('streams-mob', 'tourist-mob', 'deviceinfo-mob', 'filler-mob')
+    -RegistryPath         [String]
+    -IntakePath           [String]
+    -Json                 [SwitchParameter]
+  Exit: 0 - every product was read; no uncarried row and no untriaged notice; 1 - at least one uncarried row (DRIFT, SOURCE GONE, NO DEST, NEW SOURCE) or untriaged notice; 2 - could not verify: the registry, a product, its ledger, scope or notices, or the intake record
 ```
 
 ### retain-deobfuscation.ps1
@@ -9013,6 +9050,18 @@ Contract tests for scripts/release/release-campaign.ps1 and its library (S4413).
 ```
 scripts/release/release-campaign.tests/Run-Tests.ps1
   Contract tests for scripts/release/release-campaign.ps1 and its library (S4413).
+  (no param block)
+  Exit: 0 - every case passed.; 1 - at least one case failed.
+```
+
+## scripts\release\report-derived-port-drift.tests
+
+### Run-Tests.ps1
+Contract tests for scripts/release/report-derived-port-drift.ps1 (S5135).
+
+```
+scripts/release/report-derived-port-drift.tests/Run-Tests.ps1
+  Contract tests for scripts/release/report-derived-port-drift.ps1 (S5135).
   (no param block)
   Exit: 0 - every case passed.; 1 - at least one case failed.
 ```
@@ -9474,21 +9523,22 @@ operator CLI for the release plan: the queue file and the two views the ledger r
 scripts/spec_catalog/release-queue.ps1
   operator CLI for the release plan: the queue file and the two views the ledger renders.
   Params:
-    -Reconcile          [SwitchParameter]
-    -Validate           [SwitchParameter]
-    -List               [SwitchParameter]
-    -Ready              [SwitchParameter]
-    -WithLeases         [SwitchParameter]
-    -SetCurrent  (req)  [Int32]
-    -Ship        (req)  [SwitchParameter]
-    -Release     (req)  [String] = ''
-    -Version            [String] = ''
-    -DryRun             [SwitchParameter]
-    -Seed        (req)  [SwitchParameter]
-    -Show        (req)  [String]  {Ready|Done}
-    -Since              [String] = ''
-    -Apply              [SwitchParameter]
-    -Help        (req)  [SwitchParameter]
+    -Reconcile           [SwitchParameter]
+    -Validate            [SwitchParameter]
+    -List                [SwitchParameter]
+    -Ready               [SwitchParameter]
+    -WithLeases          [SwitchParameter]
+    -SetCurrent   (req)  [Int32]
+    -Ship         (req)  [SwitchParameter]
+    -Release      (req)  [String] = ''
+    -Version             [String] = ''
+    -DryRun              [SwitchParameter]
+    -KeepCurrent         [SwitchParameter]
+    -Seed         (req)  [SwitchParameter]
+    -Show         (req)  [String]  {Ready|Done}
+    -Since               [String] = ''
+    -Apply               [SwitchParameter]
+    -Help         (req)  [SwitchParameter]
 ```
 
 ### run-spec-all-queue.ps1
@@ -9926,6 +9976,7 @@ scripts/streams/collect-stream-candidates.ps1
     -PruneDead                        [SwitchParameter]
     -Publish                          [SwitchParameter]
     -PublishTag                       [String] = 'delivery-so-v1'
+    -SyncBrowserRoute                 [SwitchParameter]
     -AllowFaviconlessPublish          [SwitchParameter]
     -WithFavicons                     [SwitchParameter]
     -FaviconS2Fallback                [SwitchParameter] = $true
@@ -10061,6 +10112,13 @@ scripts/streams.tests/StreamPublisher.Artwork.Tests.ps1
   (no param block)
 ```
 
+### StreamPublisher.BrowserRoute.Tests.ps1
+
+```
+scripts/streams.tests/StreamPublisher.BrowserRoute.Tests.ps1
+  (no param block)
+```
+
 ### StreamPublisher.Collections.Tests.ps1
 
 ```
@@ -10097,6 +10155,15 @@ Stream publisher module: favicon download, sprite-atlas packing and artwork inde
 ```
 scripts/streams/modules/StreamPublisher.Artwork.ps1
   Stream publisher module: favicon download, sprite-atlas packing and artwork index for the stream catalog.
+  (no param block)
+```
+
+### StreamPublisher.BrowserRoute.ps1
+Stream publisher module: the browser-readable delivery route of the stream bank (STREAM-BANK 2.16, items AG-AI).
+
+```
+scripts/streams/modules/StreamPublisher.BrowserRoute.ps1
+  Stream publisher module: the browser-readable delivery route of the stream bank (STREAM-BANK 2.16, items AG-AI).
   (no param block)
 ```
 
@@ -10412,14 +10479,15 @@ scripts/utils/code-lock-scope.ps1
 ```
 
 ### commit-push.ps1
-Commit and Push Script for FastMediaSorter v2
+Commit every change of the working tree and push the checked-out branch.
 
 ```
 scripts/utils/commit-push.ps1
-  Commit and Push Script for FastMediaSorter v2
+  Commit every change of the working tree and push the checked-out branch.
   Params:
     -Message         [String]
     -NoPush          [SwitchParameter]
+  Exit: 0 - committed (and pushed unless -NoPush), or there was nothing to commit.; 1 - a git step failed; the message names the step.
 ```
 
 ### convert-log.ps1
@@ -10468,6 +10536,22 @@ Script to create Android Studio run configurations for all flavors
 scripts/utils/create-run-configs.ps1
   Script to create Android Studio run configurations for all flavors
   (no param block)
+```
+
+### derive-room-schema.ps1
+Write the exported Room schema of the declared database version without a compile.
+
+```
+scripts/utils/derive-room-schema.ps1
+  Write the exported Room schema of the declared database version without a compile.
+  Params:
+    -Database           [String] = 'app_v2'
+    -Check              [SwitchParameter]
+    -Overwrite          [SwitchParameter]
+    -OutputPath         [String]
+    -RepoRoot           [String]
+    -Help               [SwitchParameter]
+  Exit: 0 written, already identical, or -Check found the file identical.; 1 the sources disagree (SQL against entity, a change no migration carries), the schema on disk
 ```
 
 ### dev-monitor-html.ps1
@@ -10851,6 +10935,8 @@ scripts/utils/measure-build-lock-wait.ps1
   Params:
     -LogDir         [String]
     -Since          [DateTime] = [datetime]::MinValue
+    -Until          [DateTime] = [datetime]::MaxValue
+    -Domain         [String]
     -Top            [Int32] = 10
     -Json           [SwitchParameter]
   Exit: 0 - measured; 1 - two runs held one build domain at the same time; mutual exclusion did not hold; 2 - could not verify: the log directory is missing, or holds no parsable run
@@ -11601,6 +11687,18 @@ scripts/utils/code-lock-scope.tests/Run-Tests.ps1
   Exit: 0 - every case passed and none was skipped.; 1 - a case failed.; 2 - could not verify (CHECK-VERDICT 0.14 item A.5): Code.Fixture is held (by this session or a
 ```
 
+## scripts\utils\derive-room-schema.tests
+
+### Run-Tests.ps1
+S5151 - contract tests for the compile-free Room schema derivation.
+
+```
+scripts/utils/derive-room-schema.tests/Run-Tests.ps1
+  S5151 - contract tests for the compile-free Room schema derivation.
+  (no param block)
+  Exit: 0 - every case passed.; 1 - a case failed.
+```
+
 ## scripts\utils\dev-monitor-snapshot.tests
 
 ### Run-Tests.ps1
@@ -11691,6 +11789,16 @@ Resolves a Python interpreter that will actually RUN, skipping Windows Store exe
 scripts/utils/lib/python-interpreter.ps1
   Resolves a Python interpreter that will actually RUN, skipping Windows Store execution aliases.
   (no param block)
+```
+
+### room-schema.ps1
+Dot-source library: derive the next exported Room schema from the previous one without a compile.
+
+```
+scripts/utils/lib/room-schema.ps1
+  Dot-source library: derive the next exported Room schema from the previous one without a compile.
+  (no param block)
+  Exit: 0 dot-sourced successfully (no command-line interface; the command is derive-room-schema.ps1).; 2 invoked as a script instead of being dot-sourced.
 ```
 
 ## scripts\utils\measure-process-throughput.tests

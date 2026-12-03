@@ -226,7 +226,6 @@
     <string name="setting_camera_photos_destination_title">Ресурс для фото с камеры</string>
     <string name="setting_camera_photos_destination_default_camera">По умолчанию: папка камеры устройства</string>
     <string name="setting_video_recording_destination_title">Ресурс для записи видео</string>
-    <string name="setting_video_recording_destination_default_movies">По умолчанию: если текущий ресурс недоступен, папка Movies устройства</string>
     <string name="setting_select_destination">Выбрать ресурс..</string>
     <string name="settings_default_player_btn_images">Просмотр изображений по умолчанию</string>
     <string name="settings_default_player_btn_audio">Аудиоплеер по умолчанию</string>
@@ -304,4 +303,5 @@
     <string name="drive_channel_consent_allow">Разрешить</string>
     <string name="settings_profile_confirm_title">Переключиться на профиль «%1$s»?</string>
     <string name="settings_profile_confirm_apply">Переключить</string>
+    <string name="setting_video_recording_destination_default_camera">По умолчанию: если текущий ресурс недоступен, папка камеры устройства</string>
 </resources>

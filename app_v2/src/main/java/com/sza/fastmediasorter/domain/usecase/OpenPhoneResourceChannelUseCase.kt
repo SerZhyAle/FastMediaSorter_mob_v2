@@ -120,11 +120,11 @@ class OpenPhoneResourceChannelUseCase @Inject constructor(
      * S2911: a `virtual://` resource is an on-device MediaStore aggregate the phone reads from disk, so
      * it is deliverable by the same reasoning as a LOCAL folder. Admitting it by path keeps delivery
      * independent of the `type` field, which a device database may hold either way. The watch listing
-     * mirrors this predicate (`ListPhoneResourcePageUseCase.isExposedToWatch`), so a resource whose
-     * files this channel would refuse is never offered in the first place.
+     * mirrors this predicate (`ListPhoneResourcePageUseCase.isExposedToWatch`), so no file this channel
+     * would refuse is ever offered; a PIN-protected source is only named there, as a disabled row (S5146).
      */
     private fun MediaResource.isDeliverable(): Boolean =
-        isAvailable && accessPin == null && (type == ResourceType.LOCAL || VirtualPathUtils.isVirtualPath(path))
+        isAvailable && !isPinProtected && (type == ResourceType.LOCAL || VirtualPathUtils.isVirtualPath(path))
 
     companion object {
         /** Families the Wear app can actually render once the bytes arrive. */

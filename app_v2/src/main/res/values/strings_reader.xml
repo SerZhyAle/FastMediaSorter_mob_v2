@@ -85,4 +85,17 @@
     <string name="text_style_bold">1</string>
     <string name="text_style_italic">2</string>
     <string name="text_t">Text (T)</string>
+    <string name="pdf_export_selected_to_jpg">Export selected pages as JPG</string>
+    <string name="pdf_export_pages_hint">Pages, for example 1-3, 5</string>
+    <string name="pdf_export_pages_invalid">Enter page numbers from 1 to %1$d, for example 1-3, 5</string>
+    <string name="pdf_links_need_android_15">Links inside PDF pages can be opened on Android 15 or later</string>
+    <string name="search_options">Search options</string>
+    <string name="search_option_regex">Regular expression</string>
+    <string name="search_option_whole_word">Whole words only</string>
+    <string name="search_option_invalid_regex">Invalid pattern</string>
+    <string name="text_file_binary_refused">This file looks like binary data, so it isn\'t opened as text.</string>
+    <string name="text_encoding_guessed">Encoding not recognized. Showing the file as %1$s.</string>
+    <string name="text_unreadable_bytes">Some characters can\'t be read as %1$s and are shown as replacement marks.</string>
+    <string name="pdf_search_scanning_page">Page %1$d..</string>
+    <string name="pdf_search_document_no_text">No text found in this document</string>
 </resources>

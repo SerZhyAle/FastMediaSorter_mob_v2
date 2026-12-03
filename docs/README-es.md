@@ -448,7 +448,7 @@ Las pruebas se ejecutan automáticamente en cada push mediante GitHub Actions. C
 - **Multimedia**: ExoPlayer (Media3 1.2.1)
 - **Carga de imágenes**: Glide 5.0.9 con NetworkFileModelLoader personalizado
 - **Protocolos de red**:
-  - SMB: SMBJ 0.12.1 con BouncyCastle (transitivo)
+  - SMB: SMBJ 0.15.0 con BouncyCastle (transitivo)
   - SFTP: JSch 0.2.26 (fork de com.github.mwiede, con Ed25519 integrado)
   - FTP: Apache Commons Net 3.10.0
 - **Nube**: Google Drive API, OneDrive (MSAL), Dropbox API con OAuth 2.0

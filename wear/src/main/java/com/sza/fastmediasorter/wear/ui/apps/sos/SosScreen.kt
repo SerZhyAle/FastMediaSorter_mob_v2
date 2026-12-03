@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +37,7 @@ import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.domain.model.SosMode
 import com.sza.fastmediasorter.wear.ui.common.KeepScreenOnEffect
 import com.sza.fastmediasorter.wear.ui.common.findActivity
+import com.sza.fastmediasorter.wear.ui.player.common.rotaryActionScroll
 import com.sza.fastmediasorter.wear.ui.player.common.rotaryActionSwallow
 
 /**
@@ -76,7 +79,8 @@ fun SosScreen(
     }
 
     if (mode == null) {
-        SosArmingContent(onSelect = { chosen -> viewModel.start(chosen) })
+        val soundAvailable by viewModel.soundAvailable.collectAsStateWithLifecycle()
+        SosArmingContent(soundAvailable = soundAvailable, onSelect = { chosen -> viewModel.start(chosen) })
     } else {
         SosSignallingContent(
             isLit = isLit,
@@ -88,14 +92,23 @@ fun SosScreen(
     }
 }
 
-/** The one screen in this program that takes an ordinary tap - the choice of what to engage. */
+/**
+ * The one screen in this program that takes an ordinary tap - the choice of what to engage.
+ *
+ * S5141: scrollable, with the bezel, because the two notices of contract SOS-SIGNAL rules 5 and 6 and
+ * the sound status do not fit a round screen beside three chips. The chips stay first so a thumb finds
+ * them without scrolling.
+ */
 @Composable
-private fun SosArmingContent(onSelect: (SosMode) -> Unit) {
+private fun SosArmingContent(soundAvailable: Boolean, onSelect: (SosMode) -> Unit) {
+    val scrollState = rememberScrollState()
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = CONTENT_SIDE_PADDING),
+                .verticalScroll(scrollState)
+                .rotaryActionScroll(scrollState)
+                .padding(horizontal = CONTENT_SIDE_PADDING, vertical = CONTENT_VERTICAL_PADDING),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(CHIP_SPACING),
         ) {
@@ -120,12 +133,31 @@ private fun SosArmingContent(onSelect: (SosMode) -> Unit) {
                 mode = SosMode.SOUND_ONLY,
                 primary = false,
                 onSelect = onSelect,
+                enabled = soundAvailable,
             )
             SosModeChip(
                 labelRes = R.string.wear_sos_mode_light_only,
                 mode = SosMode.LIGHT_ONLY,
                 primary = false,
                 onSelect = onSelect,
+            )
+            if (!soundAvailable) {
+                Text(
+                    text = stringResource(R.string.wear_sos_sound_unavailable),
+                    style = MaterialTheme.typography.caption2,
+                    color = MaterialTheme.colors.error,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            Text(
+                text = stringResource(R.string.wear_sos_flashing_notice),
+                style = MaterialTheme.typography.caption3,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(R.string.wear_sos_no_responders),
+                style = MaterialTheme.typography.caption3,
+                textAlign = TextAlign.Center,
             )
         }
     }
@@ -137,9 +169,11 @@ private fun SosModeChip(
     mode: SosMode,
     primary: Boolean,
     onSelect: (SosMode) -> Unit,
+    enabled: Boolean = true,
 ) {
     CompactChip(
         onClick = { onSelect(mode) },
+        enabled = enabled,
         label = {
             Text(
                 text = stringResource(labelRes),
@@ -227,4 +261,7 @@ private fun KeepDisplayLit() {
 
 private const val MAX_BRIGHTNESS = 1.0f
 private val CONTENT_SIDE_PADDING = 16.dp
+
+/** Keeps the first and last lines clear of the round bezel at either end of the scroll. */
+private val CONTENT_VERTICAL_PADDING = 24.dp
 private val CHIP_SPACING = 4.dp

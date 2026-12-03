@@ -238,7 +238,6 @@
     <string name="exchange_failure_details">详情</string>
     <string name="exchange_failure_details_code">代码：%1$s</string>
     <string name="exchange_failure_send_log">发送日志</string>
-    <string name="exchange_failure_log_none">暂无可发送的日志。</string>
     <string name="exchange_failure_certificate_changed">此服务器看起来与您之前连接的不是同一台。</string>
     <string name="exchange_failure_clipboard_empty">服务器上的剪贴板为空。</string>
     <string name="exchange_failure_refused">服务器拒绝了此请求。</string>

@@ -3,10 +3,8 @@ package com.sza.fastmediasorter.domain.usecase
 import android.content.Context
 import android.os.Build
 import android.os.Environment
-import android.provider.MediaStore
 import androidx.room.withTransaction
 import com.sza.fastmediasorter.core.util.LocaleHelper
-import com.sza.fastmediasorter.core.util.PermissionHelper
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.cloud.CloudProvider
 import com.sza.fastmediasorter.data.local.db.AppDatabase
@@ -18,9 +16,12 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.ScheduledOpType
 import com.sza.fastmediasorter.domain.model.ScheduledOperation
+import com.sza.fastmediasorter.domain.model.SettingsRestoreMode
+import com.sza.fastmediasorter.domain.model.SettingsRestorePreview
 import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.domain.model.TimeFilter
 import com.sza.fastmediasorter.domain.model.programs.ProgramsSettings
+import com.sza.fastmediasorter.domain.repository.RawSettingsRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.ScheduledOperationRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -32,8 +33,7 @@ import kotlinx.coroutines.withContext
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import timber.log.Timber
-import java.io.File
-import java.io.FileInputStream
+import java.io.FileNotFoundException
 import java.io.InputStream
 import javax.inject.Inject
 
@@ -45,16 +45,13 @@ class ImportSettingsUseCase @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val appDatabase: AppDatabase,
     private val settingsRepository: SettingsRepository,
+    private val rawSettingsRepository: RawSettingsRepository,
     private val resourceRepository: ResourceRepository,
     private val credentialsRepository: com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository,
     private val scheduledOperationRepository: ScheduledOperationRepository,
     private val workManagerScheduler: WorkManagerScheduler,
     private val applyBackupPayloadUseCase: ApplyBackupPayloadUseCase
 ) {
-    private companion object {
-        const val LEGACY_XML_FILE_NAME = "FastMediaSorter_export.xml"
-    }
-
     /**
      * S2631: an export written before Office support existed carries no `supportOfficeDocuments` tag, so
      * the flag is inferred from the document tags that are there - a file that deliberately turned every
@@ -70,50 +67,109 @@ class ImportSettingsUseCase @Inject constructor(
         return documentTags.any { it.toBoolean() }
     }
 
+    /** A backup that was read and checked and is ready to apply; [preview] is null for the legacy XML format. */
+    class PreparedImport internal constructor(
+        val preview: SettingsRestorePreview?,
+        internal val payload: BackupPayload?,
+        internal val legacyXml: String
+    )
+
+    /** Imports the backup at [exportUri], or the one found in Downloads, replacing the current settings. */
+    suspend operator fun invoke(exportUri: String? = null): Result<Unit> =
+        prepare(
+            exportUri
+        ).fold(onSuccess = { apply(it, SettingsRestoreMode.REPLACE) }, onFailure = { Result.failure(it) })
+
+    suspend fun hasPreviousSettings(): Boolean = rawSettingsRepository.hasSavedSnapshot()
+
+    /** Saves the settings a partial reset is about to change; throws when they cannot be saved. */
+    suspend fun savePreviousSettings() {
+        rawSettingsRepository.saveSnapshot()
+    }
+
+    /** Returns the settings held before the last restore or reset. */
+    suspend fun restorePreviousSettings(): Result<Unit> = try {
+        check(rawSettingsRepository.swapWithSavedSnapshot()) { "No saved settings to return to" }
+        Result.success(Unit)
+    } catch (e: Exception) {
+        e.rethrowIfCancellation()
+        Timber.e(e, "Failed to return the previous settings")
+        Result.failure(e)
+    }
+
     /**
-     * Import settings from XML file.
+     * Reads and checks a backup without changing anything.
      * @param exportUri Optional content URI from a previous export. If provided, uses it directly.
      *                  If null, attempts to find file by name in Downloads folder.
      */
-    suspend operator fun invoke(exportUri: String? = null): Result<Unit> = withContext(Dispatchers.IO) {
-        // S0727: blocking IO (MediaStore query, FileInputStream.readBytes, XmlPullParser) runs on the
-        // caller's dispatcher (Main.immediate from the settings fragment) without this wrapper.
+    suspend fun prepare(exportUri: String? = null): Result<PreparedImport> = withContext(Dispatchers.IO) {
+        // S0727: blocking IO (MediaStore query, stream reads) runs on the caller's dispatcher
+        // (Main.immediate from the settings fragment) without this wrapper.
         try {
-            // Get input stream for the file
-            val inputStream = if (exportUri != null && exportUri.startsWith("content://")) {
-                // Use provided URI directly (from recent export)
-                try {
-                    val uri = android.net.Uri.parse(exportUri)
-                    Timber.d("ImportSettings: Using provided URI: $exportUri")
-                    context.contentResolver.openInputStream(uri)
-                } catch (e: Exception) {
-                    Timber.e(e, "ImportSettings: Failed to open provided URI: $exportUri")
-                    null
-                }
-            } else {
-                // Auto lookup: prefer the unified JSON backup, fall back to legacy XML.
-                getImportFileInputStream()
-            } ?: run {
-                val downloadsPath = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    "MediaStore Downloads collection"
-                } else {
-                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath
-                }
-                val errorMsg = """File not found: FastMediaSorter_backup.json (or legacy FastMediaSorter_export.xml)
-                    |Searched in: $downloadsPath
-                    |Android version: ${Build.VERSION.SDK_INT} (${Build.VERSION.RELEASE})
-                    |Please ensure the file exists in your Downloads folder""".trimMargin()
-                Timber.e("ImportSettings: $errorMsg")
-                return@withContext Result.failure(Exception(errorMsg))
-            }
-            
-            // S0406: read once, then dispatch by format. JSON → unified applier; XML → legacy parser.
-            val importText = inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
-            val trimmedText = importText.trimStart('\uFEFF', ' ', '\n', '\r', '\t', ' ')
-            if (trimmedText.startsWith("{")) {
-                return@withContext importFromJson(trimmedText)
-            }
+            val importText = openImport(exportUri).use(BackupPayloadReader::readText)
+            // S0406: read once, then dispatch by format. JSON -> unified applier; XML -> legacy parser.
+            val trimmedText = importText.trimStart('\uFEFF', ' ', '\n', '\r', '\t')
+            val payload = if (trimmedText.startsWith("{")) BackupPayloadReader.parse(trimmedText) else null
+            Result.success(
+                PreparedImport(
+                    preview = payload?.let { applyBackupPayloadUseCase.preview(it) },
+                    payload = payload,
+                    legacyXml = if (payload == null) importText else ""
+                )
+            )
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            Timber.e(e, "Failed to read the settings backup")
+            Result.failure(e)
+        }
+    }
 
+    suspend fun apply(prepared: PreparedImport, mode: SettingsRestoreMode): Result<Unit> {
+        val payload = prepared.payload ?: return importFromXml(prepared.legacyXml)
+        return try {
+            applyBackupPayloadUseCase(payload, mode)
+            Timber.i("Settings imported from JSON backup v%d, mode %s", payload.version, mode)
+            Result.success(Unit)
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            Timber.e(e, "Failed to import JSON backup")
+            Result.failure(e)
+        }
+    }
+
+    private fun openImport(exportUri: String?): InputStream {
+        val inputStream = if (exportUri != null && exportUri.startsWith("content://")) {
+            // Use provided URI directly (from recent export)
+            try {
+                context.contentResolver.openInputStream(android.net.Uri.parse(exportUri))
+            } catch (e: Exception) {
+                Timber.e(e, "ImportSettings: Failed to open provided URI: $exportUri")
+                null
+            }
+        } else {
+            // Auto lookup: prefer the unified JSON backup, fall back to legacy XML.
+            SettingsBackupFileLocator(context).open()
+        }
+        return inputStream ?: throw FileNotFoundException(missingFileMessage())
+    }
+
+    private fun missingFileMessage(): String {
+        val downloadsPath = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            "MediaStore Downloads collection"
+        } else {
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath
+        }
+        return """File not found: FastMediaSorter_backup.json (or legacy FastMediaSorter_export.xml)
+            |Searched in: $downloadsPath
+            |Android version: ${Build.VERSION.SDK_INT} (${Build.VERSION.RELEASE})
+            |Please ensure the file exists in your Downloads folder
+        """.trimMargin()
+    }
+
+    // One branch per section and one assignment per field of the legacy format, which no longer grows.
+    @Suppress("LongMethod", "CyclomaticComplexMethod")
+    private suspend fun importFromXml(importText: String): Result<Unit> = withContext(Dispatchers.IO) {
+        try {
             // Legacy XML path (back-compat) - parse from the text already read.
             java.io.ByteArrayInputStream(importText.toByteArray(Charsets.UTF_8)).use { stream ->
                 // Parse XML
@@ -135,181 +191,187 @@ class ImportSettingsUseCase @Inject constructor(
                 var currentResource: MutableMap<String, String>? = null
                 var currentTag: String? = null
 
-            while (eventType != XmlPullParser.END_DOCUMENT) {
-                when (eventType) {
-                    XmlPullParser.START_TAG -> {
-                        val tagName = parser.name
-                        when (tagName) {
-                            "FastMediaSorterBackup" -> {
-                                val versionAttr = parser.getAttributeValue(null, "version")
-                                backupVersion = versionAttr?.substringBefore(".")?.toIntOrNull() ?: 0
-                            }
-                            "Settings" -> currentSection = "Settings"
-                            "NetworkCredentials" -> currentSection = "NetworkCredentials"
-                            "Credential" -> currentResource = mutableMapOf()
-                            "Resources" -> currentSection = "Resources"
-                            "Resource" -> currentResource = mutableMapOf()
-                            "ScheduledOperations" -> {
-                                if (backupVersion >= 3) currentSection = "ScheduledOperations"
-                            }
-                            "ScheduledOperation" -> {
-                                if (currentSection == "ScheduledOperations") currentResource = mutableMapOf()
-                            }
-                            else -> currentTag = tagName
-                        }
-                    }
-                    XmlPullParser.TEXT -> {
-                        val text = parser.text.trim()
-                        if (text.isNotEmpty() && currentTag != null) {
-                            when (currentSection) {
-                                "Settings" -> {
-                                    // Store for later processing
-                                    if (currentResource == null) {
-                                        currentResource = mutableMapOf()
-                                    }
-                                    currentResource[currentTag] = text
+                while (eventType != XmlPullParser.END_DOCUMENT) {
+                    when (eventType) {
+                        XmlPullParser.START_TAG -> {
+                            val tagName = parser.name
+                            when (tagName) {
+                                "FastMediaSorterBackup" -> {
+                                    val versionAttr = parser.getAttributeValue(null, "version")
+                                    backupVersion = versionAttr?.substringBefore(".")?.toIntOrNull() ?: 0
                                 }
-                                "NetworkCredentials" -> {
-                                    currentResource?.set(currentTag, text)
-                                }
-                                "Resources" -> {
-                                    currentResource?.set(currentTag, text)
-                                }
+                                "Settings" -> currentSection = "Settings"
+                                "NetworkCredentials" -> currentSection = "NetworkCredentials"
+                                "Credential" -> currentResource = mutableMapOf()
+                                "Resources" -> currentSection = "Resources"
+                                "Resource" -> currentResource = mutableMapOf()
                                 "ScheduledOperations" -> {
-                                    currentResource?.set(currentTag, text)
+                                    if (backupVersion >= 3) currentSection = "ScheduledOperations"
+                                }
+                                "ScheduledOperation" -> {
+                                    if (currentSection == "ScheduledOperations") currentResource = mutableMapOf()
+                                }
+                                else -> currentTag = tagName
+                            }
+                        }
+                        XmlPullParser.TEXT -> {
+                            val text = parser.text.trim()
+                            if (text.isNotEmpty() && currentTag != null) {
+                                when (currentSection) {
+                                    "Settings" -> {
+                                        // Store for later processing
+                                        if (currentResource == null) {
+                                            currentResource = mutableMapOf()
+                                        }
+                                        currentResource[currentTag] = text
+                                    }
+                                    "NetworkCredentials" -> {
+                                        currentResource?.set(currentTag, text)
+                                    }
+                                    "Resources" -> {
+                                        currentResource?.set(currentTag, text)
+                                    }
+                                    "ScheduledOperations" -> {
+                                        currentResource?.set(currentTag, text)
+                                    }
                                 }
                             }
                         }
-                    }
-                    XmlPullParser.END_TAG -> {
-                        val tagName = parser.name
-                        when (tagName) {
-                            "Settings" -> {
-                                // Build AppSettings from collected data
-                                currentResource?.let { data ->
+                        XmlPullParser.END_TAG -> {
+                            val tagName = parser.name
+                            when (tagName) {
+                                "Settings" -> {
+                                    // Build AppSettings from collected data
+                                    currentResource?.let { data ->
                                         importedLanguage = data["language"]
                                         settings = AppSettings(
-                                        isResourceGridMode = data["isResourceGridMode"]?.toBoolean() ?: false,
-                                        resourceGridCellSize = com.sza.fastmediasorter.domain.model
-                                            .ResourceGridCellSize.fromName(data["resourceGridCellSize"]),
-                                        
-                                        preventSleep = data["preventSleep"]?.toBoolean() ?: true,
-                                        showSmallControls = data["showSmallControls"]?.toBoolean() ?: false,
-                                        defaultUser = data["defaultUser"] ?: "",
-                                        defaultPassword = data["defaultPassword"] ?: "",
-                                        networkParallelism = data["networkParallelism"]?.toInt() ?: 4,
-                                        cacheSizeMb = data["cacheSizeMb"]?.toInt() ?: 2048,
-                                        isCacheSizeUserModified = data["isCacheSizeUserModified"]?.toBoolean() ?: false,
-                                        // S2631: a tag missing from a pre-S0406 export must fall back to
-                                        // the value a fresh install uses, so the fallbacks below read
-                                        // AppSettings.DEFAULTS instead of restating a literal that drifts.
-                                        enableBackgroundSync = data["enableBackgroundSync"]?.toBoolean()
-                                            ?: AppSettings.DEFAULTS.enableBackgroundSync,
-                                        backgroundSyncIntervalHours = data["backgroundSyncIntervalHours"]?.toInt() ?: 4,
-                                        
-                                        allFiles = data["allFiles"]?.toBoolean() ?: false,
-                                        showHiddenFiles = data["showHiddenFiles"]?.toBoolean() ?: false,
-                                        showSubfoldersAsItems = data["showSubfoldersAsItems"]?.toBoolean() ?: false,
-                                        
-                                        supportImages = data["supportImages"]?.toBoolean() ?: true,
-                                        imageSizeMin = data["imageSizeMin"]?.toLong() ?: 1024L,
-                                        imageSizeMax = data["imageSizeMax"]?.toLong() ?: 10485760L,
-                                        loadFullSizeImages = data["loadFullSizeImages"]?.toBoolean()
-                                            ?: AppSettings.DEFAULTS.loadFullSizeImages,
-                                        supportGifs = data["supportGifs"]?.toBoolean() ?: true,
-                                        supportVideos = data["supportVideos"]?.toBoolean() ?: true,
-                                        videoSizeMin = data["videoSizeMin"]?.toLong()
-                                            ?: AppSettings.DEFAULT_VIDEO_SIZE_MIN,
-                                        videoSizeMax = data["videoSizeMax"]?.toLong() ?: 107374182400L,
-                                        supportAudio = data["supportAudio"]?.toBoolean() ?: true,
-                                        audioSizeMin = data["audioSizeMin"]?.toLong()
-                                            ?: AppSettings.DEFAULTS.audioSizeMin,
-                                        audioSizeMax = data["audioSizeMax"]?.toLong()
-                                            ?: AppSettings.DEFAULTS.audioSizeMax,
-                                        searchAudioCoversOnline = data["searchAudioCoversOnline"]?.toBoolean() ?: false,
-                                        searchAudioCoversOnlyOnWifi = data["searchAudioCoversOnlyOnWifi"]?.toBoolean() ?: true,
-                                        saveAudioMetadataLocally = data["saveAudioMetadataLocally"]?.toBoolean() ?: true,
-                                        enablePhotosDuringAudio = data["enablePhotosDuringAudio"]?.toBoolean() ?: false,
-                                        audioBackgroundPhotosResourceId = data["audioBackgroundPhotosResourceId"],
-                                        
-                                        // Document support
-                                        supportText = data["supportText"]?.toBoolean()
-                                            ?: AppSettings.DEFAULTS.supportText,
-                                        supportPdf = data["supportPdf"]?.toBoolean()
-                                            ?: AppSettings.DEFAULTS.supportPdf,
-                                        supportEpub = data["supportEpub"]?.toBoolean()
-                                            ?: AppSettings.DEFAULTS.supportEpub,
-                                        supportOfficeDocuments = data["supportOfficeDocuments"]?.toBoolean()
-                                            ?: legacyOfficeSupport(data),
-                                        showPdfThumbnails = data["showPdfThumbnails"]?.toBoolean() ?: false,
-                                        textSizeMax = data["textSizeMax"]?.toLong() ?: 104857600L,
-                                        showTextLineNumbers = data["showTextLineNumbers"]?.toBoolean() ?: false,
-                                        
-                                        // Translation
-                                        enableTranslation = data["enableTranslation"]?.toBoolean() ?: false,
-                                        translationSourceLanguage = data["translationSourceLanguage"] ?: "auto",
-                                        translationTargetLanguage = data["translationTargetLanguage"] ?: "ru",
-                                        translationLensStyle = data["translationLensStyle"]?.toBoolean()
-                                            ?: AppSettings.DEFAULTS.translationLensStyle,
-                                        enableOcr = data["enableOcr"]?.toBoolean() ?: false,
-                                        ocrDefaultFontSize = data["ocrDefaultFontSize"] ?: "AUTO",
-                                        ocrDefaultFontFamily = data["ocrDefaultFontFamily"] ?: "DEFAULT",
-                                        // S1703: a backup can carry the withdrawn engine long after the
-                                        // code that understood it is gone - normalise on the way in.
-                                        ocrEngineType = TextRecognitionSettingsStore
-                                            .normaliseEngine(data["ocrEngineType"]),
-                                        paddleOcrModel = data["paddleOcrModel"] ?: "CYRILLIC",
-                                        
-                                        defaultSortMode = SortMode.valueOf(data["defaultSortMode"] ?: "NAME_ASC"),
-                                        slideshowInterval = data["slideshowInterval"]?.toInt() ?: 10,
-                                        enableSlideshowBackgroundMusic = data["enableSlideshowBackgroundMusic"]?.toBoolean() ?: false,
-                                        slideshowMusicResourceId = data["slideshowMusicResourceId"]?.toLongOrNull(),
-                                        
-                                        playToEndInSlideshow = data["playToEndInSlideshow"]?.toBoolean()
-                                            ?: AppSettings.DEFAULTS.playToEndInSlideshow,
-                                        allowRename = data["allowRename"]?.toBoolean() ?: true,
-                                        allowDelete = data["allowDelete"]?.toBoolean() ?: true,
-                                        useTrash = data["useTrash"]?.toBoolean()
-                                            ?: AppSettings.DEFAULTS.useTrash,
-                                        confirmDelete = data["confirmDelete"]?.toBoolean() ?: true,
-                                        defaultGridMode = data["defaultGridMode"]?.toBoolean() ?: false,
-                                        hideGridActionButtons = data["hideGridActionButtons"]?.toBoolean()
-                                            ?: AppSettings.DEFAULTS.hideGridActionButtons,
-                                        fileOpsInOverflowMenu = data["fileOpsInOverflowMenu"]?.toBoolean() ?: true,
-                                        fileOpsOverflowMenuHintShown = data["fileOpsOverflowMenuHintShown"]?.toBoolean() ?: false,
-                                        defaultIconSize = data["defaultIconSize"]?.toInt() ?: 96,
-                                        defaultShowCommandPanel = data["defaultShowCommandPanel"]?.toBoolean() ?: true,
-                                        openVideoInFullscreen = data["openVideoInFullscreen"]?.toBoolean() ?: true,
-                                        showDetailedErrors = data["showDetailedErrors"]?.toBoolean() ?: false,
-                                        showPlayerHintOnFirstRun = data["showPlayerHintOnFirstRun"]?.toBoolean() ?: true,
-                                        alwaysShowTouchZonesOverlay = data["alwaysShowTouchZonesOverlay"]?.toBoolean() ?: false,
-                                        nineZoneGridEnabled = data["nineZoneGridEnabled"]?.toBoolean() ?: true,
-                                        showVideoThumbnails = data["showVideoThumbnails"]?.toBoolean()
-                                            ?: AppSettings.DEFAULTS.showVideoThumbnails,
-                                        enablePlayerWarmup = data["enablePlayerWarmup"]?.toBoolean() ?: false,
-                                        rendererMigrationEnabled = data["rendererMigrationEnabled"]?.toBoolean() ?: false,
-                                        enableSafeMode = data["enableSafeMode"]?.toBoolean() ?: true,
-                                        disableCameraCapture = data["disableCameraCapture"]?.toBoolean() ?: false,
-                                        skipCameraFilenameDialog = data["skipCameraFilenameDialog"]?.toBoolean() ?: false,
-                                        cameraCaptureOpenForEditing = data["cameraCaptureOpenForEditing"]?.toBoolean() ?: false,
-                                        cameraCaptureCopyToClipboard = data["cameraCaptureCopyToClipboard"]?.toBoolean() ?: false,
-                                        enableScheduledOperations = data["enableScheduledOperations"]?.toBoolean() ?: true,
-                                        enableCopying = data["enableCopying"]?.toBoolean() ?: true,
-                                        goToNextAfterCopy = data["goToNextAfterCopy"]?.toBoolean() ?: true,
-                                        overwriteOnCopy = data["overwriteOnCopy"]?.toBoolean() ?: false,
-                                        enableMoving = data["enableMoving"]?.toBoolean() ?: true,
-                                        overwriteOnMove = data["overwriteOnMove"]?.toBoolean() ?: false,
-                                        confirmMove = data["confirmMove"]?.toBoolean() ?: false,
-                                        enableUndo = data["enableUndo"]?.toBoolean() ?: true,
-                                        maxRecipients = data["maxRecipients"]?.toInt() ?: 10,
-                                        copyPanelCollapsed = data["copyPanelCollapsed"]?.toBoolean() ?: false,
-                                        movePanelCollapsed = data["movePanelCollapsed"]?.toBoolean() ?: false,
-                                        resourceTypeTabCollapsed = data["resourceTypeTabCollapsed"]?.toBoolean() ?: false,
-                                        
-                                        lastUsedResourceId = data["lastUsedResourceId"]?.toLong() ?: -1L,
-                                        enableThumbnailPreload = data["enableThumbnailPreload"]?.toBoolean() ?: false,
-                                        thumbnailPreloadWifiOnly = data["thumbnailPreloadWifiOnly"]?.toBoolean() ?: true,
-                                        videoSnapshotResourceId = data["videoSnapshotResourceId"]?.toLongOrNull(),
+                                            isResourceGridMode = data["isResourceGridMode"]?.toBoolean() ?: false,
+                                            resourceGridCellSize = com.sza.fastmediasorter.domain.model
+                                                .ResourceGridCellSize.fromName(data["resourceGridCellSize"]),
+
+                                            preventSleep = data["preventSleep"]?.toBoolean() ?: true,
+                                            showSmallControls = data["showSmallControls"]?.toBoolean() ?: false,
+                                            defaultUser = data["defaultUser"] ?: "",
+                                            networkParallelism = data["networkParallelism"]?.toInt() ?: 4,
+                                            cacheSizeMb = data["cacheSizeMb"]?.toInt() ?: 2048,
+                                            isCacheSizeUserModified = data["isCacheSizeUserModified"]?.toBoolean()
+                                                ?: false,
+                                            // S2631: a tag missing from a pre-S0406 export must fall back to
+                                            // the value a fresh install uses, so the fallbacks below read
+                                            // AppSettings.DEFAULTS instead of restating a literal that drifts.
+                                            enableBackgroundSync = data["enableBackgroundSync"]?.toBoolean()
+                                                ?: AppSettings.DEFAULTS.enableBackgroundSync,
+                                            backgroundSyncIntervalHours = data["backgroundSyncIntervalHours"]?.toInt()
+                                                ?: 4,
+
+                                            allFiles = data["allFiles"]?.toBoolean() ?: false,
+                                            showHiddenFiles = data["showHiddenFiles"]?.toBoolean() ?: false,
+                                            showSubfoldersAsItems = data["showSubfoldersAsItems"]?.toBoolean() ?: false,
+
+                                            supportImages = data["supportImages"]?.toBoolean() ?: true,
+                                            imageSizeMin = data["imageSizeMin"]?.toLong() ?: 1024L,
+                                            imageSizeMax = data["imageSizeMax"]?.toLong() ?: 10485760L,
+                                            loadFullSizeImages = data["loadFullSizeImages"]?.toBoolean()
+                                                ?: AppSettings.DEFAULTS.loadFullSizeImages,
+                                            supportGifs = data["supportGifs"]?.toBoolean() ?: true,
+                                            supportVideos = data["supportVideos"]?.toBoolean() ?: true,
+                                            videoSizeMin = data["videoSizeMin"]?.toLong()
+                                                ?: AppSettings.DEFAULT_VIDEO_SIZE_MIN,
+                                            videoSizeMax = data["videoSizeMax"]?.toLong() ?: 107374182400L,
+                                            supportAudio = data["supportAudio"]?.toBoolean() ?: true,
+                                            audioSizeMin = data["audioSizeMin"]?.toLong()
+                                                ?: AppSettings.DEFAULTS.audioSizeMin,
+                                            audioSizeMax = data["audioSizeMax"]?.toLong()
+                                                ?: AppSettings.DEFAULTS.audioSizeMax,
+                                            searchAudioCoversOnline = data["searchAudioCoversOnline"]?.toBoolean()
+                                                ?: false,
+                                            searchAudioCoversOnlyOnWifi = data["searchAudioCoversOnlyOnWifi"]?.toBoolean() ?: true,
+                                            saveAudioMetadataLocally = data["saveAudioMetadataLocally"]?.toBoolean() ?: true,
+                                            enablePhotosDuringAudio = data["enablePhotosDuringAudio"]?.toBoolean()
+                                                ?: false,
+                                            audioBackgroundPhotosResourceId = data["audioBackgroundPhotosResourceId"],
+
+                                            // Document support
+                                            supportText = data["supportText"]?.toBoolean()
+                                                ?: AppSettings.DEFAULTS.supportText,
+                                            supportPdf = data["supportPdf"]?.toBoolean()
+                                                ?: AppSettings.DEFAULTS.supportPdf,
+                                            supportEpub = data["supportEpub"]?.toBoolean()
+                                                ?: AppSettings.DEFAULTS.supportEpub,
+                                            supportOfficeDocuments = data["supportOfficeDocuments"]?.toBoolean()
+                                                ?: legacyOfficeSupport(data),
+                                            showPdfThumbnails = data["showPdfThumbnails"]?.toBoolean() ?: false,
+                                            textSizeMax = data["textSizeMax"]?.toLong() ?: 104857600L,
+                                            showTextLineNumbers = data["showTextLineNumbers"]?.toBoolean() ?: false,
+
+                                            // Translation
+                                            enableTranslation = data["enableTranslation"]?.toBoolean() ?: false,
+                                            translationSourceLanguage = data["translationSourceLanguage"] ?: "auto",
+                                            ocrLanguage = data["ocrLanguage"] ?: "",
+                                            translationTargetLanguage = data["translationTargetLanguage"] ?: "ru",
+                                            translationLensStyle = data["translationLensStyle"]?.toBoolean()
+                                                ?: AppSettings.DEFAULTS.translationLensStyle,
+                                            enableOcr = data["enableOcr"]?.toBoolean() ?: false,
+                                            ocrDefaultFontSize = data["ocrDefaultFontSize"] ?: "AUTO",
+                                            ocrDefaultFontFamily = data["ocrDefaultFontFamily"] ?: "DEFAULT",
+                                            // S1703: a backup can carry the withdrawn engine long after the
+                                            // code that understood it is gone - normalise on the way in.
+                                            ocrEngineType = TextRecognitionSettingsStore
+                                                .normaliseEngine(data["ocrEngineType"]),
+                                            paddleOcrModel = data["paddleOcrModel"] ?: "CYRILLIC",
+
+                                            defaultSortMode = SortMode.valueOf(data["defaultSortMode"] ?: "NAME_ASC"),
+                                            slideshowInterval = data["slideshowInterval"]?.toInt() ?: 10,
+                                            enableSlideshowBackgroundMusic = data["enableSlideshowBackgroundMusic"]?.toBoolean() ?: false,
+                                            slideshowMusicResourceId = data["slideshowMusicResourceId"]?.toLongOrNull(),
+
+                                            playToEndInSlideshow = data["playToEndInSlideshow"]?.toBoolean()
+                                                ?: AppSettings.DEFAULTS.playToEndInSlideshow,
+                                            allowRename = data["allowRename"]?.toBoolean() ?: true,
+                                            allowDelete = data["allowDelete"]?.toBoolean() ?: true,
+                                            useTrash = data["useTrash"]?.toBoolean()
+                                                ?: AppSettings.DEFAULTS.useTrash,
+                                            confirmDelete = data["confirmDelete"]?.toBoolean() ?: true,
+                                            defaultGridMode = data["defaultGridMode"]?.toBoolean() ?: false,
+                                            hideGridActionButtons = data["hideGridActionButtons"]?.toBoolean()
+                                                ?: AppSettings.DEFAULTS.hideGridActionButtons,
+                                            fileOpsInOverflowMenu = data["fileOpsInOverflowMenu"]?.toBoolean() ?: true,
+                                            fileOpsOverflowMenuHintShown = data["fileOpsOverflowMenuHintShown"]?.toBoolean() ?: false,
+                                            defaultIconSize = data["defaultIconSize"]?.toInt() ?: 96,
+                                            defaultShowCommandPanel = data["defaultShowCommandPanel"]?.toBoolean()
+                                                ?: true,
+                                            openVideoInFullscreen = data["openVideoInFullscreen"]?.toBoolean() ?: true,
+                                            showDetailedErrors = data["showDetailedErrors"]?.toBoolean() ?: false,
+                                            showPlayerHintOnFirstRun = data["showPlayerHintOnFirstRun"]?.toBoolean() ?: true,
+                                            alwaysShowTouchZonesOverlay = data["alwaysShowTouchZonesOverlay"]?.toBoolean() ?: false,
+                                            nineZoneGridEnabled = data["nineZoneGridEnabled"]?.toBoolean() ?: true,
+                                            showVideoThumbnails = data["showVideoThumbnails"]?.toBoolean()
+                                                ?: AppSettings.DEFAULTS.showVideoThumbnails,
+                                            enablePlayerWarmup = data["enablePlayerWarmup"]?.toBoolean() ?: false,
+                                            rendererMigrationEnabled = data["rendererMigrationEnabled"]?.toBoolean() ?: false,
+                                            enableSafeMode = data["enableSafeMode"]?.toBoolean() ?: true,
+                                            disableCameraCapture = data["disableCameraCapture"]?.toBoolean() ?: false,
+                                            skipCameraFilenameDialog = data["skipCameraFilenameDialog"]?.toBoolean() ?: false,
+                                            cameraCaptureOpenForEditing = data["cameraCaptureOpenForEditing"]?.toBoolean() ?: false,
+                                            cameraCaptureCopyToClipboard = data["cameraCaptureCopyToClipboard"]?.toBoolean() ?: false,
+                                            enableScheduledOperations = data["enableScheduledOperations"]?.toBoolean() ?: true,
+                                            enableCopying = data["enableCopying"]?.toBoolean() ?: true,
+                                            goToNextAfterCopy = data["goToNextAfterCopy"]?.toBoolean() ?: true,
+                                            overwriteOnCopy = data["overwriteOnCopy"]?.toBoolean() ?: false,
+                                            enableMoving = data["enableMoving"]?.toBoolean() ?: true,
+                                            overwriteOnMove = data["overwriteOnMove"]?.toBoolean() ?: false,
+                                            confirmMove = data["confirmMove"]?.toBoolean() ?: false,
+                                            enableUndo = data["enableUndo"]?.toBoolean() ?: true,
+                                            maxRecipients = data["maxRecipients"]?.toInt() ?: 10,
+                                            copyPanelCollapsed = data["copyPanelCollapsed"]?.toBoolean() ?: false,
+                                            movePanelCollapsed = data["movePanelCollapsed"]?.toBoolean() ?: false,
+                                            resourceTypeTabCollapsed = data["resourceTypeTabCollapsed"]?.toBoolean() ?: false,
+
+                                            lastUsedResourceId = data["lastUsedResourceId"]?.toLong() ?: -1L,
+                                            enableThumbnailPreload = data["enableThumbnailPreload"]?.toBoolean()
+                                                ?: false,
+                                            thumbnailPreloadWifiOnly = data["thumbnailPreloadWifiOnly"]?.toBoolean() ?: true,
+                                            videoSnapshotResourceId = data["videoSnapshotResourceId"]?.toLongOrNull(),
                                             // S2631: an absent tag takes the fresh-install default; a
                                             // tag that IS present keeps the whitelist that was already
                                             // here, so an export naming PNG still imports as PNG. The
@@ -318,119 +380,126 @@ class ImportSettingsUseCase @Inject constructor(
                                             videoSnapshotFormat = data["videoSnapshotFormat"]
                                                 ?.let { if (it == "JPG") "JPG" else "PNG" }
                                                 ?: AppSettings.DEFAULTS.videoSnapshotFormat,
-                                        videoFrameCopyToClipboard = data["videoFrameCopyToClipboard"]?.toBoolean() ?: false,
-                                        programs = ProgramsSettings(
-                                            embeddedGameEnabled = data["embeddedGameEnabled"]?.toBoolean() ?: false,
-                                            frontFlashlightEnabled =
+                                            videoFrameCopyToClipboard = data["videoFrameCopyToClipboard"]?.toBoolean() ?: false,
+                                            programs = ProgramsSettings(
+                                                embeddedGameEnabled = data["embeddedGameEnabled"]?.toBoolean() ?: false,
+                                                frontFlashlightEnabled =
                                                 data["frontFlashlightEnabled"]?.toBoolean() ?: false,
-                                            frontFlashlightColor = data["frontFlashlightColor"]?.toIntOrNull()
-                                                ?: AppSettings.FRONT_FLASHLIGHT_DEFAULT_COLOR,
-                                            waterFlashlightEnabled =
+                                                frontFlashlightColor = data["frontFlashlightColor"]?.toIntOrNull()
+                                                    ?: AppSettings.FRONT_FLASHLIGHT_DEFAULT_COLOR,
+                                                waterFlashlightEnabled =
                                                 data["waterFlashlightEnabled"]?.toBoolean() ?: false,
-                                            enableFavorites = data["enableFavorites"]?.toBoolean()
-                                                ?: AppSettings.DEFAULTS.enableFavorites,
-                                        ),
-                                    )
-                                }
-                                currentResource = null
-                                currentSection = null
-                            }
-                            "Resource" -> {
-                                currentResource?.let { data ->
-                                    // Parse supported media types
-                                    val supportedTypesString = data["supportedMediaTypes"]
-                                    val supportedTypes = if (!supportedTypesString.isNullOrBlank()) {
-                                        supportedTypesString.split(",")
-                                            .mapNotNull { 
-                                                try {
-                                                    com.sza.fastmediasorter.domain.model.MediaType.valueOf(it) 
-                                                } catch (e: Exception) { 
-                                                    null 
-                                                }
-                                            }
-                                            .toSet()
-                                    } else {
-                                        setOf(com.sza.fastmediasorter.domain.model.MediaType.IMAGE, com.sza.fastmediasorter.domain.model.MediaType.VIDEO)
+                                                enableFavorites = data["enableFavorites"]?.toBoolean()
+                                                    ?: AppSettings.DEFAULTS.enableFavorites,
+                                            ),
+                                        )
                                     }
-                                
-                                    val resource = MediaResource(
-                                        id = 0, // Will be set to existing ID if found, or 0 (auto-gen) for new
-                                        name = data["name"] ?: "",
-                                        type = ResourceType.valueOf(data["type"] ?: "LOCAL"),
-                                        path = data["path"] ?: "",
-                                        isDestination = data["isDestination"]?.toBoolean() ?: false,
-                                        destinationOrder = data["destinationOrder"]?.toIntOrNull(),
-                                        destinationColor = data["destinationColor"]?.toIntOrNull() ?: 0xFF4CAF50.toInt(),
-                                        isReadOnly = data["isReadOnly"]?.toBoolean() ?: false,
-                                        displayOrder = data["displayOrder"]?.toInt() ?: 0,
-                                        fileCount = 0, // Will be updated on next scan
-                                        createdDate = System.currentTimeMillis(),
-                                        lastBrowseDate = null,
-                                        sortMode = SortMode.valueOf(data["sortMode"] ?: "NAME_ASC"),
-                                        displayMode = DisplayMode.valueOf(data["displayMode"] ?: "LIST"),
-                                        
-                                        supportedMediaTypes = supportedTypes,
-                                        scanSubdirectories = data["scanSubdirectories"]?.toBoolean() ?: false,
-                                        disableThumbnails = data["disableThumbnails"]?.toBoolean() ?: false,
-                                        allFiles = data["allFiles"]?.toBoolean() ?: false,
-                                        showHiddenFiles = data["showHiddenFiles"]?.toBoolean() ?: false,
-                                        accessPin = data["accessPin"],
-                                        showCommandPanel = data["showCommandPanel"]?.toBoolean(),
-                                        
-                                        readSpeedMbps = data["readSpeedMbps"]?.toDoubleOrNull(),
-                                        writeSpeedMbps = data["writeSpeedMbps"]?.toDoubleOrNull(),
-                                        recommendedThreads = data["recommendedThreads"]?.toIntOrNull(),
-                                        lastSpeedTestDate = data["lastSpeedTestDate"]?.toLongOrNull(),
-                                        
-                                        credentialsId = data["credentialsId"],
-                                        cloudProvider = data["cloudProvider"]?.let { CloudProvider.valueOf(it) },
-                                        cloudFolderId = data["cloudFolderId"],
-                                        comment = data["comment"]
-                                    )
-                                    resources.add(resource)
+                                    currentResource = null
+                                    currentSection = null
                                 }
-                                currentResource = null
-                            }
-                            "Credential" -> {
-                                currentResource?.let { data ->
-                                    val credential = com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity(
-                                        id = 0, // Will be auto-generated or merged? For now, we always append/overwrite credentials since they are small
-                                        credentialId = data["credentialId"] ?: java.util.UUID.randomUUID().toString(),
-                                        type = data["type"] ?: "SMB",
-                                        server = data["server"] ?: "",
-                                        port = data["port"]?.toIntOrNull() ?: 445,
-                                        username = data["username"] ?: "",
-                                        encryptedPassword = "", // Password NOT imported - user must re-enter
-                                        domain = data["domain"] ?: "",
-                                        shareName = data["shareName"]?.takeIf { it.isNotBlank() }
-                                    )
-                                    credentials.add(credential)
+                                "Resource" -> {
+                                    currentResource?.let { data ->
+                                        // Parse supported media types
+                                        val supportedTypesString = data["supportedMediaTypes"]
+                                        val supportedTypes = if (!supportedTypesString.isNullOrBlank()) {
+                                            supportedTypesString.split(",")
+                                                .mapNotNull {
+                                                    try {
+                                                        com.sza.fastmediasorter.domain.model.MediaType.valueOf(it)
+                                                    } catch (e: Exception) {
+                                                        null
+                                                    }
+                                                }
+                                                .toSet()
+                                        } else {
+                                            setOf(
+                                                com.sza.fastmediasorter.domain.model.MediaType.IMAGE,
+                                                com.sza.fastmediasorter.domain.model.MediaType.VIDEO
+                                            )
+                                        }
+
+                                        val resource = MediaResource(
+                                            id = 0, // Will be set to existing ID if found, or 0 (auto-gen) for new
+                                            name = data["name"] ?: "",
+                                            type = ResourceType.valueOf(data["type"] ?: "LOCAL"),
+                                            path = data["path"] ?: "",
+                                            isDestination = data["isDestination"]?.toBoolean() ?: false,
+                                            destinationOrder = data["destinationOrder"]?.toIntOrNull(),
+                                            destinationColor = data["destinationColor"]?.toIntOrNull() ?: 0xFF4CAF50.toInt(),
+                                            isReadOnly = data["isReadOnly"]?.toBoolean() ?: false,
+                                            displayOrder = data["displayOrder"]?.toInt() ?: 0,
+                                            fileCount = 0, // Will be updated on next scan
+                                            createdDate = System.currentTimeMillis(),
+                                            lastBrowseDate = null,
+                                            sortMode = SortMode.valueOf(data["sortMode"] ?: "NAME_ASC"),
+                                            displayMode = DisplayMode.valueOf(data["displayMode"] ?: "LIST"),
+
+                                            supportedMediaTypes = supportedTypes,
+                                            scanSubdirectories = data["scanSubdirectories"]?.toBoolean() ?: false,
+                                            disableThumbnails = data["disableThumbnails"]?.toBoolean() ?: false,
+                                            allFiles = data["allFiles"]?.toBoolean() ?: false,
+                                            showHiddenFiles = data["showHiddenFiles"]?.toBoolean() ?: false,
+                                            // S5117: an XML PIN is never read; its presence keeps the source locked.
+                                            accessPin = null,
+                                            pinRequired = !data["accessPin"].isNullOrBlank() ||
+                                                data["pinRequired"] == "true",
+                                            showCommandPanel = data["showCommandPanel"]?.toBoolean(),
+
+                                            readSpeedMbps = data["readSpeedMbps"]?.toDoubleOrNull(),
+                                            writeSpeedMbps = data["writeSpeedMbps"]?.toDoubleOrNull(),
+                                            recommendedThreads = data["recommendedThreads"]?.toIntOrNull(),
+                                            lastSpeedTestDate = data["lastSpeedTestDate"]?.toLongOrNull(),
+
+                                            credentialsId = data["credentialsId"],
+                                            cloudProvider = data["cloudProvider"]?.let { CloudProvider.valueOf(it) },
+                                            cloudFolderId = data["cloudFolderId"],
+                                            comment = data["comment"]
+                                        )
+                                        resources.add(resource)
+                                    }
+                                    currentResource = null
                                 }
-                                currentResource = null
+                                "Credential" -> {
+                                    currentResource?.let { data ->
+                                        val credential = com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity(
+                                            id = 0, // Will be auto-generated or merged? For now, we always append/overwrite credentials since they are small
+                                            credentialId = data["credentialId"]
+                                                ?: java.util.UUID.randomUUID().toString(),
+                                            type = data["type"] ?: "SMB",
+                                            server = data["server"] ?: "",
+                                            port = data["port"]?.toIntOrNull() ?: 445,
+                                            username = data["username"] ?: "",
+                                            encryptedPassword = "", // Password NOT imported - user must re-enter
+                                            domain = data["domain"] ?: "",
+                                            shareName = data["shareName"]?.takeIf { it.isNotBlank() }
+                                        )
+                                        credentials.add(credential)
+                                    }
+                                    currentResource = null
+                                }
+                                "NetworkCredentials" -> {
+                                    currentSection = null
+                                }
+                                "Resources" -> {
+                                    currentSection = null
+                                }
+                                "ScheduledOperation" -> {
+                                    currentResource?.let { scheduledOps.add(it) }
+                                    currentResource = null
+                                }
+                                "ScheduledOperations" -> {
+                                    currentSection = null
+                                }
+                                else -> currentTag = null
                             }
-                            "NetworkCredentials" -> {
-                                currentSection = null
-                            }
-                            "Resources" -> {
-                                currentSection = null
-                            }
-                            "ScheduledOperation" -> {
-                                currentResource?.let { scheduledOps.add(it) }
-                                currentResource = null
-                            }
-                            "ScheduledOperations" -> {
-                                currentSection = null
-                            }
-                            else -> currentTag = null
                         }
                     }
+                    eventType = parser.next()
                 }
-                eventType = parser.next()
-            }
-            
-            applyLegacyXmlSections(settings, resources, credentials, scheduledOps, backupVersion, importedLanguage)
 
-            Result.success(Unit)
+                applyLegacyXmlSections(settings, resources, credentials, scheduledOps, backupVersion, importedLanguage)
+
+                Result.success(Unit)
             } // End of inputStream.use block
         } catch (e: Exception) {
             e.rethrowIfCancellation()
@@ -438,11 +507,12 @@ class ImportSettingsUseCase @Inject constructor(
             Result.failure(e)
         }
     }
-    
+
     /**
      * S0732: apply the parsed legacy-XML sections atomically. Settings live in DataStore and are
-     * applied outside the transaction; the Room sections (credentials, resources, scheduled-op rows)
-     * commit all-or-nothing in one transaction so a kill mid-restore no longer leaves a partial DB.
+     * applied outside the transaction, under a snapshot that returns them when it fails; the Room sections
+     * (credentials, resources, scheduled-op rows) commit all-or-nothing in one transaction so a kill
+     * mid-restore no longer leaves a partial DB.
      * WorkManager scheduling is deferred to after commit - it must not run inside the DB transaction.
      */
     private suspend fun applyLegacyXmlSections(
@@ -453,17 +523,20 @@ class ImportSettingsUseCase @Inject constructor(
         backupVersion: Int,
         importedLanguage: String?
     ) {
-        settings?.let {
-            settingsRepository.updateSettings(it)
-            Timber.d("Settings imported successfully")
-        }
-
         val enabledScheduledOpIds = mutableListOf<Long>()
-        appDatabase.withTransaction {
-            if (credentials.isNotEmpty()) mergeCredentials(credentials, resources)
-            if (resources.isNotEmpty()) mergeResources(resources)
-            if (backupVersion >= 3 && scheduledOps.isNotEmpty()) {
-                upsertScheduledOps(scheduledOps, enabledScheduledOpIds)
+        rawSettingsRepository.withSettingsRollback {
+            settings?.let {
+                // S5117: a settings XML never sets the default network password; the device's one stays.
+                val devicePassword = settingsRepository.getSettings().first().defaultPassword
+                settingsRepository.updateSettings(it.copy(defaultPassword = devicePassword))
+                Timber.d("Settings imported successfully")
+            }
+            appDatabase.withTransaction {
+                if (credentials.isNotEmpty()) mergeCredentials(credentials, resources)
+                if (resources.isNotEmpty()) mergeResources(resources)
+                if (backupVersion >= 3 && scheduledOps.isNotEmpty()) {
+                    upsertScheduledOps(scheduledOps, enabledScheduledOpIds)
+                }
             }
         }
 
@@ -541,14 +614,15 @@ class ImportSettingsUseCase @Inject constructor(
 
     /**
      * S0732: merge legacy-XML resources by path+type, keeping the existing id on a match (update),
-     * otherwise inserting a new row.
+     * otherwise inserting a new row. S5115: a matched protected row keeps its PIN. S5149: the rest of a
+     * matched row survives too - see [mergeLegacyXmlResource].
      */
     private suspend fun mergeResources(resources: List<MediaResource>) {
         val existingMap = resourceRepository.getAllResourcesSync().associateBy { "${it.path}|${it.type}" }
         resources.forEach { importedResource ->
             val existing = existingMap["${importedResource.path}|${importedResource.type}"]
             if (existing != null) {
-                resourceRepository.updateResource(importedResource.copy(id = existing.id))
+                resourceRepository.updateResource(mergeLegacyXmlResource(existing, importedResource))
                 Timber.d("Updated existing resource: ${importedResource.name}")
             } else {
                 resourceRepository.addResource(importedResource)
@@ -621,178 +695,40 @@ class ImportSettingsUseCase @Inject constructor(
             silentMode = data["silentMode"]?.toBoolean() ?: false
         )
     }
-
-    /**
-     * S0406: parse the unified JSON payload and delegate to the shared applier.
-     */
-    private suspend fun importFromJson(json: String): Result<Unit> {
-        return try {
-            val payload = com.google.gson.GsonBuilder().setLenient().create()
-                .fromJson(json, BackupPayload::class.java)
-                ?: return Result.failure(IllegalStateException("Empty backup payload"))
-            applyBackupPayloadUseCase(payload)
-            Timber.i("Settings imported from JSON backup v%d", payload.version)
-            Result.success(Unit)
-        } catch (e: com.google.gson.JsonSyntaxException) {
-            Timber.e(e, "Backup JSON is corrupted")
-            Result.failure(Exception("Backup file is damaged. Cannot restore."))
-        } catch (e: Exception) {
-            e.rethrowIfCancellation()
-            Timber.e(e, "Failed to import JSON backup")
-            Result.failure(e)
-        }
-    }
-
-    /**
-     * S0406: auto lookup - prefer the unified JSON backup, fall back to the legacy XML file.
-     * For each candidate name try the MediaStore query first, then a direct read from the
-     * public Downloads directory. The direct read covers backups not owned by the current
-     * install (export -> uninstall -> reinstall, or a different package variant), which the
-     * MediaStore Downloads query never returns under scoped storage.
-     */
-    private fun getImportFileInputStream(): InputStream? =
-        openImportCandidate(ExportSettingsUseCase.EXPORT_FILE_NAME)
-            ?: openImportCandidate(LEGACY_XML_FILE_NAME)
-
-    private fun openImportCandidate(fileName: String): InputStream? =
-        getFileInputStream(fileName)
-            ?: getFileInputStreamFromPublicDownloads(fileName)
-
-    /**
-     * S0406: direct-File fallback for the auto lookup. The MediaStore Downloads query only
-     * returns files owned by the current install, so a backup made by a previous install or
-     * a different package variant is invisible to it even though it sits in Downloads. With
-     * all-files access granted the file is readable directly regardless of owner.
-     */
-    private fun getFileInputStreamFromPublicDownloads(fileName: String): InputStream? {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-            !PermissionHelper.hasAllFilesAccessPermission(context)
-        ) {
-            // Without all-files access scoped storage blocks reading non-owned Downloads files.
-            return null
-        }
-        val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        if (!downloadsDir.isDirectory) return null
-
-        val baseName = fileName.substringBeforeLast(".")
-        val extension = fileName.substringAfterLast(".")
-        // Match "<base>.ext" and Android's "<base> (1).ext" duplicates; pick the most recent.
-        val match = downloadsDir.listFiles { f ->
-            f.isFile &&
-                f.name.startsWith(baseName, ignoreCase = true) &&
-                f.name.endsWith(".$extension", ignoreCase = true)
-        }?.maxByOrNull { it.lastModified() } ?: return null
-
-        return try {
-            FileInputStream(match)
-        } catch (e: Exception) {
-            Timber.e(e, "ImportSettings: failed to open fallback file ${match.absolutePath}")
-            null
-        }
-    }
-
-    /**
-     * Get input stream for file in Downloads folder using appropriate API for the Android version.
-     * Uses MediaStore for Android 10+ (API 29+), direct file access for older versions.
-     */
-    private fun getFileInputStream(fileName: String): InputStream? {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            // Android 10+: Use MediaStore
-            val resolver = context.contentResolver
-            val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-            
-            val projection = arrayOf(
-                MediaStore.Downloads._ID, 
-                MediaStore.Downloads.DISPLAY_NAME,
-                MediaStore.Downloads.OWNER_PACKAGE_NAME
-            )
-                // Use LIKE query to find files starting with the base name (handling " (1)", " (2)", etc.)
-                // This is crucial because Android appends numbers if file exists and we can't overwrite
-                val baseName = fileName.substringBeforeLast(".")
-                val extension = fileName.substringAfterLast(".")
-                
-                val selection = "${MediaStore.Downloads.DISPLAY_NAME} LIKE ?"
-                // Match "FastMediaSorter_export%" to catch "FastMediaSorter_export.xml", "FastMediaSorter_export (1).xml", etc.
-                val selectionArgs = arrayOf("$baseName%.$extension")
-                
-                // Sort by date added descending to get the most recent file
-                val sortOrder = "${MediaStore.Downloads.DATE_ADDED} DESC"
-                
-                Timber.d("ImportSettings: Querying MediaStore for files like: $baseName%.$extension")
-                
-                resolver.query(collection, projection, selection, selectionArgs, sortOrder)?.use { cursor ->
-                    val resultCount = cursor.count
-                    Timber.d("ImportSettings: MediaStore query returned $resultCount results")
-                    
-                    if (resultCount == 0) {
-                        Timber.e("ImportSettings: No files found in MediaStore Downloads matching pattern")
-                        Timber.e("ImportSettings: Ensure file is in Downloads folder and visible to MediaStore")
-                    }
-                    
-                    // Log top results for debugging
-                    var loggedCount = 0
-                    while (cursor.moveToNext() && loggedCount < 5) {
-                        val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID))
-                        val name = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Downloads.DISPLAY_NAME))
-                        // Only verify it ends with correct extension to be safe (though LIKE query should handle it)
-                        if (name.endsWith(".$extension", ignoreCase = true)) {
-                            Timber.d("ImportSettings: Found candidate - ID=$id, name=$name")
-                        }
-                        loggedCount++
-                    }
-                    
-                    // Go back to first result
-                    if (cursor.moveToFirst()) {
-                        do {
-                            val name = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Downloads.DISPLAY_NAME))
-                            if (name.endsWith(".$extension", ignoreCase = true)) {
-                                val id = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Downloads._ID))
-                                val uri = android.content.ContentUris.withAppendedId(collection, id)
-                                Timber.d("ImportSettings: Selecting most recent match: $name (ID=$id)")
-                                
-                                return try {
-                                    resolver.openInputStream(uri)
-                                } catch (e: Exception) {
-                                    Timber.e(e, "ImportSettings: Failed to open input stream for URI: $uri")
-                                    null
-                                }
-                            }
-                        } while (cursor.moveToNext())
-                        
-                        Timber.e("ImportSettings: No file with correct extension found in results")
-                        null
-                    } else {
-                        Timber.e("ImportSettings: Cursor empty after query")
-                        null
-                    }
-                } ?: run {
-                    Timber.e("ImportSettings: MediaStore query failed - cursor is null")
-                    null
-                }
-        } else {
-            // Android 9 and below: Direct file access
-            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            val file = File(downloadsDir, fileName)
-            
-            Timber.d("ImportSettings: Checking direct file access (Android ${Build.VERSION.SDK_INT})")
-            Timber.d("ImportSettings: Downloads path: ${downloadsDir.absolutePath}")
-            Timber.d("ImportSettings: Looking for file: ${file.absolutePath}")
-            Timber.d("ImportSettings: File exists: ${file.exists()}")
-            
-            if (file.exists()) {
-                Timber.d("ImportSettings: File found, size: ${file.length()} bytes")
-                try {
-                    FileInputStream(file)
-                } catch (e: Exception) {
-                    Timber.e(e, "ImportSettings: Failed to open file: ${file.absolutePath}")
-                    null
-                }
-            } else {
-                Timber.e("ImportSettings: File not found at: ${file.absolutePath}")
-                Timber.e("ImportSettings: Downloads directory exists: ${downloadsDir.exists()}")
-                Timber.e("ImportSettings: Downloads directory readable: ${downloadsDir.canRead()}")
-                null
-            }
-        }
-    }
 }
+
+/**
+ * S5149: a legacy XML carries only the fields [ImportSettingsUseCase] parses from it. Every other field of the
+ * matched row is that row's own state - device-local values, the Exchange binding, the pinned host key and the
+ * runtime counters - and survives the merge. The JSON path keeps a narrower set in
+ * `ApplyBackupPayloadUseCase.keepKnownExchangeState` (S4238) because a backup carries most of these fields.
+ * The PIN state goes through [MediaResource.withPinKeptFrom] (S5115).
+ */
+internal fun mergeLegacyXmlResource(existing: MediaResource, imported: MediaResource): MediaResource =
+    imported.withPinKeptFrom(existing).copy(
+        id = existing.id,
+        accountId = existing.accountId,
+        fileCount = existing.fileCount,
+        subfolderCount = existing.subfolderCount,
+        lastViewedFile = existing.lastViewedFile,
+        lastScrollPosition = existing.lastScrollPosition,
+        lastAccessedDate = existing.lastAccessedDate,
+        createdDate = existing.createdDate,
+        lastBrowseDate = existing.lastBrowseDate,
+        lastSyncDate = existing.lastSyncDate,
+        slideshowInterval = existing.slideshowInterval,
+        showSubfoldersAsItems = existing.showSubfoldersAsItems,
+        rememberFileList = existing.rememberFileList,
+        profile = existing.profile,
+        isWritable = existing.isWritable,
+        isAvailable = existing.isAvailable,
+        iconId = existing.iconId,
+        hostKeyFingerprint = existing.hostKeyFingerprint,
+        needsSignIn = existing.needsSignIn,
+        altAccessPaths = existing.altAccessPaths,
+        accessNote = existing.accessNote,
+        isHidden = existing.isHidden,
+        storageVolumeId = existing.storageVolumeId,
+        exchangeAccount = existing.exchangeAccount,
+        exchangeResourceId = existing.exchangeResourceId,
+    )

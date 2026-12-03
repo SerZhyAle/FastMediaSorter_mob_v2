@@ -3,8 +3,6 @@ package com.sza.fastmediasorter.widget
 import android.content.Context
 import android.net.Uri
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
-import com.sza.fastmediasorter.data.repository.CachedFileListRepository
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.repository.ThumbnailCacheRepository
@@ -28,7 +26,16 @@ object RandomPhotoFrameWidgetRefresher {
             }
 
             val deps = entryPoint(context)
-            val imageCandidates = loadFiles(deps, current.resourceId)
+            val loaded = deps.loadLauncherGadgetFiles()(current.resourceId, Int.MAX_VALUE)
+            if (loaded is LoadLauncherGadgetFilesUseCase.Result.Locked) {
+                return@runBlocking writeFallback(
+                    context = context,
+                    appWidgetId = appWidgetId,
+                    current = current,
+                    fallbackMessage = context.getString(R.string.source_pin_locked)
+                )
+            }
+            val imageCandidates = (loaded as? LoadLauncherGadgetFilesUseCase.Result.Files)?.files.orEmpty()
                 .filter { file -> file.type == MediaType.IMAGE && !file.isDirectory }
 
             if (imageCandidates.isEmpty()) {
@@ -67,28 +74,6 @@ object RandomPhotoFrameWidgetRefresher {
                     hasRenderablePhoto = true,
                     fallbackMessage = ""
                 )
-            }
-        }
-    }
-
-    /**
-     * Cache first, then the gadget use case's own rule: only a local resource scans when both caches
-     * are cold. Reading the caches alone left a local virtual resource such as All Images on "No cached
-     * photos yet" after every process restart, because neither cache survives one unless the resource
-     * remembers its file list.
-     */
-    private suspend fun loadFiles(
-        deps: RandomPhotoFrameWidgetRefreshEntryPoint,
-        resourceId: Long,
-    ): List<MediaFile> {
-        val cached = MediaFilesCacheManager.getCachedList(resourceId)
-            ?: deps.cachedFileListRepository().getCachedFiles(resourceId)
-        return if (!cached.isNullOrEmpty()) {
-            cached
-        } else {
-            when (val loaded = deps.loadLauncherGadgetFiles()(resourceId, Int.MAX_VALUE)) {
-                is LoadLauncherGadgetFilesUseCase.Result.Files -> loaded.files
-                LoadLauncherGadgetFilesUseCase.Result.Unavailable -> emptyList()
             }
         }
     }
@@ -158,7 +143,6 @@ object RandomPhotoFrameWidgetRefresher {
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface RandomPhotoFrameWidgetRefreshEntryPoint {
-    fun cachedFileListRepository(): CachedFileListRepository
     fun thumbnailCacheRepository(): ThumbnailCacheRepository
     fun loadLauncherGadgetFiles(): LoadLauncherGadgetFilesUseCase
 }

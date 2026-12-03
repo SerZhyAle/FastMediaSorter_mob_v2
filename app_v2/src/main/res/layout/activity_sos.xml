@@ -59,6 +59,17 @@
                 android:textAppearance="?attr/textAppearanceBody2"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
+            <!-- S5141, contract SOS-SIGNAL rule 6: said on the screen itself, not only in help. -->
+            <TextView
+                android:id="@+id/tvSosNoResponders"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_small"
+                android:gravity="center"
+                android:text="@string/sos_no_responders"
+                android:textAppearance="?attr/textAppearanceBody2"
+                android:textColor="?attr/colorOnSurface" />
+
             <!-- Single selection: the three modes are alternatives, and the group is what makes that
                  mechanical rather than a rule the click handlers have to keep. -->
             <com.google.android.material.button.MaterialButtonToggleGroup
@@ -92,14 +103,37 @@
 
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
+            <!-- S5141, contract SOS-SIGNAL rule 5: beside the light-mode control. -->
+            <TextView
+                android:id="@+id/tvSosFlashingNotice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_small"
+                android:gravity="center"
+                android:text="@string/sos_flashing_notice"
+                android:textAppearance="?attr/textAppearanceCaption"
+                android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <!-- One line per unavailable output, filled from the activity; gone while everything works. -->
+            <TextView
+                android:id="@+id/tvSosOutputStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/margin_small"
+                android:gravity="center"
+                android:textAppearance="?attr/textAppearanceBody2"
+                android:textColor="?attr/colorError"
+                android:visibility="gone" />
+
+            <!-- S5141: Start while idle, Stop while signalling - one place, one target, the largest on
+                 the screen. Its label is set from the activity with the state. -->
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSosStop"
+                android:id="@+id/btnSosStartStop"
                 style="@style/Widget.FastMediaSorter.Button.DialogDestructive"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="@dimen/sos_stop_button_height"
-                android:layout_gravity="end"
                 android:layout_marginTop="@dimen/margin_large"
-                android:text="@string/sos_stop_action"
+                android:text="@string/sos_start_action"
                 android:textAppearance="?attr/textAppearanceHeadline6" />
 
         </LinearLayout>
@@ -109,7 +143,7 @@
     <!-- The strobe is drawn OVER the content rather than as the root's background: a white root would
          need the two labels recoloured on every beat, and text taken from the theme is near-white in the
          dark theme and would vanish on the flash. Declares no touch attribute, so an ACTION_DOWN during
-         a lit span is not consumed here and still reaches the stop button underneath. -->
+         a lit span is not consumed here and still reaches the start/stop button underneath. -->
     <View
         android:id="@+id/viewSosFlash"
         android:layout_width="match_parent"

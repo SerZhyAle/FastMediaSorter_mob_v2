@@ -44,14 +44,38 @@
             android:minHeight="@dimen/touch_target_min_height" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <TextView
-        android:id="@+id/labelStopwatchResultPreview"
-        android:layout_width="wrap_content"
+    <!-- S5142: copying acts on the preview, so it stands in the preview's title row rather than in the
+         answer row below, which has no room for a second icon. -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/margin_medium"
-        android:text="@string/stopwatch_result_preview_label"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        android:textSize="@dimen/text_size_small" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/labelStopwatchResultPreview"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/stopwatch_result_preview_label"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="@dimen/text_size_small" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStopwatchResultCopy"
+            style="@style/Widget.FastMediaSorter.Button.Icon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:contentDescription="@string/stopwatch_result_action_copy"
+            android:focusable="true"
+            android:minHeight="@dimen/touch_target_min_height"
+            android:minWidth="@dimen/touch_target_min_height"
+            app:icon="@drawable/ic_copy"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp" />
+    </LinearLayout>
 
     <ScrollView
         android:layout_width="match_parent"

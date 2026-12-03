@@ -85,7 +85,8 @@ internal suspend fun VideoPlayerManager.playSmbVideo(
         useCloudDefaults = false,
         isAudio = isAudio,
         useNetworkAudioDefaults = isAudio,
-        tag = "smb"
+        tag = "smb",
+        multiplier = prefetchCacheMultiplier
     )
 
     val audioAttributes = AudioAttributes.Builder()

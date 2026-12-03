@@ -287,6 +287,7 @@ class PermissionRegistryRepositoryImpl @Inject constructor(
             taskAddenda = mapOf(
                 PermissionTask.SCREEN_RECORDING to R.string.perm_addendum_post_notifications_screen_recording,
                 PermissionTask.SCHEDULED_OPERATIONS to R.string.perm_addendum_post_notifications_scheduled_ops,
+                PermissionTask.WATCH_NOTICES to R.string.perm_addendum_post_notifications_watch,
             ),
         ),
         // SYSTEM

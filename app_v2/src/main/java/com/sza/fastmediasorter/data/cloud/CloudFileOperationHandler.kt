@@ -394,14 +394,17 @@ class CloudFileOperationHandler @Inject constructor(
 
             val result = cloudAuthHelper.executeWithAutoReauth(pathInfo.provider) { client ->
                 // Check if file with new name already exists
-                val existsResult = client.fileExists(operation.newName, pathInfo.folderId ?: "root")
-                if (existsResult is CloudResult.Success && existsResult.data) {
-                    val error = "File with name '${operation.newName}' already exists"
-                    Timber.w("Cloud executeRename: SKIPPED - $error")
-                    return@executeWithAutoReauth CloudResult.Error(error)
+                when (val existsResult = client.fileExists(operation.newName, pathInfo.folderId ?: "root")) {
+                    // S5196: a check the provider did not answer refuses the rename, like a taken name.
+                    is CloudResult.Error -> existsResult
+                    is CloudResult.Success -> if (existsResult.data) {
+                        val error = "File with name '${operation.newName}' already exists"
+                        Timber.w("Cloud executeRename: SKIPPED - $error")
+                        CloudResult.Error(error)
+                    } else {
+                        client.renameFile(pathInfo.fileId, operation.newName)
+                    }
                 }
-
-                client.renameFile(pathInfo.fileId, operation.newName)
             }
 
             when (result) {

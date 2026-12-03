@@ -230,7 +230,6 @@
     <string name="setting_camera_photos_destination_title">وجهة صور الكاميرا</string>
     <string name="setting_camera_photos_destination_default_camera">الافتراضي: مجلد كاميرا الجهاز</string>
     <string name="setting_video_recording_destination_title">وجهة تسجيلات الفيديو</string>
-    <string name="setting_video_recording_destination_default_movies">الافتراضي: إذا كان المصدر الحالي غير متاح، مجلد Movies في الجهاز</string>
     <string name="setting_select_destination">اختر مصدرًا..</string>
     <string name="settings_default_player_btn_images">عارض الصور الافتراضي</string>
     <string name="settings_default_player_btn_audio">مشغّل الصوت الافتراضي</string>

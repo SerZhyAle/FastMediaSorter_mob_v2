@@ -100,6 +100,7 @@ class TouristCounterActivity : BaseActivity<ActivityTouristCounterBinding>() {
         }
         binding.tvCounterStart.text = listOfNotNull(startLine, sessionLine).joinToString(LINE_BREAK)
         binding.btnMinusOne.isEnabled = state.value > 0L
+        binding.btnReset.isEnabled = state.canReset
         // Silent, so restoring the stored choice never writes it back.
         binding.switchExtraSteps.setCheckedSilently(state.extraStepsVisible)
         binding.extraSteps.root.visibility = if (state.extraStepsVisible) View.VISIBLE else View.GONE

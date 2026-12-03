@@ -45,7 +45,6 @@
     <string name="calculator_history_cleared">Precedenti penali risolti.</string>
     <string name="calculator_history_empty">Nessuna cronologia ancora.</string>
     <string name="calculator_history_save_failed">Impossibile salvare la cronologia.</string>
-    <string name="calculator_history_saved_to_downloads">Cronologia salvata in Download: %1$s</string>
     <string name="calculator_open_settings">Apri le impostazioni</string>
     <string name="calculator_share_result_no_target">Non è disponibile alcuna app per inviare il risultato.</string>
     <string name="calculator_title">Calcolatrice</string>

@@ -225,7 +225,6 @@
     <string name="setting_camera_photos_destination_title">相机照片保存位置</string>
     <string name="setting_camera_photos_destination_default_camera">默认：设备的相机文件夹</string>
     <string name="setting_video_recording_destination_title">视频录制保存位置</string>
-    <string name="setting_video_recording_destination_default_movies">默认：当前资源不可用时，使用设备的 Movies 文件夹</string>
     <string name="setting_select_destination">选择资源..</string>
     <string name="settings_default_player_btn_images">默认图片查看器</string>
     <string name="settings_default_player_btn_audio">默认音频播放器</string>

@@ -67,6 +67,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 . (Join-Path $PSScriptRoot 'lib/check-subject.ps1')
+. (Join-Path $PSScriptRoot 'lib/changed-files.ps1')
 
 if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
     $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
@@ -117,7 +118,7 @@ if ($hasFilesArg) {
     }
     Write-CheckSubject ([ordered]@{ scope = 'docs-screenshots-clean'; mode = $(if ($IgnoreBaseline) { 'strict' } else { 'baselined' }); files = ($explicitFiles.Count) })
     if ($explicitFiles.Count -eq 0) {
-        if (-not $Quiet) { Write-Host 'assert-docs-screenshots-clean: PASS (0 target PNGs)' }
+        Write-EmptySetPass -GateName 'assert-docs-screenshots-clean'
         exit 0
     }
 } else {
@@ -196,7 +197,7 @@ if ($CheckStale -and -not $IgnoreBaseline) {
     }
     $stale = @($checkedRelSet | Where-Object { $baselineSet.Contains($_) -and -not $dirtyMap.ContainsKey($_) } | Sort-Object)
     if ($stale.Count -gt 0) {
-        Write-Host ("assert-docs-screenshots-clean: STALE BASELINE - $($stale.Count) clean file(s) can be removed from baseline:`n  - " + ($stale -join "`n  - ")) -ForegroundColor Yellow
+        Write-Host ("assert-docs-screenshots-clean: PASS WITH ADVISORIES - STALE BASELINE - $($stale.Count) clean file(s) can be removed from baseline:`n  - " + ($stale -join "`n  - ")) -ForegroundColor Yellow
         exit 3
     }
 }

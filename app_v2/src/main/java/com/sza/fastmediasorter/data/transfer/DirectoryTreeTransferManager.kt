@@ -47,13 +47,13 @@ class DirectoryTreeTransferManager @Inject constructor(
     ): Result<Int> = transferTree(sourcePath, destinationPath, progressCallback, deleteSource = true)
 
     /** Copies one file between any two protocols, same-protocol remote pairs included. */
-    suspend fun copyFile(sourcePath: String, destinationPath: String): Result<Unit> =
+    suspend fun copyFile(sourcePath: String, destinationPath: String, overwrite: Boolean = true): Result<Unit> =
         withContext(Dispatchers.IO) {
             val sourceStrategy = strategyFor(sourcePath)
                 ?: return@withContext Result.failure(noStrategy(sourcePath))
             val destinationStrategy = strategyFor(destinationPath)
                 ?: return@withContext Result.failure(noStrategy(destinationPath))
-            copyEntry(sourcePath, destinationPath, sourceStrategy, destinationStrategy)
+            copyEntry(sourcePath, destinationPath, sourceStrategy, destinationStrategy, overwrite)
         }
 
     private suspend fun transferTree(
@@ -134,15 +134,16 @@ class DirectoryTreeTransferManager @Inject constructor(
         destinationFilePath: String,
         sourceStrategy: FileOperationStrategy,
         destinationStrategy: FileOperationStrategy,
+        overwrite: Boolean = true,
     ): Result<Unit> {
         val sourceIsLocal = sourceStrategy.getProtocolName() == LOCAL_PROTOCOL
         val destinationIsLocal = destinationStrategy.getProtocolName() == LOCAL_PROTOCOL
 
         return if (sourceIsLocal || destinationIsLocal) {
             val strategy = if (sourceIsLocal) destinationStrategy else sourceStrategy
-            strategy.copyFile(sourceFilePath, destinationFilePath, overwrite = true).map { }
+            strategy.copyFile(sourceFilePath, destinationFilePath, overwrite).map { }
         } else {
-            copyThroughTempFile(sourceFilePath, destinationFilePath, sourceStrategy, destinationStrategy)
+            copyThroughTempFile(sourceFilePath, destinationFilePath, sourceStrategy, destinationStrategy, overwrite)
         }
     }
 
@@ -152,6 +153,7 @@ class DirectoryTreeTransferManager @Inject constructor(
         destinationFilePath: String,
         sourceStrategy: FileOperationStrategy,
         destinationStrategy: FileOperationStrategy,
+        overwrite: Boolean,
     ): Result<Unit> {
         val tempFile = tempFileManager.createTempFileFromName(
             sourceFilePath.trimEnd('/').substringAfterLast('/')
@@ -160,7 +162,7 @@ class DirectoryTreeTransferManager @Inject constructor(
             sourceStrategy.copyFile(sourceFilePath, tempFile.absolutePath, overwrite = true)
                 .mapCatching {
                     destinationStrategy
-                        .copyFile(tempFile.absolutePath, destinationFilePath, overwrite = true)
+                        .copyFile(tempFile.absolutePath, destinationFilePath, overwrite)
                         .getOrThrow()
                 }
                 // mapCatching also catches a cancellation of the upload; it must not become an entry failure.

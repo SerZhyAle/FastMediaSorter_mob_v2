@@ -29,8 +29,15 @@ class PdfPageAdapter(
     private val rendererWrapper: PdfRendererWrapper,
     private val bitmapCache: PdfBitmapCache,
     private val coroutineScope: CoroutineScope,
-    private val renderWidth: Int
+    private val renderWidth: Int,
+    private val pageViewListener: PageViewListener? = null,
 ) : RecyclerView.Adapter<PdfPageAdapter.PageViewHolder>() {
+
+    /** Told when a page view starts or stops showing a rendered page. */
+    interface PageViewListener {
+        fun onPageViewShown(view: ImageView, pageIndex: Int)
+        fun onPageViewRecycled(view: ImageView)
+    }
 
     private var colorFilter: ColorFilter? = null
 
@@ -56,6 +63,7 @@ class PdfPageAdapter(
             holder.imageView.colorFilter = colorFilter
             holder.progressBar.visibility = View.GONE
             holder.imageView.visibility = View.VISIBLE
+            pageViewListener?.onPageViewShown(holder.imageView, position)
             return
         }
 
@@ -71,6 +79,7 @@ class PdfPageAdapter(
                     holder.imageView.colorFilter = colorFilter
                     holder.progressBar.visibility = View.GONE
                     holder.imageView.visibility = View.VISIBLE
+                    pageViewListener?.onPageViewShown(holder.imageView, position)
                 } else if (bitmap != null) {
                     // ViewHolder was recycled, cache bitmap for later
                     bitmapCache.put(position, bitmap)
@@ -79,10 +88,20 @@ class PdfPageAdapter(
         }
     }
 
+    // A view the recycler kept aside comes back without being bound again.
+    override fun onViewAttachedToWindow(holder: PageViewHolder) {
+        super.onViewAttachedToWindow(holder)
+        val position = holder.bindingAdapterPosition
+        if (position != RecyclerView.NO_POSITION && holder.imageView.drawable != null) {
+            pageViewListener?.onPageViewShown(holder.imageView, position)
+        }
+    }
+
     override fun onViewRecycled(holder: PageViewHolder) {
         super.onViewRecycled(holder)
         holder.renderJob?.cancel()
         holder.renderJob = null
+        pageViewListener?.onPageViewRecycled(holder.imageView)
         holder.imageView.setImageBitmap(null)
     }
 

@@ -44,13 +44,13 @@ class MainVoiceCaptureSaveTest {
     }
 
     @Test
-    fun `a throwing write deletes the temp and reports no saved name`() = runTest {
+    fun `a clip no folder took keeps the temp and reports nothing saved`() = runTest {
         val tempFile = tmp.newFile("audio_2.m4a")
 
-        val saved = writeThenDeleteTemp(tempFile) { error("disk full") }
+        val saved = writeThenDeleteTemp<String>(tempFile) { null }
 
         assertNull(saved)
-        assertFalse(tempFile.exists())
+        assertTrue(tempFile.exists())
     }
 
     @Test

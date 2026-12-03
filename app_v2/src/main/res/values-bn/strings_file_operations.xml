@@ -53,7 +53,6 @@
     <string name="export_fav_success_title">রপ্তানি সম্পন্ন</string>
     <string name="export_import_file_info">ব্যবহৃত ফাইল: Downloads/FastMediaSorter_export.xml</string>
     <string name="export_logs">ডিবাগ লগ রপ্তানি করুন</string>
-    <string name="export_logs_failed">লগ রপ্তানি করতে ব্যর্থ হয়েছে</string>
     <string name="export_logs_no_files">রপ্তানির জন্য কোনো লগ ফাইল উপলব্ধ নেই</string>
     <string name="export_logs_no_share_target">লগ আর্কাইভ শেয়ার করার জন্য কোনো অ্যাপ উপলব্ধ নেই।</string>
     <string name="export_logs_subject">Fast Media Sorter &amp; Organizer ডিবাগ লগ</string>

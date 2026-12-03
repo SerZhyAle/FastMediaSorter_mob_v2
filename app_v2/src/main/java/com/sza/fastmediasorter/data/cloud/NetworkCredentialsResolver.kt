@@ -1,10 +1,11 @@
 package com.sza.fastmediasorter.data.cloud
 
+import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
 import com.sza.fastmediasorter.data.network.SmbClient
+import com.sza.fastmediasorter.data.network.model.SmbConnectionInfo
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
-import com.sza.fastmediasorter.data.network.model.SmbConnectionInfo
-import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
+import com.sza.fastmediasorter.utils.SmbPathUtils
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
 import javax.inject.Inject
@@ -67,6 +68,54 @@ class NetworkCredentialsResolver @Inject constructor(
     }
 
     /**
+     * Like [getCredentials], but the resource's own credentials row wins: server-key lookups can
+     * pick another row when the resource was added by IP and browsed by host name.
+     */
+    suspend fun getCredentials(path: String, credentialsId: String?): NetworkCredentials? {
+        val byId = credentialsId?.takeIf { it.isNotBlank() }
+            ?.let { credentialsRepository.getByCredentialId(it) }
+            ?: return getCredentials(path)
+        return NetworkCredentials(
+            server = byId.server,
+            port = byId.port,
+            username = byId.username,
+            password = byId.password,
+            shareName = byId.shareName,
+            domain = byId.domain,
+            privateKey = byId.decryptedSshPrivateKey
+        )
+    }
+
+    /**
+     * SMB connection for downloading [path]. Server, port and share come from the path; only
+     * the authentication is looked up, in the same order as playback (credentials id, resource
+     * path, server + share, server + share/first-subfolder). Anonymous when nothing matches.
+     */
+    suspend fun resolveSmbConnectionInfo(path: String, credentialsId: String?): SmbPathUtils.SmbPathInfo? {
+        val parsed = SmbPathUtils.parseSmbPath(path) ?: return null
+        val server = parsed.connectionInfo.server
+        val share = parsed.connectionInfo.shareName
+        val firstSubdir = parsed.remotePath.trimStart('/').substringBefore('/')
+        val creds = credentialsId?.takeIf { it.isNotBlank() }?.let { credentialsRepository.getByCredentialId(it) }
+            ?: credentialsRepository.getByResourcePath(path)
+            ?: credentialsRepository.getByServerAndShare(server, share)
+            ?: firstSubdir.takeIf { it.isNotEmpty() && parsed.remotePath.contains('/') }
+                ?.let { credentialsRepository.getByServerAndShare(server, "$share/$it") }
+        if (creds == null) {
+            Timber.w("resolveSmbConnectionInfo: no credentials for $server/$share, connecting anonymously")
+        }
+        return creds?.let {
+            parsed.copy(
+                connectionInfo = parsed.connectionInfo.copy(
+                    username = it.username,
+                    password = it.password,
+                    domain = it.domain
+                )
+            )
+        } ?: parsed
+    }
+
+    /**
      * Resolve SMB credentials from path
      * @param path SMB path (smb://server:port/share/path)
      * @return NetworkCredentials if found
@@ -89,7 +138,7 @@ class NetworkCredentialsResolver @Inject constructor(
         val shareName = parts[1]
         
         // Try multiple lookup strategies for better matching
-        val creds = pickBestValidCandidate(
+        val creds = resourceRow(path) ?: pickBestValidCandidate(
             resolveBestCredential(type = "SMB", host = server, port = port),
             credentialsRepository.getByServerAndShare(server, shareName),
             credentialsRepository.getByTypeServerAndPort("SMB", server, port),
@@ -122,7 +171,7 @@ class NetworkCredentialsResolver @Inject constructor(
         val host = hostPort[0]
         val port = if (hostPort.size > 1) hostPort[1].toIntOrNull() ?: 22 else 22
         
-        val creds = pickBestValidCandidate(
+        val creds = resourceRow(path) ?: pickBestValidCandidate(
             resolveBestCredential(type = "SFTP", host = host, port = port),
             credentialsRepository.getByTypeServerAndPort("SFTP", host, port),
             credentialsRepository.getCredentialsByHost(host)
@@ -154,7 +203,7 @@ class NetworkCredentialsResolver @Inject constructor(
         val host = hostPort[0]
         val port = if (hostPort.size > 1) hostPort[1].toIntOrNull() ?: 21 else 21
         
-        val creds = pickBestValidCandidate(
+        val creds = resourceRow(path) ?: pickBestValidCandidate(
             resolveBestCredential(type = "FTP", host = host, port = port),
             credentialsRepository.getByTypeServerAndPort("FTP", host, port),
             credentialsRepository.getCredentialsByHost(host)
@@ -260,6 +309,10 @@ class NetworkCredentialsResolver @Inject constructor(
             }.thenBy { it.id }
         )
     }
+
+    /** The owning resource's row wins over server-key guesses; an unusable one falls back to them. */
+    private suspend fun resourceRow(path: String): NetworkCredentialsEntity? =
+        credentialsRepository.getByResourcePath(path)?.takeIf(::isCredentialUsable)
 
     private fun pickBestValidCandidate(vararg candidates: NetworkCredentialsEntity?): NetworkCredentialsEntity? {
         val validCandidates = candidates

@@ -22,16 +22,21 @@ import com.sza.fastmediasorter.core.util.warnUnlessCancellation
 import com.sza.fastmediasorter.domain.repository.AuthSessionRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.usecase.link.LinkAutoDownloadCoordinator
+import com.sza.fastmediasorter.domain.usecase.link.LinkDestinationOverride
 import com.sza.fastmediasorter.ui.player.dispatch.StandalonePlayerDispatcherActivity
 import com.sza.fastmediasorter.ui.share.ReceiveShareActivity
 import com.sza.fastmediasorter.ui.share.ShareDownloadResultBus
+import com.sza.fastmediasorter.ui.share.messageRes
+import com.sza.fastmediasorter.ui.share.qualityFallbackText
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import timber.log.Timber
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.reflect.KClass
 
 /**
@@ -62,6 +67,10 @@ class LinkDownloadWorker @AssistedInject constructor(
         const val KEY_URL = "link_dl_url"
         const val KEY_ACCOUNT_ID = "link_dl_account_id"
         const val KEY_URLS = "link_dl_urls"
+
+        // S5122: LinkDestinationOverride.encode() of the destination confirmed for this run; absent
+        // for a run that uses the configured destination.
+        const val KEY_DESTINATION = "link_dl_destination"
 
         // S0202: passed through workData so the worker can mirror the activity's auth-retry
         // context. Reserved for future single-URL retry-aware logic; currently unused inside
@@ -115,7 +124,7 @@ class LinkDownloadWorker @AssistedInject constructor(
         )
 
         val result: LinkAutoDownloadCoordinator.Result = try {
-            coroutineScope {
+            withContext(destinationContext()) {
                 ensureActive()
                 if (!urls.isNullOrEmpty()) {
                     coordinator.handleBatch(urls.toList(), silentCallbacks())
@@ -186,6 +195,11 @@ class LinkDownloadWorker @AssistedInject constructor(
         }.onFailure { Timber.w(it, "result bus emit failed") }
         return Result.success(outputData)
     }
+
+    private fun confirmedDestination(): Long? = inputData.keyValueMap[KEY_DESTINATION] as? Long
+
+    private fun destinationContext(): CoroutineContext =
+        confirmedDestination()?.let { LinkDestinationOverride.decode(it) } ?: EmptyCoroutineContext
 
     private fun stopReasonLabel(): String =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) stopReason.toString() else "unknown"
@@ -355,11 +369,21 @@ class LinkDownloadWorker @AssistedInject constructor(
                 applySocialPreviewOnly(builder, result, isDismissedHost)
             is LinkAutoDownloadCoordinator.Result.Failed.AuthRequired ->
                 applyAuthRequired(builder, result, isDismissedHost)
+            is LinkAutoDownloadCoordinator.Result.Failed.StreamRefused -> {
+                builder
+                    .setContentTitle(context.getString(R.string.link_download_notif_title_done))
+                    .setContentText(context.getString(result.reason.messageRes))
+            }
             is LinkAutoDownloadCoordinator.Result.Failed -> {
                 builder
                     .setContentTitle(context.getString(R.string.link_download_notif_title_done))
                     .setContentText(context.getString(R.string.link_download_notif_text_failed))
             }
+        }
+
+        result.qualityFallbackText(context)?.let { note ->
+            val text = "${NotificationCompat.getContentText(builder.build())}\n$note"
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(text))
         }
 
         // Spread result notifications across 100 slots keyed by URL hash to avoid
@@ -433,6 +457,7 @@ class LinkDownloadWorker @AssistedInject constructor(
         val intent = Intent(context, ReceiveShareActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra(ReceiveShareActivity.EXTRA_REAUTH_URL, url)
+            confirmedDestination()?.let { putExtra(ReceiveShareActivity.EXTRA_REAUTH_DESTINATION, it) }
         }
         val pi = PendingIntent.getActivity(
             context,

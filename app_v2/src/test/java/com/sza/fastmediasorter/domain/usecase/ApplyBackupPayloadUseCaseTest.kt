@@ -5,6 +5,7 @@ import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import androidx.room.withTransaction
 import com.sza.fastmediasorter.data.local.db.AppDatabase
+import com.sza.fastmediasorter.data.local.db.CryptoHelper
 import com.sza.fastmediasorter.data.local.db.FavoritesDao
 import com.sza.fastmediasorter.data.local.db.LauncherCellDao
 import com.sza.fastmediasorter.data.local.db.LauncherCellEntity
@@ -12,20 +13,24 @@ import com.sza.fastmediasorter.data.local.db.LauncherJournalDao
 import com.sza.fastmediasorter.data.local.db.LauncherJournalEntity
 import com.sza.fastmediasorter.data.local.db.LauncherLaunchStatsDao
 import com.sza.fastmediasorter.data.local.db.LauncherLaunchStatsEntity
+import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.BackupExchangeAccount
 import com.sza.fastmediasorter.domain.model.BackupHostPort
 import com.sza.fastmediasorter.domain.model.BackupLauncherRecent
+import com.sza.fastmediasorter.domain.model.BackupPreference
 import com.sza.fastmediasorter.domain.model.HostPort
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
-import com.sza.fastmediasorter.domain.repository.AuthSessionRepository
+import com.sza.fastmediasorter.domain.model.SettingsRestoreMode
+import com.sza.fastmediasorter.domain.model.SettingsSnapshot
 import com.sza.fastmediasorter.domain.repository.LauncherJournalRepository
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.RawSettingsRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.ScheduledOperationRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.repository.StatisticsRepository
 import com.sza.fastmediasorter.testing.createAppSettings
 import com.sza.fastmediasorter.testing.createMediaResource
 import com.sza.fastmediasorter.testing.createScheduledOperation
@@ -37,12 +42,16 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.slot
+import io.mockk.unmockkObject
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -52,12 +61,12 @@ class ApplyBackupPayloadUseCaseTest {
     private val packageManager = mockk<PackageManager>(relaxed = true)
     private val db = mockk<AppDatabase>()
     private val settingsRepository = mockk<SettingsRepository>()
+    private val statisticsRepository = mockk<StatisticsRepository>(relaxed = true)
     private val rawSettingsRepository = mockk<RawSettingsRepository>(relaxed = true)
     private val resourceRepository = mockk<ResourceRepository>(relaxed = true)
     private val favoritesDao = mockk<FavoritesDao>(relaxed = true)
     private val scheduledRepo = mockk<ScheduledOperationRepository>(relaxed = true)
     private val credentialsRepository = mockk<NetworkCredentialsRepository>(relaxed = true)
-    private val authSessionRepository = mockk<AuthSessionRepository>(relaxed = true)
     private val launcherCellDao = mockk<LauncherCellDao>(relaxed = true)
     private val launcherJournalDao = mockk<LauncherJournalDao>(relaxed = true)
     private val launcherLaunchStatsDao = mockk<LauncherLaunchStatsDao>(relaxed = true)
@@ -78,6 +87,7 @@ class ApplyBackupPayloadUseCaseTest {
         every { db.favoritesDao() } returns favoritesDao
         every { db.launcherCellDao() } returns launcherCellDao
         every { settingsRepository.getSettings() } returns flowOf(createAppSettings())
+        coEvery { settingsRepository.setStatisticsEnabled(any()) } just Runs
         coEvery { settingsRepository.updateSettings(any<AppSettings>()) } just Runs
         coEvery { settingsRepository.updateSettings(any<suspend (AppSettings) -> AppSettings>()) } coAnswers {
             firstArg<suspend (AppSettings) -> AppSettings>().invoke(createAppSettings())
@@ -87,11 +97,14 @@ class ApplyBackupPayloadUseCaseTest {
             context = context,
             db = db,
             settingsRepository = settingsRepository,
+            setStatisticsCollectionEnabled = SetStatisticsCollectionEnabledUseCase(
+                settings = settingsRepository,
+                statistics = statisticsRepository,
+            ),
             rawSettingsRepository = rawSettingsRepository,
             resourceRepository = resourceRepository,
             scheduledOperationRepository = scheduledRepo,
             credentialsRepository = credentialsRepository,
-            authSessionRepository = authSessionRepository,
             workManagerScheduler = workManagerScheduler
         )
     }
@@ -243,6 +256,27 @@ class ApplyBackupPayloadUseCaseTest {
     }
 
     @Test
+    fun `S5115 a restore neither changes nor clears the PIN of a protected resource`() = runTest {
+        val existing = createMediaResource(id = 13L, path = "/dcim", type = ResourceType.LOCAL).copy(accessPin = "0420")
+        coEvery { resourceRepository.getAllResourcesSync() } returns listOf(existing)
+        val updated = mutableListOf<MediaResource>()
+        coEvery { resourceRepository.updateResource(capture(updated)) } just Runs
+
+        listOf(null, "9999").forEach { incoming ->
+            useCase(
+                BackupPayload(
+                    resources = listOf(
+                        BackupResource(name = "Camera", path = existing.path, type = "LOCAL", accessPin = incoming)
+                    )
+                )
+            )
+        }
+
+        assertEquals(listOf("0420", "0420"), updated.map { it.accessPin })
+        assertTrue(updated.all { it.pinRequired })
+    }
+
+    @Test
     fun `S4238 a copy that carries the exchange identity matches the row by it when the path changed`() = runTest {
         val existing = createMediaResource(id = 12L, path = "sftp://old:2222/Photos", type = ResourceType.SFTP).copy(
             exchangeAccount = "acc",
@@ -301,6 +335,123 @@ class ApplyBackupPayloadUseCaseTest {
 
         coVerify(exactly = 1) { workManagerScheduler.scheduleOperationUnlessPaused(stored) }
         coVerify(exactly = 0) { workManagerScheduler.scheduleOperation(any()) }
+    }
+
+    @Test
+    fun `S5118 a failed database step returns the previous settings`() = runTest {
+        val snapshot = SettingsSnapshot(listOf(BackupPreference("theme", "S", "dark")), emptySet())
+        coEvery { rawSettingsRepository.saveSnapshot() } returns snapshot
+        coEvery { resourceRepository.getAllResourcesSync() } throws IllegalStateException("database is full")
+
+        val result = runCatching { useCase(BackupPayload(resources = emptyList())) }
+
+        assertTrue(result.isFailure)
+        coVerify(exactly = 1) { rawSettingsRepository.restoreSnapshot(snapshot) }
+    }
+
+    @Test
+    fun `S5118 nothing is written when the snapshot fails`() = runTest {
+        coEvery { rawSettingsRepository.saveSnapshot() } throws IllegalStateException("full")
+        val entries = listOf(BackupPreference("theme", "S", "dark"))
+
+        val result = runCatching { useCase(BackupPayload(rawSettings = entries, resources = emptyList())) }
+
+        assertTrue(result.isFailure)
+        coVerify(exactly = 0) { rawSettingsRepository.importAll(any()) }
+        coVerify(exactly = 0) { resourceRepository.getAllResourcesSync() }
+    }
+
+    @Test
+    fun `S5118 merge writes stored entries only and keeps a filled desktop`() = runTest {
+        val entries = listOf(BackupPreference("theme", "S", "dark"))
+        coEvery { launcherCellDao.getAllCellsSync() } returns listOf(mockk(relaxed = true))
+
+        useCase(BackupPayload(rawSettings = entries, launcherCells = emptyList()), SettingsRestoreMode.MERGE)
+
+        coVerify(exactly = 1) { rawSettingsRepository.importAll(entries) }
+        coVerify(exactly = 0) { settingsRepository.updateSettings(any<suspend (AppSettings) -> AppSettings>()) }
+        coVerify(exactly = 0) { launcherCellDao.deleteAll() }
+    }
+
+    @Test
+    fun `S5136 restore that ends with collection off erases detailed counters`() = runTest {
+        every { settingsRepository.getSettings() } returns flowOf(createAppSettings().copy(enableStatistics = false))
+        val entries = listOf(BackupPreference("enable_statistics", "B", "false"))
+
+        useCase(BackupPayload(rawSettings = entries, resources = emptyList()))
+
+        coVerify(exactly = 1) { statisticsRepository.wipeDetailed() }
+    }
+
+    @Test
+    fun `S5136 restore that ends with collection on keeps detailed counters`() = runTest {
+        val entries = listOf(BackupPreference("enable_statistics", "B", "true"))
+
+        useCase(BackupPayload(rawSettings = entries, resources = emptyList()))
+
+        coVerify(exactly = 0) { statisticsRepository.wipeDetailed() }
+    }
+
+    @Test
+    fun `S5117 a new resource from an old copy with a PIN is added locked and without the PIN`() = runTest {
+        coEvery { resourceRepository.getAllResourcesSync() } returns emptyList()
+        val added = slot<MediaResource>()
+        coEvery { resourceRepository.addResource(capture(added)) } returns 1L
+
+        useCase(
+            BackupPayload(
+                version = 8,
+                resources = listOf(BackupResource(name = "Vault", path = "/vault", type = "LOCAL", accessPin = "1234")),
+            )
+        )
+
+        assertNull(added.captured.accessPin)
+        assertTrue(added.captured.pinRequired)
+    }
+
+    @Test
+    fun `S5117 a matched credential keeps its stored password and key over an old copy`() = runTest {
+        mockkObject(CryptoHelper)
+        try {
+            every { CryptoHelper.encrypt(any()) } returns "enc-empty"
+            val prior = NetworkCredentialsEntity(
+                id = 7L,
+                credentialId = "cred-1",
+                type = "SFTP",
+                server = "nas.local",
+                port = 22,
+                username = "old-login",
+                encryptedPassword = "stored-password",
+                sshPrivateKey = "stored-key",
+            )
+            every { credentialsRepository.getAllCredentials() } returns flowOf(listOf(prior))
+            val updated = slot<NetworkCredentialsEntity>()
+            coEvery { credentialsRepository.update(capture(updated)) } just Runs
+
+            useCase(
+                BackupPayload(
+                    version = 8,
+                    networkCredentials = listOf(
+                        BackupNetworkCredential(
+                            credentialId = "cred-1",
+                            type = "SFTP",
+                            server = "nas.local",
+                            port = 22,
+                            username = "new-login",
+                            password = "from-old-copy",
+                            sshPrivateKey = "key-from-old-copy",
+                        )
+                    ),
+                )
+            )
+
+            assertEquals(7L, updated.captured.id)
+            assertEquals("new-login", updated.captured.username)
+            assertEquals("stored-password", updated.captured.encryptedPassword)
+            assertEquals("stored-key", updated.captured.sshPrivateKey)
+        } finally {
+            unmockkObject(CryptoHelper)
+        }
     }
 
     private companion object {

@@ -29,10 +29,16 @@ interface HelpableRow {
  *
  * [logTag] is the owning row's simple name so the "help requested without payload" warning keeps
  * naming the row the user actually tapped.
+ *
+ * [slot] is the glyph-sized placeholder a row keeps in its caption line when the button itself lives at
+ * row level ([HelpTargetPlacer]); it follows the button's visibility so caption wrapping and the shared
+ * label column still count the glyph. [onVisibilityChanged] lets a row resize its caption line with it.
  */
 class HelpRowDelegate(
     private val helpIcon: ImageButton,
     private val logTag: String,
+    private val slot: View? = null,
+    private val onVisibilityChanged: ((Boolean) -> Unit)? = null,
 ) {
 
     private var helpTitleText: CharSequence? = null
@@ -67,7 +73,7 @@ class HelpRowDelegate(
     }
 
     fun setHelpVisible(visible: Boolean) {
-        helpIcon.visibility = if (visible && hasPayload()) View.VISIBLE else View.GONE
+        applyVisibility(if (visible && hasPayload()) View.VISIBLE else View.GONE)
         helpIcon.contentDescription = helpTitleText?.toString().orEmpty()
     }
 
@@ -76,15 +82,19 @@ class HelpRowDelegate(
      * keeps the icon hidden whatever the attribute says.
      */
     fun applyInitialVisibility(showHelp: Boolean) {
-        helpIcon.visibility = if (showHelp && hasPayload()) View.VISIBLE else View.GONE
+        applyVisibility(if (showHelp && hasPayload()) View.VISIBLE else View.GONE)
     }
 
     /** Hides an icon left visible without a payload and syncs its content description. */
     fun syncVisibility() {
-        if (!hasPayload()) {
-            helpIcon.visibility = View.GONE
-        }
+        applyVisibility(if (hasPayload()) helpIcon.visibility else View.GONE)
         helpIcon.contentDescription = helpTitleText?.toString().orEmpty()
+    }
+
+    private fun applyVisibility(visibility: Int) {
+        helpIcon.visibility = visibility
+        slot?.visibility = visibility
+        onVisibilityChanged?.invoke(visibility == View.VISIBLE)
     }
 
     fun setEnabled(enabled: Boolean) {

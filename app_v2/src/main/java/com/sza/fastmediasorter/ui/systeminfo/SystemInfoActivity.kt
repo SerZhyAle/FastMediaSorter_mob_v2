@@ -49,14 +49,18 @@ class SystemInfoActivity : AppCompatActivity() {
         }
     }
 
-    // Not a BaseActivity, so F1 reaches the help page here instead of through the shared key handling.
+    override fun onPause() {
+        systemInfoWindowManager.saveViewport()
+        super.onPause()
+    }
+
+    // Not a BaseActivity, so F1 and the report shortcuts are handled here instead of through the shared key handling.
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_F1 &&
+        val helpOpened = keyCode == KeyEvent.KEYCODE_F1 &&
             HelpOpenManager.openIfPresent(this, SystemInfoActivity::class.java.simpleName, null)
-        ) {
-            return true
-        }
-        return super.onKeyDown(keyCode, event)
+        val handled = helpOpened ||
+            (event != null && systemInfoWindowManager.handleShortcut(this, binding, event))
+        return handled || super.onKeyDown(keyCode, event)
     }
 
     companion object {

@@ -825,11 +825,11 @@ if ($queueRunnerStartCommands -contains $Command) {
         }
 
         # The window is deliberately short and declared. The question here is whether the machine is
-        # loaded NOW, and the summary's own default is 24 hours: on 2026-09-19 the first lane started
-        # under this rule was refused at 39.6 s of lag on a machine that had run no fast check for an
-        # hour, because the median still carried the loaded part of the previous day. A window holding
-        # fewer than loadMinSamples checks is not evidence of a quiet machine or a busy one, so it
-        # refuses nothing rather than guessing from one run.
+        # loaded NOW, and the summary's own default is 24 hours, which keeps reporting load long after
+        # the machine went quiet. A window holding fewer than loadMinSamples checks is not evidence of
+        # a quiet machine or a busy one, so it refuses nothing rather than guessing from one run.
+        # The price of another lane is read as the wait in the build queue, never as the duration of a
+        # check: a duration grows with the size of the edit on an otherwise idle machine.
         $summaryScript = Join-Path $ProjectRoot 'scripts\utils\measure-process-throughput.ps1'
         if (Test-Path $summaryScript) {
             $loadWindow = if ($concurrency.loadWindowMinutes) { [double]$concurrency.loadWindowMinutes } else { 60 }
@@ -837,9 +837,7 @@ if ($queueRunnerStartCommands -contains $Command) {
             $since = (Get-Date).AddMinutes(-$loadWindow).ToString('yyyy-MM-ddTHH:mm:ss')
             try { $summary = & pwsh -NoProfile -File $summaryScript -Since $since -Json | ConvertFrom-Json } catch { $summary = $null }
             # Both signals price CONCURRENCY, so a window written by at most one runner instance is no
-            # evidence of it. On 2026-09-23 a lone MONO lane's four real incremental compiles (53-111 s
-            # each, against a no-change datasheet figure) read as 83 s of lag and refused r1..r3 on a
-            # machine that had run nothing else. The active-agent count above still bounds sessions.
+            # evidence of it. The active-agent count above still bounds sessions.
             $windowInstances = @($summary.policies | ForEach-Object { [string]$_.Instance } |
                 Where-Object { $_ -and $_ -ne '-' } | Select-Object -Unique).Count
             if ($summary -and $windowInstances -lt 2) {
@@ -851,10 +849,10 @@ if ($queueRunnerStartCommands -contains $Command) {
                     $summary.idleRunShare -gt [double]$concurrency.idleRunSharePercentMax) {
                     $crossed += "idle run share $($summary.idleRunShare) % past the declared $($concurrency.idleRunSharePercentMax) % over the last $loadWindow min"
                 }
-                if ($null -ne $summary.fastCheckLag -and $concurrency.fastCheckLagSecondsMax -and
-                    $summary.fastCheckRuns -ge $minSamples -and
-                    $summary.fastCheckLag -gt [double]$concurrency.fastCheckLagSecondsMax) {
-                    $crossed += "fast check lag $($summary.fastCheckLag) s past the declared $($concurrency.fastCheckLagSecondsMax) s over the last $loadWindow min ($($summary.fastCheckRuns) run(s))"
+                if ($null -ne $summary.queueWaitP90 -and $concurrency.queueWaitP90SecondsMax -and
+                    $summary.queueRuns -ge $minSamples -and
+                    $summary.queueWaitP90 -gt [double]$concurrency.queueWaitP90SecondsMax) {
+                    $crossed += "build queue wait p90 $($summary.queueWaitP90) s past the declared $($concurrency.queueWaitP90SecondsMax) s over the last $loadWindow min ($($summary.queueRuns) short check(s) on Build.Phone)"
                 }
             }
         }

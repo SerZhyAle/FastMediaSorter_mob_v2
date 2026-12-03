@@ -53,7 +53,6 @@
     <string name="export_fav_success_title">تم إتمام عملية التصدير</string>
     <string name="export_import_file_info">باستخدام الملف: Downloads/FastMediaSorter_export.xml</string>
     <string name="export_logs">تصدير سجلات تصحيح الأخطاء</string>
-    <string name="export_logs_failed">فشل تصدير السجلات</string>
     <string name="export_logs_no_files">لا توجد ملفات سجل متاحة للتصدير</string>
     <string name="export_logs_no_share_target">لا يوجد تطبيق متاح لمشاركة أرشيف السجلات</string>
     <string name="export_logs_subject">سجلات تصحيح أخطاء Fast Media Sorter &amp; Organizer</string>

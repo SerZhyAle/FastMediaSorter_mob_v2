@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.02 05:20</sub>
+<sub class="doc-stamp">26.12.03 00:56</sub>
 
 # Security posture - what this app can touch and what it can send
 
@@ -29,7 +29,7 @@ the request itself.
 
 | Permission | Declared in | Variants | Consumers | Rationale key | Shown at request |
 |---|---|---|---|---|---|
-| `android.permission.ACCESS_COARSE_LOCATION` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | photo/video geotag - the only grant it asks for (S4670); launcher map and Google Maps Live gadgets (S4504); phone and watch Tourist dashboard approximate position; watch satellite section (accepts either grant) | `perm_rationale_access_coarse_location`, `perm_rationale_access_coarse_location_extended` | yes |
+| `android.permission.ACCESS_COARSE_LOCATION` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | opt-in photo geotag - the only grant it asks for (S4670); launcher map and Google Maps Live gadgets (S4504); phone and watch Tourist dashboard approximate position; watch satellite section (accepts either grant) | `perm_rationale_access_coarse_location`, `perm_rationale_access_coarse_location_extended` | yes |
 | `android.permission.ACCESS_FINE_LOCATION` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | launcher speed, altitude, compass-altitude and trip gadgets; Network Monitor GNSS section and Wi-Fi section (SSID/BSSID); phone and watch Tourist dashboard precise GPS and GNSS; watch satellite section | `perm_rationale_location`, `perm_rationale_location_extended` | yes |
 | `android.permission.ACCESS_LOCAL_NETWORK` | `app_v2/src/main` | standard, noLegal, photos, legacy, vr, foss | SMB, SFTP, FTP and DLNA resources and their discovery | `perm_rationale_access_local_network` | yes |
 | `android.permission.ACCESS_NETWORK_STATE` | `app_v2/src/main` | all seven | connectivity checks before a network resource or a stream is opened | `-` | no |
@@ -63,7 +63,7 @@ the request itself.
 | `android.permission.READ_MEDIA_IMAGES` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | the same access split by media type (API 33+) | `perm_rationale_read_external_storage` | yes |
 | `android.permission.READ_MEDIA_VIDEO` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | the same access split by media type (API 33+) | `perm_rationale_read_external_storage` | yes |
 | `android.permission.READ_PHONE_STATE` | `app_v2/src/launcherEnabled` | standard, noLegal | SIM signal indicator in the launcher status area; per-SIM section of the Network Monitor | `perm_rationale_read_phone_state` | yes |
-| `android.permission.RECEIVE_BOOT_COMPLETED` | `app_v2/src/main` | all seven, debug build type only | scheduled operations after a reboot | `-` | no |
+| `android.permission.RECEIVE_BOOT_COMPLETED` | `app_v2/src/main` | all seven | scheduled and other WorkManager work after a reboot; the flashlight notification shortcut; the stopwatch widget redraw | `-` | no |
 | `android.permission.RECORD_AUDIO` | `app_v2/src/main`, `app_v2/src/screenCapture`, `wear/src/main` | standard, noLegal, lite, legacy, vr, foss, both watch flavors | voice notes, screen-recording sound, live audio broadcast, watch voice recorder | `perm_rationale_record_audio` | yes |
 | `android.permission.REQUEST_DELETE_PACKAGES` | `app_v2/src/launcherEnabled` | standard, noLegal | hands an app picked in the launcher menu to the system uninstall screen | `-` | no |
 | `android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | `app_v2/src/main` | all seven, debug build type only | keeps scheduled operations on time | `perm_rationale_battery_optimization` | yes, on a system screen |

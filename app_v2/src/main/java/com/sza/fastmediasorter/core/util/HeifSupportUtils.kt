@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.core.util
 
+import android.content.Context
 import android.os.Build
+import com.sza.fastmediasorter.R
 
 /**
  * Utility for querying native HEIF/HEIC and AVIF decode support by Android API level.
@@ -38,12 +40,27 @@ object HeifSupportUtils {
 
     /**
      * Returns a human-readable minimum Android version string for a format, or null
-     * if the format is universally supported.
+     * if the format is universally supported or has no framework decoder on any API level.
      */
     fun minimumAndroidVersion(extension: String): String? = when (extension.lowercase()) {
         "heic", "heif" -> "Android 9 (API 28)"
         "avif" -> "Android 12 (API 31)"
-        "jxl" -> "Android native decode unsupported"
+        "jxl" -> null
         else -> null
+    }
+
+    /**
+     * The notice every viewer host shows instead of loading a format this device cannot decode,
+     * or null when the format is decodable here.
+     */
+    fun unsupportedFormatMessage(context: Context, extension: String): String? {
+        if (isSupported(extension)) return null
+        val format = extension.uppercase()
+        val minimumVersion = minimumAndroidVersion(extension)
+        return if (minimumVersion != null) {
+            context.getString(R.string.heic_not_supported_on_device, format, minimumVersion)
+        } else {
+            context.getString(R.string.format_not_supported_on_device, format)
+        }
     }
 }

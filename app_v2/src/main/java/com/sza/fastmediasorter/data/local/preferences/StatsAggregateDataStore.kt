@@ -83,10 +83,14 @@ class StatsAggregateDataStore @Inject constructor(
         return StatsAggregateValues(counters = counters, byType = byType)
     }
 
-    /** Removes every detailed `stats_agg_` key; leaves the always-on baseline untouched. */
+    /**
+     * Removes every detailed `stats_agg_` key; leaves the always-on baseline untouched, including
+     * the [StatsKey.ALWAYS_ON] counters that share this key namespace.
+     */
     suspend fun wipeDetailed() {
+        val keep = StatsKey.ALWAYS_ON.map { counterKey(it).name }.toSet()
         dataStore.edit { prefs ->
-            val toRemove = prefs.asMap().keys.filter { it.name.startsWith(PREFIX) }
+            val toRemove = prefs.asMap().keys.filter { it.name.startsWith(PREFIX) && it.name !in keep }
             toRemove.forEach { prefs.remove(it) }
         }
     }

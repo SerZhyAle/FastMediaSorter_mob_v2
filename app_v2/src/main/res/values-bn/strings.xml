@@ -203,7 +203,6 @@
     <string name="backup_success">%3$s-এ %1$d টি রিসোর্স, %2$d টি প্রিয় এবং সমস্ত সেটিংস ব্যাকআপ করা হয়েছে</string>
     <string name="backup_failed">আপনার সেটিংস এবং রিসোর্স ব্যাকআপ করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="restore_confirm_title">ব্যাকআপ থেকে পুনরুদ্ধার করবেন?</string>
-    <string name="restore_confirm_message">ব্যাকআপ থেকে: %1$s\nডিভাইস: %2$s\nরিসোর্স: %3$d\nফেভারিট: %4$d\n\n• সেটিংস প্রতিস্থাপন করা হবে\n• রিসোর্স যুক্ত করা হবে (ডুপ্লিকেট বাদ দেওয়া হবে)\n• ফেভারিট যুক্ত করা হবে (ডুপ্লিকেট বাদ দেওয়া হবে)</string>
     <string name="restore_success">সমস্ত সেটিংস পুনরুদ্ধার করা হয়েছে। %1$d টি রিসোর্স যোগ করা হয়েছে (%2$d টি আগে থেকেই ছিল)। %3$d টি প্রিয় যোগ করা হয়েছে (%4$d টি আগে থেকেই ছিল)।</string>
     <string name="restore_needs_auth">কিছু পুনরুদ্ধার করা রিসোর্স ক্লাউড অ্যাকাউন্ট (Google Drive, OneDrive, Dropbox) ব্যবহার করে। সেগুলোতে আবার সাইন ইন করুন।</string>
     <string name="restore_no_backup">এই অ্যাকাউন্টের জন্য কোনো ব্যাকআপ পাওয়া যায়নি।</string>
@@ -356,7 +355,6 @@
     <string name="resource_name_hint">খালি রাখলে - স্বয়ংক্রিয়ভাবে তৈরি হবে</string>
     <string name="resource_comment">মন্তব্য</string>
     <string name="resource_pin_code">PIN কোড (ঐচ্ছিক)</string>
-    <string name="resource_pin_code_hint">এই উৎস সুরক্ষিত রাখতে ৪-৬ সংখ্যা</string>
     <string name="access_pin">অ্যাক্সেস PIN</string>
     <string name="pin_incorrect">ভুল PIN</string>
     <string name="scan_subdirectories">সাবডিরেক্টরি স্ক্যান করুন</string>
@@ -1520,7 +1518,6 @@
     <string name="profile_picker_title">আপনার ডিভাইস প্রোফাইল বেছে নিন</string>
     <string name="system_info_copy_full_report">সম্পূর্ণ প্রতিবেদনের কপি</string>
     <string name="system_info_reveal_confirm_title">সম্পূর্ণ প্রতিবেদনটি কপি করতে চান?</string>
-    <string name="system_info_reveal_confirm_message">কপিটিতে সংবেদনশীল মান (স্বাক্ষর হ্যাশ, স্থানীয় ঠিকানা, মাউন্ট পাথ) অন্তর্ভুক্ত থাকবে। চালিয়ে যাবেন?</string>
     <string name="audio_next_track_loading">পরবর্তী ট্র্যাক লোড হচ্ছে।</string>
     <string name="widget_quick_audio_recorder_label">দ্রুত রেকর্ডার</string>
     <string name="widget_quick_audio_recorder_description">ভয়েস রেকর্ডিং শুরু করতে ট্যাপ করুন; থামাতে ও সংরক্ষণ করতে আবার ট্যাপ করুন।</string>
@@ -1575,10 +1572,6 @@
     <string name="ext_audio_viz_desc">অডিও ফাইল চালানোর সময় প্লেয়ারে পটভূমির ভিডিও লুপ করে চালানো চালু করে।</string>
     <string name="ext_ffmpeg_dts_title">FFmpeg DTS ডিকোডার</string>
     <string name="ext_ffmpeg_dts_desc">FFmpeg-এর মাধ্যমে DTS, APE, WMA ও WavPack অডিও কোডেক চালানোর সমর্থন দেয়।</string>
-    <string name="ext_lang_rus_title">রুশ OCR মডেল</string>
-    <string name="ext_lang_rus_desc">অফলাইন Tesseract OCR লেখা শনাক্তকরণের জন্য উঁচু মানের রুশ ভাষার মডেল।</string>
-    <string name="ext_lang_ukr_title">ইউক্রেনীয় OCR মডেল</string>
-    <string name="ext_lang_ukr_desc">অফলাইন Tesseract OCR লেখা শনাক্তকরণের জন্য উঁচু মানের ইউক্রেনীয় ভাষার মডেল।</string>
     <string name="ext_delete_confirm_title">এক্সটেনশন মুছবেন?</string>
     <string name="ext_delete_confirm_message">%1$s সরিয়ে তার জায়গা খালি করবেন? পরে আবার ডাউনলোড করতে পারবেন।</string>
     <string name="ext_install_all">সব ইনস্টল করুন</string>
@@ -1826,7 +1819,6 @@
     <string name="streams_stop">থামান</string>
     <string name="streams_import_done">%1$d টি স্ট্রিম আমদানি করা হয়েছে</string>
     <string name="settings_streams_summary">ইন্টারনেটের অডিও, ভিডিও ও RTSP স্ট্রিম খুলুন।</string>
-    <string name="crash_report_no_share_target">ক্র্যাশ রিপোর্ট পাঠানোর জন্য কোনো অ্যাপ উপলব্ধ নেই। রিপোর্টটি এই ডিভাইসেই সংরক্ষিত থাকে।</string>
     <string name="streams_import_choose_title">তালিকা আমদানি</string>
     <string name="streams_import_catalog">ক্যাটালগ আমদানি করুন</string>
     <string name="streams_import_from_url">URL থেকে আমদানি</string>
@@ -3248,7 +3240,6 @@
     <string name="mirror_photo_button">ছবি তুলুন</string>
     <string name="mirror_video_button">ভিডিও রেকর্ড করুন</string>
     <string name="mirror_zoom_button">জুম %1$sx</string>
-    <string name="mirror_no_front_camera">এই ডিভাইসে সামনের ক্যামেরা নেই, তাই আয়না খোলা যাবে না</string>
     <string name="launcher_settings_screen_timeout_subtitle_no_lock">ডেস্কটপ নিষ্ক্রিয় থাকলে স্ক্রিন কালো করে দেয়। এই সংস্করণ ডিভাইস লক করতে পারে না।</string>
     <string name="launcher_settings_tray_tethering_title">Wi-Fi হটস্পট</string>
     <string name="launcher_settings_tray_tethering_subtitle">ট্রেতে হটস্পটের অবস্থা দেখান</string>
@@ -3306,7 +3297,6 @@
     <string name="stopwatch_result_action_save">ফাইলে সংরক্ষণ করুন</string>
     <string name="stopwatch_result_action_send">শেয়ার করুন</string>
     <string name="stopwatch_result_share_title">ফলাফল পাঠান</string>
-    <string name="stopwatch_result_saved">ডাউনলোডে সংরক্ষিত: %1$s</string>
     <string name="stopwatch_result_save_failed">ফলাফল সংরক্ষণ করা যায়নি</string>
     <string name="stopwatch_result_laps">ল্যাপ</string>
     <string name="stopwatch_result_empty">এখনও কিছু মাপা হয়নি</string>

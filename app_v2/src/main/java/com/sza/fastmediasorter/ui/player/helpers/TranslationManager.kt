@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import com.sza.fastmediasorter.data.delivery.DeliveredNativeLibraryLoader
 import com.sza.fastmediasorter.domain.delivery.DeliverableCapabilityRepository
+import com.sza.fastmediasorter.domain.ocr.OcrTextBlock
 import com.sza.fastmediasorter.domain.ocr.OfflineOcrEngineProvider
 import com.sza.fastmediasorter.domain.translation.TranslationLanguageCodeMapper
 import dagger.hilt.EntryPoint
@@ -387,11 +388,11 @@ class TranslationManager(
     suspend fun recognizeAndTranslate(
         bitmap: Bitmap,
         sourceLang: String = "en",
-        targetLang: String = "ru"
+        targetLang: String = "ru",
+        ocrLang: String = sourceLang
     ): Pair<String, String>? {
-        val recognizedText = recognitionBackend.recognizeText(bitmap, sourceLang) ?: return null
-        val translatedText = translationBackend.translate(recognizedText, sourceLang, targetLang) ?: return null
-        return Pair(recognizedText, translatedText)
+        val recognizedText = recognitionBackend.recognizeText(bitmap, ocrLang) ?: return null
+        return translationBackend.translate(recognizedText, sourceLang, targetLang)?.let { recognizedText to it }
     }
 
     /**
@@ -400,13 +401,18 @@ class TranslationManager(
     suspend fun recognizeAndTranslateBlocks(
         bitmap: Bitmap,
         sourceLang: String = "en",
-        targetLang: String = "ru"
+        targetLang: String = "ru",
+        ocrLang: String = sourceLang
     ): List<TranslatedTextBlock>? =
-        recognitionBackend.recognizeAndTranslateBlocks(bitmap, sourceLang, targetLang)
+        recognitionBackend.recognizeAndTranslateBlocks(bitmap, sourceLang, targetLang, ocrLang)
 
     /** The last [recognizeAndTranslateBlocks] returned nothing because the assumed OCR language was refused. */
     val lastBlocksRefusedForLanguage: Boolean
         get() = recognitionBackend.lastBlocksRefusedForLanguage
+
+    /** Recognised lines with their word boxes, in the requested language (no translation). */
+    suspend fun recognizeTextLines(bitmap: Bitmap, sourceLangCode: String): List<OcrTextBlock>? =
+        recognitionBackend.recognizeTextLines(bitmap, sourceLangCode)
 
     /**
      * Recognize word-level text boxes for in-place selection mapping (no translation).

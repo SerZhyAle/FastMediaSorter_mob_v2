@@ -236,7 +236,6 @@
     <string name="exchange_failure_details">Detalhes</string>
     <string name="exchange_failure_details_code">Código: %1$s</string>
     <string name="exchange_failure_send_log">Enviar o registro</string>
-    <string name="exchange_failure_log_none">Ainda não há registro para enviar.</string>
     <string name="exchange_failure_certificate_changed">Este servidor não parece ser o mesmo ao qual você se conectou antes.</string>
     <string name="exchange_failure_clipboard_empty">Não há nada na área de transferência do servidor.</string>
     <string name="exchange_failure_refused">O servidor recusou isto.</string>

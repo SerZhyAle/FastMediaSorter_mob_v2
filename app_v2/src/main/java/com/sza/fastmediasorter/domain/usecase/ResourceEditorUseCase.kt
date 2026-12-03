@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.core.metrics.OperationMetricsRecorder
 import com.sza.fastmediasorter.core.util.DestinationColors
 import com.sza.fastmediasorter.data.repository.CachedFileListRepository
 import com.sza.fastmediasorter.domain.model.DisplayMode
+import com.sza.fastmediasorter.domain.model.HostPort
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceConnectionStatus
 import com.sza.fastmediasorter.domain.model.ResourceConnectionTestResult
@@ -15,6 +16,7 @@ import com.sza.fastmediasorter.domain.model.ResourceFormData
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.ResourceValidationResult
 import com.sza.fastmediasorter.domain.model.ResourceVerificationStatus
+import com.sza.fastmediasorter.domain.model.SftpTunnelAddress
 import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -231,27 +233,9 @@ class ResourceEditorUseCase @Inject constructor(
                     val existingId = requireNotNull(preparedFormData.id) {
                         "resourceId is required for EDIT mode"
                     }
-                    // Preserve runtime-only fields that are not part of the edit form.
-                    // Without this, isWritable would be overwritten with the default (false),
-                    // causing Move/Rename/Delete buttons to disappear after editing a resource.
                     val existing = resourceRepository.getResourceById(existingId)
                     if (existing != null) {
-                        model = model.copy(
-                            isWritable = existing.isWritable,
-                            isAvailable = existing.isAvailable,
-                            fileCount = existing.fileCount,
-                            subfolderCount = existing.subfolderCount,
-                            lastViewedFile = existing.lastViewedFile,
-                            lastScrollPosition = existing.lastScrollPosition,
-                            lastAccessedDate = existing.lastAccessedDate,
-                            lastBrowseDate = existing.lastBrowseDate,
-                            lastSyncDate = existing.lastSyncDate,
-                            displayOrder = existing.displayOrder,
-                            readSpeedMbps = existing.readSpeedMbps,
-                            writeSpeedMbps = existing.writeSpeedMbps,
-                            recommendedThreads = existing.recommendedThreads,
-                            lastSpeedTestDate = existing.lastSpeedTestDate
-                        )
+                        model = overlayEdit(stored = existing, edited = model)
                     }
                     updateResourceUseCase(model).getOrThrow()
                     // Invalidate caches when the saved settings reshape the list - a stale root-only
@@ -272,6 +256,10 @@ class ResourceEditorUseCase @Inject constructor(
                 }
 
                 else -> {
+                    val source = preparedFormData.copySourceId?.let { resourceRepository.getResourceById(it) }
+                    if (source != null) {
+                        model = inheritFromSource(source = source, copy = model)
+                    }
                     // Assign an initial icon for newly added resources if not already set.
                     // The user can override via the icon picker (S0034 Phase 06).
                     if (model.iconId == null) {
@@ -299,6 +287,82 @@ class ResourceEditorUseCase @Inject constructor(
         } catch (error: Exception) {
             Result.failure(error)
         }
+    }
+
+    /**
+     * S5148: the write replaces the whole row, so the stored one is the base and only what the form owns
+     * is laid over it. A field the form does not know survives by default - isWritable among them,
+     * without which Move/Rename/Delete disappear after an edit.
+     */
+    private fun overlayEdit(stored: MediaResource, edited: MediaResource): MediaResource = stored.copy(
+        name = edited.name,
+        path = edited.path,
+        type = edited.type,
+        credentialsId = edited.credentialsId,
+        cloudProvider = edited.cloudProvider,
+        cloudFolderId = edited.cloudFolderId,
+        supportedMediaTypes = edited.supportedMediaTypes,
+        sortMode = edited.sortMode,
+        displayMode = edited.displayMode,
+        slideshowInterval = edited.slideshowInterval,
+        isDestination = edited.isDestination,
+        destinationOrder = edited.destinationOrder,
+        destinationColor = edited.destinationColor,
+        isReadOnly = edited.isReadOnly,
+        showCommandPanel = edited.showCommandPanel,
+        scanSubdirectories = edited.scanSubdirectories,
+        disableThumbnails = edited.disableThumbnails,
+        allFiles = edited.allFiles,
+        showHiddenFiles = edited.showHiddenFiles,
+        showSubfoldersAsItems = edited.showSubfoldersAsItems,
+        rememberFileList = edited.rememberFileList,
+        comment = edited.comment,
+        profile = edited.profile,
+        iconId = edited.iconId,
+        // SOURCE-PIN 0.1 rule 3: a save must not open a resource whose PIN data is gone.
+        accessPin = edited.accessPin.takeUnless { stored.isPinMissing },
+        pinRequired = stored.isPinMissing,
+        altAccessPaths = altPathsAfterEdit(stored, edited),
+        // A volume binding describes the old address, the same rule updateResourceAddress applies.
+        storageVolumeId = stored.storageVolumeId.takeIf { stored.path == edited.path }
+    )
+
+    /**
+     * S5148: the endpoint resolver races every stored address, so after the user typed another server the
+     * old direct ones could win it back. Tunnels belong to the record and stay, as on a config re-import.
+     * The pinned host key is never dropped here: a changed key is confirmed by the user, not re-learned.
+     */
+    private fun altPathsAfterEdit(stored: MediaResource, edited: MediaResource): List<HostPort> =
+        if (stored.altAccessPaths.isEmpty() || sftpEndpointOf(stored.path) == sftpEndpointOf(edited.path)) {
+            stored.altAccessPaths
+        } else {
+            stored.altAccessPaths.filter { SftpTunnelAddress.isTunnel(it.host) }
+        }
+
+    private fun sftpEndpointOf(path: String): HostPort? =
+        SftpPathUtils.parseSftpPath(path)?.let { HostPort(it.host.lowercase(), it.port) }
+
+    /**
+     * S5174: a copy is a new record, so it starts from the form and takes from the source only what
+     * describes access to the same source. History, statistics, hiding and the exchange binding stay
+     * the source record's own.
+     */
+    private fun inheritFromSource(source: MediaResource, copy: MediaResource): MediaResource {
+        // The pinned key, the alternates and the pairing note belong to the server they were learned from.
+        val sameEndpoint = sftpEndpointOf(source.path) == sftpEndpointOf(copy.path)
+        val samePath = source.path == copy.path
+        return copy.copy(
+            hostKeyFingerprint = source.hostKeyFingerprint.takeIf { sameEndpoint },
+            altAccessPaths = source.altAccessPaths.takeIf { sameEndpoint }.orEmpty(),
+            accessNote = source.accessNote.takeIf { sameEndpoint },
+            needsSignIn = source.needsSignIn && source.credentialsId == copy.credentialsId,
+            // Writability and the volume binding were established for this folder only.
+            isWritable = source.isWritable && samePath,
+            storageVolumeId = source.storageVolumeId.takeIf { samePath },
+            // SOURCE-PIN 0.1 rule 3: a copy of a source whose PIN data is gone stays locked.
+            accessPin = copy.accessPin.takeUnless { source.isPinMissing },
+            pinRequired = source.isPinMissing
+        )
     }
 
     /**
@@ -499,6 +563,7 @@ class ResourceEditorUseCase @Inject constructor(
             id = if (mode == ResourceEditorMode.COPY) null else resource.id,
             mode = mode,
             type = baseType,
+            copySourceId = resource.id.takeIf { mode == ResourceEditorMode.COPY },
             name = resource.name,
             path = hostAndPath.second,
             comment = resource.comment.orEmpty(),

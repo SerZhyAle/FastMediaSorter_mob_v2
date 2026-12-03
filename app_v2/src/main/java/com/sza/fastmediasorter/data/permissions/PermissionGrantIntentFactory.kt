@@ -75,6 +75,19 @@ class PermissionGrantIntentFactory @Inject constructor(
         data = Uri.fromParts("package", context.packageName, null)
     }
 
+    /**
+     * The app's own notification page. Kept apart from [grantIntent]: a permission row grants through
+     * the system dialog, while a caller reporting muted notifications needs the switch that also covers
+     * an app-level mute, which no permission grant lifts.
+     */
+    fun notificationSettingsIntent(): Intent =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        } else {
+            appDetailsIntent()
+        }
+
     private fun packageScopedIntent(action: String): Intent = Intent(action).apply {
         data = Uri.parse("package:${context.packageName}")
     }

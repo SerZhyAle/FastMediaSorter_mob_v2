@@ -44,7 +44,6 @@
     <string name="calculator_history_cleared">Історію очищено.</string>
     <string name="calculator_history_empty">Історії ще немає.</string>
     <string name="calculator_history_save_failed">Не вдалося зберегти історію.</string>
-    <string name="calculator_history_saved_to_downloads">Історію збережено в Завантаження: %1$s</string>
     <string name="calculator_memory_indicator">M %1$s</string>
     <string name="calculator_open_settings">Відкрити налаштування</string>
     <string name="calculator_share_result_no_target">Немає програми для надсилання результату.</string>

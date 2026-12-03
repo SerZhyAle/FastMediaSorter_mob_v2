@@ -80,6 +80,9 @@ class LauncherCellViewBinder(
      */
     var gadgetRebinder: ((LauncherCellUi, FrameLayout) -> Boolean)? = null
 
+    /** S5193: whether edit-mode controls take the dense grid's compact floor; set by the host before [bind]. */
+    var compactEditTargets: Boolean = false
+
     /**
      * S1428: everything the rendered tree is a pure function of, in one named type.
      *
@@ -95,6 +98,7 @@ class LauncherCellViewBinder(
         val rows: Int,
         val collapsedSections: Set<String>,
         val gadgetBackdropAlpha: Float,
+        val compactEditTargets: Boolean,
     )
 
     private var lastKey: RenderKey? = null
@@ -145,7 +149,7 @@ class LauncherCellViewBinder(
         // The row count joins the guard rather than [viewportRows] itself: a viewport that changed
         // without changing how many rows are drawn - a few pixels of inset, a rotation on a square
         // screen - must not tear down every gadget for an identical render.
-        val key = RenderKey(cells, columns, editMode, rows, foldedSections, gadgetBackdropAlpha)
+        val key = RenderKey(cells, columns, editMode, rows, foldedSections, gadgetBackdropAlpha, compactEditTargets)
         if (lastKey == key) return
         // S2686: read before [lastKey] is overwritten - the pool is only safe between two resting
         // renders, and it is the OUTGOING render's mode that says whether its roots carry edit-mode
@@ -406,9 +410,9 @@ class LauncherCellViewBinder(
         // S2305: the section header is the one cell whose own content must outrank the scrim. A
         // ViewGroup hit-tests its children in reverse index order at equal Z, so a scrim appended last
         // takes every touch - including the actions button that is the only way to rename, reorder or
-        // delete a section while editing. First child instead: the header strip is then hit-tested
-        // above it, and since the strip itself is not clickable, every touch that misses the button
-        // still falls through to the scrim and keeps the cell's edit tap and drag.
+        // remove a section while editing. First child instead: the header's own views are then hit-tested
+        // above it, and since the strip is not clickable, every touch that misses the button still falls
+        // through to the scrim and keeps the cell's edit tap and drag.
         val scrimIndex = if (item.cell.kind == LauncherCellKind.SECTION) {
             0
         } else {
@@ -422,16 +426,22 @@ class LauncherCellViewBinder(
                 FrameLayout.LayoutParams.MATCH_PARENT,
             ),
         )
-        // Added after the scrim so it draws and handles touches on top of it.
-        val badge = inflater.inflate(R.layout.item_launcher_cell_remove_badge, view, false)
-        badge.contentDescription = removeDescriptionFor(view)
-        badge.setOnClickListener { onRemoveClick(item) }
-        view.addView(badge)
+        // S5193: a section header gets no badge - its actions button is its one edit control, whose menu
+        // removes the header, and a badge in the same corner would cover that button's target.
+        if (item.cell.kind != LauncherCellKind.SECTION) {
+            // Added after the scrim so it draws and handles touches on top of it.
+            val badge = inflater.inflate(R.layout.item_launcher_cell_remove_badge, view, false)
+            LauncherEditControlSizing.applyBadge(badge, compactEditTargets)
+            badge.contentDescription = removeDescriptionFor(view)
+            badge.setOnClickListener { onRemoveClick(item) }
+            view.addView(badge)
+        }
 
         // S1093: only gadgets resize; a shortcut stays 1x1 and gets no handle. The handle is the last
         // child so its drag is taken before the scrim's move gesture underneath it.
         if (item.cell.kind == LauncherCellKind.GADGET) {
             val handle = inflater.inflate(R.layout.item_launcher_cell_resize_handle, view, false)
+            LauncherEditControlSizing.applyResizeHandle(handle, compactEditTargets)
             handle.contentDescription = view.context.getString(R.string.launcher_edit_resize_handle)
             view.addView(handle)
             onAttachResizeHandle(handle, item)
@@ -663,6 +673,7 @@ class LauncherCellViewBinder(
             binding.root.setOnLongClickListener { onSectionLongClick(binding.root, item) }
             nameSectionActionsForAccessibility(binding.root, item)
         } else {
+            binding.sectionActionsSlot.isVisible = true
             binding.sectionActionsButton.isVisible = true
             binding.sectionActionsButton.setOnClickListener {
                 onSectionLongClick(binding.sectionActionsButton, item)
@@ -694,8 +705,7 @@ class LauncherCellViewBinder(
      * a state description below API 30, and the launcher ships to minSdk 26, so on those devices the
      * state has to ride along in the content description or it is never spoken at all.
      *
-     * Both go on the root rather than the caption: the root is the focusable node TalkBack reads, and it
-     * is also what the edit-mode remove badge quotes to say which section it would remove.
+     * Both go on the root rather than the caption: the root is the focusable node TalkBack reads.
      */
     private fun announceSectionState(root: View, title: CharSequence, collapsed: Boolean) {
         val stateRes = if (collapsed) {

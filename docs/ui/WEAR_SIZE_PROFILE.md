@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.14 23:03</sub>
+<sub class="doc-stamp">26.12.03 05:40</sub>
 
 # Watch size-profile record
 
@@ -40,6 +40,8 @@ OS), when a toolkit component not listed here is added to a screen, or when `UI-
 - `WearRectangularButton`: `WearCellCorner` 8 dp corners, the toolkit default button size; no pill ends.
 - `WearSegmentedToggleRow` cells: at least the 48 dp floor high, chosen cell marked by colour and `selected` semantics.
 - `PlayerCommandButton`: 48 dp touch target around 32 dp or 24 dp glyphs.
+- `WearInformationRow` (System info, Network monitor, Motion monitor): the whole caption-value row copies on tap or opens
+  its set, and is at least the 48 dp floor high; a shorter pair is centred in it (S5162).
 - The System info group header (`SectionTitle` in `SystemInfoScreen.kt`): keeps the `COLLAPSIBLE-GROUP` geometry. A 16 dp
   vector triangle marker leads the caption at the reading-start side of the list item, 8 dp before it: down when the
   group is open, toward reading end when it is closed. One activation region covers the whole row, at least the 48 dp

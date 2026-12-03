@@ -22,8 +22,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,11 +36,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
@@ -44,10 +51,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.foundation.lazy.ScalingLazyListState
 import androidx.wear.compose.foundation.lazy.itemsIndexed
-import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.CircularProgressIndicator
-import androidx.wear.compose.material.CompactChip
-import androidx.wear.compose.material.Icon
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.PositionIndicator
 import androidx.wear.compose.material.Text
@@ -55,8 +59,10 @@ import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.domain.model.WearSystemInfoField
 import com.sza.fastmediasorter.wear.domain.model.WearSystemInfoSection
 import com.sza.fastmediasorter.wear.domain.model.WearSystemInfoValue
+import com.sza.fastmediasorter.wear.ui.common.LocalWearListPositions
 import com.sza.fastmediasorter.wear.ui.common.LocalWearSectionExpansion
 import com.sza.fastmediasorter.wear.ui.common.LocalWearTileEven
+import com.sza.fastmediasorter.wear.ui.common.WearActionButton
 import com.sza.fastmediasorter.wear.ui.common.WearInformationRow
 import com.sza.fastmediasorter.wear.ui.common.WearInformationRowGestures
 import com.sza.fastmediasorter.wear.ui.common.WearListColumn
@@ -65,9 +71,15 @@ import com.sza.fastmediasorter.wear.ui.common.WearScreenScaffold
 import com.sza.fastmediasorter.wear.ui.common.WearSectionExpansionStore
 import com.sza.fastmediasorter.wear.ui.common.WearSettingsItem
 import com.sza.fastmediasorter.wear.ui.common.WearSettingsRow
+import com.sza.fastmediasorter.wear.ui.common.WearViewportAnchor
+import com.sza.fastmediasorter.wear.ui.common.WearViewportStore
+import com.sza.fastmediasorter.wear.ui.common.findAnchorRow
 import com.sza.fastmediasorter.wear.ui.common.packSettingsRows
 import com.sza.fastmediasorter.wear.ui.common.rememberWearListState
+import com.sza.fastmediasorter.wear.ui.common.rowAnchorKeys
 import com.sza.fastmediasorter.wear.util.GridColumnFit
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 
 /**
  * The key this screen's list position and its open sections are remembered under (S2543, S2806).
@@ -82,6 +94,9 @@ private const val SYSTEM_INFO_FIELDS_KEY = "apps/systeminfo/fields"
 private const val TWO_COLUMN_MIN_SCREEN_WIDTH_DP = 225
 
 private val TITLE_BOTTOM_PADDING = 8.dp
+
+// Keeps wrapped title lines off the curved bezel of a round watch face.
+private val TITLE_HORIZONTAL_INSET = 12.dp
 private val HEADER_MARKER_SIZE = 16.dp
 private val HEADER_MARKER_GAP = 8.dp
 private val ROW_VERTICAL_PADDING = 4.dp
@@ -94,7 +109,9 @@ private val CHIP_GAP = 8.dp
 private val CHIP_CORNER = 4.dp
 private val CHIP_HORIZONTAL_PADDING = 8.dp
 private val CHIP_VERTICAL_PADDING = 6.dp
-private val ACTION_ICON_SIZE = 16.dp
+
+/** The items above the report rows once it has loaded: the title, Refresh and Send to phone. */
+private const val SYSTEM_INFO_LEADING_ITEMS = 3
 
 /**
  * What the watch can say about itself, in the same shape the phone's report uses: a section title, then
@@ -107,9 +124,15 @@ private val ACTION_ICON_SIZE = 16.dp
 @Composable
 fun SystemInfoScreen(
     viewModel: SystemInfoViewModel = hiltViewModel(),
-    listState: ScalingLazyListState = rememberWearListState(positionKey = SYSTEM_INFO_SCREEN_KEY)
+    listState: ScalingLazyListState = rememberWearListState(
+        positionKey = SYSTEM_INFO_SCREEN_KEY,
+        restored = rememberRestoresPersistedViewport()
+    )
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current.applicationContext
+    val keyOf: (Int) -> String = remember(context) { { id -> context.resources.getResourceEntryName(id) } }
+    var activatedKey by remember { mutableStateOf<String?>(null) }
     // Kept outside the composition rather than in it: a ScalingLazyColumn recycles the composition of a
     // row scrolled off the screen and navigation destroys the screen outright, so state held in either
     // place would collapse a group the user had opened. A local store stands in where no memory is
@@ -120,7 +143,17 @@ fun SystemInfoScreen(
     // Built here, in the screen's own recompose scope, rather than inside the list content lambda: the
     // expansion reads must invalidate something that rebuilds the whole item list, and a lazy list's
     // content lambda is not that scope.
-    val rows = packSettingsRows(reportItems(uiState.sections, expansion), columns)
+    val rows = packSettingsRows(
+        reportItems(uiState.sections, expansion, keyOf) { key -> activatedKey = key },
+        columns
+    )
+    SystemInfoViewportEffects(
+        listState = listState,
+        rowKeys = rows.map(::rowAnchorKeys),
+        ready = !uiState.loading,
+        activatedKey = activatedKey,
+        onActivatedHandled = { activatedKey = null }
+    )
 
     WearScreenScaffold(
         contentPadding = PaddingValues(0.dp),
@@ -138,6 +171,7 @@ fun SystemInfoScreen(
                     style = MaterialTheme.typography.title2,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = TITLE_HORIZONTAL_INSET)
                         .padding(bottom = TITLE_BOTTOM_PADDING),
                     textAlign = TextAlign.Center
                 )
@@ -162,10 +196,10 @@ fun SystemInfoScreen(
                 }
             } else {
                 item {
-                    RefreshChip(enabled = !uiState.refreshing, onClick = viewModel::refresh)
+                    RefreshButton(enabled = !uiState.refreshing, onClick = viewModel::refresh)
                 }
                 item {
-                    SendToPhoneChip(
+                    SendToPhoneButton(
                         enabled = !uiState.sending && uiState.sections.isNotEmpty(),
                         outcomeRes = uiState.sendOutcomeRes,
                         sending = uiState.sending,
@@ -181,25 +215,81 @@ fun SystemInfoScreen(
 }
 
 /**
+ * True when this composition opens in a fresh process with a viewport saved by an earlier launch. Within one
+ * process the in-memory position store already restores the list, and two restores would fight.
+ */
+@Composable
+private fun rememberRestoresPersistedViewport(): Boolean {
+    val context = LocalContext.current.applicationContext
+    val positions = LocalWearListPositions.current
+    return remember(context, positions) {
+        positions?.peek(SYSTEM_INFO_SCREEN_KEY) == null && WearViewportStore(context).hasSaved(SYSTEM_INFO_SCREEN_KEY)
+    }
+}
+
+/**
+ * Viewport memory of the report (COLLAPSIBLE-GROUP section 4 rules 2 and 7): the activated header's row is
+ * brought back to the middle after its group opens or closes, a viewport saved by an earlier launch comes back
+ * once the report is on screen, and the center row's anchor is saved whenever scrolling settles. A missing
+ * anchor restores nothing, and restoring writes nothing.
+ */
+@Composable
+private fun SystemInfoViewportEffects(
+    listState: ScalingLazyListState,
+    rowKeys: List<List<String>>,
+    ready: Boolean,
+    activatedKey: String?,
+    onActivatedHandled: () -> Unit
+) {
+    val context = LocalContext.current.applicationContext
+    val store = remember(context) { WearViewportStore(context) }
+    val restoresPersisted = rememberRestoresPersistedViewport()
+    val currentRowKeys by rememberUpdatedState(rowKeys)
+
+    LaunchedEffect(activatedKey, rowKeys) {
+        val key = activatedKey ?: return@LaunchedEffect
+        val index = findAnchorRow(rowKeys, key)
+        if (index >= 0) {
+            listState.scrollToItem(index + SYSTEM_INFO_LEADING_ITEMS)
+        }
+        onActivatedHandled()
+    }
+
+    LaunchedEffect(ready) {
+        if (!ready) {
+            return@LaunchedEffect
+        }
+        val saved = if (restoresPersisted) store.load(SYSTEM_INFO_SCREEN_KEY) else null
+        val index = saved?.let { findAnchorRow(currentRowKeys, it.key) } ?: -1
+        if (saved != null && index >= 0) {
+            snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > index + SYSTEM_INFO_LEADING_ITEMS }
+            listState.scrollToItem(index + SYSTEM_INFO_LEADING_ITEMS, saved.offset)
+        }
+        snapshotFlow { listState.isScrollInProgress }
+            .filter { scrolling -> !scrolling }
+            .collect {
+                val row = listState.centerItemIndex - SYSTEM_INFO_LEADING_ITEMS
+                currentRowKeys.getOrNull(row)?.firstOrNull()?.let { key ->
+                    store.save(SYSTEM_INFO_SCREEN_KEY, WearViewportAnchor(key, listState.centerItemScrollOffset))
+                }
+            }
+    }
+}
+
+/**
  * A button rather than a pull-to-refresh gesture: wear-compose is pinned at 1.2.1 here, which ships no
  * pull-to-refresh, and the vertical drag on this screen already belongs to the report's own scroll.
  */
 @Composable
-private fun RefreshChip(enabled: Boolean, onClick: () -> Unit) {
-    CompactChip(
-        onClick = onClick,
-        enabled = enabled,
-        label = { Text(stringResource(R.string.system_info_refresh)) },
-        icon = {
-            Icon(
-                imageVector = Icons.Default.Refresh,
-                contentDescription = null,
-                modifier = Modifier.size(ACTION_ICON_SIZE)
-            )
-        },
-        modifier = Modifier.fillMaxWidth(),
-        colors = ChipDefaults.secondaryChipColors()
-    )
+private fun RefreshButton(enabled: Boolean, onClick: () -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        WearActionButton(
+            label = stringResource(R.string.system_info_refresh),
+            icon = Icons.Default.Refresh,
+            enabled = enabled,
+            onClick = onClick
+        )
+    }
 }
 
 /**
@@ -209,32 +299,20 @@ private fun RefreshChip(enabled: Boolean, onClick: () -> Unit) {
  * the strategic risk list names a button that works silently as the thing this action must not be.
  */
 @Composable
-private fun SendToPhoneChip(
+private fun SendToPhoneButton(
     enabled: Boolean,
     outcomeRes: Int?,
     sending: Boolean,
     onClick: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        CompactChip(
-            onClick = onClick,
+        WearActionButton(
+            label = stringResource(
+                if (sending) R.string.system_info_send_sending else R.string.system_info_send_to_phone
+            ),
+            icon = Icons.AutoMirrored.Filled.Send,
             enabled = enabled,
-            label = {
-                Text(
-                    stringResource(
-                        if (sending) R.string.system_info_send_sending else R.string.system_info_send_to_phone
-                    )
-                )
-            },
-            icon = {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Send,
-                    contentDescription = null,
-                    modifier = Modifier.size(ACTION_ICON_SIZE)
-                )
-            },
-            modifier = Modifier.fillMaxWidth(),
-            colors = ChipDefaults.secondaryChipColors()
+            onClick = onClick
         )
         if (outcomeRes != null && !sending) {
             Text(
@@ -268,8 +346,15 @@ private fun SendToPhoneChip(
  */
 private fun reportItems(
     sections: List<WearSystemInfoSection>,
-    expansion: WearSectionExpansionStore
+    expansion: WearSectionExpansionStore,
+    keyOf: (Int) -> String,
+    onActivated: (String) -> Unit
 ): List<WearSettingsItem> = buildList {
+    fun toggleSection(titleRes: Int) {
+        expansion.toggle(SYSTEM_INFO_SCREEN_KEY, titleRes)
+        onActivated(sectionAnchorKey(keyOf, titleRes))
+    }
+
     val collapsed = mutableListOf<WearSystemInfoSection>()
 
     fun divide() {
@@ -286,11 +371,11 @@ private fun reportItems(
         collapsed.clear()
         divide()
         add(
-            WearSettingsItem(fullWidth = true) {
-                SectionChipCloud(
-                    sections = cloud,
-                    onToggle = { titleRes -> expansion.toggle(SYSTEM_INFO_SCREEN_KEY, titleRes) }
-                )
+            WearSettingsItem(
+                fullWidth = true,
+                keys = cloud.map { sectionAnchorKey(keyOf, it.titleRes) }
+            ) {
+                SectionChipCloud(sections = cloud, onToggle = ::toggleSection)
             }
         )
     }
@@ -303,24 +388,27 @@ private fun reportItems(
         flushCollapsed()
         divide()
         add(
-            WearSettingsItem(fullWidth = true) {
+            WearSettingsItem(fullWidth = true, keys = listOf(sectionAnchorKey(keyOf, section.titleRes))) {
                 SectionTitle(
                     titleRes = section.titleRes,
                     hiddenCount = null,
                     open = true,
-                    onToggle = { expansion.toggle(SYSTEM_INFO_SCREEN_KEY, section.titleRes) }
+                    onToggle = { toggleSection(section.titleRes) }
                 )
             }
         )
-        addAll(sectionBody(section, expansion))
+        addAll(sectionBody(section, expansion, keyOf))
     }
     flushCollapsed()
 }
 
+private fun sectionAnchorKey(keyOf: (Int) -> String, titleRes: Int): String = "s:${keyOf(titleRes)}"
+
 /** The fields of one open section, in the shapes the packer understands. */
 private fun sectionBody(
     section: WearSystemInfoSection,
-    expansion: WearSectionExpansionStore
+    expansion: WearSectionExpansionStore,
+    keyOf: (Int) -> String
 ): List<WearSettingsItem> = buildList {
     val emptyReasonRes = section.emptyReasonRes
     if (section.fields.isEmpty() && emptyReasonRes != null) {
@@ -328,11 +416,16 @@ private fun sectionBody(
     }
     section.fields.forEach { field ->
         val enumerated = field.value as? WearSystemInfoValue.Enumerated
+        val keys = listOf("f:${keyOf(section.titleRes)}/${keyOf(field.labelRes)}")
         if (enumerated == null) {
-            add(WearSettingsItem(fullWidth = false) { narrow -> SystemInfoRow(field = field, narrow = narrow) })
+            add(
+                WearSettingsItem(fullWidth = false, keys = keys) { narrow ->
+                    SystemInfoRow(field = field, narrow = narrow)
+                }
+            )
         } else {
             add(
-                WearSettingsItem(fullWidth = true) { narrow ->
+                WearSettingsItem(fullWidth = true, keys = keys) { narrow ->
                     EnumeratedRow(
                         field = field,
                         entries = enumerated.entries,
@@ -363,6 +456,7 @@ private fun EnumeratedRow(
     val hint = stringResource(
         if (open) R.string.system_info_collapse_hint else R.string.system_info_expand_hint
     )
+    val state = disclosureState(open)
     Column(modifier = Modifier.fillMaxWidth()) {
         WearInformationRow(
             labelRes = field.labelRes,
@@ -374,7 +468,8 @@ private fun EnumeratedRow(
                 onClick = onToggle,
                 // The visible value is a count, so the default "label: 37" would put a digit in the
                 // clipboard for a row the user opened precisely to read the thirty-seven entries.
-                copyText = entries.joinToString(separator = "\n")
+                copyText = entries.joinToString(separator = "\n"),
+                toggledState = state
             )
         )
         if (open) {
@@ -391,6 +486,12 @@ private fun EnumeratedRow(
         }
     }
 }
+
+/** The state a screen reader speaks for anything on this screen that opens and closes. */
+@Composable
+private fun disclosureState(open: Boolean): String = stringResource(
+    if (open) R.string.system_info_state_expanded else R.string.system_info_state_collapsed
+)
 
 /**
  * A section this watch cannot fill says why, instead of leaving the report a different length on every
@@ -453,6 +554,7 @@ private fun SectionChipCloud(sections: List<WearSystemInfoSection>, onToggle: (I
 private fun SectionChip(titleRes: Int, hiddenCount: Int, onToggle: () -> Unit) {
     val title = stringResource(titleRes)
     val hint = stringResource(R.string.system_info_expand_hint)
+    val state = disclosureState(open = false)
     val color = MaterialTheme.colors.primary
     Row(
         modifier = Modifier
@@ -464,7 +566,10 @@ private fun SectionChip(titleRes: Int, hiddenCount: Int, onToggle: () -> Unit) {
                 onToggle()
             }
             .padding(horizontal = CHIP_HORIZONTAL_PADDING, vertical = CHIP_VERTICAL_PADDING)
-            .semantics { contentDescription = "$title. $hint" },
+            .semantics {
+                contentDescription = "$title. $hint"
+                stateDescription = state
+            },
         horizontalArrangement = Arrangement.spacedBy(HEADER_MARKER_GAP),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -499,6 +604,7 @@ private fun SectionTitle(titleRes: Int, hiddenCount: Int?, open: Boolean, onTogg
     val hint = stringResource(
         if (open) R.string.system_info_collapse_hint else R.string.system_info_expand_hint
     )
+    val state = disclosureState(open)
     val color = MaterialTheme.colors.primary
     Row(
         modifier = Modifier
@@ -508,7 +614,10 @@ private fun SectionTitle(titleRes: Int, hiddenCount: Int?, open: Boolean, onTogg
                 onToggle()
             }
             .padding(vertical = ROW_VERTICAL_PADDING)
-            .semantics { contentDescription = "$title. $hint" },
+            .semantics {
+                contentDescription = "$title. $hint"
+                stateDescription = state
+            },
         horizontalArrangement = Arrangement.spacedBy(HEADER_MARKER_GAP),
         verticalAlignment = Alignment.CenterVertically
     ) {

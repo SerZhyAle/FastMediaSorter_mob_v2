@@ -150,8 +150,9 @@ class BackupPayloadGoldenCompatTest {
         // The stored target is a LauncherCellCommand payload, so the restored cell must still decode.
         assertEquals(LauncherCellCommand.Feature("calculator"), LauncherCellCommand.decode(cell.target))
 
-        val session = BackupMapper.toRawAuthSession(checkNotNull(payload.webAuthSessions).single())
-        assertEquals("example.org", session.host)
+        // S5117: an old copy's site sign-ins still parse, but no restore mapper reads them any more.
+        assertEquals("example.org", checkNotNull(payload.webAuthSessions).single().host)
+        assertNull(credential.sshPrivateKey)
     }
 
     @Test

@@ -149,7 +149,7 @@ class OperationsCaptureManager(
             Snackbar.LENGTH_LONG,
         ).setAction(R.string.grant_permission) {
             locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
-        }.show()
+        }.setTextMaxLines(RATIONALE_MAX_LINES).show()
     }
 
     /** Applies the latest settings to the capture rows (camera photos, video, microphone). */
@@ -185,7 +185,7 @@ class OperationsCaptureManager(
         binding.layoutVideoCaptureOptions.isVisible = !settings.disableVideoCapture
         refreshLabel(
             settings.videoRecordingDestinationResourceId,
-            R.string.setting_video_recording_destination_default_movies
+            R.string.setting_video_recording_destination_default_camera
         ) { binding.rowVideoRecordingDest.setValue(it) }
         // Microphone recording rows (feature-gated).
         if (mediaCapabilities.supportsMicRecording) {
@@ -212,5 +212,10 @@ class OperationsCaptureManager(
                 R.string.setting_screen_recording_destination_default_movies
             ) { binding.rowScreenRecordingDest.setValue(it) }
         }
+    }
+
+    private companion object {
+        // S5107: the paragraph names what travels with a shared photo; two default lines would cut it.
+        const val RATIONALE_MAX_LINES = 8
     }
 }

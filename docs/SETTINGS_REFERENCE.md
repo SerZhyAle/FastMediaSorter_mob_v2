@@ -16,6 +16,8 @@ _Generated from the app. Do not edit by hand._
 | Cache Size Limit | Sets the maximum disk space the app may use for its local cache. |
 | Network Parallelism | Sets the number of simultaneous network connections used when accessing remote resources. |
 | Video pre-cache size | Sets how much upcoming video is pre-cached during playback to reduce buffering. |
+| Streaming cache cleanup | Decides what happens to the cached copy of a streamed video when you leave the player: ask, delete it or keep it. |
+| Streaming cache TTL | Sets how long cached copies of streamed video are kept before they are removed automatically. |
 | Sync interval (min) | Sets how often, in minutes, the app checks remote resources during background sync. |
 | Auto | Automatically calculates and sets the recommended cache size based on available storage. |
 | Backup settings to Google Drive | Backs up all app settings to your Google Drive account. |
@@ -104,7 +106,7 @@ _Generated from the app. Do not edit by hand._
 | Files via Google Drive | Turns on the path via Google Drive: your own devices on the same Google account exchange files and open each other's shared folders through the hidden app folder on your Drive, with no exchange server and no direct address. Uses your Google storage. Off by default. |
 | Enable background sync | Lets the app sync remote resources in the background when the device is idle. |
 | Enable Favorites | Enables the Favorites feature so you can mark and quickly access starred files. |
-| Statistics collection | Enables anonymous usage statistics collection to help improve the app. |
+| Statistics collection | Enables anonymous usage statistics collection to help improve the app. It is on by default; switching it off asks first and erases the detailed counters. |
 | Preload thumbnails | Preloads thumbnails for files ahead of scrolling so the grid loads faster. |
 | Listen to commands from my other devices | Changes the same listening switch that appears under Exchange server. |
 | File operations in the three-dots menu | Moves file operations (copy, move, delete) into the overflow menu instead of showing them as buttons. |
@@ -303,7 +305,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Wear Companion | Groups everything about a Wear OS watch: the master switch for the companion, a short explanation, the install guide and the button that opens the companion window. |
 | Ask for each photo name | Prompts you to enter a name for each photo immediately after it is captured. |
 | Save photos to clipboard | Automatically copies each captured photo to the clipboard after saving. |
-| Geotag photos | Saves your GPS location in the EXIF of photos taken with the built-in camera. Needs location permission and is off by default. |
+| Geotag photos | Saves GPS coordinates in the EXIF of photos taken with the built-in camera; they travel with a photo when you share it. The newest position the device has is used, so it may be old or only approximate. If it cannot be added, the photo is kept and the app says so. Needs location permission and is off by default. |
 | Only OCR (no translation) | Runs OCR on the captured photo but skips translation, showing only the recognized text. |
 | Camera OCR translation | Recognizes and translates text in the photo taken with the built-in camera. |
 | Open captured photo for editing | Opens the captured photo in an image editor immediately after shooting. |
@@ -335,7 +337,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Gesture overlay | Enables the left-edge gesture overlay, allowing swipe shortcuts to trigger file operations. |
 | Go to next file after copying | Automatically advances to the next file in the list after a copy operation completes. |
 | Keep screen on while player is active | Prevents the screen from turning off while the media player is active. |
-| Auto-download incoming links | Automatically downloads a file when a link is shared into the app. |
+| Download incoming links | Offers to download the file behind a link shared into the app. Every download is confirmed first, with a choice of destination. |
 | Open downloaded file in player | Opens the downloaded file in the player immediately after the auto-download finishes. |
 | Ask for filename | Prompts you to enter a filename before each microphone recording starts. |
 | Enable microphone recording | Enables the built-in microphone recording feature. |
