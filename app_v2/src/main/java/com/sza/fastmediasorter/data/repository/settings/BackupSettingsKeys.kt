@@ -12,8 +12,6 @@ object BackupSettingsKeys {
     val ALLOWED: Set<String> = setOf(
         // AppCategoryRepositoryImpl
         "launcher_app_categories_v1",
-        // ApplyAllAppsSortDefaultUseCase
-        "all_apps_sort_default_frequency_done",
         // AudioSettingsStore
         "audio_background_photos_resource_id",
         "audio_empty_state_mode",
@@ -23,7 +21,6 @@ object BackupSettingsKeys {
         "broadcast_auto_open_share",
         "broadcast_bit_rate_bps",
         "broadcast_camera_enabled",
-        "broadcast_camera_lens_id",
         "broadcast_channel_count",
         "broadcast_enabled",
         "broadcast_feedback_guard_enabled",
@@ -43,19 +40,15 @@ object BackupSettingsKeys {
         "camera_copy_to_clipboard",
         "camera_geotag_enabled",
         "camera_grid_enabled",
-        "camera_lens_settings",
         "camera_open_for_editing",
         "camera_photos_destination_resource_id",
         "mic_recording_ask_filename",
         "mic_recording_destination_resource_id",
         "mic_recording_enabled",
         "screen_recording_destination_resource_id",
-        "screen_recording_disclosure_accepted",
         "screen_recording_enabled",
         // DataStoreBroadcastPendingStore
         "broadcast_pending_rows",
-        // DedupAuthAccountsUseCase
-        "dedup_s0211_done",
         // DriveChannelSettingsStore
         "drive_channel_background_poll",
         "drive_channel_clipboard",
@@ -91,13 +84,10 @@ object BackupSettingsKeys {
         "launcher_foreign_notifications_enabled",
         "launcher_keep_screen_on_while_charging",
         "launcher_replace_system_status_area",
-        "launcher_rotation_hint_shown",
         "launcher_screen_blackout_timeout_on_charge_seconds",
         "launcher_screen_blackout_timeout_seconds",
         "launcher_screen_count",
         "launcher_show_screen_number",
-        "launcher_steps_reset_count",
-        "launcher_steps_reset_timestamp",
         "launcher_taskbar_placement",
         "launcher_taskbar_rows",
         "launcher_taskbar_show_pinned",
@@ -121,8 +111,6 @@ object BackupSettingsKeys {
         "launcher_weather_last_location",
         "launcher_widget_backdrop_alpha",
         // LauncherShortcutSyncRepositoryImpl
-        "launcher_resources_add_tile_backfilled",
-        "launcher_stopwatch_shortcut_backfilled",
         "launcher_synced_resource_paths",
         "launcher_synced_shortcut_routes",
         // LetterboxHaloSettingsStore
@@ -142,8 +130,6 @@ object BackupSettingsKeys {
         "image_size_min",
         "video_size_max",
         "video_size_min",
-        // MigrateS0059UseCase
-        "migration_s0059_done",
         // ProgramsSettingsStore
         "embedded_game_enabled",
         "enable_calculator",
@@ -181,10 +167,6 @@ object BackupSettingsKeys {
         "source_onedrive_enabled",
         "source_sftp_enabled",
         "source_smb_enabled",
-        // ReviewEligibilityDataStore
-        "review_sessions_with_sort",
-        "review_shown_epoch_ms",
-        "review_sort_ops_count",
         // ScreenshotSettingsStore
         "copy_screenshot_to_clipboard",
         "gesture_left_bottom_down",
@@ -220,7 +202,6 @@ object BackupSettingsKeys {
         "gesture_zone_right_bottom_strip_visible",
         "gesture_zone_right_top_enabled",
         "gesture_zone_right_top_strip_visible",
-        "screen_capture_disclosure_accepted",
         "screenshot_destination_resource_id",
         "screenshot_gesture_action_down",
         "screenshot_gesture_action_right",
@@ -270,21 +251,15 @@ object BackupSettingsKeys {
         "epub_horizontal_margin",
         "epub_line_height",
         "file_ops_in_overflow_menu",
-        "file_ops_overflow_menu_hint_shown",
         "follow_system_rotation",
         "go_to_next_after_copy",
         "hide_grid_action_buttons",
         "hide_system_ui_in_fullscreen",
-        "hint_shown_3zone",
-        "hint_shown_9zone",
-        "hint_shown_media_bottom",
         "is_cache_size_user_modified",
         "is_primary_media_player",
         "is_resource_grid_mode",
         "is_resource_table_mode",
         "keep_screen_on_player",
-        "last_selected_local_folder",
-        "last_used_resource_id",
         "load_full_size_images",
         "markdown_rendered",
         "max_recipients",
@@ -351,7 +326,6 @@ object BackupSettingsKeys {
         "video_snapshot_resource_id",
         "vr_auto_immersive",
         "vr_disable_3d",
-        "vr_player_entry_prompt_dismissed",
         "vr_rendering_mode",
         "vr_show_fps",
         // SftpExchangeSettingsStore
@@ -433,7 +407,30 @@ object BackupSettingsKeys {
         "stats_baseline_first_install_flavor",
         "stats_baseline_first_install_version",
         "stats_baseline_first_launch_epoch",
-        "stats_baseline_launch_count"
+        "stats_baseline_launch_count",
+        // S5207 (SETTINGS-BACKUP 0.2 section 4): local paths, hardware lens ids, consent/hints, one-shot migrations.
+        "last_selected_local_folder",
+        "last_used_resource_id",
+        "screen_recording_disclosure_accepted",
+        "screen_capture_disclosure_accepted",
+        "camera_lens_settings",
+        "broadcast_camera_lens_id",
+        "launcher_steps_reset_count",
+        "launcher_steps_reset_timestamp",
+        "review_sessions_with_sort",
+        "review_shown_epoch_ms",
+        "review_sort_ops_count",
+        "dedup_s0211_done",
+        "migration_s0059_done",
+        "all_apps_sort_default_frequency_done",
+        "launcher_resources_add_tile_backfilled",
+        "launcher_stopwatch_shortcut_backfilled",
+        "hint_shown_3zone",
+        "hint_shown_9zone",
+        "hint_shown_media_bottom",
+        "file_ops_overflow_menu_hint_shown",
+        "launcher_rotation_hint_shown",
+        "vr_player_entry_prompt_dismissed"
     )
 
     /**

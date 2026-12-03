@@ -43,6 +43,9 @@
                           criterion is "peak did not grow", which is a baseline/after comparison -
                           the configured Limit is only a coarse absolute backstop.
 
+  S5223: any checkpoint taken while the release-scope gates run on this host is recorded
+  contended=true and pass=false, whatever device it measured (lib/host-load-guard.ps1).
+
   S2100 Google Play threshold checkpoints (enforced from February 2027). Unlike every checkpoint
   above, these two resolve their limit at measurement time from the PlayMemory table in
   prerelease.config.psd1 rather than from a scalar Thresholds row, because Play's limit is a
@@ -105,6 +108,7 @@ $RepoRoot     = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $DebugPackage = 'com.sza.fastmediasorter.debug'
 $CodePackage  = 'com.sza.fastmediasorter'
 $ConfigPath   = Join-Path $PSScriptRoot 'prerelease.config.psd1'
+. (Join-Path $PSScriptRoot 'lib/host-load-guard.ps1')
 
 function Get-Adb {
     foreach ($root in @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT)) {
@@ -201,6 +205,8 @@ $advisoryRequested = $false
 
 # Minimum rendered frames before a janky-frame percentage is treated as comparable between runs.
 $MinFramesForJank = 100
+# S5223: sampled on both sides of the measurement - a gate run that starts or ends inside it overlapped.
+$gatesBefore = Get-LiveHostLoadMarker -Role 'release-gates'
 switch ($Checkpoint) {
     'cold-start' {
         # S4496: every emulator shares the host CPU, so a launch measured beside another running
@@ -358,6 +364,12 @@ switch ($Checkpoint) {
         if ($ElapsedMs -ge 0) { $measured = $ElapsedMs; $detail = "caller-supplied elapsed ms" }
         else { $detail = "no -ElapsedMs supplied" }
     }
+}
+
+$gatesRun = if ($gatesBefore) { $gatesBefore } else { Get-LiveHostLoadMarker -Role 'release-gates' }
+if ($gatesRun) {
+    $contended = $true
+    $detail = "$detail (CONTENDED: release-scope gates running, pid $($gatesRun.pid) - re-measure after they finish)"
 }
 
 # ---------- threshold compare (step 03.3) ----------

@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.core.panel.InternalRouteCatalog
 import com.sza.fastmediasorter.core.panel.OsShortcutCatalog
 import com.sza.fastmediasorter.core.panel.ResourceTypeIconMap
 import com.sza.fastmediasorter.core.panel.SubProgramAccentCatalog
+import com.sza.fastmediasorter.domain.icon.ResourceIconProvider
 import com.sza.fastmediasorter.domain.model.APP_LAUNCH_PANEL_SLOT_COUNT
 import com.sza.fastmediasorter.domain.model.AppLaunchPanelTile
 import com.sza.fastmediasorter.domain.model.AppLaunchPanelTileType
@@ -18,7 +19,6 @@ import com.sza.fastmediasorter.domain.radio.RadioControlContract
 import com.sza.fastmediasorter.domain.radio.RadioKind
 import com.sza.fastmediasorter.domain.repository.AppLaunchPanelRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
-import com.sza.fastmediasorter.ui.icon.ResourceIconComposer
 import com.sza.fastmediasorter.util.VirtualPathUtils
 import com.sza.fastmediasorter.util.getApplicationInfoCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -39,6 +39,7 @@ class ResolveAppLaunchPanelTilesUseCase @Inject constructor(
     private val resourceRepository: ResourceRepository,
     private val resolveRouteAvailability: ResolvePanelRouteAvailabilityUseCase,
     private val radioControl: RadioControlContract,
+    private val resourceIconProvider: ResourceIconProvider,
     @ApplicationContext private val context: Context,
 ) {
     /**
@@ -159,7 +160,7 @@ class ResolveAppLaunchPanelTilesUseCase @Inject constructor(
                 val isVirtual = VirtualPathUtils.isVirtualPath(resource.path)
                 // Resource badges are full-color per source (green/blue/..); only the cast glyph is mono.
                 val iconRes = if (isVirtual) {
-                    ResourceIconComposer.themeDrawableFor(resource)
+                    resourceIconProvider.themeIconResFor(resource)
                 } else {
                     ResourceTypeIconMap.iconFor(resource.type)
                 }

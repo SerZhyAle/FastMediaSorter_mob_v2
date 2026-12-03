@@ -1,9 +1,9 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
 import androidx.core.view.isVisible
-import com.sza.fastmediasorter.data.util.StreamAddressSchemes
 import com.sza.fastmediasorter.databinding.ActivityPlayerUnifiedBinding
 import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.domain.streams.StreamAddressSchemes
 
 /**
  * View-visibility utilities for PlayerMediaLoaderManager: hides per-viewer overlay groups

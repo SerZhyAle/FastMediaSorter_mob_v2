@@ -17,8 +17,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.menu.StreamMenuAction
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
-import com.sza.fastmediasorter.data.util.StreamAddressSchemes
 import com.sza.fastmediasorter.databinding.ItemStreamGridCellBinding
+import com.sza.fastmediasorter.domain.streams.StreamAddressSchemes
 import com.sza.fastmediasorter.domain.usecase.exchange.ObserveLiveBroadcastSourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.streams.RecordStreamPlayOutcomeUseCase
 import com.sza.fastmediasorter.ui.common.recycler.notifyChangedRuns

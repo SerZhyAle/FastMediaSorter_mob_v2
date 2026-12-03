@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.usecase
 
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.model.SettingsRestoreException
 import com.sza.fastmediasorter.domain.model.SettingsRestoreFailure
 import com.sza.fastmediasorter.domain.repository.RawSettingsRepository
@@ -22,6 +23,7 @@ suspend fun <T> RawSettingsRepository.withSettingsRollback(block: suspend () -> 
         } catch (e: Exception) {
             Timber.w(e, "Settings change failed, returning the previous settings")
             runCatching { restoreSnapshot(snapshot) }.onFailure { rollbackError ->
+                rollbackError.rethrowIfCancellation()
                 e.addSuppressed(rollbackError)
                 throw SettingsRestoreException(
                     SettingsRestoreFailure.ROLLBACK_FAILED,

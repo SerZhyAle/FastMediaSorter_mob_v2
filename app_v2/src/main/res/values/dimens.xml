@@ -310,6 +310,8 @@
     <dimen name="player_audio_cover_margin_bottom">100dp</dimen>
     <dimen name="player_search_panel_padding">8dp</dimen>
     <dimen name="player_search_button_size">48dp</dimen>
+    <!-- Button size minus twice player_search_panel_padding: the glyph a fitCenter ImageButton sibling draws. -->
+    <dimen name="player_search_icon_size">32dp</dimen>
     <dimen name="player_close_button_size">48dp</dimen>
     <dimen name="player_close_button_padding">12dp</dimen>
     <dimen name="player_close_button_margin">8dp</dimen>

@@ -54,7 +54,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:accessibilityLiveRegion="polite"
-        android:textSize="@dimen/resource_card_desc_text_size"
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body"
+        android:textColor="?android:attr/textColorSecondary"
         android:textStyle="bold"
         android:visibility="gone"
         android:layout_marginBottom="@dimen/margin_small" />

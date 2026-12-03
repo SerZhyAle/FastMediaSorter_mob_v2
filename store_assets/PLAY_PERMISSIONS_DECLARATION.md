@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.16 14:30</sub>
+<sub class="doc-stamp">26.12.03 23:27</sub>
 
 # Play Console - All files access declaration (S1989)
 
@@ -169,8 +169,8 @@ none of them is in the store build (`wear/config/store-boundary-policy.json`, ve
 ## ACCESS_FINE_LOCATION declaration (S4501)
 
 Source of truth for the **location permissions declaration** that Google's announcement of 2026-10-29
-asks of every app using `ACCESS_FINE_LOCATION`. Console form: the declaration form linked from the
-policy page (`goo.gle/play-permission-decl-form`). State and date: `docs/PLAY_PUBLISHING_STATE.md`,
+asks of every app using `ACCESS_FINE_LOCATION`. Console form: `App content -> Location permissions`
+(section "Console form" below). State and date: `docs/PLAY_PUBLISHING_STATE.md`,
 block `s4501:transcribed:location-declaration`. Walk-through: `PLAY_CONSOLE_CHECKLIST.md` section C8.
 
 **Deadline and scope.** Google's preview lists the `ACCESS_FINE_LOCATION` declaration under
@@ -206,19 +206,44 @@ rather than after.
   its Jetpack API is Compose-only while this app is a View-based module, and the
   `onlyForLocationButton` flag would block the continuous consumers' ordinary permission grants.
 
-### Field 1 - why the app needs precise location (limit unknown; 416 characters)
+### Console form (read 2026-12-03)
+
+The form sits on the `Need attention` tab of `App content`; the console shows the compliance deadline as
+Jan 28, 2027 and offers `Request additional time` under it. It asks two questions and wants no video.
+
+- Question 1, "Which user-facing features in your app require ACCESS_FINE_LOCATION?" - checkboxes, described
+  in Play Console Help answer 17033915:
+  - Tick `Live tracking` - "continuously monitoring and displaying location in real time", Google's example
+    including "continuous location tracking for functions like measurement". It covers the gadgets and the
+    Tourist dashboard.
+  - Tick `Other` and paste the block "Other feature" below - the GNSS satellite status.
+  - Leave `Network diagnostics` unticked: the only network-monitor reason it would cover is the Wi-Fi SSID,
+    which this declaration does not argue.
+  - Leave `Location tagging by user` and `Automated location tagging` unticked: the camera geotag asks coarse
+    location since S4670.
+- Question 2, "Explain why ACCESS_COARSE_LOCATION is not sufficient and you still need ACCESS_FINE_LOCATION",
+  plus the location button for apps targeting 37 - one text field, limit 4000 characters. Paste Field 1,
+  an empty line, then Field 2.
+
+### Other feature (limit 500; 269 characters)
+
+```text
+GNSS satellite status in the network monitor: while its screen is open it lists the visible satellites by constellation with their signal strength and whether each one is used in the fix. Android delivers GNSS status callbacks only to apps holding ACCESS_FINE_LOCATION.
+```
+
+### Field 1 - why the app needs precise location (416 characters; first part of question 2)
 
 ```text
 Precise location is the feature of three tools, each active only while its screen is open. The speed, altitude and trip-distance gadgets read GPS fixes every 500 ms. The network monitor shows GNSS satellite status, which Android exposes only with precise location. The Tourist dashboard shows position, altitude and speed while it is open. No background access, no foreground service, nothing is sent off the device.
 ```
 
-### Field 2 - why coarse location or the location button is not enough (limit unknown; 262 characters)
+### Field 2 - why coarse location or the location button is not enough (262 characters; second part of question 2)
 
 ```text
 Approximate location can provide a less precise position, but cannot provide reliable GPS speed, altitude, bearing or GNSS satellite status. The location button returns one fix per tap, while the gadgets, satellite view and Tourist dashboard update continuously.
 ```
 
-If the form's own limit is shorter, trim here first and write the limit on the heading line.
+With the empty line between them the two parts fill 680 of the field's 4000 characters.
 
 ### What a reviewer can challenge
 

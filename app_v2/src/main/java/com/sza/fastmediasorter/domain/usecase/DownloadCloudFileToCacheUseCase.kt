@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.core.cache.UnifiedFileCache
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.data.cloud.CloudAuthenticationHelper
 import com.sza.fastmediasorter.data.cloud.CloudPathParser
@@ -8,7 +9,6 @@ import com.sza.fastmediasorter.data.cloud.CloudResult
 import com.sza.fastmediasorter.data.network.ConnectionThrottleManager
 import dagger.Lazy
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.BufferedOutputStream
@@ -21,19 +21,12 @@ import javax.inject.Singleton
  * (such as slideshow background music and inline audio pre-caching) can read it from disk.
  */
 @Singleton
-class DownloadCloudFileToCacheUseCase internal constructor(
+class DownloadCloudFileToCacheUseCase @Inject constructor(
     private val cloudPathParser: CloudPathParser,
     private val cloudAuthHelper: Lazy<CloudAuthenticationHelper>,
     private val fileCache: UnifiedFileCache,
-    private val ioDispatcher: CoroutineDispatcher,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
-    @Inject
-    constructor(
-        cloudPathParser: CloudPathParser,
-        cloudAuthHelper: Lazy<CloudAuthenticationHelper>,
-        fileCache: UnifiedFileCache,
-    ) : this(cloudPathParser, cloudAuthHelper, fileCache, Dispatchers.IO)
-
     // Cloud clients and file streams surface IO, auth, and protocol failures; all map to cache miss.
     @Suppress("TooGenericExceptionCaught")
     suspend fun execute(

@@ -191,10 +191,15 @@ try {
     }
 
     Assert-Case 'E4 Take by the same owner refreshes instead of refusing' {
+        Reset-Fixture
+        [void](Invoke-Freeze @('-Verb', 'Take', '-Reason', 'suite'))
         $code = Invoke-Freeze @('-Verb', 'Take', '-Reason', 'suite again')
         if ($code -ne 0) { return "expected exit 0, got $code" }
         $state = Get-FreezeJson
         if ($state.reason -ne 'suite again') { return "expected the reason to be refreshed, got '$($state.reason)'" }
+        if (-not $state.stoppedQueue) { return 'refresh dropped stoppedQueue=true' }
+        [void](Invoke-Freeze @('-Verb', 'Release'))
+        if (Test-Path -LiteralPath $stopPath) { return 'Release did not remove the stop file after refresh' }
         return $null
     }
 

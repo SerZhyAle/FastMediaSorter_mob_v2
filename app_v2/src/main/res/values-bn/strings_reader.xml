@@ -83,4 +83,17 @@
     <string name="text_page_indicator_estimated">পৃষ্ঠা %1$d / ~%2$d</string>
     <string name="text_size_limit">টেক্সট ফাইলের আকারের সীমা (অভ্যন্তরীণ ভিউয়ার)</string>
     <string name="text_t">পাঠ্য (টি)</string>
+    <string name="pdf_export_selected_to_jpg">নির্বাচিত পৃষ্ঠাগুলি JPG হিসেবে রপ্তানি করুন</string>
+    <string name="pdf_export_pages_hint">পৃষ্ঠা, যেমন 1-3, 5</string>
+    <string name="pdf_export_pages_invalid">1 থেকে %1$d পর্যন্ত পৃষ্ঠা নম্বর লিখুন, যেমন 1-3, 5</string>
+    <string name="pdf_links_need_android_15">PDF পৃষ্ঠার ভেতরের লিঙ্ক Android 15 বা তার পরের সংস্করণে খোলা যায়</string>
+    <string name="search_options">অনুসন্ধানের বিকল্প সামঞ্জস্য করুন</string>
+    <string name="search_option_regex">রেগুলার এক্সপ্রেশন</string>
+    <string name="search_option_whole_word">শুধু পূর্ণ শব্দ</string>
+    <string name="search_option_invalid_regex">অবৈধ প্যাটার্ন</string>
+    <string name="text_file_binary_refused">এই ফাইলটি বাইনারি ডেটার মতো দেখাচ্ছে, তাই এটি টেক্সট হিসেবে খোলা হয়নি।</string>
+    <string name="text_encoding_guessed">এনকোডিং চেনা যায়নি। ফাইলটি %1$s হিসেবে দেখানো হচ্ছে।</string>
+    <string name="text_unreadable_bytes">কিছু অক্ষর %1$s হিসেবে পড়া যায় না, সেগুলি প্রতিস্থাপন চিহ্ন হিসেবে দেখানো হচ্ছে।</string>
+    <string name="pdf_search_scanning_page">পৃষ্ঠা %1$d..</string>
+    <string name="pdf_search_document_no_text">এই নথিতে কোনো লেখা পাওয়া যায়নি</string>
 </resources>

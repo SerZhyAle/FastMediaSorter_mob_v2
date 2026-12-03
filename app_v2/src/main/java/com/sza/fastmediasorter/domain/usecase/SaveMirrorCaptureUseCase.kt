@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.data.capture.SaveResult
+import com.sza.fastmediasorter.domain.model.MirrorSaveOutcome
 import java.io.File
 import javax.inject.Inject
 
@@ -19,6 +20,3 @@ class SaveMirrorCaptureUseCase @Inject constructor(
         return MirrorSaveOutcome(saved = saved.result is SaveResult.Success, fallback = saved.fallback)
     }
 }
-
-/** How a mirror capture ended; [fallback] is set when it was saved somewhere other than the first choice. */
-data class MirrorSaveOutcome(val saved: Boolean, val fallback: CaptureSaveFallback? = null)

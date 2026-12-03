@@ -34,7 +34,6 @@ class WearFaceSlotsReceiver @Inject constructor(
             Timber.w(e, "Failed to store the face slots - the watch keeps the previous choice")
             return
         }
-        Timber.d("S4944: face slots stored, refreshing slot providers and the screen-off provider")
         // The face otherwise keeps the old slot content until the providers' next poll, and a choice
         // made on the phone has to show on the wrist at once.
         RequestWearComplicationRefreshUseCase.FACE_SLOT_BOUND_PROVIDERS.forEach { provider ->

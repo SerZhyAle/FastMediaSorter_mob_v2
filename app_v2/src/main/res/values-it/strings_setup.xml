@@ -270,4 +270,5 @@
     <string name="sysinfo_field_audio_sample_rate">Frequenza di campionamento nativa / buffer</string>
     <string name="sysinfo_field_bench_cpu_single">CPU single-thread</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU multi-thread</string>
+    <string name="welcome_skip">Salta</string>
 </resources>

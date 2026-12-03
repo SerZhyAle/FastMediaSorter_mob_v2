@@ -4,8 +4,10 @@ import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.transfer.FileExistsException
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -133,6 +135,13 @@ class MediaStoreLocalDestinationWriter @Inject constructor(
             return Result.failure(IOException("MediaStore.insert returned null for ${destination.displayName}"))
         }
 
+        if (!overwrite && !keptRequestedName(insertedUri, destination.displayName)) {
+            context.contentResolver.delete(insertedUri, null, null)
+            return Result.failure(
+                FileExistsException(destination.displayName, insertedUri.toString(), isMove = false)
+            )
+        }
+
         // Step 4 - open output stream.
         val outputStream = try {
             context.contentResolver.openOutputStream(insertedUri)
@@ -148,6 +157,39 @@ class MediaStoreLocalDestinationWriter @Inject constructor(
         }
 
         return Result.success(MediaStoreSink(context, insertedUri, outputStream))
+    }
+
+    /**
+     * MediaProvider makes an inserted name unique on its own (`name (1).ext`) when a file of that name is
+     * already on disk, one this app cannot see included. A caller that forbade overwriting chose its name
+     * on purpose (CAPTURE-OUTPUT rule 6), so a renamed row is a collision, not a success. A row whose name
+     * cannot be read back is accepted: failing every write on such a provider would lose the capture.
+     */
+    private fun keptRequestedName(itemUri: Uri, displayName: String): Boolean {
+        val storedName = runCatching { queryDisplayName(itemUri) }
+            .onFailure { Timber.w(it, "MediaStoreLocalDestinationWriter: name read-back failed for %s", itemUri) }
+            .getOrNull()
+        return storedName == null || storedName == displayName
+    }
+
+    // The row is still IS_PENDING = 1 here, and a plain query filters pending rows out.
+    private fun queryDisplayName(itemUri: Uri): String? {
+        val projection = arrayOf(MediaStore.MediaColumns.DISPLAY_NAME)
+        val cursor = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
+                val args = Bundle().apply {
+                    putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
+                }
+                context.contentResolver.query(itemUri, projection, args, null)
+            }
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
+                @Suppress("DEPRECATION")
+                val pendingUri = MediaStore.setIncludePending(itemUri)
+                context.contentResolver.query(pendingUri, projection, null, null, null)
+            }
+            else -> null
+        }
+        return cursor?.use { if (it.moveToFirst()) it.getString(0) else null }
     }
 
     private fun collectionUriFor(kind: LocalDestinationCategory.PublicCollection.Kind): Uri = when (kind) {
@@ -197,18 +239,18 @@ class MediaStoreLocalDestinationWriter @Inject constructor(
         val file = File(destination.absolutePath)
         file.parentFile?.mkdirs()
 
-        if (file.exists()) {
-            if (!overwrite) {
+        if (overwrite && file.exists() && !file.delete()) {
+            Timber.w("MediaStoreLocalDestinationWriter: failed to delete existing file ${destination.absolutePath}")
+        }
+
+        val outputStream = try {
+            // createNewFile is the claim: an exists() check before the stream opens lets two writers both
+            // pass it, and the later FileOutputStream truncates the file the earlier one is writing.
+            if (!overwrite && !claimNewFile(file)) {
                 return Result.failure(
                     FileExistsException(destination.displayName, destination.absolutePath, isMove = false)
                 )
             }
-            if (!file.delete()) {
-                Timber.w("MediaStoreLocalDestinationWriter: failed to delete existing file ${destination.absolutePath}")
-            }
-        }
-
-        val outputStream = try {
             FileOutputStream(file)
         } catch (e: FileNotFoundException) {
             // EACCES from scoped storage typically surfaces as FileNotFoundException.
@@ -225,6 +267,14 @@ class MediaStoreLocalDestinationWriter @Inject constructor(
         return Result.success(FileSystemSink(file, outputStream))
     }
 
+    // createNewFile throws IOException where FileOutputStream throws FileNotFoundException for the same
+    // refusal (EACCES, a missing parent); one type keeps both on the permission-denied path above.
+    private fun claimNewFile(file: File): Boolean = try {
+        file.createNewFile()
+    } catch (e: IOException) {
+        throw FileNotFoundException("${file.absolutePath}: ${e.message}").apply { initCause(e) }
+    }
+
     // --------------------------------------------------------------------- Sink impls
 
     private class MediaStoreSink(
@@ -233,21 +283,25 @@ class MediaStoreLocalDestinationWriter @Inject constructor(
         override val outputStream: OutputStream
     ) : LocalSink {
         override suspend fun commit(): Result<String> = withContext(Dispatchers.IO + NonCancellable) {
-            try {
-                runCatching { outputStream.flush() }
-                runCatching { outputStream.close() }
+            val publish = runCatching {
+                outputStream.flush()
+                outputStream.close()
                 val values = ContentValues().apply {
                     put(MediaStore.MediaColumns.IS_PENDING, 0)
                 }
-                val updated = context.contentResolver.update(itemUri, values, null, null)
-                if (updated <= 0) {
-                    Timber.w("MediaStoreSink.commit: update returned $updated for $itemUri")
-                }
+                context.contentResolver.update(itemUri, values, null, null)
+            }.onFailure { it.rethrowIfCancellation() }
+            val updated = publish.getOrDefault(0)
+            if (updated > 0) {
                 Timber.d("MediaStoreSink.commit: published $itemUri")
                 Result.success(itemUri.toString())
-            } catch (e: Exception) {
-                Timber.e(e, "MediaStoreSink.commit: failed for $itemUri")
-                Result.failure(e)
+            } else {
+                // A failed close loses bytes, and a row the update did not reach stays pending: either way
+                // the file is incomplete, so it is removed instead of being reported as saved.
+                val cause = publish.exceptionOrNull()
+                Timber.e(cause, "MediaStoreSink.commit: not published %s rows=%d", itemUri, updated)
+                abort()
+                Result.failure(cause ?: IOException("MediaStore did not publish $itemUri"))
             }
         }
 
@@ -265,15 +319,22 @@ class MediaStoreLocalDestinationWriter @Inject constructor(
         override val outputStream: OutputStream
     ) : LocalSink {
         override suspend fun commit(): Result<String> = withContext(Dispatchers.IO + NonCancellable) {
-            try {
-                runCatching { outputStream.flush() }
-                runCatching { outputStream.close() }
-                Timber.d("FileSystemSink.commit: ${file.absolutePath}")
-                Result.success(file.absolutePath)
-            } catch (e: Exception) {
-                Timber.e(e, "FileSystemSink.commit: failed for ${file.absolutePath}")
-                Result.failure(e)
+            val closed = runCatching {
+                outputStream.flush()
+                outputStream.close()
             }
+            closed.fold(
+                onSuccess = {
+                    Timber.d("FileSystemSink.commit: ${file.absolutePath}")
+                    Result.success(file.absolutePath)
+                },
+                onFailure = { e ->
+                    // A failed flush or close leaves fewer bytes on disk than were written.
+                    Timber.e(e, "FileSystemSink.commit: failed for ${file.absolutePath}")
+                    abort()
+                    Result.failure(e)
+                },
+            )
         }
 
         override suspend fun abort() {

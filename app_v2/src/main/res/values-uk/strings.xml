@@ -431,7 +431,6 @@
     <string name="slideshow_settings">Налаштування слайдшоу</string>
     <string name="play_video_audio_to_end">Відтворювати відео/аудіо до кінця</string>
     <string name="play_to_end_hint">Перевизначає інтервал для медіа з тривалістю</string>
-    <string name="action_clear">Очистити</string>
     <string name="allow_rename">Дозволити перейменування</string>
     <string name="allow_delete">Дозволити видалення</string>
     <string name="confirm_delete">Підтверджувати видалення</string>
@@ -4817,7 +4816,7 @@
     <string name="save_fallback_folder_unavailable">Збережено в %1$s - вибрана папка недоступна</string>
     <string name="tourist_counter_clear_history_message">Усі завершені відліки видаляються з історії назавжди. Поточний лік залишається.</string>
     <string name="tool_text_export_saved">Збережено: %1$s</string>
-    <string name="stopwatch_result_action_copy">Скопіювати результат</string>
+    <string name="stopwatch_result_action_copy">Копіювати результат</string>
     <string name="streams_no_track_info">Немає даних про трек</string>
     <string name="launcher_app_category_all">Усе</string>
     <string name="perm_addendum_post_notifications_watch">Сповіщення вимкнені, тому телефон не може повідомити про звіти та файли, надіслані з годинника.</string>

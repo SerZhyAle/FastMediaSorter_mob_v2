@@ -24,51 +24,73 @@ import javax.inject.Inject
 open class LocalDestinationClassifier @Inject constructor() {
 
     open fun classify(absolutePath: String): LocalDestinationCategory {
-        val file = File(absolutePath)
-        val displayName = file.name
+        val displayName = File(absolutePath).name
         val mimeType = resolveMimeType(displayName)
+        val segments = folderSegments(absolutePath)
+        val kind = segments?.let { matchPublicCollectionKind(it.first(), mimeType) }
 
-        val externalRoot = runCatching { Environment.getExternalStorageDirectory() }.getOrNull()
-        val normalizedExternal = externalRoot?.absolutePath?.trimEnd('/')
-        val normalizedInput = absolutePath.trimEnd('/')
-
-        if (normalizedExternal == null || !normalizedInput.startsWith("$normalizedExternal/")) {
-            return NonPublic(
+        return if (segments == null || kind == null) {
+            NonPublic(
                 absolutePath = absolutePath,
+                displayName = displayName,
+                mimeType = mimeType
+            )
+        } else {
+            PublicCollection(
+                collection = kind,
+                relativePath = relativePathOf(segments),
                 displayName = displayName,
                 mimeType = mimeType
             )
         }
-
-        val relativeToRoot = normalizedInput.substring(normalizedExternal.length + 1)
-        val segments = relativeToRoot.split('/').filter { it.isNotEmpty() }
-        if (segments.size < 2) {
-            // Bare external root or file directly in root - treat as non-public.
-            return NonPublic(
-                absolutePath = absolutePath,
-                displayName = displayName,
-                mimeType = mimeType
-            )
-        }
-
-        val firstSegment = segments.first()
-        val kind = matchPublicCollectionKind(firstSegment, mimeType)
-            ?: return NonPublic(
-                absolutePath = absolutePath,
-                displayName = displayName,
-                mimeType = mimeType
-            )
-
-        // RELATIVE_PATH is everything except the last segment (filename), with trailing slash.
-        val relativePath = segments.dropLast(1).joinToString(separator = "/", postfix = "/")
-
-        return PublicCollection(
-            collection = kind,
-            relativePath = relativePath,
-            displayName = displayName,
-            mimeType = mimeType
-        )
     }
+
+    /**
+     * [classify] for a file this app creates under a name it chose. A non-media file under Documents goes
+     * through the MediaStore Files collection: scoped storage refuses a raw file stream there to an app
+     * without all-files access, while a Files insert with RELATIVE_PATH `Documents/` is the supported route
+     * (MediaProvider ensureFileColumns accepts Documents for non-media types). Transfers keep [classify]:
+     * their overwrite deletes the file at its raw path, which an index row misses for a never-indexed file.
+     */
+    open fun classifyNewFile(absolutePath: String): LocalDestinationCategory {
+        val category = classify(absolutePath)
+        val documentsSegments = folderSegments(absolutePath)
+            ?.takeIf { it.first() == Environment.DIRECTORY_DOCUMENTS }
+        return if (category is NonPublic && documentsSegments != null && !isMediaMimeType(category.mimeType)) {
+            PublicCollection(
+                collection = PublicCollection.Kind.FILES,
+                relativePath = relativePathOf(documentsSegments),
+                displayName = category.displayName,
+                mimeType = category.mimeType
+            )
+        } else {
+            category
+        }
+    }
+
+    /**
+     * Path segments below the primary external storage root, file name included, or null when the path
+     * is outside it, is the bare root or names a file directly in the root - all of which are non-public.
+     */
+    private fun folderSegments(absolutePath: String): List<String>? {
+        val externalRoot = runCatching { Environment.getExternalStorageDirectory() }.getOrNull()
+            ?.absolutePath
+            ?.trimEnd('/')
+        val normalizedInput = absolutePath.trimEnd('/')
+        val segments = if (externalRoot != null && normalizedInput.startsWith("$externalRoot/")) {
+            normalizedInput.substring(externalRoot.length + 1).split('/').filter { it.isNotEmpty() }
+        } else {
+            emptyList()
+        }
+        return segments.takeIf { it.size >= MIN_PUBLIC_SEGMENTS }
+    }
+
+    // RELATIVE_PATH is everything except the last segment (filename), with trailing slash.
+    private fun relativePathOf(segments: List<String>): String =
+        segments.dropLast(1).joinToString(separator = "/", postfix = "/")
+
+    private fun isMediaMimeType(mimeType: String): Boolean =
+        MEDIA_MIME_PREFIXES.any { mimeType.startsWith(it) }
 
     /**
      * S1924: the folder alone cannot decide the collection. DCIM and Pictures legitimately hold video
@@ -135,11 +157,16 @@ open class LocalDestinationClassifier @Inject constructor() {
         "mp3" -> "audio/mpeg"
         "mp4", "m4v" -> "video/mp4"
         "pdf" -> "application/pdf"
+        "txt" -> "text/plain"
         else -> null
     }
 
     private companion object {
         const val DEFAULT_MIME = "application/octet-stream"
+
+        // A public collection needs a top-level folder and a file name below it.
+        const val MIN_PUBLIC_SEGMENTS = 2
+        val MEDIA_MIME_PREFIXES = listOf("image/", "video/", "audio/")
         const val LEGACY_AUDIOBOOKS_DIRECTORY = "Audiobooks"
         const val LEGACY_RECORDINGS_DIRECTORY = "Recordings"
     }

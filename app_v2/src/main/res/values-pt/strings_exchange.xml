@@ -393,4 +393,5 @@
     <string name="remote_control_log_verb_broadcast_start">iniciar difusão</string>
     <string name="remote_control_log_verb_unknown">comando desconhecido</string>
     <string name="remote_control_outcome_refused">rejeitado</string>
+    <string name="exchange_failure_settings_not_addressed">Este dispositivo foi adicionado depois que as configurações padrão foram salvas, por isso não consegue abri-las. Salve as configurações padrão novamente em um dispositivo que já as tenha.</string>
 </resources>

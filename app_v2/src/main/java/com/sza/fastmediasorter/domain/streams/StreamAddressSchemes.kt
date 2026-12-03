@@ -1,4 +1,4 @@
-package com.sza.fastmediasorter.data.util
+package com.sza.fastmediasorter.domain.streams
 
 /**
  * Recognizes a stream address by its scheme without case: an imported playlist address is stored as the

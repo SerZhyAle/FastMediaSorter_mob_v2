@@ -106,7 +106,8 @@ class CloudDownloadUseCase @Inject constructor(
             getResourceType(normalizedDestPath) == ResourceType.LOCAL &&
             File(normalizedDestPath, resolvedFileName).exists()
 
-        return if (pathInfo == null) {
+        // resolvedFileName is null exactly when pathInfo is; naming both lets the last branch use them unchecked.
+        return if (pathInfo == null || resolvedFileName == null) {
             Timber.e("downloadFromCloudTo: Failed to parse cloud path: $cloudPath")
             false
         } else if (conflict) {
@@ -123,7 +124,7 @@ class CloudDownloadUseCase @Inject constructor(
                     writeTempFileToDestination(
                         tempFile = tempFile,
                         normalizedDestPath = normalizedDestPath,
-                        resolvedFileName = resolvedFileName!!,
+                        resolvedFileName = resolvedFileName,
                         overwrite = overwrite,
                         progressCallback = progressCallback
                     )

@@ -5,25 +5,29 @@ import android.content.Context
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import com.google.gson.GsonBuilder
+import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.core.di.IoDispatcher
+import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.domain.repository.RawSettingsRepository
+import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
 
 /**
- * S0406: exports the unified backup payload to a JSON file in Downloads.
- * Same structure as the Google Drive backup - both build the payload via
- * [BuildBackupPayloadUseCase]. Replaces the legacy hand-rolled XML export.
+ * Exports settings to Downloads as the cross-product `sza-settings-backup` 1.0 UTF-8 JSON envelope
+ * (SETTINGS-BACKUP 0.2, F141) with allowlisted `extensions.fms-a` and zero secrets.
  */
 class ExportSettingsUseCase @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val buildBackupPayloadUseCase: BuildBackupPayloadUseCase,
+    private val settingsRepository: SettingsRepository,
+    private val rawSettingsRepository: RawSettingsRepository,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
     companion object {
@@ -33,8 +37,16 @@ class ExportSettingsUseCase @Inject constructor(
 
     suspend operator fun invoke(): Result<String> {
         return try {
-            val payload = buildBackupPayloadUseCase()
-            val json = GsonBuilder().setPrettyPrinting().create().toJson(payload)
+            val settings = settingsRepository.getSettings().first()
+            val language = LocaleHelper.getLanguage(context)
+            val ownExt = rawSettingsRepository.exportAll()
+                .filter { SharedSettingsKeyRegistry.isAllowedInFmsAExtension(it.key) }
+            val json = SharedSettingsBackupCodec.encode(
+                settings = settings,
+                language = language,
+                ownExtensionPreferences = ownExt,
+                appVersionName = BuildConfig.VERSION_NAME
+            )
             // The caller is a fragment's lifecycleScope: the delete, insert, copy and IS_PENDING commit
             // below are binder and disk work that must not run on its frame.
             val exportPath = withContext(ioDispatcher) { writeToDownloads(json, EXPORT_FILE_NAME) }

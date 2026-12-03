@@ -165,6 +165,17 @@ try {
     $r = Invoke-Gate $removed 'retirement'
     Assert-That ($r.Exit -eq 1 -and $r.Output -match 'documents only removed capabilities') 'gate refuses a published page whose coverage rows are all removed'
 
+    Write-Host 'case: sitemap announcements'
+    $map = New-Site; $sites.Add($map)
+    Add-Record $map 'demo.html' 'documentation/demo/new-feature.html'
+    [void](Invoke-Generator $map)
+    $siteBase = 'https://serzhyale.github.io/FastMediaSorter_mob_v2'
+    Write-Text $map 'sitemap.xml' "<urlset><url><loc>$siteBase/documentation/demo.html</loc></url></urlset>`n"
+    Assert-That ((Invoke-Gate $map 'redirects').Exit -eq 0) 'a deeper page sharing the file name is not the forwarder'
+    Write-Text $map 'sitemap.xml' "<urlset><url><loc>$siteBase/demo.html</loc></url></urlset>`n"
+    $r = Invoke-Gate $map 'redirects'
+    Assert-That ($r.Exit -eq 1 -and $r.Output -match "'demo\.html' is announced in sitemap\.xml") 'gate refuses a forwarder announced in the sitemap'
+
     Write-Host 'case: no local registry'
     $bare = New-Site; $sites.Add($bare)
     Remove-Item -LiteralPath (Join-Path $bare 'docs/DOCUMENT_REGISTRY.jsonl')

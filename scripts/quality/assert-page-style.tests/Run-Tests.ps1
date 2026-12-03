@@ -189,6 +189,38 @@ try {
     Set-Page $f '_layouts/doc.html' ($cleanPage -replace 'data-lang="ua">UA<', 'data-lang="uk">UA<')
     Invoke-Case 'a docs/ layout storing uk fails' $f 1 'FAIL [LANG] _layouts/doc.html: a link carries data-lang="uk"'
 
+    # PAGE-STYLE 4.2 (1.6): the picker of a page that is not the landing names the endonym plus the code.
+    $picker = '<a href="index-uk.html" data-lang="ua"><span>Українська</span><span class="lang-code">ua</span></a>'
+    $pickerPage = $cleanPage -replace '<a href="index-uk.html" data-lang="ua">UA</a>', $picker
+    Set-Page $f '_layouts/doc.html' $pickerPage
+    Invoke-Case 'a docs/ layout with a picker keyed ua passes' $f 0 'PASS (7 pages)'
+    Set-Page $f '_layouts/doc.html' ($pickerPage -replace 'lang-code">ua<', 'lang-code">uk<')
+    Invoke-Case 'a docs/ picker showing uk fails' $f 1 'FAIL [LANG] _layouts/doc.html: no data-lang="ua" link labelled UA'
+    Set-Page $f '_layouts/doc.html' $cleanPage
+    Set-Page $f 'index.html' $pickerPage
+    Invoke-Case 'a landing with the picker form fails' $f 1 'FAIL [LANG] index.html: no data-lang="ua" link labelled UA'
+
+    $f = New-Fixture
+    New-Item -ItemType Directory -Path (Join-Path $f.Site 'documentation/storage') -Force | Out-Null
+    $portalMenu = @'
+    <button id="langBtn">EN</button>
+    <div id="langMenu">
+        <a href="topic.html" data-lang="en"><span>English</span><span class="lang-code">EN</span></a>
+        <a href="topic-uk.html" data-lang="ua"><span>Українська</span><span class="lang-code">UA</span></a>
+    </div>
+'@
+    $portalPage = $cleanPage -replace '(?s)<nav class="seg">.*?</nav>', $portalMenu
+    $portalTopic = 'documentation/storage/topic.html'
+    Set-Page $f $portalTopic $portalPage
+    Set-Page $f 'documentation/storage/topic-uk.html' ($portalPage -replace 'id="langBtn">EN', 'id="langBtn">UA')
+    Invoke-Case 'a portal picker can omit an unavailable Russian translation' $f 0 'PASS (8 pages)'
+    Set-Page $f $portalTopic ($portalPage -replace 'data-lang="ua"', 'data-lang="uk"')
+    Invoke-Case 'a nested portal page storing uk fails' $f 1 'documentation/storage/topic.html: a link carries data-lang="uk"'
+    Set-Page $f $portalTopic ($portalPage -creplace 'lang-code">UA', 'lang-code">UK')
+    Invoke-Case 'a portal picker key must display its matching label' $f 1 "picker key 'ua' must display UA"
+    Set-Page $f $portalTopic ($portalPage -replace '(?m)( +<a[^\r\n]+data-lang="en"[^\r\n]+\r?\n)( +<a[^\r\n]+data-lang="ua"[^\r\n]+\r?\n)', '$2$1')
+    Invoke-Case 'a portal picker with out-of-order locales fails' $f 1 'picker keys [ua, en] must match'
+
     $f = New-Fixture
     Invoke-Case 'no catalog cannot verify' $f 2 'COULD NOT VERIFY' -CatalogOverride (Join-Path $f.Site 'no-such-catalog')
 

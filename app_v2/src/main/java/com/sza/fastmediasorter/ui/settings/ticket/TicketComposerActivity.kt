@@ -36,6 +36,7 @@ import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketAttachmentPicker
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketDestinationPickerManager
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketRefusalTextManager
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketVoiceRecordManager
+import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.utils.setOnClickListenerDebounced
@@ -299,8 +300,8 @@ class TicketComposerActivity : AppCompatActivity() {
             .setTitle(R.string.ticket_inbox_restore_confirm_title)
             .setMessage(R.string.ticket_inbox_restore_confirm_message)
             .setPositiveButton(R.string.ticket_inbox_restore_confirm_action) { _, _ -> viewModel.restore(packetId) }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .setNegativeButton(R.string.cancel, null)
+            .showBoundTo(this)
     }
 
     private fun renderOutbox(all: List<TicketOutboxEntry>) {

@@ -15,8 +15,8 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.core.save.SaveFallbackNotifier
 import com.sza.fastmediasorter.data.capture.SaveResult
+import com.sza.fastmediasorter.domain.model.CapturedMediaSave
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
-import com.sza.fastmediasorter.domain.usecase.CapturedMediaSave
 import com.sza.fastmediasorter.domain.usecase.SaveCapturedMediaUseCase
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraLocationProvider
 import com.sza.fastmediasorter.ui.cameracapture.helpers.HeadlessPhotoCapturer

@@ -36,18 +36,19 @@
         android:paddingHorizontal="@dimen/player_search_counter_padding"
         android:visibility="gone" />
 
-    <ImageButton
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSearchOptions"
+        style="@style/Widget.FastMediaSorter.Button.Icon"
         android:layout_width="@dimen/player_search_button_size"
         android:layout_height="@dimen/player_search_button_size"
-        android:src="@drawable/ic_tune"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        app:tint="@color/selector_player_button_tint"
-        android:scaleType="fitCenter"
         android:padding="@dimen/player_search_panel_padding"
         android:contentDescription="@string/search_options"
-        android:focusable="true"
-        android:visibility="gone" />
+        android:visibility="gone"
+        app:icon="@drawable/ic_tune"
+        app:iconGravity="textStart"
+        app:iconPadding="0dp"
+        app:iconSize="@dimen/player_search_icon_size"
+        app:iconTint="@color/selector_player_button_tint" />
 
     <ImageButton
         android:id="@+id/btnSearchPrev"

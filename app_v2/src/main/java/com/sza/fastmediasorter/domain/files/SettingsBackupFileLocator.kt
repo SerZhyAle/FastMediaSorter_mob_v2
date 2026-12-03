@@ -1,4 +1,4 @@
-package com.sza.fastmediasorter.domain.usecase
+package com.sza.fastmediasorter.domain.files
 
 import android.content.ContentUris
 import android.content.Context
@@ -7,6 +7,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import com.sza.fastmediasorter.core.util.PermissionHelper
+import com.sza.fastmediasorter.domain.usecase.ExportSettingsUseCase
 import timber.log.Timber
 import java.io.File
 import java.io.IOException

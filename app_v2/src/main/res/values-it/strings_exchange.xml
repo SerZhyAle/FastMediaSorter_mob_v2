@@ -388,4 +388,5 @@
     <string name="remote_control_log_verb_broadcast_start">avvio trasmissione</string>
     <string name="remote_control_log_verb_unknown">comando sconosciuto</string>
     <string name="remote_control_outcome_refused">rifiutato</string>
+    <string name="exchange_failure_settings_not_addressed">Questo dispositivo è stato aggiunto dopo il salvataggio delle impostazioni standard, quindi non può aprirle. Salva di nuovo le impostazioni standard da un dispositivo che le ha già.</string>
 </resources>

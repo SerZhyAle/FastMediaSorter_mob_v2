@@ -11,6 +11,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.Closeable
 import java.io.File
 import java.io.IOException
 
@@ -38,10 +39,12 @@ import java.io.IOException
 class StreamLogoAtlasSlicer(
     private val atlasFileProvider: () -> File?,
     private val tilePackReader: StreamTilePackReader? = null,
-) {
+) : Closeable {
     private val mutex = Mutex()
+    private val handleLock = Any()
     private var decoder: BitmapRegionDecoder? = null
     private var opened = false
+    private var closed = false
 
     /**
      * The pixel rect of tile [index] in the fixed grid. Pure - the single source of truth for the
@@ -69,7 +72,7 @@ class StreamLogoAtlasSlicer(
      * bounds. Runs off the main thread and only region-decodes the requested tile.
      */
     suspend fun tileFor(index: Int): Bitmap? = withContext(Dispatchers.IO) {
-        if (index < 0) return@withContext null
+        if (index < 0 || isClosed()) return@withContext null
         val pack = tilePackReader
         if (pack != null && pack.hasPack()) return@withContext pack.tile(index)
         val activeDecoder = decoder() ?: return@withContext null
@@ -104,22 +107,66 @@ class StreamLogoAtlasSlicer(
         // halves of this slicer or the stale one keeps answering.
         tilePackReader?.invalidate()
         mutex.withLock {
-            decoder?.recycle()
-            decoder = null
-            opened = false
+            val toRecycle = synchronized(handleLock) {
+                val old = decoder
+                decoder = null
+                if (!closed) opened = false
+                old
+            }
+            toRecycle?.recycle()
         }
     }
+
+    /** Permanently closes the tile-pack reader and recycles any fallback [BitmapRegionDecoder]. */
+    override fun close() {
+        tilePackReader?.close()
+        val toRecycle = synchronized(handleLock) {
+            closed = true
+            opened = true
+            val old = decoder
+            decoder = null
+            old
+        }
+        toRecycle?.recycle()
+    }
+
+    private fun isClosed(): Boolean = synchronized(handleLock) { closed }
 
     // STREAM-BANK rule 8: a sheet over this consumer's size cap yields no tile and is never opened.
     internal fun isWithinByteCeiling(sheetBytes: Long): Boolean = sheetBytes <= MAX_SHEET_BYTES
 
-    private suspend fun decoder(): BitmapRegionDecoder? = mutex.withLock {
-        if (!opened) {
-            opened = true
-            val file = atlasFileProvider()?.takeIf { it.isFile }
-            decoder = if (file != null && isWithinByteCeiling(file.length())) openDecoder(file) else null
+    private suspend fun decoder(): BitmapRegionDecoder? {
+        var cached: BitmapRegionDecoder? = null
+        val needsOpen = synchronized(handleLock) {
+            cached = if (closed) null else decoder
+            !closed && !opened
         }
-        decoder
+        return if (needsOpen) mutex.withLock { openAndPublishDecoder() } else cached
+    }
+
+    private fun openAndPublishDecoder(): BitmapRegionDecoder? {
+        var cached: BitmapRegionDecoder? = null
+        val needsOpen = synchronized(handleLock) {
+            cached = if (closed) null else decoder
+            !closed && !opened
+        }
+        if (!needsOpen) return cached
+        val file = atlasFileProvider()?.takeIf { it.isFile }
+        val newlyOpened = if (file != null && isWithinByteCeiling(file.length())) openDecoder(file) else null
+        var toRecycle: BitmapRegionDecoder? = null
+        val published = synchronized(handleLock) {
+            if (closed) {
+                toRecycle = newlyOpened
+                null
+            } else {
+                toRecycle = decoder
+                decoder = newlyOpened
+                opened = true
+                newlyOpened
+            }
+        }
+        toRecycle?.recycle()
+        return published
     }
 
     private fun openDecoder(file: File): BitmapRegionDecoder? = try {

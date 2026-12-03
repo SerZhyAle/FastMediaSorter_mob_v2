@@ -9,7 +9,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlaybackException
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.VideoPlaybackFailureSessionCache
-import com.sza.fastmediasorter.data.util.StreamAddressSchemes
+import com.sza.fastmediasorter.domain.streams.StreamAddressSchemes
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import timber.log.Timber
 

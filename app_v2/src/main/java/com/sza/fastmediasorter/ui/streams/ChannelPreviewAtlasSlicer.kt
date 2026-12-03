@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.Closeable
 import java.io.File
 import java.io.IOException
 
@@ -32,10 +33,12 @@ import java.io.IOException
 class ChannelPreviewAtlasSlicer(
     private val atlasFileProvider: () -> File?,
     private val tilePackReader: StreamTilePackReader? = null,
-) {
+) : Closeable {
     private val mutex = Mutex()
+    private val handleLock = Any()
     private var decoder: BitmapRegionDecoder? = null
     private var opened = false
+    private var closed = false
 
     /**
      * The pixel rect of tile [index] in the fixed grid. Pure - the single source of truth for the
@@ -64,7 +67,7 @@ class ChannelPreviewAtlasSlicer(
      * never materialised.
      */
     suspend fun tileFor(index: Int): Bitmap? = withContext(Dispatchers.IO) {
-        if (index < 0) return@withContext null
+        if (index < 0 || isClosed()) return@withContext null
         val pack = tilePackReader
         if (pack != null && pack.hasPack()) return@withContext pack.tile(index)
         val activeDecoder = decoder() ?: return@withContext null
@@ -99,19 +102,63 @@ class ChannelPreviewAtlasSlicer(
         // halves of this slicer or the stale one keeps answering.
         tilePackReader?.invalidate()
         mutex.withLock {
-            decoder?.recycle()
-            decoder = null
-            opened = false
+            val toRecycle = synchronized(handleLock) {
+                val old = decoder
+                decoder = null
+                if (!closed) opened = false
+                old
+            }
+            toRecycle?.recycle()
         }
     }
 
-    private suspend fun decoder(): BitmapRegionDecoder? = mutex.withLock {
-        if (!opened) {
+    /** Permanently closes the tile-pack reader and recycles any fallback [BitmapRegionDecoder]. */
+    override fun close() {
+        tilePackReader?.close()
+        val toRecycle = synchronized(handleLock) {
+            closed = true
             opened = true
-            val file = atlasFileProvider()
-            decoder = if (file != null && file.isFile) openDecoder(file) else null
+            val old = decoder
+            decoder = null
+            old
         }
-        decoder
+        toRecycle?.recycle()
+    }
+
+    private fun isClosed(): Boolean = synchronized(handleLock) { closed }
+
+    private suspend fun decoder(): BitmapRegionDecoder? {
+        var cached: BitmapRegionDecoder? = null
+        val needsOpen = synchronized(handleLock) {
+            cached = if (closed) null else decoder
+            !closed && !opened
+        }
+        return if (needsOpen) mutex.withLock { openAndPublishDecoder() } else cached
+    }
+
+    private fun openAndPublishDecoder(): BitmapRegionDecoder? {
+        var cached: BitmapRegionDecoder? = null
+        val needsOpen = synchronized(handleLock) {
+            cached = if (closed) null else decoder
+            !closed && !opened
+        }
+        if (!needsOpen) return cached
+        val file = atlasFileProvider()
+        val newlyOpened = if (file != null && file.isFile) openDecoder(file) else null
+        var toRecycle: BitmapRegionDecoder? = null
+        val published = synchronized(handleLock) {
+            if (closed) {
+                toRecycle = newlyOpened
+                null
+            } else {
+                toRecycle = decoder
+                decoder = newlyOpened
+                opened = true
+                newlyOpened
+            }
+        }
+        toRecycle?.recycle()
+        return published
     }
 
     private fun openDecoder(file: File): BitmapRegionDecoder? = try {

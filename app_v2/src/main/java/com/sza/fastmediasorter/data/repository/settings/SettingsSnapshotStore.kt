@@ -1,17 +1,19 @@
 package com.sza.fastmediasorter.data.repository.settings
 
 import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import com.sza.fastmediasorter.domain.model.BackupPreference
 import com.sza.fastmediasorter.domain.model.SettingsRestoreException
 import com.sza.fastmediasorter.domain.model.SettingsRestoreFailure
 import java.io.File
 import java.io.IOException
+import java.lang.reflect.Type
 
 /**
  * The settings as they were before the last restore or reset. One file, replaced by the next one, kept in
  * app-private storage that neither cloud backup nor device transfer copies.
  */
-class SettingsSnapshotFile(private val directory: () -> File) {
+class SettingsSnapshotStore(private val directory: () -> File) {
 
     private val gson = Gson()
 
@@ -44,10 +46,13 @@ class SettingsSnapshotFile(private val directory: () -> File) {
     private fun replaceWith(pending: File): Boolean =
         pending.renameTo(file()) || (file().delete() && pending.renameTo(file()))
 
-    private fun decode(source: File): List<BackupPreference> =
-        gson.fromJson(source.readText(), Array<BackupPreference>::class.java).toList()
+    private fun decode(source: File): List<BackupPreference> = gson.fromJson(source.readText(), PREFERENCES_TYPE)
 
     private companion object {
         const val FILE_NAME = "settings_before_restore.json"
+
+        // Two class literals rather than an array class: the persistence gate (S1639) reads the model off a plain
+        // class literal, and the snapshot outlives the build that wrote it, so its model must stay judged.
+        val PREFERENCES_TYPE: Type = TypeToken.getParameterized(List::class.java, BackupPreference::class.java).type
     }
 }

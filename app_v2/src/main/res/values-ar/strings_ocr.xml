@@ -32,4 +32,6 @@
     <string name="translation_started">بدأت الترجمة..</string>
     <string name="translation_target_language">ترجمة إلى</string>
     <string name="ocr_language_assumed_unreadable">النص مكتوب بنظام كتابة لم تُعَدّ له أداة التعرّف، لذلك لا تُعرض أي ترجمة فوق الصورة. اختر اللغة الأصلية في إعدادات الترجمة.</string>
+    <string name="translation_ocr_language">لغة التعرّف على النص</string>
+    <string name="translation_ocr_language_follow_source">نفس اللغة الأصلية</string>
 </resources>

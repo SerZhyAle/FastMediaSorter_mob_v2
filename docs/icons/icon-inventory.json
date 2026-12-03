@@ -1585,6 +1585,14 @@
   },
   {
     "surface": "settings-row",
+    "key": "rowCameraPhotosDest",
+    "feature": "setting_camera_photos_destination_title",
+    "drawable": "ic_resource",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "settings-row",
     "key": "rowCameraToResourceEnabled",
     "feature": "setting_camera_to_resource_enabled_title",
     "drawable": "ic_camera_capture",
@@ -1897,6 +1905,30 @@
   },
   {
     "surface": "settings-row",
+    "key": "rowLinkAutodownloadEnabled",
+    "feature": "link_autodownload_master_label",
+    "drawable": "ic_cloud_download",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "settings-row",
+    "key": "rowLinkAutodownloadOpenInPlayer",
+    "feature": "link_autodownload_open_in_player_label",
+    "drawable": "ic_play",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "settings-row",
+    "key": "rowLinkAutodownloadResource",
+    "feature": "link_autodownload_resource_label",
+    "drawable": "ic_resource",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "settings-row",
     "key": "rowLoadFullSizeImages",
     "feature": "load_full_size_images",
     "drawable": "ic_hd",
@@ -1913,6 +1945,14 @@
   },
   {
     "surface": "settings-row",
+    "key": "rowMicRecordingDest",
+    "feature": "setting_mic_recording_destination_title",
+    "drawable": "ic_resource",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "settings-row",
     "key": "rowMicRecordingEnabled",
     "feature": "settings_mic_recording_enable_title",
     "drawable": "ic_microphone",
@@ -1924,6 +1964,14 @@
     "key": "rowMirror",
     "feature": "mirror_settings_row_title",
     "drawable": "ic_mirror",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "settings-row",
+    "key": "rowMusicSource",
+    "feature": "music_resource_label",
+    "drawable": "ic_resource",
     "assetFormat": "vector",
     "public": true
   },
@@ -2004,6 +2052,14 @@
     "key": "rowSaveAudioMetadataLocally",
     "feature": "save_audio_metadata_locally",
     "drawable": "ic_save",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "settings-row",
+    "key": "rowScreenRecordingDest",
+    "feature": "setting_screen_recording_destination_title",
+    "drawable": "ic_resource",
     "assetFormat": "vector",
     "public": true
   },
@@ -2108,6 +2164,14 @@
     "key": "rowSmartBuffering",
     "feature": "settings_streams_smart_buffering",
     "drawable": "ic_cloud_download",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "settings-row",
+    "key": "rowSnapshotResource",
+    "feature": "video_snapshot_resource_label",
+    "drawable": "ic_resource",
     "assetFormat": "vector",
     "public": true
   },
@@ -2220,6 +2284,14 @@
     "key": "rowVideoFrameCopyToClipboard",
     "feature": "setting_video_frame_copy_to_clipboard_title",
     "drawable": "ic_copy",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "settings-row",
+    "key": "rowVideoRecordingDest",
+    "feature": "setting_video_recording_destination_title",
+    "drawable": "ic_resource",
     "assetFormat": "vector",
     "public": true
   },

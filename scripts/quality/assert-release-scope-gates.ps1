@@ -73,6 +73,10 @@
     Each child runs as its own process so a child `exit` cannot kill this aggregator, and each
     outcome is appended to the gate journal under runner 'assert-release-scope-gates'.
 
+    S5223: the runner and the pre-release device walk never share the host. For the length of its
+    gate loop it marks itself (scripts/devtest/lib/host-load-guard.ps1), and it refuses to start the
+    loop while a walk is running. A -ReuseFinding answer runs no gate and is not refused.
+
 .PARAMETER Json
     Emit the per-gate result set as JSON instead of the human table.
 
@@ -100,7 +104,8 @@
          with the skipped and never with the passed; when every run gate answered that word the
          line reads "assert-release-scope-gates: NOT APPLICABLE (..)".
       1  at least one gate found a defect. The release does not ship until it is fixed.
-      2  cannot verify - a gate script is missing from scripts/quality/.
+      2  cannot verify - a gate script is missing from scripts/quality/, -OnlyGroups names an unknown
+         group, or the pre-release device walk is running on this host.
       Under -OnlyGroups the codes are unchanged; a gate that did not run is neither PASS nor FAIL and
       is reported as SKIPPED.
 
@@ -125,6 +130,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/gate-telemetry.ps1')
 . (Join-Path $PSScriptRoot 'lib/verdict-word.ps1')
+. (Join-Path $PSScriptRoot '../devtest/lib/host-load-guard.ps1')
 # S4488: a release-scope run is a release run - every child below, post-change.ps1 and the fast batch included,
 # resolves to the Release tier even when an agent shell launched this script.
 $env:FMS_TIER = 'Release'
@@ -508,6 +514,15 @@ function Test-GateSelected {
     return $false
 }
 
+# S5223: marked before the walk is looked for, so two starts cannot both pass.
+Set-HostLoadMarker -Role 'release-gates' | Out-Null
+$walk = Get-LiveHostLoadMarker -Role 'device-walk'
+if ($walk) {
+    Clear-HostLoadMarker -Role 'release-gates'
+    Write-Host "assert-release-scope-gates: COULD NOT VERIFY - the pre-release device walk is running on this host (pid $($walk.pid)). The gates would fake ANRs in it; wait for it to finish." -ForegroundColor Red
+    exit 2
+}
+
 $results = [System.Collections.Generic.List[object]]::new()
 $missing = 0
 $skipped = 0
@@ -552,6 +567,7 @@ foreach ($entry in $gates.GetEnumerator()) {
         -Status (($status -eq 'N/A') ? 'SKIP' : $status) -ExitCode $childExit -ElapsedMs ([int]$sw.Elapsed.TotalMilliseconds)
     if ($campaignLibLoaded) { Add-ReleaseCampaignPhase -Name "gate:$($entry.Key)" -State point -ElapsedMs ([long]$sw.ElapsedMilliseconds) -ExitCode $childExit -Detail $status }
 }
+Clear-HostLoadMarker -Role 'release-gates'
 
 if ($Json) {
     [ordered]@{

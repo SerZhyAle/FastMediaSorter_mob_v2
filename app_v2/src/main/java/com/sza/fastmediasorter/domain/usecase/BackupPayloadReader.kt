@@ -1,14 +1,17 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import com.google.gson.Gson
-import com.google.gson.stream.JsonReader
-import com.google.gson.stream.JsonToken
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import com.google.gson.JsonPrimitive
 import com.sza.fastmediasorter.domain.model.BackupPreference
+import com.sza.fastmediasorter.domain.model.SettingsBackupDocument
 import com.sza.fastmediasorter.domain.model.SettingsRestoreException
 import com.sza.fastmediasorter.domain.model.SettingsRestoreFailure
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import java.io.StringReader
+import java.math.BigDecimal
 
 /**
  * Reads a settings backup as untrusted input: the whole document is bounded and checked before any
@@ -16,8 +19,10 @@ import java.io.StringReader
  */
 object BackupPayloadReader {
 
-    const val MAX_BYTES = 32 * 1024 * 1024
-    private const val MAX_DEPTH = 32
+    const val MAX_BYTES = SharedSettingsKeyRegistry.MAX_BACKUP_BYTES
+    private const val MAX_DEPTH = SharedSettingsKeyRegistry.MAX_BACKUP_DEPTH
+    private const val KEY_FORMAT = "format"
+    private const val KEY_VERSION = "version"
 
     fun readText(input: InputStream): String {
         val output = ByteArrayOutputStream()
@@ -28,7 +33,7 @@ object BackupPayloadReader {
             requireSize(output.size().toLong())
             read = input.read(buffer)
         }
-        return output.toString(Charsets.UTF_8.name())
+        return SharedSettingsBackupCodec.decodeUtf8Strict(output.toByteArray())
     }
 
     fun requireSize(bytes: Long) {
@@ -40,22 +45,51 @@ object BackupPayloadReader {
         }
     }
 
-    fun parse(json: String): BackupPayload {
-        checkStructure(json)
-        val payload = runCatching { Gson().fromJson(json, BackupPayload::class.java) }
+    /**
+     * Parses either the shared `sza-settings-backup` envelope or an explicit legacy `BackupPayload`
+     * identified by its integer `version` field (never guessed by JSON structure alone).
+     */
+    fun parseDocument(json: String): SettingsBackupDocument {
+        val clean = SharedSettingsBackupCodec.stripLeadingBom(json)
+        requireSize(clean.toByteArray(Charsets.UTF_8).size.toLong())
+        checkStructure(clean)
+        val root = runCatching { JsonParser.parseString(clean).asJsonObject }
+            .getOrElse { throw damaged("Backup file is not valid JSON", it) }
+
+        return when {
+            root.has(KEY_FORMAT) -> {
+                SettingsBackupDocument.SharedEnvelope(SharedSettingsBackupCodec.parseEnvelope(root))
+            }
+            root.has(KEY_VERSION) -> parseLegacyNative(clean, root)
+            else -> throw damaged("Unrecognized backup format")
+        }
+    }
+
+    private fun parseLegacyNative(
+        clean: String,
+        root: JsonObject
+    ): SettingsBackupDocument.LegacyNative {
+        requireExactLegacyVersion(root.get(KEY_VERSION))
+        val payload = runCatching { Gson().fromJson(clean, BackupPayload::class.java) }
             .getOrElse { throw damaged("Backup file does not match the backup format", it) }
             ?: throw damaged("Backup file is empty")
         requireApplicable(payload)
-        return payload
+        return SettingsBackupDocument.LegacyNative(payload)
     }
+
+    fun parse(json: String): BackupPayload =
+        when (val doc = parseDocument(json)) {
+            is SettingsBackupDocument.LegacyNative -> doc.payload
+            is SettingsBackupDocument.SharedEnvelope ->
+                throw damaged("Expected native BackupPayload format")
+        }
 
     /**
      * Walks the document without building it. Gson keeps the last of two equal names in silence, and a
      * deeply nested document exhausts the stack of a recursive reader, so both are refused here.
      */
     fun checkStructure(json: String) {
-        runCatching { JsonReader(StringReader(json)).use(::walk) }
-            .onFailure { throw it as? SettingsRestoreException ?: damaged("Backup file is not valid JSON", it) }
+        SharedSettingsBackupCodec.checkStrictJsonBounds(json, MAX_DEPTH)
     }
 
     /** The checks every restore path shares, whichever reader produced [payload]. */
@@ -73,33 +107,15 @@ object BackupPayloadReader {
         }
     }
 
-    private fun walk(reader: JsonReader) {
-        reader.isLenient = true
-        val openNames = ArrayDeque<MutableSet<String>>()
-        do {
-            when (reader.peek()) {
-                JsonToken.BEGIN_OBJECT -> {
-                    reader.beginObject()
-                    openNames.addLast(hashSetOf())
-                }
-                JsonToken.BEGIN_ARRAY -> {
-                    reader.beginArray()
-                    openNames.addLast(hashSetOf())
-                }
-                JsonToken.END_OBJECT -> {
-                    reader.endObject()
-                    openNames.removeLast()
-                }
-                JsonToken.END_ARRAY -> {
-                    reader.endArray()
-                    openNames.removeLast()
-                }
-                JsonToken.NAME ->
-                    if (!openNames.last().add(reader.nextName())) throw damaged("Backup file repeats a key")
-                else -> reader.skipValue()
-            }
-            if (openNames.size > MAX_DEPTH) throw damaged("Backup file is nested too deeply")
-        } while (openNames.isNotEmpty())
+    private fun requireExactLegacyVersion(elem: JsonElement?) {
+        val prim = elem as? JsonPrimitive
+        if (prim == null || !prim.isNumber) {
+            throw damaged("Backup file does not match the backup format")
+        }
+        val exact = runCatching { BigDecimal(prim.asString).intValueExact() }.getOrNull()
+        if (exact == null || exact < 1) {
+            throw damaged("Backup file does not match the backup format")
+        }
     }
 
     // Gson bypasses Kotlin's null safety, so an explicit null in the file reaches these fields.

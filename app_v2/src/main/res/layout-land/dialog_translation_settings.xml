@@ -118,7 +118,8 @@
         android:layout_height="wrap_content"
         android:layout_marginBottom="@dimen/margin_tiny"
         android:text="@string/translation_ocr_language"
-        android:textSize="@dimen/resource_card_desc_text_size" />
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body"
+        android:textColor="?android:attr/textColorSecondary" />
 
     <TextView
         android:id="@+id/spinnerOcrLanguage"

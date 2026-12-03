@@ -2,14 +2,17 @@ package com.sza.fastmediasorter.domain.usecase
 
 import android.content.Context
 import androidx.room.withTransaction
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.db.AppDatabase
 import com.sza.fastmediasorter.data.local.db.LauncherCellEntity
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.domain.model.SettingsBackupDocument
 import com.sza.fastmediasorter.domain.model.SettingsRestoreMode
 import com.sza.fastmediasorter.domain.model.SettingsRestorePreview
+import com.sza.fastmediasorter.domain.model.SharedSettingsEnvelope
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
 import com.sza.fastmediasorter.domain.repository.LauncherJournalRepository
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
@@ -20,7 +23,7 @@ import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.util.getPackageInfoCompat
 import com.sza.fastmediasorter.worker.WorkManagerScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -33,6 +36,9 @@ import javax.inject.Inject
  * and saved site authorizations. Shared by the local-file import and Google Drive restore paths.
  * Tolerant of null sections so older (v4) backups apply without throwing. Merge keys per research/03.
  */
+// One collaborator per restored section plus the dispatcher the whole apply is pinned to; a holder object
+// would hide the Hilt wiring without reducing what this applier genuinely depends on.
+@Suppress("LongParameterList")
 class ApplyBackupPayloadUseCase @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val db: AppDatabase,
@@ -42,7 +48,8 @@ class ApplyBackupPayloadUseCase @Inject constructor(
     private val resourceRepository: ResourceRepository,
     private val scheduledOperationRepository: ScheduledOperationRepository,
     private val credentialsRepository: NetworkCredentialsRepository,
-    private val workManagerScheduler: WorkManagerScheduler
+    private val workManagerScheduler: WorkManagerScheduler,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
     data class RestoreSummary(
         val settingsRestored: Boolean,
@@ -56,6 +63,30 @@ class ApplyBackupPayloadUseCase @Inject constructor(
         val launcherCellsRestored: Int = 0,
         val launcherRecentsRestored: Int = 0
     )
+
+    /** What [document] holds and what this device would skip. Changes nothing. */
+    suspend fun preview(document: SettingsBackupDocument): SettingsRestorePreview = when (document) {
+        is SettingsBackupDocument.SharedEnvelope -> preview(document.envelope)
+        is SettingsBackupDocument.LegacyNative -> preview(document.payload)
+    }
+
+    /** What [envelope] holds and what this device would skip. Changes nothing. */
+    fun preview(envelope: SharedSettingsEnvelope): SettingsRestorePreview {
+        val applied = (envelope.settings.size - envelope.unknownEnumKeys.size).coerceAtLeast(0)
+        return SettingsRestorePreview(
+            createdAt = envelope.exportedAt,
+            deviceModel = envelope.producer,
+            appVersionName = "${envelope.versionMajor}.${envelope.versionMinor}",
+            resourceCount = 0,
+            favoritesCount = 0,
+            skippedSettings = envelope.totalSkippedCount,
+            canMerge = true,
+            producer = envelope.producer,
+            appliedSettingsCount = applied,
+            skippedOtherProductExtensions = envelope.skippedOtherProductExtensions,
+            degradedKeysCount = envelope.degradedOrClampedKeys.size
+        )
+    }
 
     /** What [payload] holds and what this device would skip. Changes nothing. */
     suspend fun preview(payload: BackupPayload): SettingsRestorePreview {
@@ -72,6 +103,68 @@ class ApplyBackupPayloadUseCase @Inject constructor(
         )
     }
 
+    /** Applies either a shared `sza-settings-backup` envelope or a legacy native `BackupPayload`. */
+    suspend operator fun invoke(
+        document: SettingsBackupDocument,
+        mode: SettingsRestoreMode = SettingsRestoreMode.REPLACE
+    ): RestoreSummary = when (document) {
+        is SettingsBackupDocument.SharedEnvelope -> applySharedEnvelope(document.envelope, mode)
+        is SettingsBackupDocument.LegacyNative -> invoke(document.payload, mode)
+    }
+
+    /**
+     * Applies a validated `sza-settings-backup` 1.x [envelope] under a verified snapshot and rollback
+     * guard (SETTINGS-BACKUP 0.2 rules 3-4).
+     */
+    suspend fun applySharedEnvelope(
+        envelope: SharedSettingsEnvelope,
+        mode: SettingsRestoreMode = SettingsRestoreMode.REPLACE
+    ): RestoreSummary = withContext(ioDispatcher + NonCancellable) {
+        var appliedLanguage: String? = null
+        rawSettingsRepository.withSettingsRollback {
+            val currentLanguage = LocaleHelper.getLanguage(context)
+            val allowedExtensions = envelope.ownExtensionPreferences
+                .filter { SharedSettingsKeyRegistry.isAllowedInFmsAExtension(it.key) }
+            if (allowedExtensions.isNotEmpty()) {
+                rawSettingsRepository.importAll(allowedExtensions)
+            }
+            settingsRepository.updateSettings { current ->
+                val result = SharedSettingsMapper.applySharedSettings(
+                    settingsMap = envelope.settings,
+                    currentSettings = current,
+                    currentLanguage = currentLanguage,
+                    mode = mode
+                )
+                appliedLanguage = result.language
+                result.settings
+            }
+            if (!settingsRepository.getSettings().first().enableStatistics) {
+                setStatisticsCollectionEnabled(false)
+            }
+        }
+        appliedLanguage?.takeIf { it != LocaleHelper.getLanguage(context) }?.let { lang ->
+            Timber.d("ApplySharedEnvelope: applying interface language %s", lang)
+            LocaleHelper.applyLanguageLive(context, lang)
+        }
+        Timber.i(
+            "ApplySharedEnvelope done: producer=%s mode=%s applied=%d skipped=%d",
+            envelope.producer,
+            mode,
+            envelope.settings.size,
+            envelope.totalSkippedCount
+        )
+        RestoreSummary(
+            settingsRestored = true,
+            resourcesAdded = 0,
+            resourcesUpdated = 0,
+            resourcesNeedingAuth = 0,
+            credentialsRestored = 0,
+            favoritesAdded = 0,
+            favoritesSkipped = 0,
+            scheduledOpsAdded = 0
+        )
+    }
+
     /**
      * Applies [payload] whole or not at all: the Room commit is the last step that can fail, and the settings
      * and site sessions written before it are returned when it does.
@@ -79,7 +172,7 @@ class ApplyBackupPayloadUseCase @Inject constructor(
     suspend operator fun invoke(
         payload: BackupPayload,
         mode: SettingsRestoreMode = SettingsRestoreMode.REPLACE
-    ): RestoreSummary = withContext(Dispatchers.IO + NonCancellable) {
+    ): RestoreSummary = withContext(ioDispatcher + NonCancellable) {
         // S0727: restores via Room/DataStore are main-safe, but the Google Drive restore path may call
         // this off a Main coroutine; pin the whole apply to IO so no caller blocks the UI thread.
         // Not cancellable: see withSettingsRollback, whose reason also covers the steps after it.

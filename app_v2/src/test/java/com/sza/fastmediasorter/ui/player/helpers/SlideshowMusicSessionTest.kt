@@ -5,6 +5,10 @@ import com.sza.fastmediasorter.domain.model.MediaType
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -22,7 +26,7 @@ class SlideshowMusicSessionTest {
         var prepareGate: CompletableDeferred<Unit>? = null
         val loaded = mutableListOf<String>()
         var looping = false
-        var sounding = false
+        var soundOn = false
         var unloads = 0
         var shownName: String? = null
         val failures = mutableListOf<SlideshowMusicFailure>()
@@ -40,12 +44,12 @@ class SlideshowMusicSessionTest {
         }
 
         override fun setSounding(sounding: Boolean) {
-            this.sounding = sounding
+            soundOn = sounding
         }
 
         override fun unload() {
             unloads++
-            sounding = false
+            soundOn = false
         }
 
         override fun showTrack(name: String?) {
@@ -58,7 +62,15 @@ class SlideshowMusicSessionTest {
     }
 
     private val backend = FakeBackend()
-    private val session = SlideshowMusicSession(backend, CoroutineScope(Dispatchers.Unconfined), Random(SEED))
+    private val scope = CoroutineScope(Dispatchers.Unconfined)
+    private val session = SlideshowMusicSession(backend, scope, Random(SEED))
+
+    // The session launches its loads here; joining after each test keeps a load left suspended
+    // from outliving the test that started it.
+    @After
+    fun tearDown() {
+        runBlocking { scope.coroutineContext.job.cancelAndJoin() }
+    }
 
     private fun track(name: String) = MediaFile(
         name = "$name.mp3",
@@ -74,7 +86,7 @@ class SlideshowMusicSessionTest {
     fun `a running slideshow plays a track and names it`() {
         backend.source = listOf(track("a"), track("b"))
         play()
-        assertTrue(backend.sounding)
+        assertTrue(backend.soundOn)
         assertEquals(backend.loaded.single().substringAfterLast('/').substringBeforeLast('.'), backend.shownName)
         assertFalse(backend.looping)
     }
@@ -127,7 +139,7 @@ class SlideshowMusicSessionTest {
         play()
         assertEquals(2, backend.loaded.size)
         assertEquals(listOf(SlideshowMusicFailure.ALL_TRACKS_FAILED), backend.failures)
-        assertFalse(backend.sounding)
+        assertFalse(backend.soundOn)
     }
 
     @Test
@@ -154,7 +166,7 @@ class SlideshowMusicSessionTest {
         session.skip()
         assertEquals(1, backend.loaded.size)
         assertEquals(1, backend.unloads)
-        assertFalse(backend.sounding)
+        assertFalse(backend.soundOn)
         assertNull(backend.shownName)
     }
 
@@ -166,10 +178,10 @@ class SlideshowMusicSessionTest {
         play()
         session.update(SOURCE_ID, maySound = false)
         gate.complete(Unit)
-        assertFalse(backend.sounding)
+        assertFalse(backend.soundOn)
         assertNull(backend.shownName)
         play()
-        assertTrue(backend.sounding)
+        assertTrue(backend.soundOn)
         assertEquals("a", backend.shownName)
     }
 

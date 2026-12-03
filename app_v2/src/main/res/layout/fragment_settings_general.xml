@@ -1236,15 +1236,15 @@
                             app:str_title="@string/settings_statistics_collection_title"
                             app:str_subtitle="@string/settings_statistics_collection_summary" />
 
-                        <!-- S0499: dashboard entry. Visibility stays bound to the toggle above in
-                             GeneralSettingsViewSetupHelper (GONE while off).
+                        <!-- S0499: dashboard entry. Always visible, independent of the toggle above:
+                             session count and active time are always-on baseline facts the dashboard
+                             must show even with detailed collection off (USAGE-STATISTICS rule 2).
                              S0567: unified to SettingsSelectionRow (leading history icon + chevron). -->
                         <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                             android:id="@+id/rowOpenStatistics"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/margin_small"
-                            android:visibility="gone"
                             app:ssr_icon="@drawable/ic_history"
                             app:ssr_title="@string/settings_statistics_open"
                             app:ssr_navMode="true" />

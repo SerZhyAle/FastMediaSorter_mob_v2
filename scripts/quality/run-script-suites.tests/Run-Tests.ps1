@@ -392,7 +392,9 @@ try {
         ($t4.Code -eq 0 -and $t4.Text -match 'slowdir\.tests' -and $t4.Text -match "1 of 1 selected suite\(s\) declare '# Tier: release'") `
         "exit $($t4.Code); text: $($t4.Text)"
 
-    $t5 = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/alpha.ps1", '-Tier', 'Fast')
+    # -NoCache: the cache cases above leave a recorded pass for alpha, and this case judges the tier
+    # selection alone - a cached PASS is not a skip, but it prints no suite output to prove execution.
+    $t5 = Invoke-Runner @('-Root', $fixtureRoot, '-ChangedFiles', "$fixtureRel/alpha.ps1", '-Tier', 'Fast', '-NoCache')
     Assert-That 'T5 a suite without the declaration still executes under the fast tier' `
         ($t5.Code -eq 0 -and $t5.Text -match 'fixture suite alpha reporting') `
         "exit $($t5.Code); text: $($t5.Text)"

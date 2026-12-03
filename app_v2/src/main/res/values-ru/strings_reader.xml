@@ -89,7 +89,7 @@
     <string name="pdf_export_pages_hint">Страницы, например 1-3, 5</string>
     <string name="pdf_export_pages_invalid">Укажите номера страниц от 1 до %1$d, например 1-3, 5</string>
     <string name="pdf_links_need_android_15">Ссылки внутри страниц PDF открываются на Android 15 и новее</string>
-    <string name="search_options">Параметры поиска</string>
+    <string name="search_options">Настроить параметры поиска</string>
     <string name="search_option_regex">Регулярное выражение</string>
     <string name="search_option_whole_word">Только целые слова</string>
     <string name="search_option_invalid_regex">Неверное выражение</string>

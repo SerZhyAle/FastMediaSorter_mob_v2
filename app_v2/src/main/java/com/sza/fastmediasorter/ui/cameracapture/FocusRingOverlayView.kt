@@ -12,6 +12,8 @@ import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.util.AnimationIntent
+import com.sza.fastmediasorter.core.util.AnimationPolicy
 
 /**
  * Lightweight tap-to-focus confirmation affordance: draws a short-lived focus ring at the tapped
@@ -33,7 +35,7 @@ class FocusRingOverlayView @JvmOverloads constructor(
     private var centerX = 0f
     private var centerY = 0f
     private var ringRadius = 0f
-    private var fadeAnimator: ValueAnimator? = null
+    private var fadeAnimator: Animator? = null
     private val startFadeRunnable = Runnable { beginFadeOut() }
 
     init {
@@ -52,13 +54,13 @@ class FocusRingOverlayView @JvmOverloads constructor(
         fadeAnimator = null
         ringPaint.alpha = MAX_ALPHA
         invalidate()
-        // Hold timing via postDelayed instead of ValueAnimator.startDelay so the ring still shows
+        // Hold timing via postDelayed instead of the animator's start delay so the ring still shows
         // for HOLD_DURATION_MS when system animations are disabled (animator_duration_scale == 0).
         postDelayed(startFadeRunnable, HOLD_DURATION_MS)
     }
 
     private fun beginFadeOut() {
-        if (animatorsDisabled()) {
+        if (animatorsDisabled() || !AnimationPolicy.mayAnimate(AnimationIntent.FUNCTIONAL)) {
             ringPaint.alpha = 0
             invalidate()
             return

@@ -903,7 +903,7 @@
     <string name="wear_filedo_result_not_viewable">La montre n\'ouvre pas ce type de fichier.</string>
     <string name="wear_filedo_remember">Mémoriser le mot de passe</string>
     <string name="wear_filedo_remembered_forgotten">Le mot de passe enregistré ne convenait pas et a été oublié. Saisissez le mot de passe.</string>
-    <string name="wear_water_flashlight_exit_hint">Verrouillé. Balayez 3 fois rapidement vers l\'arrière pour quitter</string>
+    <string name="wear_water_flashlight_exit_hint">Verrouillé. Maintenez ou pressez un bouton de la montre pour quitter</string>
     <string name="wear_complication_last_resource_a11y">Dernière ressource : %1$s</string>
     <string name="wear_complication_now_playing_a11y">Lecture : %1$s</string>
     <string name="wear_complication_last_played_a11y">Dernière lecture : %1$s</string>
@@ -1101,17 +1101,26 @@
     <string name="wear_scheduled_message_channel_name">Messages programmés</string>
     <string name="wear_audio_fetching">Chargement de la piste..</string>
     <string name="wear_stream_ended">Ce flux n\'est plus à l\'antenne. Réessayez quand il reprendra.</string>
-    <string name="wear_tourist_lock_exit_hint">Verrouillé. Balayez 3 fois vite vers l\'arrière pour déverrouiller</string>
+    <string name="wear_tourist_lock_exit_hint">Verrouillé. Maintenez ou pressez un bouton de la montre pour déverrouiller</string>
     <string name="wear_broadcast_waiting_until">La diffusion n\'a pas encore commencé. Le lien fonctionne jusqu\'à %1$s</string>
     <string name="wear_broadcast_started">La diffusion a commencé</string>
     <string name="wear_broadcast_expired">Ce lien ne fonctionne plus</string>
     <string name="wear_broadcast_play">Lire</string>
     <string name="wear_tourist_no_fix_approximate">Recherche de la position..</string>
     <string name="wear_tourist_precise_needed">Position précise requise</string>
+    <string name="wear_complication_face_slot_5_label">Bouton du cadran 5</string>
+    <string name="wear_complication_face_slot_6_label">Bouton du cadran 6</string>
     <string name="about_app_description">Parcourez et lisez photos, vidéos et musique sur votre montre.</string>
     <string name="about_author_line">Auteur : %1$s</string>
     <string name="about_official_site">Site officiel</string>
     <string name="about_help">Aide</string>
     <string name="about_phone_app_mention">Application pour téléphone : Fast Media Sorter &amp; Organizer, pour Android.</string>
     <string name="about_watch_face_mention">Cadran : FastMediaSorter, pour Wear OS 6 et versions ultérieures.</string>
+    <string name="wear_tourist_detail_max_speed">Max : %1$s %2$s</string>
+    <string name="wear_sos_flashing_notice">Les modes lumineux clignotent fort. Évitez-les si la lumière clignotante peut provoquer des crises.</string>
+    <string name="wear_sos_no_responders">Son et lumière uniquement. Les secours ne sont pas appelés.</string>
+    <string name="wear_sos_sound_unavailable">Son indisponible sur cette montre. La lumière fonctionne.</string>
+    <string name="phone_resource_pin_locked">Verrouillé par PIN</string>
+    <string name="system_info_state_expanded">Développé</string>
+    <string name="system_info_state_collapsed">Réduit</string>
 </resources>

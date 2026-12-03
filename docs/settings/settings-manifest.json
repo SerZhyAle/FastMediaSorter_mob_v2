@@ -391,56 +391,6 @@
       "titleUk": "Скинути налаштування управління"
     },
     {
-      "key": "btnSelectCameraPhotosDest",
-      "sectionId": "destinations",
-      "destination": "OPERATIONS",
-      "layout": "fragment_settings_destinations",
-      "kind": "BUTTON",
-      "titleEn": "Select resource..",
-      "titleRu": "Выбрать ресурс..",
-      "titleUk": "Вибрати ресурс.."
-    },
-    {
-      "key": "btnSelectLinkAutodownloadResource",
-      "sectionId": "destinations",
-      "destination": "OPERATIONS",
-      "layout": "fragment_settings_destinations",
-      "kind": "BUTTON",
-      "titleEn": "Select resource..",
-      "titleRu": "Выбрать ресурс..",
-      "titleUk": "Вибрати ресурс.."
-    },
-    {
-      "key": "btnSelectMicRecordingDest",
-      "sectionId": "destinations",
-      "destination": "OPERATIONS",
-      "layout": "fragment_settings_destinations",
-      "kind": "BUTTON",
-      "titleEn": "Select resource..",
-      "titleRu": "Выбрать ресурс..",
-      "titleUk": "Вибрати ресурс.."
-    },
-    {
-      "key": "btnSelectScreenRecordingDest",
-      "sectionId": "destinations",
-      "destination": "OPERATIONS",
-      "layout": "fragment_settings_destinations",
-      "kind": "BUTTON",
-      "titleEn": "Select resource..",
-      "titleRu": "Выбрать ресурс..",
-      "titleUk": "Вибрати ресурс.."
-    },
-    {
-      "key": "btnSelectVideoRecordingDest",
-      "sectionId": "destinations",
-      "destination": "OPERATIONS",
-      "layout": "fragment_settings_destinations",
-      "kind": "BUTTON",
-      "titleEn": "Select resource..",
-      "titleRu": "Выбрать ресурс..",
-      "titleUk": "Вибрати ресурс.."
-    },
-    {
       "key": "btnWearCompanion",
       "sectionId": "destinations",
       "destination": "OPERATIONS",
@@ -699,6 +649,16 @@
       "titleEn": "Open captured photo for editing",
       "titleRu": "Открывать снятое фото для редактирования",
       "titleUk": "Відкривати зняте фото для редагування"
+    },
+    {
+      "key": "rowCameraPhotosDest",
+      "sectionId": "destinations",
+      "destination": "OPERATIONS",
+      "layout": "fragment_settings_destinations",
+      "kind": "SELECTION_ROW",
+      "titleEn": "Camera photos destination",
+      "titleRu": "Ресурс для фото с камеры",
+      "titleUk": "Ресурс для фото з камери"
     },
     {
       "key": "rowCameraToResourceEnabled",
@@ -1001,6 +961,16 @@
       "titleUk": "Відкривати завантажене у плеєрі"
     },
     {
+      "key": "rowLinkAutodownloadResource",
+      "sectionId": "destinations",
+      "destination": "OPERATIONS",
+      "layout": "fragment_settings_destinations",
+      "kind": "SELECTION_ROW",
+      "titleEn": "Download destination resource",
+      "titleRu": "Ресурс для закачки",
+      "titleUk": "Ресурс для завантаження"
+    },
+    {
       "key": "rowMicRecordingAskFilename",
       "sectionId": "destinations",
       "destination": "OPERATIONS",
@@ -1009,6 +979,16 @@
       "titleEn": "Ask for filename",
       "titleRu": "Спрашивать имя файла",
       "titleUk": "Запитувати ім'я файлу"
+    },
+    {
+      "key": "rowMicRecordingDest",
+      "sectionId": "destinations",
+      "destination": "OPERATIONS",
+      "layout": "fragment_settings_destinations",
+      "kind": "SELECTION_ROW",
+      "titleEn": "Microphone recordings destination",
+      "titleRu": "Ресурс для записей с микрофона",
+      "titleUk": "Ресурс для записів з мікрофона"
     },
     {
       "key": "rowMicRecordingEnabled",
@@ -1081,6 +1061,16 @@
       "titleUk": "Продовжувати відтворення при наступному запуску"
     },
     {
+      "key": "rowScreenRecordingDest",
+      "sectionId": "destinations",
+      "destination": "OPERATIONS",
+      "layout": "fragment_settings_destinations",
+      "kind": "SELECTION_ROW",
+      "titleEn": "Screen recordings destination",
+      "titleRu": "Ресурс для записей экрана",
+      "titleUk": "Ресурс для записів екрана"
+    },
+    {
       "key": "rowScreenRecordingEnabled",
       "sectionId": "destinations",
       "destination": "OPERATIONS",
@@ -1129,6 +1119,16 @@
       "titleEn": "Open recorded video in player",
       "titleRu": "Открывать записанное видео в плеере",
       "titleUk": "Відкривати записане відео у плеєрі"
+    },
+    {
+      "key": "rowVideoRecordingDest",
+      "sectionId": "destinations",
+      "destination": "OPERATIONS",
+      "layout": "fragment_settings_destinations",
+      "kind": "SELECTION_ROW",
+      "titleEn": "Video recordings destination",
+      "titleRu": "Ресурс для записи видео",
+      "titleUk": "Ресурс для запису відео"
     },
     {
       "key": "rowWatchCameraStandby",
@@ -1616,9 +1616,9 @@
       "destination": "GENERAL",
       "layout": "fragment_settings_general",
       "kind": "BUTTON",
-      "titleEn": "SET default settings",
-      "titleRu": "СБРОС настроек",
-      "titleUk": "СКИД налаштувань"
+      "titleEn": "Reset all settings",
+      "titleRu": "Сбросить все настройки",
+      "titleUk": "Скинути всі налаштування"
     },
     {
       "key": "btnResetSmbConnections",
@@ -1627,7 +1627,7 @@
       "layout": "fragment_settings_general",
       "kind": "BUTTON",
       "titleEn": "Reset SMB",
-      "titleRu": "СБРОС SMB",
+      "titleRu": "Сбросить SMB",
       "titleUk": "Скинути SMB"
     },
     {
@@ -2511,16 +2511,6 @@
       "titleUk": "Змінити панель швидкого доступу"
     },
     {
-      "key": "btnSelectScreenshotDestination",
-      "sectionId": "gestures",
-      "destination": "OPERATIONS",
-      "layout": "dialog_edge_gesture_config",
-      "kind": "BUTTON",
-      "titleEn": "Select resource..",
-      "titleRu": "Выбрать ресурс..",
-      "titleUk": "Вибрати ресурс.."
-    },
-    {
       "key": "headerEdgeGestureGeneral",
       "sectionId": "gestures",
       "destination": "OPERATIONS",
@@ -2781,6 +2771,16 @@
       "titleUk": "Програма для запуску"
     },
     {
+      "key": "rowScreenshotDestination",
+      "sectionId": "gestures",
+      "destination": "OPERATIONS",
+      "layout": "dialog_edge_gesture_config",
+      "kind": "SELECTION_ROW",
+      "titleEn": "Save screenshots to..",
+      "titleRu": "Загружать скриншоты в..",
+      "titleUk": "Завантажувати знімки до.."
+    },
+    {
       "key": "rowZoneLeftBottomEnabled",
       "sectionId": "gestures",
       "destination": "OPERATIONS",
@@ -2861,16 +2861,6 @@
       "titleUk": "Показувати смугу жесту"
     },
     {
-      "key": "btnSelectMusicSource",
-      "sectionId": "images",
-      "destination": "MEDIA",
-      "layout": "fragment_settings_images",
-      "kind": "BUTTON",
-      "titleEn": "Select music resource",
-      "titleRu": "Выбрать ресурс с музыкой",
-      "titleUk": "Вибрати ресурс з музикою"
-    },
-    {
       "key": "btnSetDefaultImageViewer",
       "sectionId": "images",
       "destination": "MEDIA",
@@ -2939,6 +2929,16 @@
       "titleEn": "Load images at full resolution",
       "titleRu": "Загружать изображения полностью",
       "titleUk": "Завантажувати зображення повністю"
+    },
+    {
+      "key": "rowMusicSource",
+      "sectionId": "images",
+      "destination": "MEDIA",
+      "layout": "fragment_settings_images",
+      "kind": "SELECTION_ROW",
+      "titleEn": "Background music resource",
+      "titleRu": "Ресурс бэкграунд музыки",
+      "titleUk": "Ресурс фонової музики"
     },
     {
       "key": "rowSlideshowBackgroundMusic",
@@ -4151,16 +4151,6 @@
       "titleUk": "Результат перекладу в блоках"
     },
     {
-      "key": "btnSelectSnapshotResource",
-      "sectionId": "video",
-      "destination": "MEDIA",
-      "layout": "fragment_settings_video",
-      "kind": "BUTTON",
-      "titleEn": "Select Destination Resource",
-      "titleRu": "Выбрать ресурс-назначение",
-      "titleUk": "Вибрати ресурс-призначення"
-    },
-    {
       "key": "btnSetDefaultVideoPlayer",
       "sectionId": "video",
       "destination": "MEDIA",
@@ -4199,6 +4189,16 @@
       "titleEn": "Show video thumbnails",
       "titleRu": "Показывать миниатюры видеофайлов",
       "titleUk": "Показувати мініатюри відеофайлів"
+    },
+    {
+      "key": "rowSnapshotResource",
+      "sectionId": "video",
+      "destination": "MEDIA",
+      "layout": "fragment_settings_video",
+      "kind": "SELECTION_ROW",
+      "titleEn": "Resource for saving frames",
+      "titleRu": "Ресурс для сохранения кадров",
+      "titleUk": "Ресурс для збереження кадрів"
     },
     {
       "key": "rowSupportVideos",

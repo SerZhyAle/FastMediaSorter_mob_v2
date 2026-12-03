@@ -1,7 +1,7 @@
 package com.sza.fastmediasorter.ui.player
 
-import com.sza.fastmediasorter.data.util.StreamAddressSchemes
 import com.sza.fastmediasorter.domain.model.StereoMode
+import com.sza.fastmediasorter.domain.streams.StreamAddressSchemes
 import timber.log.Timber
 import java.io.File
 import java.io.RandomAccessFile

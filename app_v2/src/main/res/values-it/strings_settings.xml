@@ -301,4 +301,7 @@
     <string name="drive_channel_send_waiting_any">In attesa che uno dei tuoi dispositivi lo riceva tramite Google Drive.</string>
     <string name="drive_channel_consent_required">Google Drive non ha ancora assegnato a questa app una cartella propria. Consentilo per inviare e ricevere file tra i tuoi dispositivi. Non è stato eliminato nulla.</string>
     <string name="drive_channel_consent_allow">Consenti</string>
+    <string name="settings_profile_confirm_title">Passare al profilo \"%1$s\"?</string>
+    <string name="settings_profile_confirm_apply">Cambia</string>
+    <string name="setting_video_recording_destination_default_camera">Predefinito: se la risorsa attuale non è disponibile, la cartella della fotocamera del dispositivo</string>
 </resources>

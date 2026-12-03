@@ -24,12 +24,12 @@ import com.sza.fastmediasorter.core.playback.resilience.StreamFailureClass
 import com.sza.fastmediasorter.core.playback.resilience.StreamVideoFailure
 import com.sza.fastmediasorter.core.playback.resilience.StreamVideoRetryDecision
 import com.sza.fastmediasorter.core.playback.resilience.StreamVideoRetryPolicy
-import com.sza.fastmediasorter.data.util.StreamAddressSchemes
 import com.sza.fastmediasorter.di.PlayerStreamPlaybackEntryPoint
 import com.sza.fastmediasorter.di.StreamQualityMemoryEntryPoint
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackPairs
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSessions
 import com.sza.fastmediasorter.domain.player.BroadcastStopSignal
+import com.sza.fastmediasorter.domain.streams.StreamAddressSchemes
 import com.sza.fastmediasorter.domain.usecase.streams.ResolveBroadcastPlaybackUseCase.Playback
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import com.sza.fastmediasorter.ui.player.VideoTrackSelectionManager

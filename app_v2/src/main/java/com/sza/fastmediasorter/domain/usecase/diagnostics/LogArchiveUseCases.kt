@@ -3,9 +3,10 @@ package com.sza.fastmediasorter.domain.usecase.diagnostics
 import android.content.Context
 import android.net.Uri
 import com.sza.fastmediasorter.core.di.IoDispatcher
-import com.sza.fastmediasorter.core.logging.LogArchive
 import com.sza.fastmediasorter.core.logging.LogExportHelper
 import com.sza.fastmediasorter.core.logging.LoggingHelper
+import com.sza.fastmediasorter.domain.model.diagnostics.LogArchiveBuildResult
+import com.sza.fastmediasorter.domain.model.diagnostics.LogEntryPreview
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -15,17 +16,6 @@ import java.io.IOException
 import java.io.InputStream
 import java.util.zip.ZipFile
 import javax.inject.Inject
-
-/** Outcome of packing the log set for the pre-send review; an empty set and a failed build stay apart. */
-sealed interface LogArchiveBuildResult {
-    /** [uri] is the content:// address another app reads the archive through; null sends text only. */
-    data class Built(val archive: LogArchive, val uri: Uri?) : LogArchiveBuildResult
-    data object NoLogs : LogArchiveBuildResult
-    data object Failed : LogArchiveBuildResult
-}
-
-/** The text of one archive entry; [partial] says only its end is shown. */
-data class LogEntryPreview(val text: String, val partial: Boolean)
 
 /** S5133: packs the log archive the review screen shows and hands off, off the main thread. */
 class BuildLogArchiveUseCase @Inject constructor(

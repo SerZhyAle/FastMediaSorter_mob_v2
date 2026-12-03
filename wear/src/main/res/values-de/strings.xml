@@ -903,7 +903,7 @@
     <string name="wear_filedo_result_not_viewable">Die Uhr öffnet diese Art von Datei nicht.</string>
     <string name="wear_filedo_remember">Passwort merken</string>
     <string name="wear_filedo_remembered_forgotten">Das gespeicherte Passwort passte nicht und wurde vergessen. Gib das Passwort ein.</string>
-    <string name="wear_water_flashlight_exit_hint">Gesperrt. Zum Beenden 3-mal schnell zurückwischen</string>
+    <string name="wear_water_flashlight_exit_hint">Gesperrt. Zum Beenden eine Uhrentaste halten oder drücken</string>
     <string name="wear_complication_last_resource_a11y">Letzte Ressource: %1$s</string>
     <string name="wear_complication_now_playing_a11y">Wiedergabe: %1$s</string>
     <string name="wear_complication_last_played_a11y">Zuletzt abgespielt: %1$s</string>
@@ -1098,17 +1098,25 @@
     <string name="wear_scheduled_message_channel_name">Geplante Nachrichten</string>
     <string name="wear_audio_fetching">Titel wird geladen..</string>
     <string name="wear_stream_ended">Dieser Stream ist nicht mehr auf Sendung. Versuche es erneut, wenn er wieder startet.</string>
-    <string name="wear_tourist_lock_exit_hint">Gesperrt. Zum Entsperren dreimal schnell zurückwischen</string>
+    <string name="wear_tourist_lock_exit_hint">Gesperrt. Zum Entsperren eine Uhrentaste halten oder drücken</string>
     <string name="wear_broadcast_waiting_until">Die Übertragung hat noch nicht begonnen. Der Link funktioniert bis %1$s</string>
     <string name="wear_broadcast_started">Die Übertragung hat begonnen</string>
     <string name="wear_broadcast_expired">Dieser Link funktioniert nicht mehr</string>
     <string name="wear_broadcast_play">Abspielen</string>
     <string name="wear_tourist_no_fix_approximate">Standort wird gesucht..</string>
     <string name="wear_tourist_precise_needed">Genauer Standort nötig</string>
+    <string name="wear_complication_face_slot_5_label">Zifferblatttaste 5</string>
+    <string name="wear_complication_face_slot_6_label">Zifferblatttaste 6</string>
     <string name="about_app_description">Fotos, Videos und Musik auf der Uhr durchsuchen und abspielen.</string>
     <string name="about_author_line">Autor: %1$s</string>
     <string name="about_official_site">Offizielle Website</string>
     <string name="about_help">Hilfe</string>
     <string name="about_phone_app_mention">Handy-App: Fast Media Sorter &amp; Organizer für Android.</string>
     <string name="about_watch_face_mention">Zifferblatt: FastMediaSorter für Wear OS 6 und neuer.</string>
+    <string name="wear_sos_flashing_notice">Lichtmodi blinken hell. Meide sie, wenn Blinklicht Anfälle auslösen kann.</string>
+    <string name="wear_sos_no_responders">Nur Ton und Licht. Der Notruf wird nicht kontaktiert.</string>
+    <string name="wear_sos_sound_unavailable">Ton auf dieser Uhr nicht verfügbar. Licht funktioniert.</string>
+    <string name="phone_resource_pin_locked">Mit PIN gesperrt</string>
+    <string name="system_info_state_expanded">Ausgeklappt</string>
+    <string name="system_info_state_collapsed">Eingeklappt</string>
 </resources>

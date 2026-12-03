@@ -39,7 +39,7 @@
     <string name="import_fav_result_skipped">छोड़ा गया: %d</string>
     <string name="import_fav_result_unresolved">अनसुलझा: %d</string>
     <string name="import_fav_success_title">आयात पूर्ण</string>
-    <string name="import_file_not_found">फ़ाइल नहीं मिली। कृपया FastMediaSorter_export.xml फ़ाइल को डाउनलोड फ़ोल्डर में रखें।</string>
+    <string name="import_file_not_found">फ़ाइल नहीं मिली। कृपया FastMediaSorter_backup.json को Downloads फ़ोल्डर में रखें</string>
     <string name="import_method_title">सेटिंग आयात करना</string>
     <string name="import_settings">फ़ाइल से सेटिंग्स आयात करें</string>
     <string name="import_settings_confirm_message">इंपोर्ट करने से मौजूदा सेटिंग्स के मान ओवरराइट हो जाएंगे। जारी रखें?</string>
@@ -51,15 +51,15 @@
     <string name="export_fav_share_failed">पसंदीदा फ़ाइल साझा करने में विफल</string>
     <string name="export_fav_success_message">पसंदीदा आइटम सफलतापूर्वक निर्यात हो गए।</string>
     <string name="export_fav_success_title">निर्यात पूर्ण</string>
-    <string name="export_import_file_info">फ़ाइल का उपयोग किया जा रहा है: Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_import_file_info">उपयोग हो रही फ़ाइल: Downloads/FastMediaSorter_backup.json</string>
     <string name="export_logs">डिबग लॉग निर्यात करें</string>
     <string name="export_logs_no_files">निर्यात के लिए कोई लॉग फ़ाइल उपलब्ध नहीं है</string>
     <string name="export_logs_no_share_target">लॉग संग्रह साझा करने के लिए कोई ऐप उपलब्ध नहीं है</string>
     <string name="export_logs_subject">Fast Media Sorter &amp; Organizer डीबग लॉग</string>
     <string name="export_settings">सभी सेटिंग्स को फ़ाइल में निर्यात करें</string>
-    <string name="export_settings_confirm_message">क्या वर्तमान सेटिंग्स के साथ एक निर्यात फ़ाइल बनानी है?</string>
+    <string name="export_settings_confirm_message">मौजूदा सेटिंग्स से निर्यात फ़ाइल बनाएँ? नेटवर्क पासवर्ड, SSH कुंजियाँ, साइट साइन-इन और स्रोत PIN शामिल नहीं हैं - पुनर्स्थापना के बाद आपको इन्हें फिर से दर्ज करना होगा।</string>
     <string name="export_settings_confirm_title">निर्यात सेटिंग्स</string>
-    <string name="export_success">सेटिंग्स Downloads/FastMediaSorter_export.xml में एक्सपोर्ट कर दी गई हैं।</string>
+    <string name="export_success">सेटिंग्स Downloads/FastMediaSorter_backup.json में निर्यात की गईं</string>
     <string name="delete">मिटाना</string>
     <string name="delete_action_cannot_be_undone_title">इस एक्शन को वापस नहीं किया जा सकता</string>
     <string name="delete_by_size_analyze">विश्लेषण करें</string>
@@ -138,4 +138,17 @@
     <string name="undo_folder_copy_done">प्रतियाँ हटा दी गईं।</string>
     <string name="undo_mixed_move_started">फ़ोल्डर वापस ले जाए जा रहे हैं, %1$d फ़ाइलें बहाल की जा रही हैं..</string>
     <string name="undo_mixed_copy_done">प्रतियाँ हटाई गईं: %1$d फ़ाइलें, %2$d फ़ोल्डर।</string>
+    <string name="export_replace_confirm_title">मौजूदा बैकअप बदलें?</string>
+    <string name="export_replace_confirm_message">Downloads में FastMediaSorter_backup.json पहले से मौजूद है। निर्यात करने पर वह बदल जाएगी, और पुरानी कॉपी वापस नहीं लाई जा सकती।</string>
+    <string name="export_replace_confirm_action">बदलें</string>
+    <string name="restore_preview_message">बैकअप की तारीख: %1$s\nडिवाइस: %2$s\nसंसाधन: %3$d\nपसंदीदा: %4$d\nसेटिंग्स जिन्हें यह डिवाइस छोड़ देगा: %5$d\n\nसंसाधन और पसंदीदा आपके मौजूदा आइटम में जोड़े जाएँगे।\n\nबदलें: सभी सेटिंग्स और होम स्क्रीन लेआउट बैकअप से लिए जाएँगे।</string>
+    <string name="restore_preview_merge">मर्ज करें: केवल बैकअप में सहेजी गई सेटिंग्स बदलती हैं। आपका होम स्क्रीन लेआउट बना रहता है।</string>
+    <string name="restore_mode_merge">मर्ज करें</string>
+    <string name="import_previous_settings">पिछली पुनर्स्थापना या रीसेट से पहले की सेटिंग्स</string>
+    <string name="restore_error_too_large">यह बैकअप फ़ाइल बहुत बड़ी है। कुछ भी नहीं बदला गया।</string>
+    <string name="restore_error_damaged">यह बैकअप फ़ाइल क्षतिग्रस्त है। कुछ भी नहीं बदला गया।</string>
+    <string name="restore_error_newer_version">यह बैकअप ऐप के नए वर्शन से बनाया गया था। ऐप अपडेट करें और फिर से कोशिश करें।</string>
+    <string name="restore_error_snapshot">पहले आपकी मौजूदा सेटिंग्स सहेजी नहीं जा सकीं, इसलिए कुछ भी नहीं बदला गया। थोड़ी जगह खाली करें और फिर से कोशिश करें।</string>
+    <string name="restore_error_rollback">बदलाव विफल रहा, और हो सकता है कि कुछ सेटिंग्स अब अलग हों। उन्हें वापस पाने के लिए, पिछली पुनर्स्थापना से पहले की सेटिंग्स आयात करें।</string>
+    <string name="restore_preview_secrets_excluded">पुनर्स्थापित नहीं हुए: नेटवर्क पासवर्ड, SSH कुंजियाँ, साइट साइन-इन और स्रोत PIN। उन्हें फिर से दर्ज करें; सुरक्षित स्रोत का PIN सेट होने तक वह लॉक रहता है।</string>
 </resources>

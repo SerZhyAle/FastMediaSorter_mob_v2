@@ -903,7 +903,7 @@
     <string name="wear_filedo_result_not_viewable">ঘড়িটি এই ধরনের ফাইল খোলে না।</string>
     <string name="wear_filedo_remember">পাসওয়ার্ড মনে রাখুন</string>
     <string name="wear_filedo_remembered_forgotten">সংরক্ষিত পাসওয়ার্ড মেলেনি এবং ভুলে যাওয়া হয়েছে। পাসওয়ার্ড লিখুন।</string>
-    <string name="wear_water_flashlight_exit_hint">লক করা। বের হতে দ্রুত 3 বার পিছনে সোয়াইপ করুন</string>
+    <string name="wear_water_flashlight_exit_hint">লক করা। বের হতে ঘড়ির বোতাম ধরে রাখুন বা চাপুন</string>
     <string name="wear_complication_last_resource_a11y">শেষ রিসোর্স: %1$s</string>
     <string name="wear_complication_now_playing_a11y">চলছে: %1$s</string>
     <string name="wear_complication_last_played_a11y">শেষ চালানো: %1$s</string>
@@ -1105,17 +1105,26 @@
     <string name="wear_scheduled_message_channel_name">নির্ধারিত বার্তা</string>
     <string name="wear_audio_fetching">ট্র্যাক লোড হচ্ছে..</string>
     <string name="wear_stream_ended">এই স্ট্রিমটি আর সম্প্রচারে নেই। আবার শুরু হলে পুনরায় চেষ্টা করুন।</string>
-    <string name="wear_tourist_lock_exit_hint">তালাবদ্ধ। খুলতে দ্রুত 3 বার পিছনে সোয়াইপ করুন</string>
+    <string name="wear_tourist_lock_exit_hint">লক করা। খুলতে ঘড়ির বোতাম ধরে রাখুন বা চাপুন</string>
     <string name="wear_broadcast_waiting_until">সম্প্রচার এখনও শুরু হয়নি। লিংকটি %1$s পর্যন্ত কাজ করবে</string>
     <string name="wear_broadcast_started">সম্প্রচার শুরু হয়েছে</string>
     <string name="wear_broadcast_expired">এই লিংক আর কাজ করে না</string>
     <string name="wear_broadcast_play">চালান</string>
     <string name="wear_tourist_no_fix_approximate">অবস্থান খোঁজা হচ্ছে..</string>
     <string name="wear_tourist_precise_needed">সঠিক অবস্থান দরকার</string>
+    <string name="wear_complication_face_slot_5_label">ওয়াচ ফেসের বোতাম ৫</string>
+    <string name="wear_complication_face_slot_6_label">ওয়াচ ফেসের বোতাম ৬</string>
     <string name="about_app_description">আপনার ঘড়িতে ছবি, ভিডিও ও গান দেখুন এবং চালান।</string>
     <string name="about_author_line">লেখক: %1$s</string>
     <string name="about_official_site">অফিসিয়াল ওয়েবসাইট</string>
     <string name="about_help">সহায়তা</string>
     <string name="about_phone_app_mention">ফোন অ্যাপ: Fast Media Sorter &amp; Organizer, Android-এর জন্য।</string>
     <string name="about_watch_face_mention">ওয়াচ ফেস: FastMediaSorter, Wear OS 6 ও তার পরের সংস্করণের জন্য।</string>
+    <string name="wear_tourist_detail_max_speed">সর্বোচ্চ: %1$s %2$s</string>
+    <string name="wear_sos_flashing_notice">আলোর মোড উজ্জ্বলভাবে ঝলকায়। ঝলকানিতে খিঁচুনি হতে পারলে এড়িয়ে চলুন।</string>
+    <string name="wear_sos_no_responders">শুধু শব্দ ও আলো। জরুরি পরিষেবায় কল করা হয় না।</string>
+    <string name="wear_sos_sound_unavailable">এই ঘড়িতে শব্দ নেই। আলো কাজ করে।</string>
+    <string name="phone_resource_pin_locked">PIN দিয়ে লক করা</string>
+    <string name="system_info_state_expanded">প্রসারিত</string>
+    <string name="system_info_state_collapsed">সংকুচিত</string>
 </resources>

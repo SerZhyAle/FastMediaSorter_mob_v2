@@ -1207,6 +1207,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="@dimen/margin_tiny"
+                            app:str_icon="@drawable/ic_cloud_download"
                             app:str_title="@string/link_autodownload_master_label"
                             app:str_subtitle="@string/link_autodownload_master_summary" />
 
@@ -1226,6 +1227,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="@dimen/margin_tiny"
+                            app:str_icon="@drawable/ic_play"
                             app:str_title="@string/link_autodownload_open_in_player_label"
                             app:str_subtitle="@string/link_autodownload_open_in_player_summary" />
 

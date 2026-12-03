@@ -207,6 +207,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="@dimen/margin_small"
+                    app:str_icon="@drawable/ic_copy"
                     app:str_title="@string/setting_copy_screenshot_to_clipboard_title"
                     app:str_subtitle="@string/setting_copy_screenshot_to_clipboard_summary" />
 

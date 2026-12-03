@@ -397,4 +397,5 @@
     <string name="remote_control_log_verb_broadcast_start">iniciar difusión</string>
     <string name="remote_control_log_verb_unknown">comando desconocido</string>
     <string name="remote_control_outcome_refused">denegado</string>
+    <string name="exchange_failure_settings_not_addressed">Este dispositivo se añadió después de guardar los ajustes estándar, así que no puede abrirlos. Vuelve a guardar los ajustes estándar desde un dispositivo que ya los tenga.</string>
 </resources>

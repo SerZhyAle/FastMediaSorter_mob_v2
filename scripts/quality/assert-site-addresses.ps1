@@ -165,7 +165,8 @@ function Test-Redirects {
         if ($searchPaths.ContainsKey($from)) {
             $findings.Add("redirects: '$from' is still in the search index; run scripts/docs/generate-docs-search-index.ps1.")
         }
-        if ($sitemap.Contains("/$from</loc>")) {
+        # The whole address: a deeper page sharing the file name (docs/X.html) is not the forwarder X.html.
+        if ($sitemap.Contains("<loc>$script:SiteBaseUrl/$from</loc>")) {
             $findings.Add("redirects: '$from' is announced in sitemap.xml; run scripts/document_registry/generate.ps1.")
         }
     }

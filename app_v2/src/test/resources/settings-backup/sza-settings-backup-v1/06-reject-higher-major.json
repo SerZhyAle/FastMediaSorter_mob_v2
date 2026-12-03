@@ -1,0 +1,12 @@
+{
+  "format": "sza-settings-backup",
+  "version": {
+    "major": 2,
+    "minor": 0
+  },
+  "producer": "fms-web",
+  "exportedAt": "2026-12-03T12:00:00Z",
+  "settings": {
+    "ui.language": "en"
+  }
+}

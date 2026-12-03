@@ -32,4 +32,6 @@
     <string name="translation_started">Tradução iniciada..</string>
     <string name="translation_target_language">Traduzir para</string>
     <string name="ocr_language_assumed_unreadable">O texto está em uma escrita para a qual o reconhecedor não foi configurado, por isso nenhuma tradução é desenhada sobre a imagem. Escolha o idioma original nas configurações de tradução.</string>
+    <string name="translation_ocr_language">Idioma do reconhecimento de texto</string>
+    <string name="translation_ocr_language_follow_source">Igual ao idioma original</string>
 </resources>

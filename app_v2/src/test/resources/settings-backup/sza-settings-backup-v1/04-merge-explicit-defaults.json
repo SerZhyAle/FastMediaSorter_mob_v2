@@ -1,0 +1,14 @@
+{
+  "format": "sza-settings-backup",
+  "version": {
+    "major": 1,
+    "minor": 0
+  },
+  "producer": "fms-lite",
+  "exportedAt": "2026-12-03T12:00:00Z",
+  "settings": {
+    "ui.theme": "system",
+    "sorting.advanceAfterCopy": true,
+    "slideshow.intervalSec": 10
+  }
+}

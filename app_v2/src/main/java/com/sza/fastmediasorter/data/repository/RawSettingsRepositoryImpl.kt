@@ -10,7 +10,7 @@ import com.sza.fastmediasorter.core.playback.RadioStreamBufferConfig
 import com.sza.fastmediasorter.core.theme.ColorThemePrefs
 import com.sza.fastmediasorter.data.repository.settings.DeviceExchangeAccountStore
 import com.sza.fastmediasorter.data.repository.settings.RawPreferencesStore
-import com.sza.fastmediasorter.data.repository.settings.SettingsSnapshotFile
+import com.sza.fastmediasorter.data.repository.settings.SettingsSnapshotStore
 import com.sza.fastmediasorter.domain.model.BackupExchangeAccount
 import com.sza.fastmediasorter.domain.model.BackupPreference
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
@@ -33,7 +33,7 @@ class RawSettingsRepositoryImpl @Inject constructor(
     private val accountStore: DeviceExchangeAccountStore
 ) : RawSettingsRepository {
 
-    private val snapshotFile = SettingsSnapshotFile { context.noBackupFilesDir }
+    private val snapshotFile = SettingsSnapshotStore { context.noBackupFilesDir }
 
     override suspend fun exportAll(): List<BackupPreference> =
         RawPreferencesStore.exportForBackup(dataStore.data.first())

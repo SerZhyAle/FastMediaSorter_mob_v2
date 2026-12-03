@@ -271,4 +271,5 @@
     <string name="sysinfo_field_audio_sample_rate">原生采样率 / 缓冲区</string>
     <string name="sysinfo_field_bench_cpu_single">CPU 单线程</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU 多线程</string>
+    <string name="welcome_skip">跳过</string>
 </resources>

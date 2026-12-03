@@ -1,0 +1,19 @@
+SETTINGS-BACKUP 0.2 conformance vectors (wire format sza-settings-backup 1.0), generated and never hand-edited (RULES section 9).
+command: pwsh -NoProfile -File reference/generate-settings-backup-vectors.ps1
+run from: settings-management folder of the contracts catalog; -Out defaults to vectors/sza-settings-backup-v1
+date: 2026-12-03 (2026-12-03T12:00:00Z pinned)
+generator: SHA-256 4ad95b132c8c564d524e58045f8ac84b3dc1019b0615a3c013374760619c3833  reference/generate-settings-backup-vectors.ps1
+
+SHA-256 of each generated file:
+c68ffd4d4011f8b4165e75ec9357a3152b07329627df2acf80a643ad7feb17f3  01-valid-minimal.json
+7a08cb38c9b7da1c52840c7cc6774d6ada0820d480d0154d06d0d5e72bdb8f0f  02-valid-full-shared.json
+4d10b987e9e9f38285dd874ad186d47949e3ed79c30b3c6cca9c7d3cd9cbd1a6  03-valid-with-extensions.json
+c761d7e2ef0eb8882dafe4d9d71ae123633feb8b0fde250833867c5d8e35b3e1  04-merge-explicit-defaults.json
+9634905119f362074c7a1cccab575b7c7f7c94845cf0e3c801b62009d64c7846  05-forward-compat-minor-unknowns.json
+7c49beec81676a259c5c38879f3fc90d564f82cfd1296b96e2392ad7f25287ef  06-reject-higher-major.json
+48ec1d81f82990203bb31f87ca7832a9779415845184ae4f2934d25364161d86  07-reject-duplicate-key.json
+7af1c72b9eea3ca2c2b58f7ccc5400d1e917bdcd12cf541f7407d33bfb052e70  08-reject-invalid-type.json
+ad2c0bc57b879519cdc6f79072820c3fa2cfb1c59b4b51df038f791b59cf2257  09-reject-over-depth.json
+a0bd6e61d195318a1cfee3fc13d6a7cd91285be02cc02075ccf5eda9bdfc686e  10-hostile-nested-secrets.json
+5fd37524e4c7d1b80e2ee2dc0475315b67af80969136d2af880f592da8a72c76  11-reject-malformed.txt
+66be4c9c13eb3070044ee8fefd890f204afd63edd05057c74eda58d3127a07a8  manifest.json

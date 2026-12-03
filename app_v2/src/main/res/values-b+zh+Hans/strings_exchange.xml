@@ -397,4 +397,5 @@
     <string name="remote_control_log_verb_broadcast_start">开始广播</string>
     <string name="remote_control_log_verb_unknown">未知命令</string>
     <string name="remote_control_outcome_refused">被拒绝</string>
+    <string name="exchange_failure_settings_not_addressed">此设备是在标准设置保存之后添加的，因此无法打开它。请在已有这些设置的设备上重新保存标准设置。</string>
 </resources>

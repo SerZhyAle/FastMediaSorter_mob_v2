@@ -83,6 +83,6 @@ finally {
     foreach ($fixture in $fixtures) { Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
-Write-Host "help-captures tests: $passed passed, $failed failed"
+Write-Host "help-captures tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"
 if ($failed -gt 0) { exit 1 }
 exit 0

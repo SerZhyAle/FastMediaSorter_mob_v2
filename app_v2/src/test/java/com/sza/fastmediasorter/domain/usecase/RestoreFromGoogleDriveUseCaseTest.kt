@@ -29,6 +29,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.slot
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -90,6 +91,7 @@ class RestoreFromGoogleDriveUseCaseTest {
             scheduledRepo,
             credentialsRepository,
             workManagerScheduler,
+            Dispatchers.Unconfined,
         )
         useCase = RestoreFromGoogleDriveUseCase(context, driveClient, applyUseCase)
         every { settingsRepository.getSettings() } returns flowOf(createAppSettings())

@@ -304,4 +304,7 @@
     <string name="drive_channel_send_waiting_any">في انتظار استلام أحد أجهزتك له عبر Google Drive.</string>
     <string name="drive_channel_consent_required">لم يمنح Google Drive هذا التطبيق مجلدًا خاصًا به بعد. اسمح له بإرسال الملفات واستقبالها بين أجهزتك. لم يتم حذف أي شيء.</string>
     <string name="drive_channel_consent_allow">سماح</string>
+    <string name="settings_profile_confirm_title">هل تريد التبديل إلى ملف التعريف \"%1$s\"؟</string>
+    <string name="settings_profile_confirm_apply">تبديل</string>
+    <string name="setting_video_recording_destination_default_camera">الافتراضي: إذا كان المورد الحالي غير متاح، فمجلد كاميرا الجهاز</string>
 </resources>

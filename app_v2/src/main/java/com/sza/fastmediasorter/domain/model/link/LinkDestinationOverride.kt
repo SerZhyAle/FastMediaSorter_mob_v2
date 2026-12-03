@@ -1,4 +1,4 @@
-package com.sza.fastmediasorter.domain.usecase.link
+package com.sza.fastmediasorter.domain.model.link
 
 import com.sza.fastmediasorter.domain.model.AppSettings
 import kotlin.coroutines.AbstractCoroutineContextElement

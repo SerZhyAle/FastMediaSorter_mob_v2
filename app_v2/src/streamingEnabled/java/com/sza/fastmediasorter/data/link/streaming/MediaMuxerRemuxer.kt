@@ -58,6 +58,7 @@ class MediaMuxerRemuxer @Inject constructor() {
         private var started = false
         private var videoTrack = NO_TRACK
         private var audioTrack = NO_TRACK
+        private var aacSampleRate = 0
 
         val trackCount: Int get() = listOf(videoTrack, audioTrack).count { it != NO_TRACK }
 
@@ -105,12 +106,19 @@ class MediaMuxerRemuxer @Inject constructor() {
                         isVideo && mime !in SUPPORTED_VIDEO -> failure = RemuxResult.MuxFailed(codec = mime)
                         isAudio && mime !in SUPPORTED_AUDIO -> failure = RemuxResult.MuxFailed(codec = mime)
                         isVideo && videoTrack == NO_TRACK -> videoTrack = muxer.addTrack(format)
-                        isAudio && audioTrack == NO_TRACK -> audioTrack = muxer.addTrack(format)
+                        isAudio && audioTrack == NO_TRACK -> registerAudio(format, mime)
                     }
                     if (failure != null) break
                 }
                 failure
             }
+
+        private fun registerAudio(format: MediaFormat, mime: String) {
+            audioTrack = muxer.addTrack(format)
+            if (mime == AAC_MIME && format.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
+                aacSampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            }
+        }
 
         private fun copySamples(file: File): CopyOutcome =
             withExtractor(file, onOpenFailure = { CopyOutcome(samples = 0, failure = extractorFailure(file)) }) {
@@ -140,24 +148,46 @@ class MediaMuxerRemuxer @Inject constructor() {
                 if (sampleSize < 0) break
                 val muxerTrack = trackMap[extractor.sampleTrackIndex]
                 if (muxerTrack != null) {
-                    info.offset = 0
-                    info.size = sampleSize
-                    info.presentationTimeUs = extractor.sampleTime
                     // MediaExtractor.sampleFlags reports SAMPLE_FLAG_* constants, but
                     // MediaCodec.BufferInfo.flags expects BUFFER_FLAG_* constants. Translate the
                     // only one that matters for a sample-copy mux: keyframe. SAMPLE_FLAG_ENCRYPTED
                     // and SAMPLE_FLAG_PARTIAL_FRAME have no muxer equivalent and are dropped.
-                    info.flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                    val flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
                         MediaCodec.BUFFER_FLAG_KEY_FRAME
                     } else {
                         0
                     }
-                    muxer.writeSampleData(muxerTrack, buffer, info)
-                    count++
+                    count += writeSample(muxerTrack, sampleSize, extractor.sampleTime, flags, info)
                 }
                 extractor.advance()
             }
             return count
+        }
+
+        /** Writes the sample held in [buffer]; returns how many MP4 samples it became. */
+        private fun writeSample(
+            track: Int,
+            size: Int,
+            timeUs: Long,
+            flags: Int,
+            info: MediaCodec.BufferInfo,
+        ): Int {
+            // The MPEG-TS extractor hands AAC over as a whole PES payload: one or more ADTS frames,
+            // headers included, and MediaMuxer copies bytes as given. An MP4 sample must be one raw
+            // frame, or no decoder plays the track - so the chain is split and each header dropped.
+            val adts = if (track == audioTrack && aacSampleRate > 0) buffer.adtsPayloads(size) else null
+            val ranges = adts ?: listOf(0 until size)
+            ranges.forEachIndexed { frame, range ->
+                // A later frame exists only in an ADTS chain, where the sample rate is known.
+                val frameTimeUs = if (frame == 0) {
+                    timeUs
+                } else {
+                    timeUs + frame * AAC_FRAME_SAMPLES * MICROS_PER_SECOND / aacSampleRate
+                }
+                info.set(range.first, range.last - range.first + 1, frameTimeUs, flags)
+                muxer.writeSampleData(track, buffer, info)
+            }
+            return ranges.size
         }
 
         /** Opens [file] in a fresh extractor, runs [block] and always releases the extractor. */
@@ -183,8 +213,55 @@ class MediaMuxerRemuxer @Inject constructor() {
     private companion object {
         const val BUFFER_BYTES = 1 * 1024 * 1024 // 1 MiB reusable sample buffer.
         const val NO_TRACK = -1
+        const val AAC_MIME = "audio/mp4a-latm"
+        const val AAC_FRAME_SAMPLES = 1024L
+        const val MICROS_PER_SECOND = 1_000_000L
+        const val ADTS_HEADER_BYTES = 7
         val SUPPORTED_VIDEO = setOf("video/avc", "video/hevc", "video/av01")
-        val SUPPORTED_AUDIO = setOf("audio/mp4a-latm", "audio/raw")
+        val SUPPORTED_AUDIO = setOf(AAC_MIME, "audio/raw")
+
+        /**
+         * Payload ranges of the ADTS frames that fill the first [size] bytes exactly, or null when
+         * those bytes are not such a chain - raw AAC, as an fMP4 segment carries it, stays whole.
+         */
+        fun ByteBuffer.adtsPayloads(size: Int): List<IntRange>? {
+            val payloads = mutableListOf<IntRange>()
+            var offset = 0
+            var chained = true
+            while (chained && offset + ADTS_HEADER_BYTES <= size) {
+                val headerBytes = adtsHeaderBytes(offset)
+                val frameBytes = adtsFrameBytes(offset)
+                chained = headerBytes > 0 && frameBytes > headerBytes && offset + frameBytes <= size
+                if (chained) {
+                    payloads += (offset + headerBytes) until (offset + frameBytes)
+                    offset += frameBytes
+                }
+            }
+            return payloads.takeIf { chained && offset == size && it.isNotEmpty() }
+        }
+
+        /**
+         * ADTS header (ISO/IEC 14496-3, 1.A.3.2): a 12-bit sync word, layer 00, then
+         * protection_absent as the low bit of byte 1 - a CRC adds two bytes to the header.
+         * Returns the header length, or 0 when no ADTS header starts at [offset].
+         * The literals here and in [adtsFrameBytes] are that bit layout, read as the standard writes it.
+         */
+        @Suppress("MagicNumber")
+        private fun ByteBuffer.adtsHeaderBytes(offset: Int): Int {
+            val second = get(offset + 1).toInt() and 0xFF
+            return when {
+                (get(offset).toInt() and 0xFF) != 0xFF || (second and 0xF6) != 0xF0 -> 0
+                (second and 0x01) != 0 -> ADTS_HEADER_BYTES
+                else -> ADTS_HEADER_BYTES + 2
+            }
+        }
+
+        /** The 13-bit aac_frame_length of the ADTS header at [offset]: header and payload together. */
+        @Suppress("MagicNumber")
+        private fun ByteBuffer.adtsFrameBytes(offset: Int): Int =
+            ((get(offset + 3).toInt() and 0x03) shl 11) or
+                ((get(offset + 4).toInt() and 0xFF) shl 3) or
+                ((get(offset + 5).toInt() and 0xFF) ushr 5)
     }
 }
 

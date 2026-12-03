@@ -177,7 +177,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
 
     // S1154: per-tile region-decode slicer for the channel-preview atlas (never decodes the full sheet).
     // S1445: it prefers the tile pack when one is installed - the sheet path is the fallback.
-    private val atlasSlicer by lazy {
+    private val atlasSlicerLazy = lazy {
         ChannelPreviewAtlasSlicer(
             { channelPreviewAtlasStore.atlasFile() },
             StreamTilePackReader(
@@ -186,6 +186,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             ),
         )
     }
+    private val atlasSlicer by atlasSlicerLazy
 
     // S1154: url->tile-index map for the atlas preview; volatile for the same reason as faviconCoords.
     @Volatile
@@ -193,7 +194,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
 
     // S1201: per-tile region-decode slicer for the logo atlas - same shape as the preview slicer, its
     // own geometry (square tiles, 59 columns).
-    private val logoSlicer by lazy {
+    private val logoSlicerLazy = lazy {
         StreamLogoAtlasSlicer(
             { streamLogoAtlasStore.atlasFile() },
             StreamTilePackReader(
@@ -202,6 +203,7 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
             ),
         )
     }
+    private val logoSlicer by logoSlicerLazy
 
     // S1201: url->tile-index map for the logo tier; volatile for the same reason as faviconCoords.
     @Volatile
@@ -1810,6 +1812,8 @@ class StreamsActivity : BaseActivity<ActivityStreamsBinding>() {
                 inlineAudio.release()
             }
         }
+        if (atlasSlicerLazy.isInitialized()) atlasSlicer.close()
+        if (logoSlicerLazy.isInitialized()) logoSlicer.close()
         super.onDestroy()
     }
 

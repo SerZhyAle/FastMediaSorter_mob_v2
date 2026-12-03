@@ -39,7 +39,7 @@
     <string name="import_fav_result_skipped">چھوڑ دیا گیا: %d</string>
     <string name="import_fav_result_unresolved">غیر حل شدہ: %d</string>
     <string name="import_fav_success_title">درآمد مکمل</string>
-    <string name="import_file_not_found">فائل نہیں ملی۔ براہ کرم FastMediaSorter_export.xml کو ڈاؤن لوڈز فولڈر میں رکھیں</string>
+    <string name="import_file_not_found">فائل نہیں ملی۔ براہ کرم FastMediaSorter_backup.json کو Downloads فولڈر میں رکھیں</string>
     <string name="import_method_title">ترتیبات درآمد کریں۔</string>
     <string name="import_settings">فائل سے ترتیبات درآمد کریں۔</string>
     <string name="import_settings_confirm_message">درآمد موجودہ ترتیبات کی اقدار کو اوور رائٹ کردے گا۔ جاری رکھیں؟</string>
@@ -51,15 +51,15 @@
     <string name="export_fav_share_failed">پسندیدہ فائل کا اشتراک کرنے میں ناکام</string>
     <string name="export_fav_success_message">پسندیدہ کامیابی کے ساتھ برآمد ہو گئے۔</string>
     <string name="export_fav_success_title">ایکسپورٹ مکمل</string>
-    <string name="export_import_file_info">فائل استعمال کرنا: Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_import_file_info">استعمال ہونے والی فائل: Downloads/FastMediaSorter_backup.json</string>
     <string name="export_logs">ڈیبگ لاگز برآمد کریں۔</string>
     <string name="export_logs_no_files">برآمد کے لیے کوئی لاگ فائل دستیاب نہیں ہے۔</string>
     <string name="export_logs_no_share_target">لاگ آرکائیو کا اشتراک کرنے کے لیے کوئی ایپ دستیاب نہیں ہے۔</string>
     <string name="export_logs_subject">Fast Media Sorter &amp; Organizer کے ڈیبگ لاگز</string>
     <string name="export_settings">تمام ترتیبات کو فائل میں برآمد کریں۔</string>
-    <string name="export_settings_confirm_message">موجودہ ترتیبات کے ساتھ ایک برآمد فائل بنائیں؟</string>
+    <string name="export_settings_confirm_message">موجودہ ترتیبات کے ساتھ ایکسپورٹ فائل بنائیں؟ نیٹ ورک پاس ورڈز، SSH کیز، سائٹ سائن ان اور ذرائع کے PIN شامل نہیں ہیں - بحالی کے بعد آپ کو انہیں دوبارہ درج کرنا ہوگا۔</string>
     <string name="export_settings_confirm_title">ترتیبات برآمد کریں۔</string>
-    <string name="export_success">ترتیبات کو Downloads/FastMediaSorter_export.xml پر برآمد کیا گیا۔</string>
+    <string name="export_success">ترتیبات Downloads/FastMediaSorter_backup.json میں ایکسپورٹ ہو گئیں</string>
     <string name="delete">حذف کریں۔</string>
     <string name="delete_action_cannot_be_undone_title">اس کارروائی کو کالعدم نہیں کیا جا سکتا</string>
     <string name="delete_by_size_analyze">تجزیہ کریں۔</string>
@@ -138,4 +138,17 @@
     <string name="undo_folder_copy_done">نقول حذف ہو گئیں۔</string>
     <string name="undo_mixed_move_started">فولڈرز واپس منتقل کیے جا رہے ہیں، %1$d فائلیں بحال کی جا رہی ہیں..</string>
     <string name="undo_mixed_copy_done">نقول حذف ہوئیں: %1$d فائلیں، %2$d فولڈرز۔</string>
+    <string name="export_replace_confirm_title">موجودہ بیک اپ کو بدلیں؟</string>
+    <string name="export_replace_confirm_message">Downloads میں FastMediaSorter_backup.json پہلے سے موجود ہے۔ ایکسپورٹ اسے بدل دے گا، اور پرانی کاپی واپس نہیں لائی جا سکتی۔</string>
+    <string name="export_replace_confirm_action">بدل دیں</string>
+    <string name="restore_preview_message">بیک اپ کی تاریخ: %1$s\nڈیوائس: %2$s\nوسائل: %3$d\nپسندیدہ: %4$d\nترتیبات جنہیں یہ ڈیوائس چھوڑ دے گی: %5$d\n\nوسائل اور پسندیدہ آپ کے موجودہ آئٹمز میں شامل ہوں گے۔\n\nبدل دیں: تمام ترتیبات اور ہوم اسکرین کا لے آؤٹ بیک اپ سے آئیں گے۔</string>
+    <string name="restore_preview_merge">ضم کریں: صرف بیک اپ میں محفوظ ترتیبات بدلتی ہیں۔ آپ کی ہوم اسکرین کا لے آؤٹ برقرار رہتا ہے۔</string>
+    <string name="restore_mode_merge">ضم کریں</string>
+    <string name="import_previous_settings">آخری بحالی یا ری سیٹ سے پہلے کی ترتیبات</string>
+    <string name="restore_error_too_large">یہ بیک اپ فائل بہت بڑی ہے۔ کچھ تبدیل نہیں ہوا۔</string>
+    <string name="restore_error_damaged">یہ بیک اپ فائل خراب ہے۔ کچھ تبدیل نہیں ہوا۔</string>
+    <string name="restore_error_newer_version">یہ بیک اپ ایپ کے نئے ورژن سے بنایا گیا تھا۔ ایپ اپ ڈیٹ کریں اور دوبارہ کوشش کریں۔</string>
+    <string name="restore_error_snapshot">پہلے آپ کی موجودہ ترتیبات محفوظ نہیں ہو سکیں، اس لیے کچھ تبدیل نہیں ہوا۔ کچھ جگہ خالی کریں اور دوبارہ کوشش کریں۔</string>
+    <string name="restore_error_rollback">تبدیلی ناکام ہو گئی، اور اب کچھ ترتیبات مختلف ہو سکتی ہیں۔ انہیں واپس پانے کے لیے آخری بحالی سے پہلے کی ترتیبات امپورٹ کریں۔</string>
+    <string name="restore_preview_secrets_excluded">بحال نہیں ہوئے: نیٹ ورک پاس ورڈز، SSH کیز، سائٹ سائن ان اور ذرائع کے PIN۔ انہیں دوبارہ درج کریں؛ محفوظ ذریعہ اپنا PIN مقرر ہونے تک مقفل رہتا ہے۔</string>
 </resources>

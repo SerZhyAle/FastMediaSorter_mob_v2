@@ -14,6 +14,7 @@ import androidx.test.espresso.action.ViewActions.typeText
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.Visibility
 import androidx.test.espresso.matcher.ViewMatchers.hasFocus
+import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -84,6 +85,12 @@ class DefaultCredentialsInputTest {
         ActivityScenario.launch<SettingsActivity>(intent).use {
             onView(withId(R.id.tilDefaultUser)).perform(scrollTo(), click())
             onView(withId(R.id.etDefaultUser)).check(matches(hasFocus()))
+
+            // The previous tap raised the soft keyboard; under adjustResize it covers or shifts
+            // the adjacent box at the bottom of the scroll viewport, so dismiss it before the
+            // next tap (matching ResourceEditorCredentialsInstrumentationTest and
+            // AddResourceInputTapTest).
+            onView(isRoot()).perform(closeSoftKeyboard())
 
             onView(withId(R.id.tilDefaultPassword)).perform(scrollTo(), click())
             onView(withId(R.id.etDefaultPassword)).check(matches(hasFocus()))

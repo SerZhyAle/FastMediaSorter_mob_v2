@@ -83,4 +83,17 @@
     <string name="text_page_indicator_estimated">الصفحة %1$d / ~%2$d</string>
     <string name="text_size_limit">حد حجم ملف النص (للعارض الداخلي)</string>
     <string name="text_t">نص (T)</string>
+    <string name="pdf_export_selected_to_jpg">تصدير الصفحات المحددة بصيغة JPG</string>
+    <string name="pdf_export_pages_hint">الصفحات، مثلًا 1-3, 5</string>
+    <string name="pdf_export_pages_invalid">أدخل أرقام صفحات من 1 إلى %1$d، مثلًا 1-3, 5</string>
+    <string name="pdf_links_need_android_15">يمكن فتح الروابط داخل صفحات PDF على Android 15 أو أحدث</string>
+    <string name="search_options">ضبط خيارات البحث</string>
+    <string name="search_option_regex">تعبير نمطي</string>
+    <string name="search_option_whole_word">كلمات كاملة فقط</string>
+    <string name="search_option_invalid_regex">نمط غير صالح</string>
+    <string name="text_file_binary_refused">يبدو أن هذا الملف يحتوي على بيانات ثنائية، لذا لم يُفتح كنص.</string>
+    <string name="text_encoding_guessed">لم يتم التعرّف على الترميز. يُعرض الملف بترميز %1$s.</string>
+    <string name="text_unreadable_bytes">تعذّرت قراءة بعض الأحرف بترميز %1$s وتظهر كعلامات استبدال.</string>
+    <string name="pdf_search_scanning_page">الصفحة %1$d..</string>
+    <string name="pdf_search_document_no_text">لم يُعثر على نص في هذا المستند</string>
 </resources>

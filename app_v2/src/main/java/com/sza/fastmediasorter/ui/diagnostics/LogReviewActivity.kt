@@ -138,7 +138,7 @@ class LogReviewActivity : AppCompatActivity() {
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.log_review_title)
                 .setMessage(R.string.log_review_nothing_can_receive)
-                .setPositiveButton(android.R.string.ok, null)
+                .setPositiveButton(R.string.ok, null)
                 .showBoundTo(this)
         }
     }

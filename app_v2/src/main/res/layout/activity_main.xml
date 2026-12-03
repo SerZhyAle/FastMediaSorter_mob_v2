@@ -473,13 +473,28 @@
         android:layout_height="match_parent"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
+        <!-- S0774/S5213: shared compact recording indicator (screen video recording, voice capture, own
+             broadcast), top-end under the top bars. It takes a row of its own: floating over the bars,
+             its stop button sat on the programs panel's overflow and swallowed that tap. This content
+             area is already inside the safe bounds, and the hidden pill takes no height. -->
+        <include
+            android:id="@+id/recordingIndicatorContainer"
+            layout="@layout/view_recording_indicator"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginVertical="@dimen/margin_tiny"
+            android:layout_marginEnd="@dimen/margin_small"
+            android:visibility="gone"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintEnd_toEndOf="parent" />
+
         <!-- S4860: first-run hints (first-step card, Quick Sort marker legend) sit above the list. -->
         <include
             android:id="@+id/mainFirstRunHints"
             layout="@layout/view_main_first_run_hints"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/recordingIndicatorContainer"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent" />
 
@@ -510,7 +525,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
+            app:layout_constraintTop_toBottomOf="@id/recordingIndicatorContainer" />
 
         <!-- Empty state view -->
         <TextView
@@ -732,18 +747,5 @@
             android:textAppearance="?attr/textAppearanceBody2"
             android:textColor="?attr/colorOnSurface" />
     </LinearLayout>
-
-    <!-- S0774 rework: shared compact recording indicator (screen video recording + voice capture),
-         mounted here so it floats above whichever panel is visible. Top-inset offset applied at
-         runtime by RecordingIndicatorOverlayManager (systemBars/cutout safe bounds, Rule 17). -->
-    <include
-        android:id="@+id/recordingIndicatorContainer"
-        layout="@layout/view_recording_indicator"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|end"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="8dp"
-        android:visibility="gone" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

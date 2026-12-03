@@ -4,9 +4,9 @@ import androidx.lifecycle.SavedStateHandle
 import com.sza.fastmediasorter.core.logging.LogArchive
 import com.sza.fastmediasorter.core.logging.LogArchiveEntry
 import com.sza.fastmediasorter.core.logging.LogEntryState
+import com.sza.fastmediasorter.domain.model.diagnostics.LogArchiveBuildResult
 import com.sza.fastmediasorter.domain.usecase.diagnostics.BuildLogArchiveUseCase
 import com.sza.fastmediasorter.domain.usecase.diagnostics.DiscardLogArchiveUseCase
-import com.sza.fastmediasorter.domain.usecase.diagnostics.LogArchiveBuildResult
 import com.sza.fastmediasorter.domain.usecase.diagnostics.ReadLogEntryPreviewUseCase
 import com.sza.fastmediasorter.domain.usecase.diagnostics.SaveLogArchiveToDocumentUseCase
 import com.sza.fastmediasorter.testing.MainDispatcherRule

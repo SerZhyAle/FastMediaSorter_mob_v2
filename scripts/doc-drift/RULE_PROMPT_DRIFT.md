@@ -46,7 +46,7 @@ pwsh -NoProfile -File scripts/doc-drift/check-rule-prompt-drift.ps1 -DryRun
 # Machine output
 pwsh -NoProfile -File scripts/doc-drift/check-rule-prompt-drift.ps1 -Json
 
-# Human report (also writes temp/rule-prompt-drift_<ts>.json)
+# Human report (also writes temp/scratch/rule-prompt-drift_<ts>.json)
 pwsh -NoProfile -File scripts/doc-drift/check-rule-prompt-drift.ps1
 ```
 

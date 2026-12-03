@@ -78,7 +78,9 @@ object TunnelTestIdentity {
             String(PASSWORD),
             "-noprompt",
         ).redirectErrorStream(true)
-            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            // Unit tests compile against android.jar, whose ProcessBuilder has no Redirect.DISCARD; this
+            // is the same null device the desktop JDK uses for it.
+            .redirectOutput(File(if (File.separatorChar == '\\') "NUL" else "/dev/null"))
             .start()
         try {
             check(process.waitFor(KEYTOOL_TIMEOUT_SECONDS, TimeUnit.SECONDS)) { "keytool timed out" }

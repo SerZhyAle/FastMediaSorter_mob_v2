@@ -903,7 +903,7 @@
     <string name="wear_filedo_result_not_viewable">L\'orologio non apre questo tipo di file.</string>
     <string name="wear_filedo_remember">Ricorda password</string>
     <string name="wear_filedo_remembered_forgotten">La password salvata non era valida ed è stata dimenticata. Inserisci la password.</string>
-    <string name="wear_water_flashlight_exit_hint">Bloccato. Scorri indietro 3 volte velocemente per uscire</string>
+    <string name="wear_water_flashlight_exit_hint">Bloccato. Tieni premuto o premi un tasto dell\'orologio per uscire</string>
     <string name="wear_complication_last_resource_a11y">Ultima risorsa: %1$s</string>
     <string name="wear_complication_now_playing_a11y">In riproduzione: %1$s</string>
     <string name="wear_complication_last_played_a11y">Ultima riproduzione: %1$s</string>
@@ -1099,17 +1099,25 @@
     <string name="wear_scheduled_message_channel_name">Messaggi programmati</string>
     <string name="wear_audio_fetching">Caricamento del brano..</string>
     <string name="wear_stream_ended">Questo stream non è più in onda. Riprova quando ripartirà.</string>
-    <string name="wear_tourist_lock_exit_hint">Bloccato. Scorri indietro 3 volte in fretta per sbloccare</string>
+    <string name="wear_tourist_lock_exit_hint">Bloccato. Tieni premuto o premi un tasto dell\'orologio per sbloccare</string>
     <string name="wear_broadcast_waiting_until">La trasmissione non è ancora iniziata. Il link funziona fino a %1$s</string>
     <string name="wear_broadcast_started">La trasmissione è iniziata</string>
     <string name="wear_broadcast_expired">Questo link non funziona più</string>
     <string name="wear_broadcast_play">Riproduci</string>
     <string name="wear_tourist_no_fix_approximate">Ricerca della posizione..</string>
     <string name="wear_tourist_precise_needed">Serve la posizione precisa</string>
+    <string name="wear_complication_face_slot_5_label">Pulsante 5 del quadrante</string>
+    <string name="wear_complication_face_slot_6_label">Pulsante 6 del quadrante</string>
     <string name="about_app_description">Sfoglia e riproduci foto, video e musica al polso.</string>
     <string name="about_author_line">Autore: %1$s</string>
     <string name="about_official_site">Sito ufficiale</string>
     <string name="about_help">Guida</string>
     <string name="about_phone_app_mention">App per telefono: Fast Media Sorter &amp; Organizer, per Android.</string>
     <string name="about_watch_face_mention">Quadrante: FastMediaSorter, per Wear OS 6 e versioni successive.</string>
+    <string name="wear_sos_flashing_notice">Le modalità luce lampeggiano forte. Evitale se la luce lampeggiante può causare crisi.</string>
+    <string name="wear_sos_no_responders">Solo suono e luce. I soccorsi non vengono chiamati.</string>
+    <string name="wear_sos_sound_unavailable">Suono non disponibile su questo orologio. La luce funziona.</string>
+    <string name="phone_resource_pin_locked">Bloccato con PIN</string>
+    <string name="system_info_state_expanded">Espanso</string>
+    <string name="system_info_state_collapsed">Compresso</string>
 </resources>

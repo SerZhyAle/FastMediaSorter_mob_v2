@@ -6,13 +6,14 @@ import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.domain.stats.EditKind
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
 import com.sza.fastmediasorter.util.image.ImageFileEditor
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -26,6 +27,7 @@ class AdjustImageUseCase @Inject constructor(
     @param:ApplicationContext private val context: Context,
     // S0473/S0482: usage-statistics sink. Fire-and-forget; no-ops when collection is disabled.
     private val statsSink: StatsSink,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
     data class Adjustments(
@@ -44,7 +46,7 @@ class AdjustImageUseCase @Inject constructor(
         adjustments: Adjustments,
         recordStats: Boolean = true,
         outputPath: String? = null,
-    ): Result<Unit> = withContext(Dispatchers.IO) {
+    ): Result<Unit> = withContext(ioDispatcher) {
         try {
             // Adjusting image
 

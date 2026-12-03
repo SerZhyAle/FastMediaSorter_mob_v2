@@ -58,11 +58,10 @@ class CloudToCloudTransferHelper(
         Timber.d("copyCloudToCloud: $sourcePath -> $destPath (overwrite=$overwrite)")
         val sourceInfo = cloudPathParser.parseCloudPath(sourcePath)
         val destInfo = cloudPathParser.parseCloudPath(destPath)
-        val canCopy = sourceInfo != null && destInfo != null && !isSameCloudTarget(sourceInfo, destInfo)
-        return if (!canCopy) {
+        return if (sourceInfo == null || destInfo == null || isSameCloudTarget(sourceInfo, destInfo)) {
             Timber.w("copyCloudToCloud: invalid or same-folder target ($sourcePath -> $destPath)")
             null
-        } else if (sourceInfo!!.provider == destInfo!!.provider) {
+        } else if (sourceInfo.provider == destInfo.provider) {
             copySameProvider(sourceInfo, destInfo, overwrite)
         } else {
             copyCrossProvider(sourcePath, sourceInfo, destInfo, overwrite)
@@ -208,13 +207,12 @@ class CloudToCloudTransferHelper(
         Timber.d("moveCloudToCloud: $sourcePath -> $destPath (overwrite=$overwrite)")
         val sourceInfo = cloudPathParser.parseCloudPath(sourcePath)
         val destInfo = cloudPathParser.parseCloudPath(destPath)
-        val canMove = sourceInfo != null && destInfo != null && !isSameCloudTarget(sourceInfo, destInfo)
         return when {
-            !canMove -> {
+            sourceInfo == null || destInfo == null || isSameCloudTarget(sourceInfo, destInfo) -> {
                 Timber.w("moveCloudToCloud: invalid or same-folder target ($sourcePath -> $destPath)")
                 null
             }
-            sourceInfo!!.provider != destInfo!!.provider -> {
+            sourceInfo.provider != destInfo.provider -> {
                 Timber.w("moveCloudToCloud: Cross-provider move not supported, fallback to copy+delete")
                 val copied = copyCloudToCloud(sourcePath, destPath, overwrite)
                 if (copied != null && deleteFromCloud(sourcePath)) copied else null

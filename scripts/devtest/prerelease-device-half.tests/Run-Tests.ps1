@@ -2,9 +2,10 @@
 <#
 .SYNOPSIS
     S4249 contract suite for the phone device half's planning library: device roles, the exit-code
-    fold and the stage-record shape.
+    fold and the stage-record shape, and the S5223 host-load guard that keeps the walk off a host
+    the release-scope gates hold.
 
-# Subject: scripts/devtest/prerelease-device-half.ps1, scripts/devtest/lib/device-half-plan.ps1, scripts/devtest/lib/device-half-lanes.ps1
+# Subject: scripts/devtest/prerelease-device-half.ps1, scripts/devtest/lib/device-half-plan.ps1, scripts/devtest/lib/device-half-lanes.ps1, scripts/devtest/lib/host-load-guard.ps1
 
 .DESCRIPTION
     Hermetic: dot-sources scripts/devtest/lib/device-half-plan.ps1 and, for the role refusals, runs
@@ -36,6 +37,7 @@ foreach ($required in @($lib, $half)) {
 }
 . $lib
 . (Join-Path $repoRoot 'scripts/devtest/lib/device-half-lanes.ps1')
+. (Join-Path $repoRoot 'scripts/devtest/lib/host-load-guard.ps1')
 
 $script:passed = 0
 $script:failed = 0
@@ -60,6 +62,10 @@ function Get-RoleError {
 
 $scratch = Join-Path ([System.IO.Path]::GetTempPath()) ('s4249-half-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $scratch -Force | Out-Null
+
+# S5223: the suite runs inside the release-scope gates, so it must never read or write the real markers.
+$savedLoadDir = $env:FMS_HOST_LOAD_DIR
+$env:FMS_HOST_LOAD_DIR = Join-Path $scratch 'host-load'
 
 try {
     # --- roles ----------------------------------------------------------------------------------
@@ -155,8 +161,44 @@ try {
     $back = @(Get-Content -LiteralPath $timings -Raw | ConvertFrom-Json)
     Assert-Equal -Label 'stage timings: one record written as a JSON array' -Expected 'shard1/emulator-5554/0' `
         -Actual ("{0}/{1}/{2}" -f $back[0].name, $back[0].device, $back[0].exit)
+
+    # --- host-load guard (S5223) ------------------------------------------------------------------
+    Assert-Equal -Label 'host load: no marker, no live role' -Expected $true `
+        -Actual ($null -eq (Get-LiveHostLoadMarker -Role 'release-gates'))
+    $markerPath = Set-HostLoadMarker -Role 'release-gates'
+    Assert-Equal -Label 'host load: a marker of a running process is live' -Expected $PID `
+        -Actual (Get-LiveHostLoadMarker -Role 'release-gates').pid
+    Assert-Equal -Label 'host load: one role does not answer for the other' -Expected $true `
+        -Actual ($null -eq (Get-LiveHostLoadMarker -Role 'device-walk'))
+
+    # The refusal is driven through the real script. adb is hidden from the child, so a guard that
+    # stopped refusing would end on "adb not found" instead of walking a device from a suite.
+    $savedEnv = @{ PATH = $env:PATH; ANDROID_HOME = $env:ANDROID_HOME; ANDROID_SDK_ROOT = $env:ANDROID_SDK_ROOT; LOCALAPPDATA = $env:LOCALAPPDATA }
+    try {
+        $pwshPath = (Get-Process -Id $PID).Path
+        $env:PATH = Split-Path -Parent $pwshPath
+        $env:ANDROID_HOME = $scratch; $env:ANDROID_SDK_ROOT = $scratch; $env:LOCALAPPDATA = $scratch
+        $refused = & $pwshPath -NoProfile -File $half -DeviceIds 'emulator-9996' -SelfTestDeviceId 'emulator-9998' -SkipSetup -OutDir $scratch -Json 2>&1
+        $refusedExit = $LASTEXITCODE
+    }
+    finally {
+        foreach ($name in $savedEnv.Keys) { Set-Item -Path "Env:$name" -Value $savedEnv[$name] }
+    }
+    Assert-Equal -Label 'host load: the walk beside live gates exits 2' -Expected 2 -Actual $refusedExit
+    Assert-Equal -Label 'host load: the refusal names the gates' -Expected $true -Actual ("$refused" -match 'release-scope gates are running')
+    Assert-Equal -Label 'host load: a refused walk leaves no walk marker behind' -Expected 0 `
+        -Actual @(Get-ChildItem -LiteralPath $env:FMS_HOST_LOAD_DIR -Filter 'device-walk.*.json').Count
+
+    $record = Get-Content -LiteralPath $markerPath -Raw | ConvertFrom-Json
+    $record.startTicks = [long]$record.startTicks - 1
+    Set-Content -LiteralPath $markerPath -Value (ConvertTo-Json -InputObject $record -Compress) -Encoding utf8NoBOM
+    Assert-Equal -Label 'host load: a reused process id is not the writer' -Expected $true `
+        -Actual ($null -eq (Get-LiveHostLoadMarker -Role 'release-gates'))
+    Clear-HostLoadMarker -Role 'release-gates'
+    Assert-Equal -Label 'host load: clear removes the own marker' -Expected $false -Actual (Test-Path -LiteralPath $markerPath)
 }
 finally {
+    $env:FMS_HOST_LOAD_DIR = $savedLoadDir
     Remove-Item -LiteralPath $scratch -Recurse -Force -ErrorAction SilentlyContinue
 }
 

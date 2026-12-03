@@ -299,4 +299,7 @@
     <string name="drive_channel_send_waiting_any">正在等待您的某台设备通过 Google 云端硬盘接收。</string>
     <string name="drive_channel_consent_required">Google Drive 尚未为此应用提供专属文件夹。请允许它在您的设备之间发送和接收文件。未删除任何内容。</string>
     <string name="drive_channel_consent_allow">允许</string>
+    <string name="settings_profile_confirm_title">要切换到“%1$s”场景吗？</string>
+    <string name="settings_profile_confirm_apply">切换</string>
+    <string name="setting_video_recording_destination_default_camera">默认：如果当前资源不可用，则使用设备相机文件夹</string>
 </resources>

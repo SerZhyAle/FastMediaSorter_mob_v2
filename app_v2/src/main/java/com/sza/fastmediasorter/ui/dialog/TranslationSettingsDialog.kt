@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.dialog
 
 import android.content.Context
+import android.view.LayoutInflater
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.FragmentActivity
@@ -9,6 +10,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.capability.CapabilityAvailabilityAccessor
+import com.sza.fastmediasorter.databinding.DialogTranslationSettingsBinding
 import com.sza.fastmediasorter.domain.delivery.DeliverableSet
 import com.sza.fastmediasorter.domain.models.TranslationFontFamily
 import com.sza.fastmediasorter.domain.models.TranslationFontSize
@@ -27,11 +29,12 @@ import timber.log.Timber
 import java.util.Locale
 
 /**
- * Binding-free translation/OCR settings dialog (S0410, extracted from `TranslationButtonManager` so
- * any host can open it). Lets the user pick source/target language, the Lens overlay style, and
- * font size/family; confirming persists the settings and enables translation. The host-specific
- * "apply the new settings to the active viewers/overlays" step is supplied via [onApplied] - the
- * in-app player passes its apply block; the standalone host omits it and re-reads settings on next use.
+ * Translation/OCR settings dialog that needs no host view binding (S0410, extracted from
+ * `TranslationButtonManager` so any host can open it). Lets the user pick source/target language,
+ * the Lens overlay style, and font size/family; confirming persists the settings and enables
+ * translation. The host-specific "apply the new settings to the active viewers/overlays" step is
+ * supplied via [onApplied] - the in-app player passes its apply block; the standalone host omits it
+ * and re-reads settings on next use.
  */
 object TranslationSettingsDialog {
 
@@ -48,10 +51,9 @@ object TranslationSettingsDialog {
             return
         }
 
-        val dialogView = android.view.LayoutInflater.from(context)
-            .inflate(R.layout.dialog_translation_settings, null)
+        val binding = DialogTranslationSettingsBinding.inflate(LayoutInflater.from(context))
         val dialog = MaterialAlertDialogBuilder(context)
-            .setView(dialogView)
+            .setView(binding.root)
             .create()
 
         lifecycleOwner.lifecycleScope.launch {
@@ -65,16 +67,16 @@ object TranslationSettingsDialog {
             val sourceLanguageCodes = TranslationLanguageCatalog.buildSourceLanguageList(interfaceLang).map { it.code }.toSet()
             val targetLanguageCodes = TranslationLanguageCatalog.buildTargetLanguageList(interfaceLang).map { it.code }.toSet()
 
-            val sourceLanguageView = dialogView.findViewById<TextView>(R.id.spinnerSourceLanguage)
-            val targetLanguageView = dialogView.findViewById<TextView>(R.id.spinnerTargetLanguage)
-            val ocrLanguageView = dialogView.findViewById<TextView>(R.id.spinnerOcrLanguage)
-            val btnSwapLanguages = dialogView.findViewById<android.widget.ImageButton>(R.id.btnSwapLanguages)
-            val switchLensStyle = dialogView.findViewById<com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow>(R.id.switchLensStyle)
+            val sourceLanguageView = binding.spinnerSourceLanguage
+            val targetLanguageView = binding.spinnerTargetLanguage
+            val ocrLanguageView = binding.spinnerOcrLanguage
+            val btnSwapLanguages = binding.btnSwapLanguages
+            val switchLensStyle = binding.switchLensStyle
             // S0567: font size/family dropdowns migrated from raw Spinner to SettingsDropdownRow (ADR-1).
-            val spinnerFontSize = dialogView.findViewById<com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow>(R.id.spinnerFontSize)
-            val spinnerFontFamily = dialogView.findViewById<com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow>(R.id.spinnerFontFamily)
-            val btnOk = dialogView.findViewById<android.widget.Button>(R.id.btnOk)
-            val btnCancel = dialogView.findViewById<android.widget.Button>(R.id.btnCancel)
+            val spinnerFontSize = binding.spinnerFontSize
+            val spinnerFontFamily = binding.spinnerFontFamily
+            val btnOk = binding.btnOk
+            val btnCancel = binding.btnCancel
 
             fun updateLanguageViews() {
                 applyLanguageLabel(
@@ -278,7 +280,7 @@ object TranslationSettingsDialog {
                 onSelected(codes[which])
                 picker.dismiss()
             }
-            .show()
+            .showBoundToHost(context)
     }
 
     private fun applyOcrLanguageLabel(context: Context, view: TextView, code: String, interfaceLanguage: String) {

@@ -51,7 +51,7 @@ _Generated from the app. Do not edit by hand._
 | Official website | Opens the official website of this app. |
 | In this build | Lists the tickets included in this debug build, so a tester can see what there is to check. |
 | Reset General section | Restores all General section settings to their factory defaults. |
-| SET default settings | Resets all app settings across every section to factory defaults. |
+| Reset all settings | Resets all app settings across every section to factory defaults. |
 | Reset SMB | Clears all saved SMB network connection credentials and configurations. |
 | Restore settings from Google Drive | Restores app settings from a backup stored in your Google Drive account. |
 | Save Debug Logs | Saves the current debug log to a file on the device for sharing or inspection. |
@@ -147,7 +147,6 @@ _Available in: Standard, Lite, Photos, Legacy, VR, FOSS_
 
 | Setting | What it does |
 |---|---|
-| Select music resource | Selects the folder or resource used as the music source during slideshow playback. |
 | Set as default image viewer | Registers this app as the default handler for image files on the device. |
 | Crop images to fill screen | Crops images to fill the entire screen when viewing in fullscreen, removing letterboxing. |
 | Dynamic Background Extension | Extends the image edges into a blurred background to fill the screen without cropping. |
@@ -155,6 +154,7 @@ _Available in: Standard, Lite, Photos, Legacy, VR, FOSS_
 | Grow the halo on a new photo | When a new photo opens, the halo spreads out from its edge instead of appearing at once. |
 | Halo growth speed | How fast the halo grows: slow, medium or fast. |
 | Load images at full resolution | Loads images at their original resolution instead of downsampling them for display. |
+| Background music resource | Selects the folder or resource used as the music source during slideshow playback. |
 | Play music during slideshow | Plays music from the selected music source in the background during a slideshow. |
 | Support GIF animation | Enables animated GIF playback in the image viewer. |
 | Support static images | Enables support for static image formats (JPEG, PNG, WebP, etc.) in the file browser and viewer. |
@@ -165,11 +165,11 @@ _Available in: Standard, Lite, Legacy, VR, FOSS_
 
 | Setting | What it does |
 |---|---|
-| Select Destination Resource | Selects the destination resource where video frame snapshots are saved. |
 | Set as default video player | Registers this app as the default handler for video files on the device. |
 | Open video files in fullscreen mode | Launches video playback straight into fullscreen mode when a video is opened from Browse. |
 | Show FPS over player | Displays the current frames-per-second counter over the video while it is playing. |
 | Show video thumbnails | Generates and displays thumbnail previews for video files in the file browser. |
+| Resource for saving frames | Selects the destination resource where video frame snapshots are saved. |
 | Support video | Enables video file support so videos appear in the file browser and can be played. |
 | Save video frames to clipboard | Automatically copies the captured video frame snapshot to the clipboard. |
 
@@ -278,11 +278,6 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Configure gestures | Opens the edge-gesture configuration dialog: interactive zone map, per-zone tabs (directions + strip visibility), and general gesture settings. Enabled only while the gesture overlay is on. |
 | Manage scheduled operations | Opens the scheduled file operations screen, where operations are created, edited and run, and the run history is read. |
 | Reset Management settings | Restores all Management settings in this section to their factory defaults. |
-| Select resource.. | Selects the destination resource where camera photos are saved. |
-| Select resource.. | Chooses the destination resource where files from incoming links are downloaded automatically. |
-| Select resource.. | Selects the destination resource where microphone recordings are saved. |
-| Select resource.. | Selects the destination resource where screen recordings are saved. |
-| Select resource.. | Selects the destination resource where video recordings are saved. |
 | Wear Companion | Opens settings for the Wear OS companion app pairing and configuration. |
 | How to install on a watch | Opens the site page explaining how to install FastMedia Wear on a watch, in the interface language. |
 | Get the watch face | Opens the FastMediaSorter watch face page in Google Play on the paired watch (Wear OS 6 and newer); with no watch or no Google Play on it, opens the page on the phone instead. |
@@ -309,6 +304,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Only OCR (no translation) | Runs OCR on the captured photo but skips translation, showing only the recognized text. |
 | Camera OCR translation | Recognizes and translates text in the photo taken with the built-in camera. |
 | Open captured photo for editing | Opens the captured photo in an image editor immediately after shooting. |
+| Camera photos destination | Selects the destination resource where camera photos are saved. |
 | Enable photo capture | Enables the built-in camera button so you can capture photos directly into the app. |
 | Confirm before delete | Shows a confirmation dialog before deleting a file, in the file list and in the player. Works only while Safe Mode is on. |
 | Confirm before move | Shows a confirmation dialog before moving a file to a different destination. |
@@ -339,7 +335,9 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Keep screen on while player is active | Prevents the screen from turning off while the media player is active. |
 | Download incoming links | Offers to download the file behind a link shared into the app. Every download is confirmed first, with a choice of destination. |
 | Open downloaded file in player | Opens the downloaded file in the player immediately after the auto-download finishes. |
+| Download destination resource | Chooses the destination resource where files from incoming links are downloaded automatically. |
 | Ask for filename | Prompts you to enter a filename before each microphone recording starts. |
+| Microphone recordings destination | Selects the destination resource where microphone recordings are saved. |
 | Enable microphone recording | Enables the built-in microphone recording feature. |
 | Mirror | Adds the mirror to the programs list: the front camera inside a bright field that lights the face. |
 | Stopwatch settings | Opens the stopwatch's own options: participants, music and what the volume keys do. |
@@ -347,11 +345,13 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Overwrite existing file when moving | Overwrites the existing file at the destination when a name conflict occurs during moving. |
 | Prevent sleep | Keeps the device awake while the app is in the foreground, preventing automatic sleep. |
 | Resume playback on next launch | Resumes playback from where it was stopped the next time you open the app. |
+| Screen recordings destination | Selects the destination resource where screen recordings are saved. |
 | Screen video recording | Enables the built-in screen video recording feature. |
 | Suppress media control on watch | Stops the Wear OS system from surfacing the phone's player as a media-control screen on the watch. The phone's own media notification, lockscreen and Bluetooth buttons keep working; only the bridge to the watch is refused. Off by default so an update never changes current behavior. |
 | Use trash folder (.trash) | Moves deleted files to a .trash folder instead of removing them immediately. |
 | Enable video recording | Enables the built-in video recording feature. |
 | Open recorded video in player | Opens the recorded video in the player immediately after recording stops. |
+| Video recordings destination | Selects the destination resource where video recordings are saved. |
 | Let my watch see my camera | Arms the phone camera for the paired watch: turning it on starts a camera session while the app is on screen, so a request from the watch meets a stream that already exists and needs no tap on the phone. Available in the sideload build only, which is the one allowed to keep the camera on air after the app leaves the screen. |
 | Water flashlight | Adds the water flashlight to the programs list: the camera flash and screen light together with touch lock. Hold a volume button or press it three times to switch the light off. |
 
@@ -426,7 +426,6 @@ _Settings -> Destinations -> Configure gestures_
 | Setting | What it does |
 |---|---|
 | Edit quick-access panel | Opens the editor for the customizable app-launch panel shown in edge-gesture zones. |
-| Select resource.. | Opens a folder picker for where captured screenshots are saved. |
 | General gesture settings | Section header for the general edge-gesture settings - screenshot destination, clipboard copy, and the app-launch panel editor. |
 | Save screenshots to clipboard | Also copies every captured screenshot to the clipboard, ready to paste. |
 | Down gesture action | Assigns the action triggered by swiping down from the left edge's lower gesture zone. |
@@ -453,6 +452,7 @@ _Settings -> Destinations -> Configure gestures_
 | App to launch | Chooses the app or web address opened by swiping right in the right edge's upper gesture zone, and clears that target. Shown only while this direction's action needs one - launching an app or opening an address; with nothing chosen the gesture opens Fast Media Sorter & Organizer. |
 | Up gesture action | Assigns the action triggered by swiping up from the right edge's upper gesture zone. |
 | App to launch | Chooses the app or web address opened by swiping up in the right edge's upper gesture zone, and clears that target. Shown only while this direction's action needs one - launching an app or opening an address; with nothing chosen the gesture opens Fast Media Sorter & Organizer. |
+| Save screenshots to.. | Opens a folder picker for where captured screenshots are saved. |
 | Left edge - lower band | Enables the edge-gesture zone at the left edge's lower band. |
 | Show the gesture strip | Shows the semi-transparent gesture-strip guide for the left edge's lower zone. |
 | Left edge - upper band | Enables the edge-gesture zone at the left edge's upper band. |

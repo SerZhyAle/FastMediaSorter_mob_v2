@@ -45,6 +45,14 @@
     <uses-permission
         android:name="android.permission.POST_NOTIFICATIONS"
         android:minSdkVersion="33" />
+    <!--
+        S5209: the face slot's Timer and Alarms zones open the system alarm and timer screens through
+        AlarmClock. The Samsung handler they resolve to requires com.android.alarm.permission.SET_ALARM of
+        the caller, and without this grant the platform refuses the start (Permission Denial in
+        ActivityTaskManager, Galaxy Watch 7). Listed in store-boundary-policy.json standardAllowlist, so the
+        store build carries it as well.
+    -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
     <!--
       S4029: the permissions below came back from wear/src/noLegal/AndroidManifest.xml, where S3178

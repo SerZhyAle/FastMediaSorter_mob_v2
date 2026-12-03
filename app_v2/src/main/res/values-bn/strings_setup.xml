@@ -271,4 +271,5 @@
     <string name="sysinfo_field_audio_sample_rate">নেটিভ স্যাম্পল রেট / বাফার</string>
     <string name="sysinfo_field_bench_cpu_single">CPU সিঙ্গেল-থ্রেড</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU মাল্টি-থ্রেড</string>
+    <string name="welcome_skip">এড়িয়ে যান</string>
 </resources>

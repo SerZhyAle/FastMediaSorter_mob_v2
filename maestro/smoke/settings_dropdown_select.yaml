@@ -64,8 +64,10 @@ appId: com.sza.fastmediasorter.debug
     text: "Name \\(Z-A\\)|Имя \\(Я-А\\)|Ім'я \\(Я-А\\)"
 - waitForAnimationToEnd
 
+# spinnerSortMode sets app:sdr_valueAsText="true", so the committed value is shown by sdr_valueText
+# on the title line; the outlined sdr_value field stays hidden in that mode.
 - assertVisible:
-    id: "com.sza.fastmediasorter.debug:id/sdr_value"
+    id: "com.sza.fastmediasorter.debug:id/sdr_valueText"
     text: "Name \\(Z-A\\)|Имя \\(Я-А\\)|Ім'я \\(Я-А\\)"
 
 # Put the default sort back. Left at Z-A, every later flow that asserts a file by name without
@@ -77,5 +79,5 @@ appId: com.sza.fastmediasorter.debug
     text: "Name \\(A-Z\\)|Имя \\(А-Я\\)|Ім'я \\(А-Я\\)"
 - waitForAnimationToEnd
 - assertVisible:
-    id: "com.sza.fastmediasorter.debug:id/sdr_value"
+    id: "com.sza.fastmediasorter.debug:id/sdr_valueText"
     text: "Name \\(A-Z\\)|Имя \\(А-Я\\)|Ім'я \\(А-Я\\)"

@@ -139,6 +139,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_ocr.svg" alt="ic_ocr" width="24" height="24"> | Тільки розпізнавання |
 | <img src="icons/svg/ic_camera_ocr_translate.svg" alt="ic_camera_ocr_translate" width="24" height="24"> | Швидкий переклад з камери |
 | <img src="icons/svg/ic_edit.svg" alt="ic_edit" width="24" height="24"> | Відкривати зняте фото для редагування |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для фото з камери |
 | <img src="icons/svg/ic_camera_capture.svg" alt="ic_camera_capture" width="24" height="24"> | Увімкнути зйомку фото |
 | <img src="icons/svg/ic_cast.svg" alt="ic_cast" width="24" height="24"> | Відтворювати одразу |
 | <img src="icons/svg/ic_density_small.svg" alt="ic_density_small" width="24" height="24"> | Компактні елементи (глобально) |
@@ -178,10 +179,15 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_language.svg" alt="ic_language" width="24" height="24"> | Language/Язык/Мова |
 | <img src="icons/svg/ic_blur_on.svg" alt="ic_blur_on" width="24" height="24"> | Ореол навколо смуг |
 | <img src="icons/svg/ic_blur_on.svg" alt="ic_blur_on" width="24" height="24"> | Вирощувати ореол на новому фото |
+| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Під час отримання посилання - запропонувати завантажити |
+| <img src="icons/svg/ic_play.svg" alt="ic_play" width="24" height="24"> | Відкривати завантажене у плеєрі |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для завантаження |
 | <img src="icons/svg/ic_hd.svg" alt="ic_hd" width="24" height="24"> | Завантажувати зображення повністю |
 | <img src="icons/svg/ic_rename.svg" alt="ic_rename" width="24" height="24"> | Запитувати ім'я файлу |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для записів з мікрофона |
 | <img src="icons/svg/ic_microphone.svg" alt="ic_microphone" width="24" height="24"> | Увімкнути запис із мікрофона |
 | <img src="icons/svg/ic_mirror.svg" alt="ic_mirror" width="24" height="24"> | Дзеркало |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс фонової музики |
 | <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Шрифт для OCR |
 | <img src="icons/svg/ic_text_increase.svg" alt="ic_text_increase" width="24" height="24"> | Розмір шрифту для OCR |
 | <img src="icons/svg/ic_history.svg" alt="ic_history" width="24" height="24"> | Статистика |
@@ -192,6 +198,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_developer_options.svg" alt="ic_developer_options" width="24" height="24"> | Показувати FPS над плеєром |
 | <img src="icons/svg/ic_exchange_mono.svg" alt="ic_exchange_mono" width="24" height="24"> | Приймати команди з моїх інших пристроїв |
 | <img src="icons/svg/ic_save.svg" alt="ic_save" width="24" height="24"> | Зберігати завантажені медіадані локально |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для записів екрана |
 | <img src="icons/svg/ic_display.svg" alt="ic_display" width="24" height="24"> | Відеозапис екрана |
 | <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Шукати обкладинки аудіо онлайн |
 | <img src="icons/svg/ic_wifi.svg" alt="ic_wifi" width="24" height="24"> | Шукати тільки по Wi-Fi |
@@ -205,6 +212,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_audio.svg" alt="ic_audio" width="24" height="24"> | Музика під час слайдшоу |
 | <img src="icons/svg/ic_density_small.svg" alt="ic_density_small" width="24" height="24"> | Компактні кнопки плеєра |
 | <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Надрозумна буферизація трансляцій |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для збереження кадрів |
 | <img src="icons/svg/ic_resource_cloud.svg" alt="ic_resource_cloud" width="24" height="24"> | У хмарних ресурсах |
 | <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | Комп'ютер в інтернеті (S)FTP |
 | <img src="icons/svg/ic_resource_smb.svg" alt="ic_resource_smb" width="24" height="24"> | Локальна мережа (Ethernet) SMB |
@@ -219,6 +227,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_video.svg" alt="ic_video" width="24" height="24"> | Увімкнути запис відео |
 | <img src="icons/svg/ic_play.svg" alt="ic_play" width="24" height="24"> | Відкривати записане відео у плеєрі |
 | <img src="icons/svg/ic_copy.svg" alt="ic_copy" width="24" height="24"> | Зберігати кадри відео в буфер обміну |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для запису відео |
 | <img src="icons/svg/ic_graphic_eq.svg" alt="ic_graphic_eq" width="24" height="24"> | Візуалізувати аудіотрансляції як музику |
 | <img src="icons/svg/ic_camera_capture.svg" alt="ic_camera_capture" width="24" height="24"> | Дозволити годиннику бачити мою камеру |
 | <img src="icons/svg/ic_water_flashlight.svg" alt="ic_water_flashlight" width="24" height="24"> | Водний ліхтар |

@@ -139,6 +139,7 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_ocr.svg" alt="ic_ocr" width="24" height="24"> | Только распознавание |
 | <img src="icons/svg/ic_camera_ocr_translate.svg" alt="ic_camera_ocr_translate" width="24" height="24"> | Быстрый перевод с камеры |
 | <img src="icons/svg/ic_edit.svg" alt="ic_edit" width="24" height="24"> | Открывать снятое фото для редактирования |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для фото с камеры |
 | <img src="icons/svg/ic_camera_capture.svg" alt="ic_camera_capture" width="24" height="24"> | Включить съёмку фото |
 | <img src="icons/svg/ic_cast.svg" alt="ic_cast" width="24" height="24"> | Воспроизводить сразу |
 | <img src="icons/svg/ic_density_small.svg" alt="ic_density_small" width="24" height="24"> | Компактные элементы (глобально) |
@@ -178,10 +179,15 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_language.svg" alt="ic_language" width="24" height="24"> | Language/Язык/Мова |
 | <img src="icons/svg/ic_blur_on.svg" alt="ic_blur_on" width="24" height="24"> | Ореол вокруг полос |
 | <img src="icons/svg/ic_blur_on.svg" alt="ic_blur_on" width="24" height="24"> | Выращивать ореол на новом фото |
+| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | При получении ссылки - предложить скачать |
+| <img src="icons/svg/ic_play.svg" alt="ic_play" width="24" height="24"> | Открывать скачанное в плеере |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для закачки |
 | <img src="icons/svg/ic_hd.svg" alt="ic_hd" width="24" height="24"> | Загружать изображения полностью |
 | <img src="icons/svg/ic_rename.svg" alt="ic_rename" width="24" height="24"> | Спрашивать имя файла |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для записей с микрофона |
 | <img src="icons/svg/ic_microphone.svg" alt="ic_microphone" width="24" height="24"> | Включить запись с микрофона |
 | <img src="icons/svg/ic_mirror.svg" alt="ic_mirror" width="24" height="24"> | Зеркало |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс бэкграунд музыки |
 | <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Шрифт для OCR |
 | <img src="icons/svg/ic_text_increase.svg" alt="ic_text_increase" width="24" height="24"> | Размер шрифта для OCR |
 | <img src="icons/svg/ic_history.svg" alt="ic_history" width="24" height="24"> | Статистика |
@@ -192,6 +198,7 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_developer_options.svg" alt="ic_developer_options" width="24" height="24"> | Показывать FPS поверх плеера |
 | <img src="icons/svg/ic_exchange_mono.svg" alt="ic_exchange_mono" width="24" height="24"> | Принимать команды с моих других устройств |
 | <img src="icons/svg/ic_save.svg" alt="ic_save" width="24" height="24"> | Сохранять загруженные медиаданные локально |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для записей экрана |
 | <img src="icons/svg/ic_display.svg" alt="ic_display" width="24" height="24"> | Видеозапись экрана |
 | <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Искать обложки аудио онлайн |
 | <img src="icons/svg/ic_wifi.svg" alt="ic_wifi" width="24" height="24"> | Искать только по Wi-Fi |
@@ -205,6 +212,7 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_audio.svg" alt="ic_audio" width="24" height="24"> | Музыка во время слайд-шоу |
 | <img src="icons/svg/ic_density_small.svg" alt="ic_density_small" width="24" height="24"> | Компактные кнопки плеера |
 | <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Сверхинтеллектуальная буферизация трансляций |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для сохранения кадров |
 | <img src="icons/svg/ic_resource_cloud.svg" alt="ic_resource_cloud" width="24" height="24"> | В облачных ресурсах |
 | <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | Компьютер в интернете (S)FTP |
 | <img src="icons/svg/ic_resource_smb.svg" alt="ic_resource_smb" width="24" height="24"> | Локальная сеть (Ethernet) SMB |
@@ -219,6 +227,7 @@ permalink: /docs/ICON_LEGEND-ru.html
 | <img src="icons/svg/ic_video.svg" alt="ic_video" width="24" height="24"> | Включить запись видео |
 | <img src="icons/svg/ic_play.svg" alt="ic_play" width="24" height="24"> | Открывать записанное видео в плеере |
 | <img src="icons/svg/ic_copy.svg" alt="ic_copy" width="24" height="24"> | Сохранять кадры видео в буфер обмена |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для записи видео |
 | <img src="icons/svg/ic_graphic_eq.svg" alt="ic_graphic_eq" width="24" height="24"> | Визуализировать аудиотрансляции как музыку |
 | <img src="icons/svg/ic_camera_capture.svg" alt="ic_camera_capture" width="24" height="24"> | Разрешить часам видеть мою камеру |
 | <img src="icons/svg/ic_water_flashlight.svg" alt="ic_water_flashlight" width="24" height="24"> | Водный фонарь |

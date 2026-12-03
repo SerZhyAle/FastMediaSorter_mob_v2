@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import androidx.exifinterface.media.ExifInterface
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -35,8 +36,8 @@ class ImageEditInPlaceUseCaseTest {
 
     private val context = RuntimeEnvironment.getApplication()
     private val rotate = RotateImageUseCase(context, mockk(relaxed = true))
-    private val adjust = AdjustImageUseCase(context, mockk(relaxed = true))
-    private val filter = ApplyImageFilterUseCase(context, mockk(relaxed = true))
+    private val adjust = AdjustImageUseCase(context, mockk(relaxed = true), Dispatchers.Unconfined)
+    private val filter = ApplyImageFilterUseCase(context, mockk(relaxed = true), Dispatchers.Unconfined)
 
     @Test
     fun `a half turn swaps the left and right pixels in place`() = runTest {

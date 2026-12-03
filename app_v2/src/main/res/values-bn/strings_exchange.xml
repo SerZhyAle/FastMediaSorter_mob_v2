@@ -397,4 +397,5 @@
     <string name="remote_control_log_verb_broadcast_start">সম্প্রচার শুরু</string>
     <string name="remote_control_log_verb_unknown">অজানা কমান্ড</string>
     <string name="remote_control_outcome_refused">প্রত্যাখ্যাত</string>
+    <string name="exchange_failure_settings_not_addressed">স্ট্যান্ডার্ড সেটিংস সংরক্ষণের পরে এই ডিভাইসটি যোগ করা হয়েছে, তাই এটি সেগুলি খুলতে পারে না। যে ডিভাইসে ইতিমধ্যে সেই সেটিংস আছে, সেখান থেকে স্ট্যান্ডার্ড সেটিংস আবার সংরক্ষণ করুন।</string>
 </resources>

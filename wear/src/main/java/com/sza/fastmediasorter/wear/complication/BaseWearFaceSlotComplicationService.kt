@@ -68,6 +68,11 @@ abstract class BaseWearFaceSlotComplicationService : SuspendingComplicationDataS
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
         if (request.complicationType != ComplicationType.SHORT_TEXT) return NoDataComplicationData()
+        return slotShortText()
+    }
+
+    /** The slot's current choice as short text, or no data when that choice draws nothing. */
+    protected suspend fun slotShortText(): ComplicationData {
         val repository = withContext(Dispatchers.IO) {
             Timber.d("S4941: face slot $slot built on ${Thread.currentThread().name}")
             faceSlotsRepository.get()

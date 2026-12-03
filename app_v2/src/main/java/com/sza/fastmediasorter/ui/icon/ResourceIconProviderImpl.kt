@@ -22,6 +22,8 @@ class ResourceIconProviderImpl @Inject constructor(
 
     override fun iconFor(resource: MediaResource): ResourceIcon =
         ResourceIcon(ResourceIconComposer.compose(context, resource), resourceIconKey(resource))
+
+    override fun themeIconResFor(resource: MediaResource): Int = ResourceIconComposer.themeDrawableFor(resource)
 }
 
 /**

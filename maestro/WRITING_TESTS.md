@@ -272,26 +272,46 @@ appId: com.sza.fastmediasorter.debug
 A settings row inside a **collapsed** section is not merely off-screen - it is absent from the view
 tree, so `scrollUntilVisible` can never find it however long the timeout. The settings screen uses
 collapsible headers (`csh_headerRow` inside `headerSystem`, `headerAppData`, ..), and sections
-differ in whether they ship expanded.
+differ in whether they ship expanded. The expanded state also persists across runs, so a flow meets
+whatever state an earlier flow on the shard left.
+
+The header tap toggles, so it must run only when the section is really collapsed. Judge that by the
+**first row of the section's container**, never by the row the flow is after:
+
+- A row lower in the section is below the fold even when the section is expanded. Maestro reads it as
+  `notVisible`, the guard taps, and the tap collapses the section the flow needed open.
+- Scroll the header with `centerElement: true` so the first row under it is on screen - but only
+  when enough content follows the header for it to reach mid-screen with its section collapsed (rule
+  4 above). `headerSystem` qualifies: measured 2026-11-24, the collapsed header centred and the guard
+  tapped. The first card of a tab needs no centering, because the tab opens scrolled to the top. One
+  of the last cards of a tab cannot be centred while collapsed, so leave it uncentred.
+- Read the first row off `res/layout/` and `res/layout-land/` - both orientations must agree.
 
 ```yaml
-# Guard on the TARGET row, not on the header: tapping an already-expanded header collapses it.
 - scrollUntilVisible:
     element:
       id: "com.sza.fastmediasorter.debug:id/headerSystem"
     timeout: 15000
     visibilityPercentage: 30
     centerElement: true
+# actvNetworkParallelism is the first row of containerSystem: on screen right under the centred
+# header whenever the section is expanded. rowEnableStatistics, the row this flow is after, is not.
 - runFlow:
     when:
       notVisible:
-        id: "com.sza.fastmediasorter.debug:id/rowEnableStatistics"
+        id: "com.sza.fastmediasorter.debug:id/actvNetworkParallelism"
     commands:
       - tapOn:
           id: "com.sza.fastmediasorter.debug:id/csh_headerRow"
           childOf:
             id: "com.sza.fastmediasorter.debug:id/headerSystem"
       - waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "com.sza.fastmediasorter.debug:id/rowEnableStatistics"
+    timeout: 15000
+    visibilityPercentage: 30
+    centerElement: true
 ```
 
 ### Pattern 3b: `inputText` is ASCII-only

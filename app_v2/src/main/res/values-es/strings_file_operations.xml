@@ -39,7 +39,7 @@
     <string name="import_fav_result_skipped">Omitido: %d</string>
     <string name="import_fav_result_unresolved">Sin resolver: %d</string>
     <string name="import_fav_success_title">Importación completada</string>
-    <string name="import_file_not_found">Archivo no encontrado. Coloque FastMediaSorter_export.xml en la carpeta Descargas.</string>
+    <string name="import_file_not_found">Archivo no encontrado. Coloca FastMediaSorter_backup.json en la carpeta Descargas</string>
     <string name="import_method_title">Importar configuración</string>
     <string name="import_settings">Importar configuración desde un archivo</string>
     <string name="import_settings_confirm_message">La importación sobrescribirá los valores de configuración actuales. ¿Desea continuar?</string>
@@ -51,15 +51,15 @@
     <string name="export_fav_share_failed">No se pudo compartir el archivo de favoritos.</string>
     <string name="export_fav_success_message">Favoritos exportados correctamente</string>
     <string name="export_fav_success_title">Exportar completo</string>
-    <string name="export_import_file_info">Utilizando el archivo: Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_import_file_info">Archivo en uso: Downloads/FastMediaSorter_backup.json</string>
     <string name="export_logs">Exportar registros de depuración</string>
     <string name="export_logs_no_files">No hay archivos de registro disponibles para exportar.</string>
     <string name="export_logs_no_share_target">No hay ninguna aplicación disponible para compartir el archivo de registro.</string>
     <string name="export_logs_subject">Registros de depuración de Fast Media Sorter &amp; Organizer</string>
     <string name="export_settings">Exportar todos los ajustes a un archivo.</string>
-    <string name="export_settings_confirm_message">¿Crear un archivo de exportación con la configuración actual?</string>
+    <string name="export_settings_confirm_message">¿Crear un archivo de exportación con los ajustes actuales? No se incluyen contraseñas de red, claves SSH, inicios de sesión en sitios ni PIN de fuentes - tendrás que volver a introducirlos después de restaurar.</string>
     <string name="export_settings_confirm_title">Exportar configuración</string>
-    <string name="export_success">Configuración exportada a Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_success">Ajustes exportados a Downloads/FastMediaSorter_backup.json</string>
     <string name="delete">Eliminar</string>
     <string name="delete_action_cannot_be_undone_title">Esta acción no se puede deshacer.</string>
     <string name="delete_by_size_analyze">Analizar</string>
@@ -138,4 +138,17 @@
     <string name="undo_folder_copy_done">Copias eliminadas.</string>
     <string name="undo_mixed_move_started">Moviendo las carpetas de vuelta, restaurando %1$d archivos..</string>
     <string name="undo_mixed_copy_done">Copias eliminadas: %1$d archivos, %2$d carpetas.</string>
+    <string name="export_replace_confirm_title">¿Reemplazar la copia de seguridad existente?</string>
+    <string name="export_replace_confirm_message">En Descargas ya hay un FastMediaSorter_backup.json. La exportación lo reemplaza y la copia anterior no se puede recuperar.</string>
+    <string name="export_replace_confirm_action">Reemplazar</string>
+    <string name="restore_preview_message">Copia de seguridad del: %1$s\nDispositivo: %2$s\nRecursos: %3$d\nFavoritos: %4$d\nAjustes que este dispositivo omitirá: %5$d\n\nLos recursos y favoritos se añaden a los tuyos.\n\nReemplazar: todos los ajustes y la disposición de la pantalla de inicio se toman de la copia.</string>
+    <string name="restore_preview_merge">Combinar: solo cambian los ajustes guardados en la copia. La disposición de tu pantalla de inicio se mantiene.</string>
+    <string name="restore_mode_merge">Combinar</string>
+    <string name="import_previous_settings">Ajustes anteriores a la última restauración o restablecimiento</string>
+    <string name="restore_error_too_large">Este archivo de copia de seguridad es demasiado grande. No se ha cambiado nada.</string>
+    <string name="restore_error_damaged">Este archivo de copia de seguridad está dañado. No se ha cambiado nada.</string>
+    <string name="restore_error_newer_version">Esta copia se creó con una versión más reciente de la app. Actualiza la app y vuelve a intentarlo.</string>
+    <string name="restore_error_snapshot">No se pudieron guardar primero tus ajustes actuales, así que no se ha cambiado nada. Libera espacio y vuelve a intentarlo.</string>
+    <string name="restore_error_rollback">El cambio falló y es posible que algunos ajustes sean ahora distintos. Para recuperarlos, importa los ajustes anteriores a la última restauración.</string>
+    <string name="restore_preview_secrets_excluded">No se restauran: contraseñas de red, claves SSH, inicios de sesión en sitios ni PIN de fuentes. Vuelve a introducirlos; una fuente protegida sigue bloqueada hasta que se le asigne su PIN.</string>
 </resources>

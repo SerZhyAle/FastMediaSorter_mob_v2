@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.ui.common.permissions.canRequestPermission
 import com.sza.fastmediasorter.ui.common.permissions.markPermissionRequested
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationaleNamed
+import com.sza.fastmediasorter.util.showBoundTo
 
 /**
  * S5040, S5067: explains a runtime permission in the app's own words before the platform asks for it.
@@ -69,7 +70,7 @@ class LauncherTrayPermissionManager(private val activity: FragmentActivity) {
                 explaining = null
                 showNext()
             }
-            .show()
+            .showBoundTo(activity)
     }
 
     // A queued permission can be granted or ruled out between the queueing and its turn, so askability is

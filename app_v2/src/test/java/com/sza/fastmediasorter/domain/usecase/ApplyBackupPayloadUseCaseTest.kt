@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import androidx.room.withTransaction
+import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.data.local.db.AppDatabase
 import com.sza.fastmediasorter.data.local.db.CryptoHelper
 import com.sza.fastmediasorter.data.local.db.FavoritesDao
@@ -22,8 +23,11 @@ import com.sza.fastmediasorter.domain.model.BackupPreference
 import com.sza.fastmediasorter.domain.model.HostPort
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.domain.model.SettingsBackupDocument
 import com.sza.fastmediasorter.domain.model.SettingsRestoreMode
 import com.sza.fastmediasorter.domain.model.SettingsSnapshot
+import com.sza.fastmediasorter.domain.model.SharedSettingValue
+import com.sza.fastmediasorter.domain.model.SharedSettingsEnvelope
 import com.sza.fastmediasorter.domain.repository.LauncherJournalRepository
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.RawSettingsRepository
@@ -46,10 +50,13 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkObject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -78,6 +85,12 @@ class ApplyBackupPayloadUseCaseTest {
     fun setup() {
         mockkStatic("androidx.room.RoomDatabaseKt")
         mockkStatic("com.sza.fastmediasorter.util.PackageManagerCompatKt")
+        // The shared-envelope apply reads the interface language through StrictModeHelper, whose
+        // android.jar StrictMode builders return null on the JVM; "en" is also what a REPLACE without a
+        // language key resolves to, so no test here re-creates an activity stack.
+        mockkObject(LocaleHelper)
+        every { LocaleHelper.getLanguage(any()) } returns "en"
+        every { LocaleHelper.applyLanguageLive(any(), any()) } just Runs
 
         coEvery { db.withTransaction(any<suspend () -> Any?>()) } answers {
             runBlocking { secondArg<suspend () -> Any?>().invoke() }
@@ -105,8 +118,14 @@ class ApplyBackupPayloadUseCaseTest {
             resourceRepository = resourceRepository,
             scheduledOperationRepository = scheduledRepo,
             credentialsRepository = credentialsRepository,
-            workManagerScheduler = workManagerScheduler
+            workManagerScheduler = workManagerScheduler,
+            ioDispatcher = Dispatchers.Unconfined
         )
+    }
+
+    @After
+    fun tearDown() {
+        unmockkObject(LocaleHelper)
     }
 
     @Test
@@ -453,6 +472,123 @@ class ApplyBackupPayloadUseCaseTest {
             unmockkObject(CryptoHelper)
         }
     }
+
+    @Test
+    fun `S5207 shared envelope snapshot failure leaves settings untouched`() = runTest {
+        coEvery { rawSettingsRepository.saveSnapshot() } throws IllegalStateException("disk full")
+        val envelope = sharedEnvelope(
+            settings = mapOf("ui.theme" to SharedSettingValue.StringVal("dark"))
+        )
+
+        val result = runCatching {
+            useCase(SettingsBackupDocument.SharedEnvelope(envelope), SettingsRestoreMode.MERGE)
+        }
+
+        assertTrue(result.isFailure)
+        coVerify(exactly = 0) { settingsRepository.updateSettings(any<suspend (AppSettings) -> AppSettings>()) }
+        coVerify(exactly = 0) { rawSettingsRepository.importAll(any()) }
+    }
+
+    @Test
+    fun `S5207 shared envelope apply failure restores verified snapshot`() = runTest {
+        val snapshot = SettingsSnapshot(listOf(BackupPreference("color_theme", "S", "LIGHT")), emptySet())
+        coEvery { rawSettingsRepository.saveSnapshot() } returns snapshot
+        coEvery {
+            settingsRepository.updateSettings(any<suspend (AppSettings) -> AppSettings>())
+        } throws IllegalStateException("write error")
+        val envelope = sharedEnvelope(
+            settings = mapOf("ui.theme" to SharedSettingValue.StringVal("dark")),
+            ownExtensionPreferences = listOf(BackupPreference("enable_calculator", "B", "true"))
+        )
+
+        val result = runCatching {
+            useCase(SettingsBackupDocument.SharedEnvelope(envelope), SettingsRestoreMode.REPLACE)
+        }
+
+        assertTrue(result.isFailure)
+        coVerify(exactly = 1) { rawSettingsRepository.restoreSnapshot(snapshot) }
+    }
+
+    @Test
+    fun `S5207 shared envelope merge applies explicit defaults while replace keeps local-only fields`() = runTest {
+        val current = createAppSettings().copy(
+            colorTheme = "DARK",
+            goToNextAfterCopy = false,
+            showHiddenFiles = true,
+            lastUsedResourceId = 42L,
+            lastSelectedLocalFolder = "content://tree/local",
+            screenRecordingDisclosureAccepted = true
+        )
+        val written = mutableListOf<AppSettings>()
+        coEvery { settingsRepository.updateSettings(any<suspend (AppSettings) -> AppSettings>()) } coAnswers {
+            val next = firstArg<suspend (AppSettings) -> AppSettings>().invoke(current)
+            written.add(next)
+        }
+
+        val mergeEnvelope = sharedEnvelope(
+            settings = mapOf(
+                "ui.theme" to SharedSettingValue.StringVal("system"),
+                "sorting.advanceAfterCopy" to SharedSettingValue.BoolVal(true)
+            )
+        )
+        useCase(SettingsBackupDocument.SharedEnvelope(mergeEnvelope), SettingsRestoreMode.MERGE)
+        assertEquals("AUTO", written[0].colorTheme)
+        assertTrue(written[0].goToNextAfterCopy)
+        assertTrue(written[0].showHiddenFiles)
+
+        val replaceEnvelope = sharedEnvelope(
+            settings = mapOf("ui.theme" to SharedSettingValue.StringVal("light"))
+        )
+        useCase(SettingsBackupDocument.SharedEnvelope(replaceEnvelope), SettingsRestoreMode.REPLACE)
+        assertEquals("LIGHT", written[1].colorTheme)
+        assertFalse(written[1].showHiddenFiles)
+        assertEquals(42L, written[1].lastUsedResourceId)
+        assertEquals("content://tree/local", written[1].lastSelectedLocalFolder)
+        assertTrue(written[1].screenRecordingDisclosureAccepted)
+    }
+
+    @Test
+    fun `S5207 shared envelope preview discloses producer skipped keys and foreign extensions`() = runTest {
+        val envelope = sharedEnvelope(
+            producer = "fms-web",
+            settings = mapOf("ui.theme" to SharedSettingValue.StringVal("dark")),
+            unknownSettingsKeys = listOf("future.flag"),
+            unsupportedSettingsKeys = listOf("playback.endAction"),
+            skippedOtherProductExtensions = listOf("fms-web")
+        )
+
+        val preview = useCase.preview(SettingsBackupDocument.SharedEnvelope(envelope))
+
+        assertEquals("fms-web", preview.producer)
+        assertEquals(3, preview.skippedSettings)
+        assertEquals(listOf("fms-web"), preview.skippedOtherProductExtensions)
+        assertTrue(preview.canMerge)
+    }
+
+    private fun sharedEnvelope(
+        producer: String = "fms-a",
+        settings: Map<String, SharedSettingValue> = emptyMap(),
+        ownExtensionPreferences: List<BackupPreference> = emptyList(),
+        unknownSettingsKeys: List<String> = emptyList(),
+        unsupportedSettingsKeys: List<String> = emptyList(),
+        skippedOtherProductExtensions: List<String> = emptyList()
+    ): SharedSettingsEnvelope = SharedSettingsEnvelope(
+        format = SharedSettingsKeyRegistry.FORMAT_ID,
+        versionMajor = 1,
+        versionMinor = 0,
+        producer = producer,
+        exportedAt = "2026-12-03T12:00:00Z",
+        excludedCategories = emptyList(),
+        settings = settings,
+        ownExtensionPreferences = ownExtensionPreferences,
+        unknownTopLevelKeys = emptyList(),
+        unknownSettingsKeys = unknownSettingsKeys,
+        unsupportedSettingsKeys = unsupportedSettingsKeys,
+        unknownEnumKeys = emptyList(),
+        degradedOrClampedKeys = emptyList(),
+        skippedOtherProductExtensions = skippedOtherProductExtensions,
+        skippedOwnExtensionKeys = emptyList()
+    )
 
     private companion object {
         const val TARGET_LOCAL_NEWER = "app:com.example.local"

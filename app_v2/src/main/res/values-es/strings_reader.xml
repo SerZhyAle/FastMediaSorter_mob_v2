@@ -83,4 +83,17 @@
     <string name="text_page_indicator_estimated">Página %1$d / ~%2$d</string>
     <string name="text_size_limit">Límite de tamaño de archivo de texto (visor interno)</string>
     <string name="text_t">Texto (T)</string>
+    <string name="pdf_export_selected_to_jpg">Exportar las páginas seleccionadas como JPG</string>
+    <string name="pdf_export_pages_hint">Páginas, por ejemplo 1-3, 5</string>
+    <string name="pdf_export_pages_invalid">Introduce números de página del 1 al %1$d, por ejemplo 1-3, 5</string>
+    <string name="pdf_links_need_android_15">Los enlaces dentro de las páginas PDF se pueden abrir en Android 15 o posterior</string>
+    <string name="search_options">Ajustar opciones de búsqueda</string>
+    <string name="search_option_regex">Expresión regular</string>
+    <string name="search_option_whole_word">Solo palabras completas</string>
+    <string name="search_option_invalid_regex">Patrón no válido</string>
+    <string name="text_file_binary_refused">Este archivo parece contener datos binarios, así que no se abre como texto.</string>
+    <string name="text_encoding_guessed">Codificación no reconocida. El archivo se muestra como %1$s.</string>
+    <string name="text_unreadable_bytes">Algunos caracteres no se pueden leer como %1$s y se muestran como marcas de sustitución.</string>
+    <string name="pdf_search_scanning_page">Página %1$d..</string>
+    <string name="pdf_search_document_no_text">No se encontró texto en este documento</string>
 </resources>

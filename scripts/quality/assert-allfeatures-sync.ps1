@@ -4,9 +4,11 @@
     Keep docs/ALL_FEATURES.jsonl well-formed and from silently shrinking (S0489).
 
 .DESCRIPTION
-    Seven checks on the developer feature inventory:
-      1. Schema validity - delegates to scripts/all_features/validate.ps1 (-Gate):
-         JSON well-formed, required fields, flavor enum, id uniqueness, EN-only.
+    Eight checks on the developer feature inventory:
+      1. Inventory validation - delegates to scripts/all_features/validate.ps1:
+         JSON well-formed, required fields, flavor enum, id uniqueness, EN-only, and the S1934
+         ungated-flavors ratchet. It is run without its -Gate, which would silence the schema
+         errors, and its output is printed only when it fails (S5212).
       2. Ratchet - the public inventory record count must not drop below the
          committed baseline (scripts/quality/allfeatures-sync-baseline.txt). A drop
          means records were lost; it fails the gate unless -UpdateBaseline is used.
@@ -85,13 +87,14 @@
          scripts/quality/allfeatures-ungated-shared-row-baseline.txt, kept apart from check 7's so
          each debt shrinks and reports on its own.
 
-    Default mode reports and exits 0 (audit). With -Gate it fails closed (exit 1)
+    Default mode is an audit: it reports and exits 0, and its last line reads ADVISORY, never PASS,
+    when any check failed (S5212). With -Gate it fails closed (exit 1)
     on a validation error, an unexplained record-count drop, an unknown area, a
     subject record whose reach is neither its flag's row nor the full dimension,
     a baseline record that lost its gate, or a new ungated record on a flag's row.
 
     Exit codes (S1070):
-      0 - clean (or audit mode).
+      0 - clean, or audit mode (findings end ADVISORY).
       1 - substantive failure: validation error, record-count regression, a record
           carrying an area outside the schema's enum, a subject record declaring
           a reach the build system does not produce, a record that lost the gate
@@ -101,7 +104,7 @@
       2 - the gate itself cannot run (inventory, validate.ps1, the schema's area
           enum, the subject map, the wear boundary map, the wear store-boundary
           policy, the ungated-single-flag or shared-row baseline or the flavor matrix
-          missing or malformed).
+          missing or malformed, or validate.ps1 itself answering 2).
           Distinct from 1 on purpose: "the gate is broken" is not "the code is
           bad" - and an unreadable input must not read as a pass, which is the one
           way this check could silently switch itself off. Also: -UpdateBaseline would
@@ -264,10 +267,14 @@ if ($UpdateBaseline) {
     exit 0
 }
 
-# 1. Schema validity
+# 1. Inventory validation (schema rules and the S1934 ratchet, both inside validate.ps1)
 $pwshExe = if (Test-Path "$env:ProgramFiles\PowerShell\7\pwsh.exe") { "$env:ProgramFiles\PowerShell\7\pwsh.exe" } else { 'pwsh' }
-& $pwshExe -NoProfile -File $validate -Gate
-$schemaOk = ($LASTEXITCODE -eq 0)
+# S5212: no -Gate here - under it validate.ps1 refuses a schema error without naming it.
+$validateOutput = @(& $pwshExe -NoProfile -File $validate 2>&1)
+$validateExit = $LASTEXITCODE
+if ($validateExit -ne 0) { foreach ($line in $validateOutput) { Write-Host "$line" } }
+if ($validateExit -eq 2) { Write-Host 'assert-allfeatures-sync: COULD NOT VERIFY (validate.ps1 could not run)'; exit 2 }
+$validationOk = ($validateExit -eq 0)
 
 # 2. Ratchet
 $baseline = 0
@@ -479,7 +486,7 @@ $staleShared = @($sharedExcused | Where-Object { -not $sharedStillOffending.Cont
 $sharedOk = ($newShared.Count -eq 0)
 
 if (-not $Quiet) {
-    if (-not $schemaOk) { Write-Host "  ALL_FEATURES schema validation FAILED (see validate.ps1 output above)" -ForegroundColor Red }
+    if (-not $validationOk) { Write-Host "  ALL_FEATURES inventory validation FAILED - a schema rule or the ungated-flavors ratchet (validate.ps1 output above)" -ForegroundColor Red }
     if ($regressed) { Write-Host "  ALL_FEATURES record count dropped: baseline $baseline -> current $count (run -UpdateBaseline if intentional)" -ForegroundColor Red }
 }
 if (-not $areasOk) {
@@ -526,8 +533,8 @@ if ($staleShared.Count -gt 0 -and -not $Quiet) {
     Write-Host "  ALL_FEATURES ungated shared-row baseline holds $($staleShared.Count) id(s) that no longer offend (gated, retyped or removed) - shrink it with -UpdateBaseline." -ForegroundColor Yellow
 }
 
-Write-Host ("assert-allfeatures-sync: expected: schema ok, count >= {0}, every area in the {1}-value vocabulary, every subject record at its flag's reach, all {2} baseline gates retained, all {3} wear boundary records isolated, no ungated record on one flag's row outside the {10}-id baseline, no ungated record on a shared row outside the {12}-id baseline | actual: schema {4}, count {5}, areas {6}, reach {7}, gates {8}, wear boundary {9}, ungated single-flag {11}, ungated shared-row {13}" -f `
-    $baseline, $allowedAreas.Count, $gateBaselineRows, $boundaryIdCount, $(if ($schemaOk) { 'ok' } else { 'FAIL' }), $count, `
+Write-Host ("assert-allfeatures-sync: expected: validation ok, count >= {0}, every area in the {1}-value vocabulary, every subject record at its flag's reach, all {2} baseline gates retained, all {3} wear boundary records isolated, no ungated record on one flag's row outside the {10}-id baseline, no ungated record on a shared row outside the {12}-id baseline | actual: validation {4}, count {5}, areas {6}, reach {7}, gates {8}, wear boundary {9}, ungated single-flag {11}, ungated shared-row {13}" -f `
+    $baseline, $allowedAreas.Count, $gateBaselineRows, $boundaryIdCount, $(if ($validationOk) { 'ok' } else { 'FAIL' }), $count, `
     $(if ($areasOk) { 'ok' } else { "FAIL ($($badAreas.Count))" }), `
     $(if ($reachOk) { 'ok' } else { "FAIL ($($badReach.Count))" }), `
     $(if ($gatesOk) { 'ok' } else { "FAIL ($($lostGates.Count))" }), `
@@ -537,21 +544,27 @@ Write-Host ("assert-allfeatures-sync: expected: schema ok, count >= {0}, every a
     $sharedExcused.Count, `
     $(if ($sharedOk) { 'ok' } else { "FAIL ($($newShared.Count))" }))
 
-if ($Gate -and (-not $schemaOk -or $regressed -or -not $areasOk -or -not $reachOk -or -not $gatesOk -or -not $boundaryOk -or -not $ungatedOk -or -not $sharedOk)) {
-    # Named rather than a bare `exit 1`: this script runs as a hooks.postClose step, where the
-    # caller reports the step as FAILED and the detail above may be many lines up the transcript.
-    $failed = @()
-    if (-not $schemaOk) { $failed += 'schema validation' }
-    if ($regressed) { $failed += "record count ($count below baseline $baseline)" }
-    if (-not $areasOk) { $failed += "area vocabulary ($($badAreas.Count) record(s))" }
-    if (-not $reachOk) { $failed += "subject reach ($($badReach.Count) record(s))" }
-    if (-not $gatesOk) { $failed += "gate retention ($($lostGates.Count) record(s))" }
-    if (-not $boundaryOk) { $failed += "wear store boundary ($($badBoundary.Count) finding(s))" }
-    if (-not $ungatedOk) { $failed += "ungated single-flag reach ($($newUngated.Count) record(s))" }
-    if (-not $sharedOk) { $failed += "ungated shared-row reach ($($newShared.Count) record(s))" }
-    Write-Error "assert-allfeatures-sync: FAIL - $($failed -join '; '). The per-check detail is printed above." -ErrorAction Continue
-    Write-Host "assert-allfeatures-sync: FAIL ($($failed -join '; '))"
-    exit 1
+# One list for both modes, so the last line cannot disagree with the checks printed above it (S5212).
+$failed = @()
+if (-not $validationOk) { $failed += 'inventory validation' }
+if ($regressed) { $failed += "record count ($count below baseline $baseline)" }
+if (-not $areasOk) { $failed += "area vocabulary ($($badAreas.Count) record(s))" }
+if (-not $reachOk) { $failed += "subject reach ($($badReach.Count) record(s))" }
+if (-not $gatesOk) { $failed += "gate retention ($($lostGates.Count) record(s))" }
+if (-not $boundaryOk) { $failed += "wear store boundary ($($badBoundary.Count) finding(s))" }
+if (-not $ungatedOk) { $failed += "ungated single-flag reach ($($newUngated.Count) record(s))" }
+if (-not $sharedOk) { $failed += "ungated shared-row reach ($($newShared.Count) record(s))" }
+
+if ($failed.Count -eq 0) {
+    Write-Host 'assert-allfeatures-sync: PASS'
+    exit 0
 }
-Write-Host 'assert-allfeatures-sync: PASS'
-exit 0
+if (-not $Gate) {
+    Write-Host "assert-allfeatures-sync: ADVISORY ($($failed -join '; ')) - audit mode exits 0; -Gate refuses this."
+    exit 0
+}
+# Named rather than a bare `exit 1`: this script runs as a hooks.postClose step, where the
+# caller reports the step as FAILED and the detail above may be many lines up the transcript.
+Write-Error "assert-allfeatures-sync: FAIL - $($failed -join '; '). The per-check detail is printed above." -ErrorAction Continue
+Write-Host "assert-allfeatures-sync: FAIL ($($failed -join '; '))"
+exit 1

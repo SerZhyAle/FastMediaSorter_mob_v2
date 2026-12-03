@@ -397,4 +397,5 @@
     <string name="remote_control_log_verb_broadcast_start">نشریات شروع کریں</string>
     <string name="remote_control_log_verb_unknown">نامعلوم کمانڈ</string>
     <string name="remote_control_outcome_refused">مسترد</string>
+    <string name="exchange_failure_settings_not_addressed">یہ ڈیوائس معیاری ترتیبات محفوظ ہونے کے بعد شامل کی گئی تھی، اس لیے یہ انہیں نہیں کھول سکتی۔ کسی ایسی ڈیوائس سے معیاری ترتیبات دوبارہ محفوظ کریں جس میں وہ ترتیبات پہلے سے ہوں۔</string>
 </resources>

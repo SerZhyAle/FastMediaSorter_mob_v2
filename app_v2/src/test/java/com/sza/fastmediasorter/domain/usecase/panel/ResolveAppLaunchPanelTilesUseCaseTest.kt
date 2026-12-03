@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.core.capability.CapabilityAvailability
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.core.panel.InternalRouteCatalog
 import com.sza.fastmediasorter.domain.filler.FillerPendingCleanup
+import com.sza.fastmediasorter.domain.icon.ResourceIconProvider
 import com.sza.fastmediasorter.domain.launcher.LauncherModeContract
 import com.sza.fastmediasorter.domain.model.AppLaunchPanelTile
 import com.sza.fastmediasorter.domain.model.AppLaunchPanelTileType
@@ -73,6 +74,7 @@ class ResolveAppLaunchPanelTilesUseCaseTest {
             },
         ),
         radioControl = mockk<RadioControlContract>(relaxed = true),
+        resourceIconProvider = mockk<ResourceIconProvider>(relaxed = true),
         context = mockk<Context>(relaxed = true),
     )
 

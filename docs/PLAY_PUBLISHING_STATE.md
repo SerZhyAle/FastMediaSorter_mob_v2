@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.03 00:53</sub>
+<sub class="doc-stamp">26.12.03 23:30</sub>
 
 # Play publishing state
 
@@ -246,9 +246,15 @@ to internal testers`, with `Pause track` and `Create new release` offered.
 
 <!-- s4030:transcribed:contacts-declaration -->
 
-**State:** not filed
-**Date:** -
+**State:** filed
+**Date:** 2026-12-03
 **Extension requested:** -
+
+Filed 2026-12-03 (S5222): saved in `App content -> Contacts permission`, with the ticked feature and the
+text recorded in the source file. Managed publishing is on, so the declaration is not in review yet. It
+waits in `Publishing overview` under `Changes not yet submitted for review` as "App content: 'Contacts
+permissions' declaration updated", and goes to Google with the next `Send for review`. The console shows the
+compliance deadline as Jan 28, 2027.
 
 Allowed states: `not filed`, `filed`, `approved`, `rejected`, `extension requested`. The owner writes
 the state and its date here right after submitting the form and after reading each Play verdict; the
@@ -285,15 +291,20 @@ is cleared only by a row of a later upload that reads `no flag`. No row means th
 
 <!-- s4501:transcribed:location-declaration -->
 
-**State:** not filed
-**Date:** -
-**Deadline:** 2027-01-27 (Google's announcement of 2026-10-29)
+**State:** filed
+**Date:** 2026-12-03
+**Deadline:** 2027-01-27 (Google's announcement of 2026-10-29; the console shows Jan 28, 2027)
+
+Filed 2026-12-03 (S5222): saved in `App content -> Location permissions`, with `Live tracking` and `Other`
+ticked and the texts of the source file. Like the Contacts declaration it waits in `Publishing overview`
+for the next `Send for review`, listed there as "App content: 'Update Background location permissions'
+declaration". That is the console's name for the page: the form declares `ACCESS_FINE_LOCATION` only, and
+its background-location fields stay hidden.
 
 Allowed states are the same as for the Contacts declaration above. The text to paste, the evidence by
 consumer and the points a reviewer can challenge are in `store_assets/PLAY_PERMISSIONS_DECLARATION.md`,
 section `ACCESS_FINE_LOCATION declaration (S4501)`; the walk-through is `store_assets/PLAY_CONSOLE_CHECKLIST.md`
-section C8. Google's text does not say whether the declaration waits for targetSdk 37, so the text is ready
-ahead of the bump (S4502).
+section C8.
 
 ### Local Network declaration (S4502)
 
@@ -308,7 +319,8 @@ Allowed states are the same as for the Contacts declaration above. The text to p
 
 **Upload order (S4502).** `app_v2/build.gradle.kts` targets 37 since S4502. The first upload of a build
 targeting 37 follows the filing of all three declarations above - Contacts, Location and Local Network.
-Until then the release stays off Play tracks, or is rebuilt with `targetSdk = 36`.
+Until then the release stays off Play tracks, or is rebuilt with `targetSdk = 36`. On 2026-12-03 Contacts
+and Location were filed, and the `Need attention` tab of `App content` listed no Local Network form.
 
 ### Developer account - trader status (S4501)
 
@@ -342,7 +354,7 @@ the only writer of this block and the only script that reads that API.
 
 <!-- s2272:measured:vitals:begin -->
 
-**Verdict:** `insufficient-data` - measured 2026-12-01 (UTC), window 2026-11-02..2026-11-29 America/Los_Angeles, source api. Rates as the API returns them, read as fraction (S2917 research 6).
+**Verdict:** `insufficient-data` - measured 2026-12-03 (UTC), window 2026-11-04..2026-12-01 America/Los_Angeles, source api. Rates as the API returns them, read as fraction (S2917 research 6).
 
 | Finding | Scope | Value | Band | Colour | Distinct users |
 |---------|-------|-------|------|--------|----------------|
@@ -353,7 +365,7 @@ the only writer of this block and the only script that reads that API.
 
 Google anomalies in the window: none.
 
-Top error issues by distinct users (10):
+Top error issues by distinct users (9):
 - `CRASH` android.os.Parcel.createExceptionOrNull at `java.lang.IllegalArgumentException` - 4 users, 11 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/80bc1efd6a749a1926821f75f2e881d0/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
@@ -365,16 +377,6 @@ Top error issues by distinct users (10):
   - `at android.app.ActivityThread.main (ActivityThread.java:8010)`
   - `at java.lang.reflect.Method.invoke`
 - `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 4 users, 53 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/c833ca20a5b60832aa73b7f3b1773204/details)
-  - `Exception java.lang.RuntimeException:`
-  - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
-  - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
-  - `at android.app.ActivityThread$H.handleMessage (ActivityThread.java:2192)`
-  - `at android.os.Handler.dispatchMessage (Handler.java:106)`
-  - `at android.os.Looper.loopOnce (Looper.java:201)`
-  - `at android.os.Looper.loop (Looper.java:288)`
-  - `at android.app.ActivityThread.main (ActivityThread.java:8010)`
-  - `at java.lang.reflect.Method.invoke`
-- `CRASH` Unknown Source - v9k.c at `java.lang.IllegalArgumentException` - 3 users, 8 reports, last versionCode 261020235 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/9ffdb283b34782c07a5413220051334c/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
   - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
@@ -424,7 +426,7 @@ Top error issues by distinct users (10):
   - `at java.lang.Class.getPublicFieldRecursive (Native method)`
   - `at java.lang.Class.getField (Class.java:1633)`
   - `at android.os.Parcel.readParcelableCreator (Parcel.java:3419)`
-- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 1 users, 40 reports, last versionCode 261020235 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/b617f727a74914b7d454d84e7ba86fcd/details)
+- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 1 users, 34 reports, last versionCode 261020235 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/b617f727a74914b7d454d84e7ba86fcd/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4945)`
   - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`

@@ -3811,7 +3811,7 @@ scripts/quality/assert-allfeatures-sync.ps1
     -Quiet                  [SwitchParameter]
     -UpdateBaseline         [SwitchParameter]
     -Reason                 [String]
-  Exit: 0 - clean (or audit mode).; 1 - substantive failure: validation error, record-count regression, a record
+  Exit: 0 - clean, or audit mode (findings end ADVISORY).; 1 - substantive failure: validation error, record-count regression, a record
 ```
 
 ### assert-always-loaded-budget.ps1

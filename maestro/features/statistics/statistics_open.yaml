@@ -5,11 +5,10 @@ appId: com.sza.fastmediasorter.debug
 #   that a row was tapped.
 #
 # S1612 note, measured 2026-08-13: StatisticsActivity is NOT exported, so `am start` cannot reach
-# it - the settings row is the only entry point. And that row's visibility tracks
-# AppSettings.enableStatistics reactively (GeneralSettingsViewSetupHelper.setupStatisticsRow), so
-# on a device with collection off the row is absent from the view tree entirely. This flow therefore
-# enables collection first and only then reaches for the row; reaching for it directly would be a
-# red flow that says nothing about the product.
+# it - the settings row is the only entry point.
+# S5167: the row is shown whatever the collection toggle says (session count and active time are
+# always-on baseline facts), so this flow never touches rowEnableStatistics - toggling it would both
+# mutate the device's opt-in state and hide a regression where the row reappears only while on.
 
 - launchApp
 - runFlow: ../../_shared/permissions.yaml
@@ -23,11 +22,16 @@ appId: com.sza.fastmediasorter.debug
     timeout: 10000
 - runFlow: ../../_shared/settings_select_general_tab.yaml
 
-# The opt-in toggle lives inside the COLLAPSIBLE "System" section (headerSystem in
+# The statistics row lives inside the COLLAPSIBLE "System" section (headerSystem in
 # fragment_settings_general.xml), which ships collapsed. While it is collapsed the row is absent
 # from the view tree entirely, so scrolling for it can never find it - measured 2026-08-13, the
 # first version of this flow failed exactly there. Expand the section first, guarded so an
 # already-expanded section is not toggled shut.
+# The guard names actvNetworkParallelism, the FIRST row of containerSystem (portrait and land), not
+# rowEnableStatistics: that row sits at the bottom of the section, so in an expanded section it is
+# below the fold, reads as notVisible, and the tap then collapsed the section (S5216, an earlier flow
+# on the shard had left it expanded). With the header centred, the first row is on screen whenever
+# the section is expanded.
 - scrollUntilVisible:
     element:
       id: "com.sza.fastmediasorter.debug:id/headerSystem"
@@ -40,7 +44,7 @@ appId: com.sza.fastmediasorter.debug
 - runFlow:
     when:
       notVisible:
-        id: "com.sza.fastmediasorter.debug:id/rowEnableStatistics"
+        id: "com.sza.fastmediasorter.debug:id/actvNetworkParallelism"
     commands:
       - tapOn:
           id: "com.sza.fastmediasorter.debug:id/csh_headerRow"
@@ -50,24 +54,10 @@ appId: com.sza.fastmediasorter.debug
 
 - scrollUntilVisible:
     element:
-      id: "com.sza.fastmediasorter.debug:id/rowEnableStatistics"
+      id: "com.sza.fastmediasorter.debug:id/rowOpenStatistics"
     timeout: 15000
     visibilityPercentage: 30
     centerElement: true
-- runFlow:
-    when:
-      notVisible:
-        id: "com.sza.fastmediasorter.debug:id/rowOpenStatistics"
-    commands:
-      - tapOn:
-          id: "com.sza.fastmediasorter.debug:id/rowEnableStatistics"
-      - waitForAnimationToEnd
-
-# The row appearing is itself proof that the opt-in drives the navigation affordance.
-- extendedWaitUntil:
-    visible:
-      id: "com.sza.fastmediasorter.debug:id/rowOpenStatistics"
-    timeout: 8000
 
 - tapOn:
     id: "com.sza.fastmediasorter.debug:id/rowOpenStatistics"

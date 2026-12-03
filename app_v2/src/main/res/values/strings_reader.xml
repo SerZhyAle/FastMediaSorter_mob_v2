@@ -89,7 +89,7 @@
     <string name="pdf_export_pages_hint">Pages, for example 1-3, 5</string>
     <string name="pdf_export_pages_invalid">Enter page numbers from 1 to %1$d, for example 1-3, 5</string>
     <string name="pdf_links_need_android_15">Links inside PDF pages can be opened on Android 15 or later</string>
-    <string name="search_options">Search options</string>
+    <string name="search_options">Adjust search options</string>
     <string name="search_option_regex">Regular expression</string>
     <string name="search_option_whole_word">Whole words only</string>
     <string name="search_option_invalid_regex">Invalid pattern</string>

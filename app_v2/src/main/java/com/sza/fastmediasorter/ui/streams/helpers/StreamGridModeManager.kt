@@ -11,8 +11,8 @@ import com.sza.fastmediasorter.core.orientation.isWideLayout
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.data.repository.streams.StreamFrameCache
 import com.sza.fastmediasorter.data.repository.streams.StreamFramePersistentStore
-import com.sza.fastmediasorter.data.util.StreamAddressSchemes
 import com.sza.fastmediasorter.domain.model.DisplayMode
+import com.sza.fastmediasorter.domain.streams.StreamAddressSchemes
 import com.sza.fastmediasorter.ui.streams.StreamGridAdapter
 import com.sza.fastmediasorter.ui.streams.StreamSourceAdapter
 import kotlinx.coroutines.Job

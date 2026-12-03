@@ -29,4 +29,15 @@
     <string name="draw_tool_selector_cd">حدد الأداة</string>
     <string name="draw_tool_text">نص</string>
     <string name="draw_overflow_delete_file">حذف الملف</string>
+    <string name="draw_color_black_cd">اللون الأسود</string>
+    <string name="draw_color_white_cd">اللون الأبيض</string>
+    <string name="draw_color_red_cd">اللون الأحمر</string>
+    <string name="draw_overflow_redo">إعادة</string>
+    <string name="draw_unsaved_title">هل تريد حفظ التغييرات؟</string>
+    <string name="draw_unsaved_message">ستفقد التغييرات التي أُجريت منذ آخر حفظ إذا تجاهلتها.</string>
+    <string name="draw_unsaved_new_message">هذا الرسم الجديد لم يُحفظ بعد. إذا تجاهلته فسيُحذف.</string>
+    <string name="draw_unsaved_discard">تجاهل</string>
+    <string name="draw_save_format_not_writable">لا يمكن الحفظ فوق هذا التنسيق. احفظ نسخة PNG بدلًا من ذلك.</string>
+    <string name="draw_close_editor_first">أغلق محرر الرسم أولًا</string>
+    <string name="draw_save_file_changed">تغيّر الملف المعروض على الشاشة. أغلق المحرر وافتحه من جديد على الملف الذي تحتاجه.</string>
 </resources>

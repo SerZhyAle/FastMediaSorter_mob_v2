@@ -70,6 +70,7 @@ import com.sza.fastmediasorter.ui.main.helpers.MainFirstRunHintsManager
 import com.sza.fastmediasorter.ui.main.helpers.MainFullExitManager
 import com.sza.fastmediasorter.ui.main.helpers.MainHelpEntryManager
 import com.sza.fastmediasorter.ui.main.helpers.MainHelperFactory
+import com.sza.fastmediasorter.ui.main.helpers.MainLaunchForwardManager
 import com.sza.fastmediasorter.ui.main.helpers.MainLayoutChromeManager
 import com.sza.fastmediasorter.ui.main.helpers.MainLinkDownloadManager
 import com.sza.fastmediasorter.ui.main.helpers.MainLinkDownloadMenuManager
@@ -106,8 +107,7 @@ import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.ui.share.LinkAutoDownloadResultPresenter
 import com.sza.fastmediasorter.ui.share.ShareDownloadResultBus
 import com.sza.fastmediasorter.ui.streams.StreamsActivity
-import com.sza.fastmediasorter.ui.welcome.WelcomeActivity
-import com.sza.fastmediasorter.ui.welcome.WelcomeViewModel
+import com.sza.fastmediasorter.ui.welcome.WelcomeStateStore
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.utils.setOnClickListenerDebounced
@@ -127,7 +127,7 @@ import javax.inject.Inject
 class MainActivity : BaseActivity<ActivityMainBinding>() {
 
     private val viewModel: MainViewModel by viewModels()
-    private val welcomeViewModel: WelcomeViewModel by viewModels()
+    private var forwardedBeforeContent = false
     private lateinit var resourceAdapter: ResourceAdapter
     private lateinit var tablePane: ResourceTablePaneManager
 
@@ -270,8 +270,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     @Inject
     lateinit var mainHelperFactory: MainHelperFactory
 
+    // S5223: Lazy - one button needs it, and building it belongs to that tap, not to every launch.
     @Inject
-    lateinit var smbClient: SmbClient
+    lateinit var smbClient: dagger.Lazy<SmbClient>
 
     @Inject
     lateinit var unifiedCache: UnifiedFileCache
@@ -330,8 +331,10 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     @Inject
     lateinit var screenRecordingStateController: ScreenRecordingStateController
 
+    // S5223: Lazy - behind it sits every file strategy (SMB, SFTP, FTP, cloud), and only a finished
+    // quick voice recording needs it.
     @Inject
-    lateinit var micRecordingSaver: MicRecordingSaver
+    lateinit var micRecordingSaver: dagger.Lazy<MicRecordingSaver>
 
     @Inject
     lateinit var saveFallbackNotifier: SaveFallbackNotifier
@@ -372,8 +375,27 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         return ActivityMainBinding.inflate(layoutInflater)
     }
 
+    override fun forwardBeforeContent(savedInstanceState: Bundle?): Boolean {
+        // Fix old cloud paths format (cloud:/ → cloud://)
+        MediaFilesCacheManager.fixCloudPaths()
+
+        forwardedBeforeContent = MainLaunchForwardManager(
+            isWelcomeDismissed = { WelcomeStateStore.readState(this).isDismissed },
+            consumeReturnToSettings = { LocaleHelper.consumeReturnToSettings(this) },
+            startWindowRedirect = MainStartWindowRedirectManager(
+                contract = launcherModeContract,
+                startWindowManager = launcherStartWindowManager,
+                isResumingAudio = {
+                    AudioPlaybackService.isRunning && AudioPlaybackService.currentResourceId > 0L
+                },
+            ),
+        ).forwardIfRequested(this, intent, savedInstanceState)
+        return forwardedBeforeContent
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (forwardedBeforeContent) return
         VersionOverlayManager.attachIfEnabled(this)
 
         // S0564: restore the pending quick-capture target if the process was killed while the camera
@@ -414,46 +436,18 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             shareResultBus.clearReplayCache()
         }
 
-        // Fix old cloud paths format (cloud:/ → cloud://)
-        MediaFilesCacheManager.fixCloudPaths()
+        val returnToSettingsRequested = routeToSettingsIfRequested(intent)
 
-        // Check if this is first launch (fast check)
-        if (!welcomeViewModel.isWelcomeCompleted()) {
-            startActivity(Intent(this, WelcomeActivity::class.java))
-            finish()
-            return
-        }
-
-        val returnToSettingsRequested = isReturnToSettingsIntent(intent)
-        routeToSettingsIfRequested(intent)
-
-        // If restart was triggered from SettingsActivity, return user there
-        val returningToSettings = !returnToSettingsRequested && LocaleHelper.consumeReturnToSettings(this)
-        if (returningToSettings) {
-            startActivity(Intent(this, SettingsActivity::class.java))
-            finish()
-        }
-
-        val redirected = returningToSettings || MainStartWindowRedirectManager(
-            contract = launcherModeContract,
-            startWindowManager = launcherStartWindowManager,
-            isResumingAudio = {
-                AudioPlaybackService.isRunning && AudioPlaybackService.currentResourceId > 0L
-            },
-        ).redirectIfRequested(this, intent, savedInstanceState, returnToSettingsRequested)
-        if (redirected) return
-
-        // S2556: the startup brand frame, placed here for the same reason as the notices below -
-        // after every early-return redirect, so the welcome path and the settings return never carry
-        // a frame the user did not ask for a cold start of. savedInstanceState gates it to a real
-        // cold start rather than a process restore.
+        // S2556: the startup brand frame. A forwarded launch has already returned above, so the
+        // welcome path and the settings return never carry a frame the user did not ask for a cold
+        // start of. savedInstanceState gates it to a real cold start rather than a process restore.
         if (savedInstanceState == null && !returnToSettingsRequested) {
             StartupBrandFrameManager.attach(this)
         }
 
         // S1153: defer the disk-reading startup notices (S0731 DB-reset, S0490 crash prompt) off the
-        // main thread and past first frame. Scheduled here, after all early-return redirects, so a
-        // finishing MainActivity never schedules a dialog it would immediately dismiss.
+        // main thread and past first frame. A forwarded launch never gets here, so a finishing
+        // MainActivity never schedules a dialog it would immediately dismiss.
         StartupNoticeManager(this).presentDeferredNotices(showCrashPrompt = savedInstanceState == null)
         if (savedInstanceState == null) {
             mainHelperFactory.createWatchInstallOfferManager(this).offerIfNeeded()
@@ -686,7 +680,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     }
 
     private fun routeToSettingsIfRequested(intent: Intent?): Boolean {
-        if (!isReturnToSettingsIntent(intent)) {
+        if (!MainLaunchForwardManager.asksForSettings(intent)) {
             return false
         }
         // XR exit must return through the canonical launcher task. Reopening Settings from here
@@ -698,10 +692,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         }
         startActivity(settingsIntent)
         return true
-    }
-
-    private fun isReturnToSettingsIntent(intent: Intent?): Boolean {
-        return intent?.getBooleanExtra(EXTRA_RETURN_TO_SETTINGS, false) == true
     }
 
     /** Navigate to PlayerActivity for the currently playing audio resource.
@@ -787,7 +777,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         // Clear UnifiedFileCache when app closes (network file cache) (bitmap thumbnails remain in Glide cache) Skip cleanup if just recreating (rotation, theme change, etc)
         // The delete walks the whole cache directory, so it runs on the IO-backed application scope,
         // which outlives this finishing Activity.
-        if (isFinishing && !isChangingConfigurations) {
+        // S5224: an instance that only forwarded the launch finishes while the app is opening, so it keeps
+        // the cache; the files stay under the cache's own age and size eviction.
+        if (!forwardedBeforeContent && isFinishing && !isChangingConfigurations) {
             val cache = unifiedCache
             applicationScope.launch {
                 try {
@@ -1243,7 +1235,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             // this button was tapped. The scan must still start after the reset, so the ordering
             // moves into the coroutine rather than the reset moving out of it.
             lifecycleScope.launch {
-                withContext(Dispatchers.IO) { smbClient.forceFullReset() }
+                withContext(Dispatchers.IO) { smbClient.get().forceFullReset() }
                 // Clear failed video thumbnail cache to retry previously failed videos
                 NetworkFileDataFetcher.clearFailedVideoCache()
                 viewModel.scanAllResources()

@@ -28,7 +28,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityMirrorBinding
 import com.sza.fastmediasorter.domain.model.AppSettings
-import com.sza.fastmediasorter.domain.usecase.MirrorSaveOutcome
+import com.sza.fastmediasorter.domain.model.MirrorSaveOutcome
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraCaptureSessionManager
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraOrientationManager
 import com.sza.fastmediasorter.ui.mirror.helpers.MirrorCaptureManager

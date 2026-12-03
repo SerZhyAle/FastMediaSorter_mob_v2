@@ -83,4 +83,17 @@
     <string name="text_page_indicator_estimated">第 %1$d / ~%2$d 页</string>
     <string name="text_size_limit">文本文件大小限制（内部查看器）</string>
     <string name="text_t">文本（T）</string>
+    <string name="pdf_export_selected_to_jpg">将所选页面导出为 JPG</string>
+    <string name="pdf_export_pages_hint">页码，例如 1-3, 5</string>
+    <string name="pdf_export_pages_invalid">请输入 1 到 %1$d 之间的页码，例如 1-3, 5</string>
+    <string name="pdf_links_need_android_15">PDF 页面内的链接仅可在 Android 15 或更高版本上打开</string>
+    <string name="search_options">调整搜索选项</string>
+    <string name="search_option_regex">正则表达式</string>
+    <string name="search_option_whole_word">仅全字匹配</string>
+    <string name="search_option_invalid_regex">无效的模式</string>
+    <string name="text_file_binary_refused">此文件看起来是二进制数据，因此不会以文本方式打开。</string>
+    <string name="text_encoding_guessed">无法识别编码。正在按 %1$s 显示文件。</string>
+    <string name="text_unreadable_bytes">部分字符无法按 %1$s 读取，已显示为替换符号。</string>
+    <string name="pdf_search_scanning_page">第 %1$d 页..</string>
+    <string name="pdf_search_document_no_text">此文档中未找到文字</string>
 </resources>

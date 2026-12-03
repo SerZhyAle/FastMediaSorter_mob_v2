@@ -1,0 +1,134 @@
+{
+  "contract": "SETTINGS-BACKUP",
+  "contractVersion": "0.2",
+  "format": "sza-settings-backup",
+  "wireVersion": {
+    "major": 1,
+    "minor": 0
+  },
+  "generatedAt": "2026-12-03T12:00:00Z",
+  "maxBytes": 1048576,
+  "maxDepth": 8,
+  "sharedKeyCount": 41,
+  "cases": [
+    {
+      "id": "01-valid-minimal",
+      "file": "01-valid-minimal.json",
+      "bytes": 458,
+      "sha256": "c68ffd4d4011f8b4165e75ec9357a3152b07329627df2acf80a643ad7feb17f3",
+      "expect": "accept",
+      "mode": "merge",
+      "programmatic": false,
+      "summary": "Valid minimal sza-settings-backup 1.0 envelope with a single shared key."
+    },
+    {
+      "id": "02-valid-full-shared",
+      "file": "02-valid-full-shared.json",
+      "bytes": 2021,
+      "sha256": "7a08cb38c9b7da1c52840c7cc6774d6ada0820d480d0154d06d0d5e72bdb8f0f",
+      "expect": "accept",
+      "mode": "replace",
+      "programmatic": false,
+      "summary": "Valid sza-settings-backup 1.0 envelope carrying all 41 shared stable keys."
+    },
+    {
+      "id": "03-valid-with-extensions",
+      "file": "03-valid-with-extensions.json",
+      "bytes": 781,
+      "sha256": "4d10b987e9e9f38285dd874ad186d47949e3ed79c30b3c6cca9c7d3cd9cbd1a6",
+      "expect": "accept",
+      "mode": "merge",
+      "programmatic": false,
+      "summary": "Valid envelope with shared keys and extensions.fms-web (ignored/skipped by fms-a and fms-lite)."
+    },
+    {
+      "id": "04-merge-explicit-defaults",
+      "file": "04-merge-explicit-defaults.json",
+      "bytes": 272,
+      "sha256": "c761d7e2ef0eb8882dafe4d9d71ae123633feb8b0fde250833867c5d8e35b3e1",
+      "expect": "accept",
+      "mode": "merge",
+      "programmatic": false,
+      "summary": "Merge input with explicit default values that must overwrite differing local values."
+    },
+    {
+      "id": "05-forward-compat-minor-unknowns",
+      "file": "05-forward-compat-minor-unknowns.json",
+      "bytes": 286,
+      "sha256": "9634905119f362074c7a1cccab575b7c7f7c94845cf0e3c801b62009d64c7846",
+      "expect": "accept-with-skips",
+      "mode": "merge",
+      "programmatic": false,
+      "summary": "Minor version 1.1, unknown producer fms-tv, unknown additive key, and unknown enum token skipped and disclosed."
+    },
+    {
+      "id": "06-reject-higher-major",
+      "file": "06-reject-higher-major.json",
+      "bytes": 199,
+      "sha256": "7c49beec81676a259c5c38879f3fc90d564f82cfd1296b96e2392ad7f25287ef",
+      "expect": "reject",
+      "mode": "merge",
+      "programmatic": false,
+      "summary": "Major version 2.0 rejected cleanly without mutating settings."
+    },
+    {
+      "id": "07-reject-duplicate-key",
+      "file": "07-reject-duplicate-key.json",
+      "bytes": 315,
+      "sha256": "48ec1d81f82990203bb31f87ca7832a9779415845184ae4f2934d25364161d86",
+      "expect": "reject",
+      "mode": "merge",
+      "programmatic": false,
+      "summary": "Duplicate JSON member names inside settings and nested extensions rejected without mutation."
+    },
+    {
+      "id": "08-reject-invalid-type",
+      "file": "08-reject-invalid-type.json",
+      "bytes": 238,
+      "sha256": "7af1c72b9eea3ca2c2b58f7ccc5400d1e917bdcd12cf541f7407d33bfb052e70",
+      "expect": "reject",
+      "mode": "merge",
+      "programmatic": false,
+      "summary": "Wrong JSON primitive types for registered keys rejected without mutation."
+    },
+    {
+      "id": "09-reject-over-depth",
+      "file": "09-reject-over-depth.json",
+      "bytes": 521,
+      "sha256": "ad2c0bc57b879519cdc6f79072820c3fa2cfb1c59b4b51df038f791b59cf2257",
+      "expect": "reject",
+      "mode": "merge",
+      "programmatic": false,
+      "summary": "JSON nested deeper than MAX_BACKUP_DEPTH = 8 (depth 10) rejected without mutation."
+    },
+    {
+      "id": "10-hostile-nested-secrets",
+      "file": "10-hostile-nested-secrets.json",
+      "bytes": 807,
+      "sha256": "a0bd6e61d195318a1cfee3fc13d6a7cd91285be02cc02075ccf5eda9bdfc686e",
+      "expect": "strip-or-reject-secrets",
+      "mode": "merge",
+      "programmatic": false,
+      "summary": "Hostile secrets at top level, inside settings, and inside extensions stripped/ignored while leaving local credentials untouched."
+    },
+    {
+      "id": "11-reject-malformed",
+      "file": "11-reject-malformed.txt",
+      "bytes": 95,
+      "sha256": "5fd37524e4c7d1b80e2ee2dc0475315b67af80969136d2af880f592da8a72c76",
+      "expect": "reject",
+      "mode": "merge",
+      "programmatic": false,
+      "summary": "Truncated malformed JSON rejected cleanly without mutation."
+    },
+    {
+      "id": "12-reject-oversized-input",
+      "file": null,
+      "minBytes": 1048577,
+      "expect": "reject",
+      "mode": "merge",
+      "programmatic": true,
+      "summary": "UTF-8 input >= 1048577 bytes (exceeding 1 MiB) generated programmatically by test suites and rejected before mutation."
+    }
+  ]
+}

@@ -436,7 +436,6 @@
     <string name="slideshow_settings">Настройки слайд-шоу</string>
     <string name="play_video_audio_to_end">Проигрывать видео/аудио до конца</string>
     <string name="play_to_end_hint">Переопределяет интервал для медиа с длительностью</string>
-    <string name="action_clear">Очистить</string>
     <string name="allow_rename">Разрешить переименование</string>
     <string name="allow_delete">Разрешить удаление</string>
     <string name="confirm_delete">Подтверждать удаление</string>
@@ -4832,7 +4831,7 @@
     <string name="save_fallback_folder_unavailable">Сохранено в %1$s - выбранная папка недоступна</string>
     <string name="tourist_counter_clear_history_message">Все завершённые отсчёты удаляются из истории безвозвратно. Текущий счёт остаётся.</string>
     <string name="tool_text_export_saved">Сохранено: %1$s</string>
-    <string name="stopwatch_result_action_copy">Скопировать результат</string>
+    <string name="stopwatch_result_action_copy">Копировать результат</string>
     <string name="streams_no_track_info">Нет данных о треке</string>
     <string name="launcher_app_category_all">Всё</string>
     <string name="perm_addendum_post_notifications_watch">Уведомления выключены, поэтому телефон не может сообщить об отчётах и файлах, присланных с часов.</string>

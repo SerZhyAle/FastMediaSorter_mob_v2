@@ -85,4 +85,5 @@
     <string name="widget_front_flashlight_description">Transforme l\'écran en lampe en un seul appui</string>
     <string name="widget_stopwatch_label">Chronomètre</string>
     <string name="widget_stopwatch_description">Démarrer et arrêter une mesure depuis l\'écran d\'accueil</string>
+    <string name="source_pin_locked">Protégé par un code PIN</string>
 </resources>

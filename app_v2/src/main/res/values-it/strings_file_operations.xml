@@ -39,7 +39,7 @@
     <string name="import_fav_result_skipped">Saltato: %d</string>
     <string name="import_fav_result_unresolved">Non risolto: %d</string>
     <string name="import_fav_success_title">R Complete</string>
-    <string name="import_file_not_found">File non trovato. Si prega di posizionare FastMediaSorter_export.xml nella cartella Download.</string>
+    <string name="import_file_not_found">File non trovato. Metti FastMediaSorter_backup.json nella cartella Download</string>
     <string name="import_method_title">Impostazioni di importazione</string>
     <string name="import_settings">Importa le impostazioni da file</string>
     <string name="import_settings_confirm_message">L\'importazione sovrascriverà le impostazioni correnti. Continuare?</string>
@@ -51,15 +51,15 @@
     <string name="export_fav_share_failed">Impossibile condividere il file dei preferiti</string>
     <string name="export_fav_success_message">Preferiti esportati correttamente</string>
     <string name="export_fav_success_title">Esportazione completata</string>
-    <string name="export_import_file_info">Utilizzo del file: Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_import_file_info">File in uso: Downloads/FastMediaSorter_backup.json</string>
     <string name="export_logs">Esporta i log di debug</string>
     <string name="export_logs_no_files">Nessun file di registro disponibile per l\'esportazione.</string>
     <string name="export_logs_no_share_target">Nessuna app disponibile per condividere l\'archivio dei log</string>
     <string name="export_logs_subject">Log di debug di Fast Media Sorter &amp; Organizer</string>
     <string name="export_settings">Esporta tutte le impostazioni in un file</string>
-    <string name="export_settings_confirm_message">Creare un file di esportazione con le impostazioni correnti?</string>
+    <string name="export_settings_confirm_message">Creare un file di esportazione con le impostazioni attuali? Password di rete, chiavi SSH, accessi ai siti e PIN delle sorgenti non sono inclusi - dovrai reinserirli dopo un ripristino.</string>
     <string name="export_settings_confirm_title">Impostazioni di esportazione</string>
-    <string name="export_success">Impostazioni esportate in Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_success">Impostazioni esportate in Downloads/FastMediaSorter_backup.json</string>
     <string name="delete">Eliminare</string>
     <string name="delete_action_cannot_be_undone_title">Questa azione non può essere annullata</string>
     <string name="delete_by_size_analyze">Analizzare</string>
@@ -138,4 +138,17 @@
     <string name="undo_folder_copy_done">Copie eliminate.</string>
     <string name="undo_mixed_move_started">Spostamento delle cartelle indietro, ripristino di %1$d file..</string>
     <string name="undo_mixed_copy_done">Copie eliminate: %1$d file, %2$d cartelle.</string>
+    <string name="export_replace_confirm_title">Sostituire il backup esistente?</string>
+    <string name="export_replace_confirm_message">In Download c\'è già FastMediaSorter_backup.json. L\'esportazione lo sostituisce e la vecchia copia non potrà essere recuperata.</string>
+    <string name="export_replace_confirm_action">Sostituisci</string>
+    <string name="restore_preview_message">Backup del: %1$s\nDispositivo: %2$s\nRisorse: %3$d\nPreferiti: %4$d\nImpostazioni che questo dispositivo salterà: %5$d\n\nRisorse e preferiti vengono aggiunti ai tuoi.\n\nSostituisci: tutte le impostazioni e il layout della schermata Home vengono dal backup.</string>
+    <string name="restore_preview_merge">Unisci: cambiano solo le impostazioni salvate nel backup. Il layout della tua schermata Home resta.</string>
+    <string name="restore_mode_merge">Unisci</string>
+    <string name="import_previous_settings">Impostazioni precedenti all\'ultimo ripristino o reset</string>
+    <string name="restore_error_too_large">Questo file di backup è troppo grande. Non è stato modificato nulla.</string>
+    <string name="restore_error_damaged">Questo file di backup è danneggiato. Non è stato modificato nulla.</string>
+    <string name="restore_error_newer_version">Questo backup è stato creato da una versione più recente dell\'app. Aggiorna l\'app e riprova.</string>
+    <string name="restore_error_snapshot">Non è stato possibile salvare prima le impostazioni attuali, quindi non è stato modificato nulla. Libera un po\' di spazio e riprova.</string>
+    <string name="restore_error_rollback">La modifica non è riuscita e alcune impostazioni ora potrebbero essere diverse. Per recuperarle, importa le impostazioni precedenti all\'ultimo ripristino.</string>
+    <string name="restore_preview_secrets_excluded">Non ripristinati: password di rete, chiavi SSH, accessi ai siti e PIN delle sorgenti. Reinseriscili; una sorgente protetta resta bloccata finché non viene impostato il suo PIN.</string>
 </resources>

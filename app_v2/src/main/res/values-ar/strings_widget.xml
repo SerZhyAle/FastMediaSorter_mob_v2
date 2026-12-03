@@ -85,4 +85,5 @@
     <string name="widget_front_flashlight_description">يحوّل الشاشة إلى مصباح بضغطة واحدة</string>
     <string name="widget_stopwatch_label">ساعة إيقاف</string>
     <string name="widget_stopwatch_description">ابدأ القياس وأوقفه من الشاشة الرئيسية</string>
+    <string name="source_pin_locked">محمي برمز PIN</string>
 </resources>

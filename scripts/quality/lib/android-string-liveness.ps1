@@ -24,6 +24,12 @@
     referenced only from one of them. A main-only scan calls all 216 unreferenced, i.e. safe to
     delete (S1571).
 
+    Build templates. A directory beside <module>/src listed in $script:AndroidBuildTemplateDirs holds
+    XML that a build task turns into a resource, so its references are walked too. S5143 moved the
+    static launcher shortcuts to app_v2/shortcuts/shortcuts.template.xml (GenerateStaticShortcutsTask
+    emits res/xml/shortcuts.xml per variant); a src-only walk then called its six shortcut labels dead,
+    and the removal tool would have deleted strings the generated resource still names.
+
     All three resource kinds are handled - <string>, <plurals> and <string-array> - on both sides:
     declarations and references. Matching only <string> is how a dead <plurals> stays invisible.
 
@@ -85,6 +91,35 @@ function New-ResourceReferencePattern {
 
 $script:AndroidReferenceScanExtensions = @('*.kt', '*.java', '*.xml')
 
+# Module-relative directories outside src whose XML a build task emits as a resource. A new template
+# directory joins this list in the same change that adds the task, or its references read as dead.
+$script:AndroidBuildTemplateDirs = @('shortcuts')
+
+<#
+.SYNOPSIS
+    Every file the reference walk reads: <module>/src plus the module's build-template directories.
+
+.PARAMETER SrcRoot
+    <module>/src. The template directories are resolved beside it, so a caller keeps passing the one
+    root it always passed and every consumer of this library sees the same set.
+#>
+function Get-AndroidReferenceScanFiles {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$SrcRoot)
+
+    $roots = [System.Collections.Generic.List[string]]::new()
+    $roots.Add($SrcRoot)
+    $moduleRoot = Split-Path -Parent $SrcRoot
+    foreach ($dir in $script:AndroidBuildTemplateDirs) {
+        $candidate = Join-Path $moduleRoot $dir
+        if (Test-Path -LiteralPath $candidate) { $roots.Add($candidate) }
+    }
+    $files = foreach ($root in $roots) {
+        Get-ChildItem -LiteralPath $root -Recurse -File -Include $script:AndroidReferenceScanExtensions -ErrorAction SilentlyContinue
+    }
+    return @($files)
+}
+
 <#
 .SYNOPSIS
     Names declared by ONE strings file, mapped to their resource kind.
@@ -145,7 +180,7 @@ function Get-ReferencedResourceNames {
     # O(n) scan, and an EMPTY set unrolls to $null, so `$referenced.Count` throws under StrictMode.
     if (-not (Test-Path -LiteralPath $SrcRoot)) { return , $referenced }
 
-    $files = @(Get-ChildItem -LiteralPath $SrcRoot -Recurse -File -Include $script:AndroidReferenceScanExtensions -ErrorAction SilentlyContinue)
+    $files = @(Get-AndroidReferenceScanFiles -SrcRoot $SrcRoot)
     if ($ScannedFileCount) { $ScannedFileCount.Value = $files.Count }
 
     $rx = [regex]$script:AndroidResourceReferencePattern
@@ -191,7 +226,7 @@ function Get-ResourceReferenceLocations {
     if (-not (Test-Path -LiteralPath $SrcRoot)) { return @() }
     $rx = [regex](New-ResourceReferencePattern -Name $Name)
 
-    $files = @(Get-ChildItem -LiteralPath $SrcRoot -Recurse -File -Include $script:AndroidReferenceScanExtensions -ErrorAction SilentlyContinue)
+    $files = @(Get-AndroidReferenceScanFiles -SrcRoot $SrcRoot)
     $hits = [System.Collections.Generic.List[string]]::new()
     foreach ($f in $files) {
         $lineNo = 0

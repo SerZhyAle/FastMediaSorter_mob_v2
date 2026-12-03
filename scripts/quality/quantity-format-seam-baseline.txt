@@ -26,6 +26,7 @@ app_v2/src/main/java/com/sza/fastmediasorter/ui/systeminfo/helpers/SystemInfoWin
 app_v2/src/main/java/com/sza/fastmediasorter/ui/share/ReceiveShareActivity.kt | INTERNAL | received-file name
 app_v2/src/main/java/com/sza/fastmediasorter/ui/cameraocr/helpers/CameraOcrFlowManager.kt | INTERNAL | OCR output file name
 app_v2/src/main/java/com/sza/fastmediasorter/core/clipboard/ExchangeClipboardFileNames.kt | INTERNAL | generated clipboard-<UTC yyyyMMdd-HHmmss> file name for a received value without a usable name (DEVICE-EXCHANGE 22 item EL)
+app_v2/src/main/java/com/sza/fastmediasorter/ui/share/helpers/SharedPayloadText.kt | INTERNAL | file name of shared text saved as <sender>_<yyyyMMdd_HHmmss>.txt, Locale.US
 
 app_v2/src/main/java/com/sza/fastmediasorter/core/logging/LoggingHelper.kt | INTERNAL | log file names and log line stamps
 app_v2/src/main/java/com/sza/fastmediasorter/ui/settings/helpers/GeneralSettingsLogHelper.kt | INTERNAL | log artefact naming
@@ -35,8 +36,11 @@ app_v2/src/main/java/com/sza/fastmediasorter/core/util/CacheStatusHelper.kt | IN
 app_v2/src/main/java/com/sza/fastmediasorter/core/util/MediaMetadataHelper.kt | INTERNAL | parses the EXIF input format
 app_v2/src/main/java/com/sza/fastmediasorter/core/util/CachedMediaMetadataExtractor.kt | INTERNAL | parses the EXIF input format
 app_v2/src/main/java/com/sza/fastmediasorter/util/ExifTimeWriter.kt | INTERNAL | writes the EXIF date-time and offset tag text, a fixed Locale.US format that readers of the file parse
+app_v2/src/main/java/com/sza/fastmediasorter/ui/cameracapture/helpers/PhotoGeotag.kt | INTERNAL | writes the EXIF GPS date and time stamp tags, UTC in the fixed Locale.US form readers of the file parse
+app_v2/src/main/java/com/sza/fastmediasorter/util/PngTimeChunk.kt | INTERNAL | parses the EXIF input format to fill a PNG tIME chunk
 
 app_v2/src/main/java/com/sza/fastmediasorter/domain/usecase/BackupMapper.kt | INTERNAL | backup field read back on restore
+app_v2/src/main/java/com/sza/fastmediasorter/domain/usecase/SharedSettingsBackupCodec.kt | INTERNAL | exportedAt field of the shared settings backup envelope, UTC ISO 8601, read back on import
 app_v2/src/main/java/com/sza/fastmediasorter/domain/usecase/BackupToGoogleDriveUseCase.kt | INTERNAL | backup file name
 app_v2/src/main/java/com/sza/fastmediasorter/domain/usecase/ExportFavoritesUseCase.kt | INTERNAL | export field read back on import
 app_v2/src/main/java/com/sza/fastmediasorter/domain/usecase/companion/ExportCompanionConfigUseCase.kt | INTERNAL | export field

@@ -253,8 +253,10 @@
             // PAGE-STYLE 3.1 item 1: a shipped `lang` wins, else a shipped legacy `l`; anything else is ignored.
             var query = new URLSearchParams(window.location.search);
             var shippedLink = function (code) {
-                return ['en', 'ru', 'uk'].indexOf(code) >= 0 ?
-                    languageMenu.querySelector('a[data-lang="' + code + '"]') : null;
+                if (['en', 'ru', 'uk'].indexOf(code) < 0) return null;
+                // A menu may key its Ukrainian entry `ua`, the family's switcher key (PAGE-STYLE 4.2).
+                return languageMenu.querySelector('a[data-lang="' + code + '"]') ||
+                    (code === 'uk' ? languageMenu.querySelector('a[data-lang="ua"]') : null);
             };
             var legacy = query.get('lang');
             var legacyLink = shippedLink(legacy);
@@ -275,7 +277,7 @@
             languageButton.setAttribute('aria-expanded', 'false');
             languageButton.setAttribute('aria-controls', 'langMenu');
             languageButton.setAttribute('aria-label', text.language);
-            languageButton.textContent = pageLang.split('-')[0].toUpperCase();
+            languageButton.textContent = pageLang === 'uk' ? 'UA' : pageLang.split('-')[0].toUpperCase();
             languageMenu.removeAttribute('role');
             languageButton.addEventListener('click', function (e) {
                 e.stopImmediatePropagation();

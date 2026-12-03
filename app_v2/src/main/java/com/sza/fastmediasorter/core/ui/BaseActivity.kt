@@ -139,6 +139,14 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
      */
     protected open fun showsBackgroundOperationBar(): Boolean = true
 
+    /**
+     * S5223: a launch that only passes the user on to another screen decides it here, after injection
+     * and before the theme overlay and the inflation. An override that returns true has already
+     * started the next screen and called finish(): this instance gets no view, binding or deferred
+     * setup, so its own onCreate must return right after super.onCreate().
+     */
+    protected open fun forwardBeforeContent(savedInstanceState: Bundle?): Boolean = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Content draws behind system bars; each Activity applies its own WindowInsets padding.
         if (shouldEnableEdgeToEdge()) {
@@ -146,6 +154,10 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
         }
         super.onCreate(savedInstanceState)
         Timber.d("onCreate: ${this::class.simpleName}")
+        if (forwardBeforeContent(savedInstanceState)) {
+            Timber.d("onCreate: ${this::class.simpleName} forwarded before content")
+            return
+        }
 
         // S0569: layer the saved custom accent theme overlay onto this Activity before any view or
         // dialog inflates and resolves color attributes. No-op for AUTO/LIGHT/DARK.

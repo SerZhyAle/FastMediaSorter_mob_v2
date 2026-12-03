@@ -300,4 +300,7 @@
     <string name="drive_channel_send_waiting_any">Google Drive کے ذریعے آپ کے کسی آلے کے وصول کرنے کا انتظار ہے۔</string>
     <string name="drive_channel_consent_required">Google Drive نے ابھی تک اس ایپ کو اپنا فولڈر نہیں دیا۔ اپنے آلات کے درمیان فائلیں بھیجنے اور وصول کرنے کے لیے اسے اجازت دیں۔ کچھ بھی حذف نہیں کیا گیا۔</string>
     <string name="drive_channel_consent_allow">اجازت دیں</string>
+    <string name="settings_profile_confirm_title">\"%1$s\" پروفائل پر سوئچ کریں؟</string>
+    <string name="settings_profile_confirm_apply">سوئچ کریں</string>
+    <string name="setting_video_recording_destination_default_camera">ڈیفالٹ: اگر موجودہ وسیلہ دستیاب نہ ہو تو ڈیوائس کا کیمرہ فولڈر</string>
 </resources>

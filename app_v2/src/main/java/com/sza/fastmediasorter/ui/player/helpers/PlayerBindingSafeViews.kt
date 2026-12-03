@@ -172,7 +172,7 @@ class PlayerBindingSafeViews private constructor(
     val searchPanel: LinearLayout get() = required(R.id.searchPanel)
     val etSearchQuery: EditText get() = required(R.id.etSearchQuery)
     val tvSearchCounter: TextView get() = required(R.id.tvSearchCounter)
-    val btnSearchOptions: ImageButton get() = required(R.id.btnSearchOptions)
+    val btnSearchOptions: MaterialButton get() = required(R.id.btnSearchOptions)
     val btnSearchPrev: ImageButton get() = required(R.id.btnSearchPrev)
     val btnSearchNext: ImageButton get() = required(R.id.btnSearchNext)
     val btnCloseSearch: ImageButton get() = required(R.id.btnCloseSearch)

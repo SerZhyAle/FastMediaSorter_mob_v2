@@ -38,7 +38,7 @@
     <string name="import_fav_result_skipped">已跳过：%d</string>
     <string name="import_fav_result_unresolved">未解决：%d</string>
     <string name="import_fav_success_title">导入完成</string>
-    <string name="import_file_not_found">文件未找到。请将 FastMediaSorter_export.xml 文件放入 Downloads 文件夹。</string>
+    <string name="import_file_not_found">找不到文件。请将 FastMediaSorter_backup.json 放入 Downloads 文件夹</string>
     <string name="import_method_title">导入设置</string>
     <string name="import_settings">从文件导入设置</string>
     <string name="import_settings_confirm_message">导入操作将覆盖当前设置值。是否继续？</string>
@@ -50,15 +50,15 @@
     <string name="export_fav_share_failed">分享收藏夹文件失败</string>
     <string name="export_fav_success_message">收藏夹已成功导出</string>
     <string name="export_fav_success_title">导出完成</string>
-    <string name="export_import_file_info">使用的文件：Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_import_file_info">使用文件：Downloads/FastMediaSorter_backup.json</string>
     <string name="export_logs">导出调试日志</string>
     <string name="export_logs_no_files">没有可供导出的日志文件</string>
     <string name="export_logs_no_share_target">没有可用于共享日志存档的应用程序</string>
     <string name="export_logs_subject">Fast Media Sorter &amp; Organizer 调试日志</string>
     <string name="export_settings">将所有设置导出到文件</string>
-    <string name="export_settings_confirm_message">使用当前设置创建导出文件？</string>
+    <string name="export_settings_confirm_message">要用当前设置创建导出文件吗？网络密码、SSH 密钥、网站登录信息和来源 PIN 码不包含在内 - 恢复后需要重新输入。</string>
     <string name="export_settings_confirm_title">导出设置</string>
-    <string name="export_success">设置已导出到 Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_success">设置已导出到 Downloads/FastMediaSorter_backup.json</string>
     <string name="delete">删除</string>
     <string name="delete_action_cannot_be_undone_title">此操作无法撤销。</string>
     <string name="delete_by_size_analyze">分析</string>
@@ -137,4 +137,17 @@
     <string name="undo_folder_copy_done">副本已删除。</string>
     <string name="undo_mixed_move_started">正在把文件夹移回，正在恢复 %1$d 个文件..</string>
     <string name="undo_mixed_copy_done">已删除副本：%1$d 个文件，%2$d 个文件夹。</string>
+    <string name="export_replace_confirm_title">要替换现有备份吗？</string>
+    <string name="export_replace_confirm_message">Downloads 中已有 FastMediaSorter_backup.json。导出会替换它，旧副本无法恢复。</string>
+    <string name="export_replace_confirm_action">替换</string>
+    <string name="restore_preview_message">备份日期：%1$s\n设备：%2$s\n资源：%3$d\n收藏：%4$d\n此设备将跳过的设置：%5$d\n\n资源和收藏会添加到你现有的内容中。\n\n替换：所有设置和主屏幕布局都来自备份。</string>
+    <string name="restore_preview_merge">合并：仅更改备份中保存的设置。你的主屏幕布局保持不变。</string>
+    <string name="restore_mode_merge">合并</string>
+    <string name="import_previous_settings">上次恢复或重置之前的设置</string>
+    <string name="restore_error_too_large">此备份文件过大。未做任何更改。</string>
+    <string name="restore_error_damaged">此备份文件已损坏。未做任何更改。</string>
+    <string name="restore_error_newer_version">此备份由更新版本的应用创建。请更新应用后重试。</string>
+    <string name="restore_error_snapshot">无法先保存你当前的设置，因此未做任何更改。请释放一些空间后重试。</string>
+    <string name="restore_error_rollback">更改失败，部分设置现在可能有所不同。要找回它们，请导入上次恢复之前的设置。</string>
+    <string name="restore_preview_secrets_excluded">未恢复：网络密码、SSH 密钥、网站登录信息和来源 PIN 码。请重新输入；受保护的来源在设置 PIN 码之前保持锁定。</string>
 </resources>

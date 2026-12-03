@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.domain.port.LocalDeviceIdentity
 import com.sza.fastmediasorter.domain.port.LocalDeviceIdentitySource
 import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
 import com.sza.fastmediasorter.domain.ticket.TicketDraft
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -52,7 +53,7 @@ class TicketOutboxStoreDestinationTest {
         val identity = mockk<LocalDeviceIdentitySource>()
         every { context.filesDir } returns filesDir
         every { context.cacheDir } returns cacheDir
-        every { identity.current() } returns LocalDeviceIdentity("dev-id", "Pixel")
+        coEvery { identity.current() } returns LocalDeviceIdentity("dev-id", "Pixel")
         store = TicketOutboxStore(context, identity)
     }
 

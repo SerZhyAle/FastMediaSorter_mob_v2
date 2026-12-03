@@ -1,4 +1,4 @@
-package com.sza.fastmediasorter.data.util
+package com.sza.fastmediasorter.domain.streams
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

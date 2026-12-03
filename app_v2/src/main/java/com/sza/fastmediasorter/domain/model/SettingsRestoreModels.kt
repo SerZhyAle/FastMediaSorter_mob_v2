@@ -42,5 +42,9 @@ data class SettingsRestorePreview(
     val resourceCount: Int,
     val favoritesCount: Int,
     val skippedSettings: Int,
-    val canMerge: Boolean
+    val canMerge: Boolean,
+    val producer: String = "",
+    val appliedSettingsCount: Int = 0,
+    val skippedOtherProductExtensions: List<String> = emptyList(),
+    val degradedKeysCount: Int = 0
 )

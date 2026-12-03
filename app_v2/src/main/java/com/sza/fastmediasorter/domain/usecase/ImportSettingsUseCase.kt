@@ -4,11 +4,13 @@ import android.content.Context
 import android.os.Build
 import android.os.Environment
 import androidx.room.withTransaction
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.cloud.CloudProvider
 import com.sza.fastmediasorter.data.local.db.AppDatabase
 import com.sza.fastmediasorter.data.repository.settings.TextRecognitionSettingsStore
+import com.sza.fastmediasorter.domain.files.SettingsBackupFileLocator
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.DisplayMode
 import com.sza.fastmediasorter.domain.model.FileTypeFlags
@@ -16,6 +18,7 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.ScheduledOpType
 import com.sza.fastmediasorter.domain.model.ScheduledOperation
+import com.sza.fastmediasorter.domain.model.SettingsBackupDocument
 import com.sza.fastmediasorter.domain.model.SettingsRestoreMode
 import com.sza.fastmediasorter.domain.model.SettingsRestorePreview
 import com.sza.fastmediasorter.domain.model.SortMode
@@ -27,7 +30,7 @@ import com.sza.fastmediasorter.domain.repository.ScheduledOperationRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.worker.WorkManagerScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.xmlpull.v1.XmlPullParser
@@ -41,6 +44,9 @@ import javax.inject.Inject
  * UseCase for importing all app settings and resources from XML file
  * File location: Downloads/FastMediaSorter_export.xml
  */
+// The legacy XML path writes every section itself, so it holds one collaborator per section plus the
+// dispatcher its blocking reads run on; a holder object would hide the Hilt wiring without reducing it.
+@Suppress("LongParameterList")
 class ImportSettingsUseCase @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val appDatabase: AppDatabase,
@@ -50,7 +56,8 @@ class ImportSettingsUseCase @Inject constructor(
     private val credentialsRepository: com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository,
     private val scheduledOperationRepository: ScheduledOperationRepository,
     private val workManagerScheduler: WorkManagerScheduler,
-    private val applyBackupPayloadUseCase: ApplyBackupPayloadUseCase
+    private val applyBackupPayloadUseCase: ApplyBackupPayloadUseCase,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
     /**
      * S2631: an export written before Office support existed carries no `supportOfficeDocuments` tag, so
@@ -70,7 +77,7 @@ class ImportSettingsUseCase @Inject constructor(
     /** A backup that was read and checked and is ready to apply; [preview] is null for the legacy XML format. */
     class PreparedImport internal constructor(
         val preview: SettingsRestorePreview?,
-        internal val payload: BackupPayload?,
+        internal val document: SettingsBackupDocument?,
         internal val legacyXml: String
     )
 
@@ -102,19 +109,23 @@ class ImportSettingsUseCase @Inject constructor(
      * @param exportUri Optional content URI from a previous export. If provided, uses it directly.
      *                  If null, attempts to find file by name in Downloads folder.
      */
-    suspend fun prepare(exportUri: String? = null): Result<PreparedImport> = withContext(Dispatchers.IO) {
+    suspend fun prepare(exportUri: String? = null): Result<PreparedImport> = withContext(ioDispatcher) {
         // S0727: blocking IO (MediaStore query, stream reads) runs on the caller's dispatcher
         // (Main.immediate from the settings fragment) without this wrapper.
         try {
             val importText = openImport(exportUri).use(BackupPayloadReader::readText)
-            // S0406: read once, then dispatch by format. JSON -> unified applier; XML -> legacy parser.
+            // S0406/S5207: read once, then dispatch explicitly: XML (<) or strict JSON envelope/legacy payload.
             val trimmedText = importText.trimStart('\uFEFF', ' ', '\n', '\r', '\t')
-            val payload = if (trimmedText.startsWith("{")) BackupPayloadReader.parse(trimmedText) else null
+            val document = if (trimmedText.startsWith("<")) {
+                null
+            } else {
+                BackupPayloadReader.parseDocument(trimmedText)
+            }
             Result.success(
                 PreparedImport(
-                    preview = payload?.let { applyBackupPayloadUseCase.preview(it) },
-                    payload = payload,
-                    legacyXml = if (payload == null) importText else ""
+                    preview = document?.let { applyBackupPayloadUseCase.preview(it) },
+                    document = document,
+                    legacyXml = if (document == null) importText else ""
                 )
             )
         } catch (e: Exception) {
@@ -125,10 +136,15 @@ class ImportSettingsUseCase @Inject constructor(
     }
 
     suspend fun apply(prepared: PreparedImport, mode: SettingsRestoreMode): Result<Unit> {
-        val payload = prepared.payload ?: return importFromXml(prepared.legacyXml)
+        val document = prepared.document ?: return importFromXml(prepared.legacyXml)
         return try {
-            applyBackupPayloadUseCase(payload, mode)
-            Timber.i("Settings imported from JSON backup v%d, mode %s", payload.version, mode)
+            applyBackupPayloadUseCase(document, mode)
+            val formatInfo = when (document) {
+                is SettingsBackupDocument.SharedEnvelope ->
+                    "sza-settings-backup ${document.envelope.versionMajor}.${document.envelope.versionMinor}"
+                is SettingsBackupDocument.LegacyNative -> "legacy v${document.payload.version}"
+            }
+            Timber.i("Settings imported from JSON backup (%s), mode %s", formatInfo, mode)
             Result.success(Unit)
         } catch (e: Exception) {
             e.rethrowIfCancellation()
@@ -168,7 +184,7 @@ class ImportSettingsUseCase @Inject constructor(
 
     // One branch per section and one assignment per field of the legacy format, which no longer grows.
     @Suppress("LongMethod", "CyclomaticComplexMethod")
-    private suspend fun importFromXml(importText: String): Result<Unit> = withContext(Dispatchers.IO) {
+    private suspend fun importFromXml(importText: String): Result<Unit> = withContext(ioDispatcher) {
         try {
             // Legacy XML path (back-compat) - parse from the text already read.
             java.io.ByteArrayInputStream(importText.toByteArray(Charsets.UTF_8)).use { stream ->
@@ -525,10 +541,11 @@ class ImportSettingsUseCase @Inject constructor(
     ) {
         val enabledScheduledOpIds = mutableListOf<Long>()
         rawSettingsRepository.withSettingsRollback {
-            settings?.let {
+            settings?.let { imported ->
                 // S5117: a settings XML never sets the default network password; the device's one stays.
-                val devicePassword = settingsRepository.getSettings().first().defaultPassword
-                settingsRepository.updateSettings(it.copy(defaultPassword = devicePassword))
+                settingsRepository.updateSettings { current ->
+                    imported.copy(defaultPassword = current.defaultPassword)
+                }
                 Timber.d("Settings imported successfully")
             }
             appDatabase.withTransaction {

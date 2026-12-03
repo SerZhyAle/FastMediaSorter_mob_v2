@@ -385,4 +385,5 @@
     <string name="remote_control_log_verb_broadcast_start">Übertragung starten</string>
     <string name="remote_control_log_verb_unknown">unbekannter Befehl</string>
     <string name="remote_control_outcome_refused">abgelehnt</string>
+    <string name="exchange_failure_settings_not_addressed">Dieses Gerät wurde hinzugefügt, nachdem die Standardeinstellungen gespeichert wurden, und kann sie deshalb nicht öffnen. Speichere die Standardeinstellungen erneut von einem Gerät, das sie bereits hat.</string>
 </resources>

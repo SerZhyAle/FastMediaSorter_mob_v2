@@ -26,6 +26,8 @@ interface LocalSink {
     /**
      * Publish the sink. Closes [outputStream], makes the destination visible
      * to external observers, and returns the final user-visible path/URI.
+     * When the close or the publish fails, the sink cleans up as [abort] does
+     * and returns the failure; a partial file is never reported as saved.
      */
     suspend fun commit(): Result<String>
 

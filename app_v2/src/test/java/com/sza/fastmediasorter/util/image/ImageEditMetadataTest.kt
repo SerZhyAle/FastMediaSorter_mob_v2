@@ -8,10 +8,12 @@ import android.graphics.RectF
 import androidx.exifinterface.media.ExifInterface
 import com.sza.fastmediasorter.domain.usecase.AdjustImageUseCase
 import com.sza.fastmediasorter.domain.usecase.RotateImageUseCase
+import com.sza.fastmediasorter.testing.ShadowBitmapRegionDecoderHost
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CapturedPhotoAspectCropper
 import com.sza.fastmediasorter.util.ExifTimeWriter
 import com.sza.fastmediasorter.util.PngTimeChunk
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -40,7 +42,7 @@ class ImageEditMetadataTest {
 
     private val context = RuntimeEnvironment.getApplication()
     private val rotate = RotateImageUseCase(context, mockk(relaxed = true))
-    private val adjust = AdjustImageUseCase(context, mockk(relaxed = true))
+    private val adjust = AdjustImageUseCase(context, mockk(relaxed = true), Dispatchers.Unconfined)
 
     @Test
     fun `an adjusted jpeg keeps its tags and is saved upright`() = runTest {
@@ -202,6 +204,7 @@ class ImageEditMetadataTest {
     }
 
     @Test
+    @Config(shadows = [ShadowBitmapRegionDecoderHost::class])
     fun `both camera crops keep the GPS position of a geotagged shot`() {
         val narrowed = geotaggedShot("narrow.jpg")
         val zoomed = geotaggedShot("zoom.jpg")

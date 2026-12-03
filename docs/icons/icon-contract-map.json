@@ -27,6 +27,7 @@
     "ic_next_circle_red_pressed": "media.next",
     "ic_next_circle_selector": "media.next",
     "ic_copy_full_report": "action.copy",
+    "ic_save_close": "action.save",
     "ic_unarchive": "action.unarchive",
     "ic_paste": "action.paste",
     "ic_draw_overlay": "feature.drawing",

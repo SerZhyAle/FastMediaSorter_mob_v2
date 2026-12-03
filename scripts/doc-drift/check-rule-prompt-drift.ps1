@@ -23,7 +23,7 @@
     1  DRIFT - one or more mismatch records.
     2  USAGE - load error (missing manifest / module) or bad invocation.
 
-  Artifact: temp/rule-prompt-drift_<yyyyMMdd-HHmmss>.json on a non-dry run.
+  Artifact: temp/scratch/rule-prompt-drift_<yyyyMMdd-HHmmss>.json on a non-dry run.
 #>
 [CmdletBinding()]
 param(
@@ -98,7 +98,7 @@ if ($Json) {
 
 # Persist the machine report under temp/ (repo-relative paths only, no secrets).
 $stamp     = (Get-Date).ToString('yyyyMMdd-HHmmss')
-$artifact  = Join-Path $repoRoot ("temp/rule-prompt-drift_{0}.json" -f $stamp)
+$artifact  = Join-Path $repoRoot ("temp/scratch/rule-prompt-drift_{0}.json" -f $stamp)
 $artifactDir = Split-Path $artifact -Parent
 if (-not (Test-Path -LiteralPath $artifactDir -PathType Container)) {
     New-Item -ItemType Directory -Path $artifactDir -Force | Out-Null

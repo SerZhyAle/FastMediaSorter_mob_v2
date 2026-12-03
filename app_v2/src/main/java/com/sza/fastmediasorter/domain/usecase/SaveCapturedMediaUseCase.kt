@@ -6,6 +6,8 @@ import com.sza.fastmediasorter.data.capture.CameraCaptureTarget
 import com.sza.fastmediasorter.data.capture.SaveResult
 import com.sza.fastmediasorter.data.local.LocalMediaScanner
 import com.sza.fastmediasorter.data.transfer.UnifiedFileOperationHandler
+import com.sza.fastmediasorter.domain.model.CaptureSaveFallback
+import com.sza.fastmediasorter.domain.model.CapturedMediaSave
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -209,17 +211,3 @@ class SaveCapturedMediaUseCase @Inject constructor(
         const val NO_RESOURCE_ID = -1L
     }
 }
-
-/**
- * How a camera capture ended. [fallback] is set when it landed somewhere other than the first target;
- * [openableLocation] is the file path or content URI this device can show - for a network destination
- * the view copy, null when nothing on this device holds the capture.
- */
-data class CapturedMediaSave(
-    val result: SaveResult,
-    val fallback: CaptureSaveFallback? = null,
-    val openableLocation: String? = null,
-)
-
-/** [folderLabel] is where the file landed; [unavailableName] is null when the chosen folder is gone. */
-data class CaptureSaveFallback(val folderLabel: String, val unavailableName: String?)

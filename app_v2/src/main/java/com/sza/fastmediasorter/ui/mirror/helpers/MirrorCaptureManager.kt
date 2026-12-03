@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.Environment
 import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.save.SaveFallbackNotifier
-import com.sza.fastmediasorter.domain.usecase.MirrorSaveOutcome
+import com.sza.fastmediasorter.domain.model.MirrorSaveOutcome
 import com.sza.fastmediasorter.domain.usecase.SaveMirrorCaptureUseCase
 import com.sza.fastmediasorter.util.CaptureFileNamer
 import dagger.hilt.android.qualifiers.ApplicationContext

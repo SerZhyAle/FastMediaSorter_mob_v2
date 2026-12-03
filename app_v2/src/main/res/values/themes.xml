@@ -348,6 +348,11 @@
         <item name="android:textSize">@dimen/welcome_player_type_button_text_size</item>
     </style>
 
+    <!-- NavButton = the wizard's route buttons (Skip and its neighbours), sized per smallest-width bucket. -->
+    <style name="TextAppearance.FastMediaSorter.Welcome.NavButton" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textSize">@dimen/welcome_button_text_size</item>
+    </style>
+
     <!-- S0536: canonical on/off switch look. Parent-only (Material3 default) - the app theme binds this
          via materialSwitchStyle so any bare MaterialSwitch matches the one inside SettingsToggleRow. -->
     <style name="Widget.FastMediaSorter.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch" />

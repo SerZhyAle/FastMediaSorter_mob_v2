@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.03 10:20</sub>
+<sub class="doc-stamp">26.12.03 10:58</sub>
 
 # Phone size-profile record
 
@@ -25,6 +25,9 @@ every product. Written from the source on 2026-11-14 (S4625). The watch has its 
 - Launcher desktop edit mode: a section header's actions button is a 48 by 48 dp target at every launcher density and
   the header's only edit control. The cell remove badge and the gadget resize handle are 48 by 48 dp at launcher
   densities 0.75 and 1.0, around a 24 dp glyph.
+- Launcher taskbar edit mode: each pinned icon slot (52 by 56 dp in a horizontal bar, 56 by 52 dp in a vertical bar) is
+  itself the unpin target around a 24 dp corner indicator glyph, independent of launcher desktop density and "Compact
+  elements".
 - Compact mode: the "Compact elements" setting (`use_compact_elements`, `AppSettings.useCompactElements`), off by
   default. It is an explicit user choice and a permanent variant under `UI-SIZING` section 3.
 - Interface scale: one scale for every covered component, the system display size and font scale. Text is in sp and
@@ -62,4 +65,3 @@ Carried by S4619 (migration of the shared UI contracts, deadline 2026-12-31).
 
 1. The declared compact floor and the ordinary floor are measured on a real build only at the release: the
    `UI-SIZING` section 4 evidence for this record is pending (S4625).
-2. The launcher taskbar's unpin badge in edit mode is still a 24 by 24 dp target in ordinary mode (S5206).

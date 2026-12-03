@@ -10,6 +10,8 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import javax.inject.Inject
@@ -54,16 +56,22 @@ class BluetoothProfileConnectionReader @Inject constructor(
      *
      * A powered-off adapter holds no link of any kind, GATT included, so it is answered with nothing rather
      * than with four profile requests that can only time out.
+     *
+     * S5210: the sweep runs off the caller's dispatcher. Listener callbacks arrive on the main looper, and a
+     * main-thread caller resumed straight inside one profile's `onServiceConnected`, closed that proxy and
+     * requested the next one from within the platform's own dispatch. The LE audio proxy requested that way
+     * was the one StrictMode reported finalized unclosed; a pooled dispatcher makes every request start
+     * outside any listener callback.
      */
-    suspend fun connectedAddresses(): Set<String> {
+    suspend fun connectedAddresses(): Set<String> = withContext(Dispatchers.Default) {
         val poweredOn = bluetoothManager?.adapter?.takeIf(::isPoweredOn)
-        val adapter = poweredOn ?: return emptySet()
+        val adapter = poweredOn ?: return@withContext emptySet()
         val profiles = supportedProfiles(adapter)
         val addresses = gattAddresses().toMutableSet()
         for (profile in profiles) {
             addresses += profileAddresses(adapter, profile)
         }
-        return addresses
+        addresses
     }
 
     /** GATT is the one profile the manager answers directly, with no proxy and no callback. */

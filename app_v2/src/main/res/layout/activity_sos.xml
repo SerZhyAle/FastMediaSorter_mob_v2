@@ -56,7 +56,7 @@
                 android:layout_marginTop="@dimen/margin_small"
                 android:gravity="center"
                 android:text="@string/sos_hint"
-                android:textAppearance="?attr/textAppearanceBody2"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
             <!-- S5141, contract SOS-SIGNAL rule 6: said on the screen itself, not only in help. -->
@@ -67,7 +67,7 @@
                 android:layout_marginTop="@dimen/margin_small"
                 android:gravity="center"
                 android:text="@string/sos_no_responders"
-                android:textAppearance="?attr/textAppearanceBody2"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body"
                 android:textColor="?attr/colorOnSurface" />
 
             <!-- Single selection: the three modes are alternatives, and the group is what makes that
@@ -111,7 +111,7 @@
                 android:layout_marginTop="@dimen/margin_small"
                 android:gravity="center"
                 android:text="@string/sos_flashing_notice"
-                android:textAppearance="?attr/textAppearanceCaption"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
             <!-- One line per unavailable output, filled from the activity; gone while everything works. -->
@@ -121,7 +121,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/margin_small"
                 android:gravity="center"
-                android:textAppearance="?attr/textAppearanceBody2"
+                android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body"
                 android:textColor="?attr/colorError"
                 android:visibility="gone" />
 

@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.03 00:56</sub>
+<sub class="doc-stamp">26.12.03 11:46</sub>
 
 # Security posture - what this app can touch and what it can send
 
@@ -73,6 +73,7 @@ the request itself.
 | `android.permission.VIBRATE` | `app_v2/src/main`, `wear/src/main` | all seven, `wear:standard`, `wear:noLegal` | haptic feedback on pairing and beam success | `-` | no |
 | `android.permission.WAKE_LOCK` | `app_v2/src/main`, `wear/src/main` | all seven, `wear:standard`, `wear:noLegal` | background work and playback holding the CPU awake | `-` | no |
 | `android.permission.WRITE_EXTERNAL_STORAGE` | `app_v2/src/main` | all seven | moving and deleting sorted files (API <= 28) | `perm_rationale_read_external_storage` | yes |
+| `com.android.alarm.permission.SET_ALARM` | `wear/src/main` | `wear:standard`, `wear:noLegal` | the face slot's Timer and Alarms zones open the system alarm screens (S5209) | `-` | no |
 | `com.oculus.permission.HAND_TRACKING` | `app_v2/src/vr` | vr, noLegal | hand tracking in the immersive browse surfaces | `-` | no |
 
 **One permission, several consumers.** The location pair is the standing example and the reason the contract

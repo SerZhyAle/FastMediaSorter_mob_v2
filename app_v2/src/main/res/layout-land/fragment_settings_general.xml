@@ -1260,7 +1260,6 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/margin_small"
-                            android:visibility="gone"
                             app:ssr_icon="@drawable/ic_history"
                             app:ssr_title="@string/settings_statistics_open"
                             app:ssr_navMode="true" />

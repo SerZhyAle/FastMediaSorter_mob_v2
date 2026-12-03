@@ -34,7 +34,7 @@ class ApplyTransferPayloadUseCaseTest {
 
         assertTrue(result.exceptionOrNull() is IncompatibleTransferFile)
         coVerify(exactly = 0) { importPinnedStreams(any()) }
-        coVerify(exactly = 0) { applyBackupPayload(any()) }
+        coVerify(exactly = 0) { applyBackupPayload(any<BackupPayload>()) }
     }
 
     @Test
@@ -44,7 +44,7 @@ class ApplyTransferPayloadUseCaseTest {
         val result = useCase(TransferDataKind.SETTINGS, tooNew.toByteArray())
 
         assertTrue(result.exceptionOrNull() is IncompatibleTransferFile)
-        coVerify(exactly = 0) { applyBackupPayload(any()) }
+        coVerify(exactly = 0) { applyBackupPayload(any<BackupPayload>()) }
     }
 
     @Test
@@ -52,12 +52,12 @@ class ApplyTransferPayloadUseCaseTest {
         val result = useCase(TransferDataKind.SETTINGS, "not json at all".toByteArray())
 
         assertTrue(result.exceptionOrNull() is IncompatibleTransferFile)
-        coVerify(exactly = 0) { applyBackupPayload(any()) }
+        coVerify(exactly = 0) { applyBackupPayload(any<BackupPayload>()) }
     }
 
     @Test
     fun `a well-formed settings payload reaches its own applier exactly once`() = runTest {
-        coEvery { applyBackupPayload(any()) } returns ApplyBackupPayloadUseCase.RestoreSummary(
+        coEvery { applyBackupPayload(any<BackupPayload>()) } returns ApplyBackupPayloadUseCase.RestoreSummary(
             settingsRestored = true,
             resourcesAdded = 2,
             resourcesUpdated = 1,
@@ -77,7 +77,7 @@ class ApplyTransferPayloadUseCaseTest {
             TransferReport(TransferDataKind.SETTINGS, created = 2, updated = 1, skipped = 3),
             result.getOrNull()
         )
-        coVerify(exactly = 1) { applyBackupPayload(any()) }
+        coVerify(exactly = 1) { applyBackupPayload(any<BackupPayload>()) }
         coVerify(exactly = 0) { importPinnedStreams(any()) }
     }
 
@@ -92,7 +92,7 @@ class ApplyTransferPayloadUseCaseTest {
 
         assertEquals(report, result.getOrNull())
         coVerify(exactly = 1) { importPinnedStreams(any()) }
-        coVerify(exactly = 0) { applyBackupPayload(any()) }
+        coVerify(exactly = 0) { applyBackupPayload(any<BackupPayload>()) }
     }
 
     @Test
@@ -100,6 +100,6 @@ class ApplyTransferPayloadUseCaseTest {
         val result = useCase(TransferDataKind.FAVORITES, "{}".toByteArray())
 
         assertTrue(result.exceptionOrNull() is PreviewedKindNotAppliedHere)
-        coVerify(exactly = 0) { applyBackupPayload(any()) }
+        coVerify(exactly = 0) { applyBackupPayload(any<BackupPayload>()) }
     }
 }

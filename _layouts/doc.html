@@ -4,8 +4,9 @@
   The page language and its siblings come from the source path: NAME.md is English and NAME-<slug>.md
   is the translation for each further language of _data/languages.yml (S4117). A sibling whose file
   does not exist is not offered, so no language link ever leads to a 404 (SITE-STRUCTURE rule 9).
-  Every locale the page has is an item of the header menu; only RU / EN / UA are remembered in
-  sza-lang, a further locale is never stored (PAGE-STYLE section 4.2, S1268 finding F42).
+  Every locale the page has is an item of the header menu; only RU / EN / UA carry data-lang and are
+  remembered in sza-lang, Ukrainian keyed ua and shown as UA, a further locale is never stored
+  (PAGE-STYLE sections 4.2 and 7, S1268 finding F42).
 {%- endcomment -%}
 {%- assign doc_stem = page.path | remove: '.md' -%}
 {%- assign doc_lang = 'en' -%}
@@ -55,7 +56,7 @@
   {%- assign lang_path = doc_base | append: '-' | append: lang.slug | append: '.md' -%}
   {%- assign lang_page = doc_family_pages | where: "path", lang_path | first -%}
   {%- unless lang_page -%}{%- continue -%}{%- endunless %}
-                        <a href="{{ lang_page.url | relative_url }}" class="doc-lang-item{% if doc_lang == lang.code %} active{% endif %}" data-lang="{{ lang.code }}" hreflang="{{ lang.code }}" lang="{{ lang.code }}"{% if doc_lang == lang.code %} aria-current="page"{% endif %}><span>{{ lang.endonym }}</span><span class="lang-code">{{ lang.slug }}</span></a>
+                        <a href="{{ lang_page.url | relative_url }}" class="doc-lang-item{% if doc_lang == lang.code %} active{% endif %}" hreflang="{{ lang.code }}" lang="{{ lang.code }}"{% if doc_lang == lang.code %} aria-current="page"{% endif %}><span>{{ lang.endonym }}</span><span class="lang-code">{{ lang.slug }}</span></a>
 {%- endfor -%}
 {%- endcapture -%}
 {%- if doc_lang == 'ru' -%}
@@ -240,7 +241,7 @@
                         <a href="{{ doc_ru.url | relative_url }}" class="doc-lang-item{% if doc_lang == 'ru' %} active{% endif %}" data-lang="ru"{% if doc_lang == 'ru' %} aria-current="page"{% endif %}><span>Русский</span><span class="lang-code">ru</span></a>
                         {%- endif -%}
                         {%- if doc_uk %}
-                        <a href="{{ doc_uk.url | relative_url }}" class="doc-lang-item{% if doc_lang == 'uk' %} active{% endif %}" data-lang="uk"{% if doc_lang == 'uk' %} aria-current="page"{% endif %}><span>Українська</span><span class="lang-code">uk</span></a>
+                        <a href="{{ doc_uk.url | relative_url }}" class="doc-lang-item{% if doc_lang == 'uk' %} active{% endif %}" data-lang="ua"{% if doc_lang == 'uk' %} aria-current="page"{% endif %}><span>Українська</span><span class="lang-code">ua</span></a>
                         {%- endif -%}
                         {{- doc_further_items }}
                     </div>
@@ -413,7 +414,6 @@
             for (var i = 0; i < links.length; i++) {
                 links[i].addEventListener('click', function () {
                     var l = this.getAttribute('data-lang');
-                    if (l === 'uk') l = 'ua';
                     if (l !== 'ru' && l !== 'en' && l !== 'ua') return;
                     try { localStorage.setItem('sza-lang', l); } catch (e) { }
                 });

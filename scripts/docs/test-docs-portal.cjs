@@ -37,13 +37,15 @@ async function test(name, action) {
         await page.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
         await test('locale links reach the actual translated hub', async () => {
             await page.goto(base); await page.locator('#langBtn').click();
-            assert.equal(await page.locator('#langMenu a').count(), 3);
+            assert.deepEqual(await page.locator('#langMenu .lang-code').allTextContents(), ['RU', 'EN', 'UA']);
             await page.locator('#langMenu a[data-lang="ru"]').click();
             await page.waitForURL('**/index-ru.html');
             assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
-            await page.locator('#langBtn').click(); await page.locator('#langMenu a[data-lang="uk"]').click();
+            await page.locator('#langBtn').click(); await page.locator('#langMenu a[data-lang="ua"]').click();
             await page.waitForURL('**/index-uk.html');
             assert.equal(await page.locator('html').getAttribute('lang'), 'uk');
+            assert.equal(await page.locator('#langBtn').textContent(), 'UA');
+            assert.equal(await page.evaluate(() => localStorage.getItem('sza-lang')), 'ua');
         });
         await test('legacy language query URLs reach the translation', async () => {
             await page.goto(base + '?lang=ru');
@@ -52,7 +54,7 @@ async function test(name, action) {
         });
         await test('locale switch preserves a recipe topic and metadata', async () => {
             await page.goto(base + 'storage/batch-renaming-ru.html');
-            await page.locator('#langBtn').click(); await page.locator('#langMenu a[data-lang="uk"]').click();
+            await page.locator('#langBtn').click(); await page.locator('#langMenu a[data-lang="ua"]').click();
             await page.waitForURL('**/batch-renaming-uk.html');
             assert.equal(await page.locator('link[hreflang="uk"]').count(), 1);
             assert.match(await page.locator('link[hreflang="en"]').getAttribute('href'), /batch-renaming\.html$/);

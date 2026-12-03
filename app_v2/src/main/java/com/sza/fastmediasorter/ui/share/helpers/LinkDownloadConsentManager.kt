@@ -10,7 +10,7 @@ import androidx.appcompat.app.AlertDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.domain.usecase.link.LinkDestinationOverride
+import com.sza.fastmediasorter.domain.model.link.LinkDestinationOverride
 import com.sza.fastmediasorter.util.showBoundToHost
 import timber.log.Timber
 

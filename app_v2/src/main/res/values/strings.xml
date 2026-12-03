@@ -777,7 +777,6 @@
     <string name="slideshow_settings">Slideshow Settings</string>
     <string name="play_video_audio_to_end">Play videos/audio to end</string>
     <string name="play_to_end_hint">Overrides interval for media with duration</string>
-    <string name="action_clear">Clear</string>
 
     <!-- Touch Zones Legend -->
 

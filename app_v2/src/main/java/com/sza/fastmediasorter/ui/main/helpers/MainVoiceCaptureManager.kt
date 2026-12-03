@@ -43,7 +43,8 @@ import java.io.IOException
 class MainVoiceCaptureManager(
     private val activity: FragmentActivity,
     private val coroutineScope: CoroutineScope,
-    private val micRecordingSaver: MicRecordingSaver,
+    // S5223: resolved at the first save - the main window builds this manager on every launch.
+    private val micRecordingSaver: dagger.Lazy<MicRecordingSaver>,
     private val saveFallbackNotifier: SaveFallbackNotifier,
     private val ioDispatcher: CoroutineDispatcher,
     // RECORD_AUDIO launcher is owned by the host Activity (must be registered before STARTED);
@@ -224,7 +225,8 @@ class MainVoiceCaptureManager(
         // S0861: pendingTempFile ownership was transferred out of the field in stop() before this
         // coroutine launched - only the local tempFile is deleted, never the field.
         val saved = writeThenDeleteTemp(tempFile) {
-            micRecordingSaver.saveToDefaultFolders(tempFile, name).takeIf { it.success }
+            val saver = withContext(ioDispatcher) { micRecordingSaver.get() }
+            saver.saveToDefaultFolders(tempFile, name).takeIf { it.success }
         }
         // Ahead of the main-thread hop: the notice needs no window, so a redirect is still told when
         // the host died mid-save (CAPTURE-OUTPUT rule 11).

@@ -21,6 +21,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
@@ -322,7 +323,7 @@ class ResourceEditorUseCaseTest {
         exchangeResourceId = "resource",
     )
 
-    private suspend fun editAndSave(
+    private suspend fun TestScope.editAndSave(
         stored: MediaResource,
         edit: (ResourceFormData) -> ResourceFormData,
     ): MediaResource {
@@ -330,15 +331,13 @@ class ResourceEditorUseCaseTest {
         coEvery { resourceRepository.getResourceById(stored.id) } returns stored
         coEvery { persistResourceCredentialsUseCase(any()) } answers { firstArg() }
         coEvery { updateResourceUseCase(capture(saved)) } returns Result.success(Unit)
-        // Already cancelled: the post-save connection check is not under test here.
-        val verificationScope = CoroutineScope(Job().apply { cancel() })
 
         val form = useCase.initialize(ResourceEditorMode.EDIT, stored.type, stored.id).getOrThrow()
-        useCase.save(edit(form), verificationScope).getOrThrow()
+        useCase.save(edit(form), cancelledVerificationScope()).getOrThrow()
         return saved.captured
     }
 
-    private suspend fun copyAndSave(
+    private suspend fun TestScope.copyAndSave(
         stored: MediaResource,
         edit: (ResourceFormData) -> ResourceFormData,
     ): MediaResource {
@@ -346,12 +345,16 @@ class ResourceEditorUseCaseTest {
         coEvery { resourceRepository.getResourceById(stored.id) } returns stored
         coEvery { persistResourceCredentialsUseCase(any()) } answers { firstArg() }
         coEvery { addResourceUseCase(capture(saved)) } returns Result.success(COPY_ID)
-        val verificationScope = CoroutineScope(Job().apply { cancel() })
 
         val form = useCase.initialize(ResourceEditorMode.COPY, stored.type, stored.id).getOrThrow()
-        useCase.save(edit(form), verificationScope).getOrThrow()
+        useCase.save(edit(form), cancelledVerificationScope()).getOrThrow()
         return saved.captured
     }
+
+    // Already cancelled: the post-save connection check is not under test here. Bound to the test
+    // scheduler so even the cancelled launch never reaches a real dispatcher thread.
+    private fun TestScope.cancelledVerificationScope(): CoroutineScope =
+        CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job().apply { cancel() })
 
     private companion object {
         const val COPY_ID = 77L

@@ -308,7 +308,9 @@ class DeliverableInventoryImpl @Inject constructor(
         return translationModelStore.downloadedLanguages().map { code ->
             val id = "lang_translation_$code"
             // A row removed earlier left NotInstalled behind; a model downloaded again since is installed.
-            val status = activeDownloads.getOrPut(id) { MutableStateFlow(ExtensionStatus.Installed) }
+            val status = activeDownloads.getOrPut(id) {
+                MutableStateFlow(ExtensionStatus.Installed)
+            }
             status.value = ExtensionStatus.Installed
             ExtensionItem.TranslationLanguage(
                 id = id,

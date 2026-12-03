@@ -134,10 +134,6 @@ class LauncherTaskbarIconAdapter(
             } else if (item.iconRes != null) {
                 binding.taskbarIcon.setImageResource(item.iconRes)
             }
-            // The strip draws no text, so the label has to reach both a screen reader and a
-            // long-press tooltip or the icon is unidentifiable.
-            binding.root.contentDescription = item.label
-            TooltipCompat.setTooltipText(binding.root, item.label)
             bindEditControls(row)
         }
 
@@ -145,14 +141,21 @@ class LauncherTaskbarIconAdapter(
             val item = row.icon
             binding.taskbarUnpinBadge.isVisible = row.editing
             if (row.editing) {
-                // In edit mode the body arranges, it does not launch - only the badge acts.
-                binding.root.setOnClickListener(null)
+                // The pinned strip has no drag or reorder gesture in edit mode, so unpinning is the
+                // icon's sole action. Routing it to the whole slot (52x56 dp / 56x52 dp) keeps hit
+                // bounds and focus aligned above the 48 dp touch floor (UI-SIZING rules 4 and 5).
                 binding.root.setOnLongClickListener(null)
-                binding.root.isClickable = false
-                binding.taskbarUnpinBadge.contentDescription =
-                    binding.root.context.getString(R.string.launcher_edit_unpin_named, item.label)
-                binding.taskbarUnpinBadge.setOnClickListener { onRemoveClick(item) }
+                binding.root.isLongClickable = false
+                val unpinLabel = binding.root.context.getString(R.string.launcher_edit_unpin_named, item.label)
+                binding.root.contentDescription = unpinLabel
+                TooltipCompat.setTooltipText(binding.root, unpinLabel)
+                binding.root.isClickable = true
+                binding.root.setOnClickListener { onRemoveClick(item) }
             } else {
+                // The strip draws no text, so the label has to reach both a screen reader and a
+                // long-press tooltip or the icon is unidentifiable.
+                binding.root.contentDescription = item.label
+                TooltipCompat.setTooltipText(binding.root, item.label)
                 binding.root.isClickable = true
                 binding.root.setOnClickListener { onIconClick(item) }
                 binding.root.setOnLongClickListener { onIconLongClick(it, item) }
