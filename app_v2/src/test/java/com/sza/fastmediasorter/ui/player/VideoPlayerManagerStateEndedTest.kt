@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.ui.player
 
+import android.os.Looper
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.repository.PlaybackPositionRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -134,9 +136,15 @@ class VideoPlayerManagerStateEndedTest {
         }
     }
 
+    // Setting the player attaches the frame stepper, whose handler needs a real looper: a relaxed mock answers one
+    // without a message queue, and the release in tearDown then fails on it.
+    private fun relaxedPlayer(): ExoPlayer = mockk(relaxed = true) {
+        every { applicationLooper } returns Looper.getMainLooper()
+    }
+
     @Test
     fun `STATE_READY without isPlaying does not start watch clock`() {
-        manager.exoPlayer = mockk(relaxed = true)
+        manager.exoPlayer = relaxedPlayer()
 
         manager.playerListener.onPlaybackStateChanged(Player.STATE_READY)
         assertEquals(0L, manager.watchClockStartMs)
@@ -151,7 +159,7 @@ class VideoPlayerManagerStateEndedTest {
 
     @Test
     fun `onIsPlayingChanged counts only active playback and excludes paused duration`() {
-        manager.exoPlayer = mockk(relaxed = true)
+        manager.exoPlayer = relaxedPlayer()
 
         manager.playerListener.onIsPlayingChanged(true)
         ShadowSystemClock.advanceBy(Duration.ofMillis(PLAYBACK_FIRST_MS))

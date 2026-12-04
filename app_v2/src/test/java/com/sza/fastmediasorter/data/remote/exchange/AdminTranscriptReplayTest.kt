@@ -176,7 +176,31 @@ class AdminTranscriptReplayTest {
             }
         }
         check(kept.isNotEmpty()) { "no steps for $stream" }
-        return kept
+        return withLimitsRead(kept)
+    }
+
+    /**
+     * S4891 (DEVICE-EXCHANGE items FY and FZ): the client reads `account.list` before it replaces an account's limits,
+     * so hidden limits survive the save. The FMS_Win recording predates that read, so the stream's own recorded
+     * `account.list` request is spliced in front of `account.limits` and answered with the recorded list plus the
+     * account being limited, which carries no own limits - the replacement it sends is then the recorded one.
+     */
+    private fun withLimitsRead(steps: List<JsonObject>): List<JsonObject> {
+        val limitsAt = steps.indexOfFirst { bodyOf(it)?.get("op")?.asString == OP_ACCOUNT_LIMITS }
+        if (limitsAt < 0) return steps
+        val listAt = steps.indexOfFirst { bodyOf(it)?.get("op")?.asString == OP_ACCOUNT_LIST }
+        check(listAt in 0 until limitsAt) { "no recorded account.list before account.limits" }
+        val reply = checkNotNull(bodyOf(steps[listAt + 1]))
+        val accounts = reply.getAsJsonArray("data")
+        val limited = accounts.first().asJsonObject.deepCopy().apply {
+            addProperty("login", checkNotNull(bodyOf(steps[limitsAt])).get("login").asString)
+        }
+        accounts.add(limited)
+        val replyStep = steps[listAt + 1].deepCopy().apply {
+            remove("hex")
+            addProperty("json", reply.toString())
+        }
+        return steps.take(limitsAt) + steps[listAt] + replyStep + steps.drop(limitsAt)
     }
 
     private fun passwordOf(steps: List<JsonObject>): CharArray =
@@ -242,5 +266,7 @@ class AdminTranscriptReplayTest {
         const val DEFAULT_DEVICES = 64
         const val DEFAULT_CLIPBOARD_BYTES = 5_368_709_120L
         val NOT_CARRIED = setOf("device.pairing-code", "grant.list")
+        const val OP_ACCOUNT_LIST = "account.list"
+        const val OP_ACCOUNT_LIMITS = "account.limits"
     }
 }

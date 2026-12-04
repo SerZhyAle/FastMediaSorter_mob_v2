@@ -41,10 +41,11 @@ object ExchangeSealedSettings {
             .filter { it.deviceId != self.deviceId && it.product == SftpRendezvousDevice.PRODUCT_FMS_ANDROID }
             .filter { sealing.states[it.deviceId] == ExchangeSealState.TRUSTED }
             .sortedByDescending { it.updatedAtMs }
-            .take(E2eSealedBox.MAX_RECIPIENTS - 1)
+            // A device without a readable key cannot open a box, so it must not take one of the places.
             .mapNotNull { device ->
                 device.e2eKem?.let(E2eDeviceKey::decodeKem)?.let { E2eRecipient(device.deviceId, it) }
             }
+            .take(E2eSealedBox.MAX_RECIPIENTS - 1)
         return listOf(E2eRecipient(self.deviceId, self.key.pair.publicKey)) + others
     }
 

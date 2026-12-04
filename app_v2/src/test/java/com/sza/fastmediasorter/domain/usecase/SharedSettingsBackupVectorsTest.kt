@@ -97,7 +97,8 @@ class SharedSettingsBackupVectorsTest {
         assertEquals("DARK", result.settings.colorTheme)
         assertTrue(result.settings.disableAnimations)
         assertTrue(result.settings.keepScreenOnPlayer)
-        assertTrue(result.settings.defaultGridMode)
+        // The vendored vector carries `"browse.viewMode": "list"`.
+        assertFalse(result.settings.defaultGridMode)
         assertEquals(SortMode.DATE_DESC, result.settings.defaultSortMode)
         assertTrue(result.settings.supportImages)
         assertTrue(result.settings.supportVideos)

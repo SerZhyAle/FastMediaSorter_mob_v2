@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.keybinding.helpers
 
 import android.view.KeyEvent
 import com.sza.fastmediasorter.domain.input.InputTrigger
+import com.sza.fastmediasorter.testing.ShadowKeyEventLabels
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -15,8 +16,10 @@ import org.robolectric.annotation.Config
  * resources resolve for real - a named gesture code returns its gesture label, and every other code
  * returns the clean generic "VR %d", never the old raw "VR[type]" fallback that the screen used to show.
  */
+// Robolectric 4.16.1 maxSdkVersion=34; targetSdkVersion=35 needs an explicit SDK pin. The shadow gives a key its
+// platform name, which the keyboard part of a row shows.
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34]) // Robolectric 4.16.1 maxSdkVersion=34; targetSdkVersion=35 needs an explicit SDK pin.
+@Config(sdk = [34], shadows = [ShadowKeyEventLabels::class])
 class KeybindingRowLabelFormatterTest {
 
     private val formatter = KeybindingRowLabelFormatter(RuntimeEnvironment.getApplication())

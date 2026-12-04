@@ -159,12 +159,17 @@ class LocalDeleteFileOperationTest {
         assertTrue(result is FileOperationResult.Failure)
     }
 
-    // java.io.File folds the double slash of a content URI into one, which is the form the browse
-    // worker hands to the delete operation.
-    private fun documentTreeFile(): File = File(
-        "content://com.android.externalstorage.documents/tree/primary%3ADownload%2Fsrc/document/" +
-            "primary%3ADownload%2Fsrc%2FIMG_0006.jpg",
-    )
+    // On a device java.io.File folds the double slash of a content URI into one, which is the form the
+    // browse worker hands to the delete operation. A Windows host would also turn every slash into a
+    // backslash, so the folded form is pinned the way unixFile pins its path.
+    private fun documentTreeFile(): File {
+        val path = "content:/com.android.externalstorage.documents/tree/primary%3ADownload%2Fsrc/document/" +
+            "primary%3ADownload%2Fsrc%2FIMG_0006.jpg"
+        return object : File(path) {
+            override fun getPath(): String = path
+            override fun getName(): String = path.substringAfterLast('/')
+        }
+    }
 
     private fun unixFile(path: String): File = object : File(path) {
         override fun getAbsolutePath(): String = path

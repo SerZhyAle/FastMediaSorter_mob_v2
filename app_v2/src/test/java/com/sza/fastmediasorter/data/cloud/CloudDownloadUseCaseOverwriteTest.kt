@@ -10,6 +10,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.spyk
 import io.mockk.unmockkObject
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -46,7 +47,8 @@ class CloudDownloadUseCaseOverwriteTest {
         smbClient = mockk(relaxed = true)
         sftpClient = mockk(relaxed = true)
         ftpClient = mockk(relaxed = true)
-        cloudPathParser = mockk()
+        // A spy, not a strict mock: the use case also classifies the local destination through isCloudPath.
+        cloudPathParser = spyk(CloudPathParser())
         credentialsResolver = mockk(relaxed = true)
         cloudAuthHelper = mockk()
         mockkObject(MediaStoreNotifier)

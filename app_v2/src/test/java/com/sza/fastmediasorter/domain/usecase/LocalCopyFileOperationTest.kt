@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -74,8 +75,14 @@ class LocalCopyFileOperationTest {
         assertEquals("old", File(dest, "a.txt").readText())
     }
 
+    // The commit step is File.renameTo, which replaces an existing file on Android and Linux (rename(2)) and
+    // refuses to on a Windows host, so there the case has nothing to judge.
+    private fun hostRenameReplaces(): Boolean =
+        tempFolder.newFile("probe-from").renameTo(tempFolder.newFile("probe-to"))
+
     @Test
     fun `existing destination with overwrite replaces content`() = runTest {
+        assumeTrue("File.renameTo cannot replace an existing file on this host", hostRenameReplaces())
         val src = tempFolder.newFolder("src")
         val dest = tempFolder.newFolder("dest")
         val a = File(src, "a.txt").apply { writeText("new") }

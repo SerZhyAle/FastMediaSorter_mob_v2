@@ -19,8 +19,11 @@ class MergeDrawOverlayUseCaseTest {
     private val useCase = MergeDrawOverlayUseCase()
     private val overlay = mockk<Bitmap>(relaxed = true)
 
+    // S5125: the merge also hands the base size to the metadata writer.
     private fun baseReturning(merged: Bitmap): Bitmap = mockk<Bitmap>().also {
         every { it.copy(Bitmap.Config.ARGB_8888, true) } returns merged
+        every { it.width } returns BASE_SIZE
+        every { it.height } returns BASE_SIZE
     }
 
     @Test
@@ -67,5 +70,9 @@ class MergeDrawOverlayUseCaseTest {
 
         assertTrue(result.isFailure)
         verify(exactly = 1) { merged.recycle() }
+    }
+
+    private companion object {
+        const val BASE_SIZE = 8
     }
 }

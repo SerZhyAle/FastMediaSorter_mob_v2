@@ -4,9 +4,13 @@ import com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry
 import com.sza.fastmediasorter.data.local.staging.StagedKind
 import com.sza.fastmediasorter.testing.createMediaResource
 import com.sza.fastmediasorter.testing.fakes.FakeResourceRepository
+import com.sza.fastmediasorter.util.InPlaceFileReplacer
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.slot
+import io.mockk.unmockkObject
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,6 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 
 class SaveDrawingUseCaseTest {
 
@@ -39,6 +44,26 @@ class SaveDrawingUseCaseTest {
 
     private fun seedLocalFile(name: String, content: ByteArray = byteArrayOf(9)): File =
         tempFolder.newFile(name).apply { writeBytes(content) }
+
+    // S5125 gave the replacement sibling a free name, so no file squatting on it can block the write any more;
+    // the sibling is refused at its open instead, with an error that is not a permission refusal.
+    private suspend fun <T> withSiblingRefused(block: suspend () -> T): T {
+        mockkObject(InPlaceFileReplacer)
+        every { InPlaceFileReplacer.replace(any(), any(), any()) } answers {
+            InPlaceFileReplacer.replaceInternal(
+                target = firstArg(),
+                tag = secondArg(),
+                openSibling = { throw IOException("sibling refused") },
+                fallbackStageDir = null,
+                write = thirdArg(),
+            )
+        }
+        return try {
+            block()
+        } finally {
+            unmockkObject(InPlaceFileReplacer)
+        }
+    }
 
     @Test
     fun `plain local drawing writes bytes and keeps name when unchanged`() = runTest {
@@ -67,10 +92,10 @@ class SaveDrawingUseCaseTest {
     fun `plain local drawing keeps the previous bytes when the replacement cannot be written`() = runTest {
         val previous = byteArrayOf(7, 7, 7)
         val current = seedLocalFile("keep.jpg", previous)
-        // A directory squatting on the hidden sibling name makes the temporary file impossible to create.
-        assertTrue(File(current.parentFile, ".keep.jpg.drawing.tmp").mkdir())
 
-        val result = useCase(current, intendedName = "keep.jpg", imageBytes = bytes, keepEditableCopy = false)
+        val result = withSiblingRefused {
+            useCase(current, intendedName = "keep.jpg", imageBytes = bytes, keepEditableCopy = false)
+        }
 
         assertTrue(result.isFailure)
         assertTrue(previous.contentEquals(current.readBytes()))
@@ -88,9 +113,10 @@ class SaveDrawingUseCaseTest {
             kind = StagedKind.DRAWING,
             location = LocalStagingRegistry.Location.LOCAL_DEFERRED,
         )
-        assertTrue(File(current.parentFile, ".held.jpg.drawing.tmp").mkdir())
 
-        val result = useCase(current, intendedName = "held.jpg", imageBytes = bytes, keepEditableCopy = false)
+        val result = withSiblingRefused {
+            useCase(current, intendedName = "held.jpg", imageBytes = bytes, keepEditableCopy = false)
+        }
 
         assertTrue(result.isFailure)
         assertTrue(previous.contentEquals(current.readBytes()))

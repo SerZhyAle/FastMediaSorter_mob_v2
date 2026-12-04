@@ -96,10 +96,11 @@ class ResolveLauncherCommandLabelUseCaseFeatureTest {
         assertEquals(context.getString(route.labelRes), cell?.label)
     }
 
+    // S5077: in English only Accessibility overflows a cell; the Developer options caption repeats its label there.
     @Test
     fun `an OS shortcut cell draws its caption where its label overflows`() = runTest {
         val context = RuntimeEnvironment.getApplication()
-        val target = requireNotNull(OsShortcutCatalog.byKey(OsShortcutCatalog.KEY_DEV_OPTIONS))
+        val target = requireNotNull(OsShortcutCatalog.byKey(OsShortcutCatalog.KEY_ACCESSIBILITY))
         val caption = context.getString(requireNotNull(target.captionRes))
 
         val cell = useCase(LauncherCellCommand.OsShortcut(target.key))

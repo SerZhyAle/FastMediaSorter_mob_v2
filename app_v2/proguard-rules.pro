@@ -372,6 +372,12 @@
 -keepclassmembernames enum com.sza.fastmediasorter.domain.model.BroadcastLinkPasswordMode {
     <fields>;
 }
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.SettingsRestoreMode {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.launcher.AppCategoryColor {
+    <fields>;
+}
 -keepclassmembernames enum com.sza.fastmediasorter.domain.model.DisplayMode {
     <fields>;
 }

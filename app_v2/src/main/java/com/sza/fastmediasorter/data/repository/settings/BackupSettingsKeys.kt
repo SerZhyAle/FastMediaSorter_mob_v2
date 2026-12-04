@@ -379,6 +379,7 @@ object BackupSettingsKeys {
         "ocr_default_font_family",
         "ocr_default_font_size",
         "ocr_engine_type",
+        "ocr_language",
         "paddle_ocr_model",
         "translation_lens_style",
         "translation_source_language",

@@ -78,6 +78,10 @@ $genDir = Join-Path $moduleDir 'build/generated'
 if (Test-Path -LiteralPath $genDir) {
     foreach ($rd in Get-ChildItem -Path $genDir -Recurse -Directory -Filter 'res' -ErrorAction SilentlyContinue) {
         $sourceResDirs.Add($rd.FullName)
+        # A task's own output is a resource root of its own: generated/res/<task>/xml/<file>.
+        foreach ($taskRoot in Get-ChildItem -LiteralPath $rd.FullName -Directory -ErrorAction SilentlyContinue) {
+            $sourceResDirs.Add($taskRoot.FullName)
+        }
     }
 }
 
