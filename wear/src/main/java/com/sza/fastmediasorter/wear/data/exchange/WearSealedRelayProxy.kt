@@ -93,7 +93,6 @@ class WearSealedRelayProxy(
      * A reset reaches the player as a load error instead, which its own retry and the endpoint walk can recover from.
      */
     private fun abortQuietly(client: Socket) {
-        Timber.d("S4902: sealed proxy resets the player connection")
         try {
             client.setSoLinger(true, 0)
         } catch (e: java.net.SocketException) {

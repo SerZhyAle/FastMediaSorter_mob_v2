@@ -328,7 +328,6 @@ class WearPlaybackService : MediaSessionService() {
 
     private fun walkBroadcast(failure: WearStreamFailure) {
         val route = broadcastRoute?.takeIf { !isStopping } ?: return
-        Timber.d("S4902: service walks the broadcast after %s, played=%s", failure, broadcastPlayed)
         broadcastWalk?.walk(route, fromTop = false, failure = failure, afterPlay = broadcastPlayed)
     }
 
@@ -349,7 +348,6 @@ class WearPlaybackService : MediaSessionService() {
         val exoPlayer = player
         val route = next.route
         if (exoPlayer == null || route == null || isStopping) return
-        Timber.d("S4902: service moves the broadcast to endpoint %d", route.endpointIndex)
         broadcastRoute = route
         val item = exoPlayer.currentMediaItem?.buildUpon()?.setUri(next.url)?.build() ?: MediaItem.fromUri(next.url)
         exoPlayer.stop()

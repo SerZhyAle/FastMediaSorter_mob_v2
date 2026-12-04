@@ -25,7 +25,6 @@ import com.sza.fastmediasorter.wear.ui.apps.waterflashlight.WaterFlashlightExitG
 import com.sza.fastmediasorter.wear.ui.apps.waterflashlight.onScreenKey
 import com.sza.fastmediasorter.wear.ui.player.common.rotaryActionSwallow
 import com.sza.fastmediasorter.wear.ui.theme.WearAppTheme
-import timber.log.Timber
 
 /**
  * S3115: touch lock for the tourist dashboard, built on the water-flashlight pattern (S2516 / S2812).
@@ -63,7 +62,6 @@ fun TouristLockOverlay(
 
     BackHandler {
         // Unidentified Back callback is swallowed so wet-glass swipes cannot unlock or leave Tourist.
-        Timber.d("S4930: tourist lock swallowed dispatcher Back")
     }
 
     Box(

@@ -120,7 +120,6 @@ class FastMediaSorterWearApp : Application() {
                     // S4941: built off the main thread - the drain below builds the same note store
                     // there, and the main thread otherwise waits on its lock.
                     val refreshTitles = withContext(Dispatchers.IO) {
-                        Timber.d("S4941: title refresh built on ${Thread.currentThread().name}")
                         refreshVoiceNoteTitlesUseCase.get()
                     }
                     refreshTitles.invoke(lang)

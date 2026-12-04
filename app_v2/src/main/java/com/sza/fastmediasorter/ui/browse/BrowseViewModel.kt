@@ -546,7 +546,6 @@ class BrowseViewModel @Inject constructor(
         stateFlow = state,
         ioDispatcher = ioDispatcher,
         browseStateDataStore = persistedState.browseStateDataStore,
-        unifiedCache = contentDiscovery.unifiedCache,
         hasActiveTransfer = { cleanupUseCases.browseTransferCoordinator.hasActiveTransfer() },
         cleanupTrash = { resource -> refreshManager.cleanupTrashOnBackground(resource) },
         resourceId = resourceId
@@ -566,10 +565,6 @@ class BrowseViewModel @Inject constructor(
         dependencies = com.sza.fastmediasorter.ui.browse.managers.BrowseLifecycleSetupDependencies(
             context = context,
             settingsRepository = fileMutation.settingsRepository,
-            cacheCleanup = com.sza.fastmediasorter.ui.browse.managers.BrowseCacheCleanup(
-                unifiedCache = contentDiscovery.unifiedCache,
-                hasActiveTransfer = { cleanupUseCases.browseTransferCoordinator.hasActiveTransfer() }
-            ),
             stateDependencies = com.sza.fastmediasorter.ui.browse.managers.BrowseLifecycleStateDependencies(
                 browseStateDataStore = persistedState.browseStateDataStore,
                 selectionManager = selectionManager,

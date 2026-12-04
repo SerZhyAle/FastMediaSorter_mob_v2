@@ -4370,4 +4370,6 @@
     <string name="perm_addendum_post_notifications_watch">বিজ্ঞপ্তি বন্ধ আছে, তাই ফোন ঘড়ি থেকে পাঠানো রিপোর্ট ও ফাইলের খবর দিতে পারে না।</string>
     <string name="wear_notification_notice_open_settings">সেটিংস খুলুন</string>
     <string name="launcher_section_action_remove_header">শুধু হেডার সরান</string>
+    <string name="s0117_batch_dialog_more_failures">+ আরও %1$dটি ব্যর্থতা</string>
+    <string name="delivery_offer_message">এই বৈশিষ্ট্যের জন্য অতিরিক্ত ডাউনলোড প্রয়োজন (প্রায় %1$s)। এখনই নেবেন?</string>
 </resources>

@@ -47,7 +47,6 @@ abstract class BaseWearTileService : TileService() {
         serviceScope.launch {
             try {
                 val (load, layouts) = withContext(Dispatchers.IO) {
-                    Timber.d("S4941: $kind tile built on ${Thread.currentThread().name}")
                     loadWearTileContentUseCase.get() to tileLayoutBuilder.get()
                 }
                 val content = load(kind)

@@ -82,7 +82,6 @@ class GeneralSettingsLinkButtonsSetupHelper(
 
     /** The version, author and site rows of the About group; nothing here opens a connection by itself. */
     private fun setupCredit() {
-        Timber.d("S4948: phone About credit bound")
         binding.tvAboutVersion.text =
             fragment.getString(R.string.about_version_line, BuildConfig.VERSION_NAME)
         binding.tvAboutAuthor.text =
@@ -94,7 +93,6 @@ class GeneralSettingsLinkButtonsSetupHelper(
 
     /** The watch-version and watch-face lines of the About group; each opens a page only on a tap. */
     private fun setupCompanions() {
-        Timber.d("S4949: phone About companion lines bound")
         val fromPlay = installSourceProvider.isPlayInstall()
         binding.tvAboutWatchApp.setOnClickListener {
             openSite(SupportIntentFactory.watchAppAboutUrl(fragment.requireContext(), fromPlay))

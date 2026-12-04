@@ -21,7 +21,6 @@ import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -38,7 +37,6 @@ abstract class BaseWearComplicationService : SuspendingComplicationDataSourceSer
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
         // S4941: built off the main thread, which otherwise waits on start-up work building the same graph.
         val load = withContext(Dispatchers.IO) {
-            Timber.d("S4941: ${kind.name} complication built on ${Thread.currentThread().name}")
             loadContent.get()
         }
         val text = WearComplicationTextFormatter(resources).format(load(kind)) ?: return null

@@ -137,4 +137,5 @@
     <string name="scheduled_op_reason_fill_no_free_space">لا توجد مساحة فارغة فوق الجزء المحجوز للنظام</string>
     <string name="scheduled_op_reason_fill_write_failed">توقفت الكتابة بسبب خطأ؛ حُذفت الملفات المؤقتة</string>
     <string name="scheduled_op_reason_fill_cleanup_pending">لا تزال هناك ملفات مؤقتة. وصّل وحدة التخزين، وافتح ملء مساحة التخزين واضغط على حذف الملفات المتبقية</string>
+    <string name="scheduled_op_schedule_summary">في %1$s · كل %2$s</string>
 </resources>

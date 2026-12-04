@@ -4393,4 +4393,7 @@
     <string name="perm_addendum_post_notifications_watch">الإشعارات متوقفة، لذا لا يستطيع الهاتف التنبيه إلى التقارير والملفات المرسلة من الساعة.</string>
     <string name="wear_notification_notice_open_settings">فتح الإعدادات</string>
     <string name="launcher_section_action_remove_header">إزالة العنوان فقط</string>
+    <string name="sleep_timer_hours">%1$d س %2$d د</string>
+    <string name="delivery_offer_message">تحتاج هذه الميزة إلى تنزيل إضافي (حوالي %1$s). هل تريد تنزيله الآن؟</string>
+    <string name="browse_empty_filtered_out">تم إخفاء %1$d من الملفات بسبب إعداد الحد الأقصى لحجم الملف.</string>
 </resources>

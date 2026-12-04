@@ -346,7 +346,6 @@ private fun VideoSurfaceHost(
                     // volume with the audio player's thresholds. Crop keeps the drag for panning.
                     detectVerticalDragGestures { change, dragAmount ->
                         change.consume()
-                        Timber.d("S4898: video Fit vertical drag dy=$dragAmount")
                         if (dragAmount < VOLUME_DRAG_THRESHOLD_UP_PX) {
                             actions.onRotaryStep(1)
                         } else if (dragAmount > VOLUME_DRAG_THRESHOLD_DOWN_PX) {

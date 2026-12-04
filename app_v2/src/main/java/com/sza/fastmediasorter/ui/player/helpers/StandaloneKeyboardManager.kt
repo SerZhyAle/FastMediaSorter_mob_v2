@@ -4,7 +4,6 @@ import androidx.media3.common.Player
 import com.sza.fastmediasorter.core.input.KeyBindingManager
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.ui.player.standalone.helpers.StandaloneViewerCommandManager
-import timber.log.Timber
 
 /**
  * S0393 U4/U5: shared keyboard / D-pad / TV layer for the standalone hosts. The [PlayerKeyboardHandler]
@@ -119,7 +118,6 @@ class StandaloneKeyboardManager(
     // MEDIA-VIEWER variant, so video zoom keys fall through unhandled.
     private val zoomingCallback = object : PlayerKeyboardHandler.PlayerKeyboardCallback by legacyCallback {
         override fun onZoom(action: ZoomAction): Boolean {
-            Timber.d("S4898: standalone zoom key $action on ${getCurrentMediaType()}")
             val zoom = stillZoomForCurrentType() ?: return false
             return when (action) {
                 ZoomAction.IN -> zoom.zoomIn()

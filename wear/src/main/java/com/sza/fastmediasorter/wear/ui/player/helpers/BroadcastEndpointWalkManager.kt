@@ -93,7 +93,6 @@ class BroadcastEndpointWalkManager(
     private suspend fun awaitLinkReturned(): Boolean {
         if (networkChannel.value.kind != WearNetworkChannelKind.NONE) return false
         Timber.i("BroadcastEndpointWalkManager: no network, waiting for the link before walking")
-        Timber.d("S4902: walk waits for the link")
         val returned = withTimeoutOrNull(LINK_RETURN_WAIT_MS) {
             networkChannel.first { it.kind != WearNetworkChannelKind.NONE }
         }

@@ -11,7 +11,6 @@ import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import com.sza.fastmediasorter.wear.R
 import dagger.hilt.android.AndroidEntryPoint
-import timber.log.Timber
 
 /**
  * S4018 / S4944: the provider the product face bound to its top-right zone before that zone got
@@ -34,7 +33,6 @@ class WearScreenOffComplicationService : BaseWearFaceSlotComplicationService() {
         if (request.complicationType != ComplicationType.MONOCHROMATIC_IMAGE) {
             return super.onComplicationRequest(request)
         }
-        Timber.d("S4944: screen-off provider serves slot 6 as icon only")
         return iconOnly(slotShortText())
     }
 

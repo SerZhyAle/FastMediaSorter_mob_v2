@@ -4367,4 +4367,8 @@
     <string name="perm_addendum_post_notifications_watch">सूचनाएँ बंद हैं, इसलिए फ़ोन वॉच से भेजी गई रिपोर्ट और फ़ाइलों के बारे में नहीं बता सकता।</string>
     <string name="wear_notification_notice_open_settings">सेटिंग्स खोलें</string>
     <string name="launcher_section_action_remove_header">केवल हेडर हटाएँ</string>
+    <string name="auth_offer_dialog_message">अनुमति सहेजने से ऐप %1$s से वह सामग्री डाउनलोड कर सकता है जिसके लिए साइन-इन ज़रूरी है।</string>
+    <string name="delivery_offer_message">इस सुविधा के लिए अतिरिक्त डाउनलोड चाहिए (लगभग %1$s)। अभी डाउनलोड करें?</string>
+    <string name="panel_remove_channel_message">%1$s को पैनल से हटा दिया जाएगा। चैनल आपकी सूची में रहेगा।</string>
+    <string name="removable_volume_button_label">%1$s - %2$s खाली</string>
 </resources>

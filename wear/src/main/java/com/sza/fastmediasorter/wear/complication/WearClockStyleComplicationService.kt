@@ -19,7 +19,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -51,7 +50,6 @@ class WearClockStyleComplicationService : SuspendingComplicationDataSourceServic
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
         if (request.complicationType != ComplicationType.RANGED_VALUE) return null
         val (resolveBackground, styles, battery) = withContext(Dispatchers.IO) {
-            Timber.d("S4941: clock style built on ${Thread.currentThread().name}")
             Triple(resolveWearBackground.get(), clockStyleRepository.get(), phoneBatteryRepository.get())
         }
         // S3707: the face repeats the app backdrop, so the answer carries the resolved one beside the style.

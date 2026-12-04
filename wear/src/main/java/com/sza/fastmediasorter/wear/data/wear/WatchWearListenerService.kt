@@ -310,7 +310,6 @@ class WatchWearListenerService : WearableListenerService() {
     }
 
     override fun onDataChanged(events: DataEventBuffer) {
-        Timber.d("S4941: data event handled on ${Thread.currentThread().name}")
         for (event in events) {
             if (event.type != DataEvent.TYPE_CHANGED) continue
             val dataMap = DataMapItem.fromDataItem(event.dataItem).dataMap
@@ -369,7 +368,6 @@ class WatchWearListenerService : WearableListenerService() {
     }
 
     override fun onMessageReceived(event: MessageEvent) {
-        Timber.d("S4941: message handled on ${Thread.currentThread().name}")
         when (event.path) {
             WearDataLayerPaths.PLAYBACK_CMD -> handlePlaybackCommand(event.data)
             WearDataLayerPaths.STREAM_TRANSFER ->

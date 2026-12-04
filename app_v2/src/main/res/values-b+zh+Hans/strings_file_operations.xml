@@ -150,4 +150,5 @@
     <string name="restore_error_snapshot">无法先保存你当前的设置，因此未做任何更改。请释放一些空间后重试。</string>
     <string name="restore_error_rollback">更改失败，部分设置现在可能有所不同。要找回它们，请导入上次恢复之前的设置。</string>
     <string name="restore_preview_secrets_excluded">未恢复：网络密码、SSH 密钥、网站登录信息和来源 PIN 码。请重新输入；受保护的来源在设置 PIN 码之前保持锁定。</string>
+    <string name="addresource_quick_sort_full_message">%1$s。快速排序已满。已添加 %2$d 个资源，但未设置快速排序标记。</string>
 </resources>

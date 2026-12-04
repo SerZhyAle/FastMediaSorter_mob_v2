@@ -7128,6 +7128,18 @@
         {
           "url": "https://streams.radioskonto.lv:8443/skonto-juniors",
           "order": 132
+        },
+        {
+          "url": "https://live.advailo.com/audio/mp3/icecast.audio",
+          "order": 133
+        },
+        {
+          "url": "https://live.dinle.az/dalgafm",
+          "order": 134
+        },
+        {
+          "url": "https://audio.gtaradio.net/4/afro_beat",
+          "order": 135
         }
       ]
     },
@@ -8435,6 +8447,18 @@
         {
           "url": "https://uslradio.net:8008/stream",
           "order": 324
+        },
+        {
+          "url": "http://82.201.132.237:8000/;",
+          "order": 325
+        },
+        {
+          "url": "http://27863.live.streamtheworld.com/FM947AAC_SC",
+          "order": 326
+        },
+        {
+          "url": "https://playerservices.streamtheworld.com/api/livestream-redirect/LOTUSFMAAC.aac",
+          "order": 327
         }
       ]
     },
@@ -21976,6 +22000,14 @@
         {
           "url": "https://ice6.somafm.com/7soul-128-aac",
           "order": 406
+        },
+        {
+          "url": "https://war.streamguys1.com:7185/MC01",
+          "order": 407
+        },
+        {
+          "url": "https://streamer.radio.co/sa75a4bb19/listen",
+          "order": 408
         }
       ]
     },

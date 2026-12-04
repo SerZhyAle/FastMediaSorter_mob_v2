@@ -4368,4 +4368,9 @@
     <string name="perm_addendum_post_notifications_watch">通知已关闭，因此手机无法提示从手表发来的报告和文件。</string>
     <string name="wear_notification_notice_open_settings">打开设置</string>
     <string name="launcher_section_action_remove_header">仅移除标题</string>
+    <string name="auth_offer_dialog_message">保存授权后，应用可从 %1$s 下载需要登录的内容。</string>
+    <string name="delivery_offer_message">此功能需要额外下载（约 %1$s）。现在下载吗？</string>
+    <string name="network_monitor_result_subnet_scan">已响应：探测的 %2$d 个地址中有 %1$d 个。</string>
+    <string name="network_monitor_result_resource_ok">资源已响应。%1$s</string>
+    <string name="launcher_gadget_map_actions_at">%1$s 的地图。点按即可打开地图应用</string>
 </resources>

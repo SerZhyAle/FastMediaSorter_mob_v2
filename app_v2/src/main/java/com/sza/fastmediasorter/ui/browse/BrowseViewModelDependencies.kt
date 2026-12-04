@@ -1,6 +1,5 @@
 package com.sza.fastmediasorter.ui.browse
 
-import com.sza.fastmediasorter.core.cache.UnifiedFileCache
 import com.sza.fastmediasorter.core.capability.RemoteSourceAvailabilityGate
 import com.sza.fastmediasorter.core.util.AudioMetadataLoader
 import com.sza.fastmediasorter.core.util.CachedMediaMetadataExtractor
@@ -80,7 +79,6 @@ class BrowseContentDiscoveryDependencies @Inject constructor(
     val cachedFileListRepository: CachedFileListRepository,
     val cachedMediaMetadataExtractor: CachedMediaMetadataExtractor,
     val audioMetadataLoader: AudioMetadataLoader,
-    val unifiedCache: UnifiedFileCache,
     val syncMediaStoreUseCase: SyncMediaStoreUseCase,
     val resolveScanFilterUseCase: com.sza.fastmediasorter.domain.usecase.ResolveScanFilterUseCase,
 )

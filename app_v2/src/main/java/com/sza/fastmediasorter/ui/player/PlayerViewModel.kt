@@ -643,7 +643,6 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun accelerateRunningSlideShow(interval: Long) {
-        Timber.d("S4898: accelerate running slideshow to $interval ms, stored=$storedSlideShowIntervalMs")
         if (storedSlideShowIntervalMs == null) storedSlideShowIntervalMs = state.value.slideShowInterval
         updateState { it.copy(slideShowInterval = interval) }
     }

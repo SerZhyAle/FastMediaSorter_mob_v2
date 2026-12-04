@@ -4371,4 +4371,5 @@
     <string name="perm_addendum_post_notifications_watch">Las notificaciones están desactivadas, así que el teléfono no puede avisar de los informes y archivos enviados desde el reloj.</string>
     <string name="wear_notification_notice_open_settings">Abrir ajustes</string>
     <string name="launcher_section_action_remove_header">Quitar solo el encabezado</string>
+    <string name="delivery_offer_message">Esta función necesita una descarga adicional (unos %1$s). ¿Descargarla ahora?</string>
 </resources>

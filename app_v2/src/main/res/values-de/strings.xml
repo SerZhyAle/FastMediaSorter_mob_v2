@@ -4349,4 +4349,5 @@
     <string name="perm_addendum_post_notifications_watch">Benachrichtigungen sind aus, daher kann das Smartphone keine von der Uhr gesendeten Berichte und Dateien melden.</string>
     <string name="wear_notification_notice_open_settings">Einstellungen öffnen</string>
     <string name="launcher_section_action_remove_header">Nur Überschrift entfernen</string>
+    <string name="delivery_offer_message">Diese Funktion erfordert einen zusätzlichen Download (ca. %1$s). Jetzt herunterladen?</string>
 </resources>

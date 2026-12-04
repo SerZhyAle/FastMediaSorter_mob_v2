@@ -16,7 +16,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -43,7 +42,6 @@ class WearFacePhotoComplicationService : SuspendingComplicationDataSourceService
 
     private suspend fun deliveredPhotoBytes(): ByteArray? {
         val resolveBackground = withContext(Dispatchers.IO) {
-            Timber.d("S4941: face photo built on ${Thread.currentThread().name}")
             resolveWearBackground.get()
         }
         val frame = resolveBackground().first() as? WearBackground.Image ?: return null

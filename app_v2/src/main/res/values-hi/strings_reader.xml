@@ -95,4 +95,5 @@
     <string name="text_unreadable_bytes">कुछ अक्षर %1$s के रूप में पढ़े नहीं जा सकते और रिप्लेसमेंट चिह्न के रूप में दिखाए गए हैं।</string>
     <string name="pdf_search_scanning_page">पेज %1$d..</string>
     <string name="pdf_search_document_no_text">इस दस्तावेज़ में कोई टेक्स्ट नहीं मिला</string>
+    <string name="text_note_save_success_remote">%1$s में सहेजा गया।</string>
 </resources>

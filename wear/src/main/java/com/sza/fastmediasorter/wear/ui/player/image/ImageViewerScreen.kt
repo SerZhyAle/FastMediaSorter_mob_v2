@@ -383,7 +383,6 @@ private fun ZoomableImage(
             .fillMaxSize()
             .rotaryActionSteps { step ->
                 val next = (zoom * IMAGE_ZOOM_STEP_FACTOR.pow(step)).coerceIn(IMAGE_ZOOM_MIN, IMAGE_ZOOM_MAX)
-                Timber.d("S4898: crown zoom step=$step $zoom -> $next")
                 zoom = next
                 if (next <= IMAGE_ZOOM_MIN) offset = Offset.Zero
             }

@@ -46,7 +46,6 @@ import com.sza.fastmediasorter.wear.ui.common.SystemShadeLockEffect
 import com.sza.fastmediasorter.wear.ui.common.findActivity
 import com.sza.fastmediasorter.wear.ui.player.common.rotaryActionSwallow
 import kotlinx.coroutines.delay
-import timber.log.Timber
 
 /**
  * The water flashlight on the watch: the display itself is the light, and no touch closes it
@@ -81,7 +80,6 @@ fun WaterFlashlightScreen(
     // wet-glass swipe-to-dismiss gesture (INPUT-PARITY 0.9 K.3).
     BackHandler {
         // Unidentified Back callback is ignored so wet-glass swipes cannot advance the exit streak.
-        Timber.d("S4930: water flashlight swallowed dispatcher Back")
     }
 
     val clockText = rememberMinuteClock()
@@ -153,7 +151,6 @@ internal fun TouchLockSystemExitEffect(onLeave: () -> Unit) {
                 val isInteractive = powerManager?.isInteractive == true
                 val isChanging = activity?.isChangingConfigurations == true
                 if (WaterFlashlightExitGate.isSystemButtonLeave(isInteractive, isChanging)) {
-                    Timber.d("S4930: touch lock left by interactive activity stop")
                     currentLeave()
                 }
             }
@@ -188,7 +185,6 @@ internal fun WaterFlashlightExitGate.onScreenKey(event: KeyEvent, onLeave: () ->
         else -> false
     }
     if (leaving) {
-        Timber.d("S4930: touch lock left by hardware key=%d", native.keyCode)
         onLeave()
     }
 }

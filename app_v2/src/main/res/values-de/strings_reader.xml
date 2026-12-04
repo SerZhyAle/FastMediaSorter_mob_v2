@@ -95,4 +95,5 @@
     <string name="text_unreadable_bytes">Einige Zeichen lassen sich nicht als %1$s lesen und werden als Ersatzzeichen angezeigt.</string>
     <string name="pdf_search_scanning_page">Seite %1$d..</string>
     <string name="pdf_search_document_no_text">In diesem Dokument wurde kein Text gefunden</string>
+    <string name="text_note_save_success_remote">In %1$s gespeichert.</string>
 </resources>

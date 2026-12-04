@@ -17,7 +17,6 @@ import androidx.recyclerview.widget.DefaultItemAnimator
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.broadcast.BroadcastSourceController
 import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
-import com.sza.fastmediasorter.core.cache.UnifiedFileCache
 import com.sza.fastmediasorter.core.capability.CapabilityAvailability
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.core.input.GamepadInputManager
@@ -113,7 +112,6 @@ import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.utils.setOnClickListenerDebounced
 import com.sza.fastmediasorter.widget.ResourceShortcutPinManager
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -273,13 +271,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     // S5223: Lazy - one button needs it, and building it belongs to that tap, not to every launch.
     @Inject
     lateinit var smbClient: dagger.Lazy<SmbClient>
-
-    @Inject
-    lateinit var unifiedCache: UnifiedFileCache
-
-    @Inject
-    @com.sza.fastmediasorter.core.di.ApplicationScope
-    lateinit var applicationScope: CoroutineScope
 
     @Inject
     @com.sza.fastmediasorter.core.di.IoDispatcher
@@ -773,22 +764,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             permissionsHelper.dismissPendingDialog()
         }
         super.onDestroy()
-
-        // Clear UnifiedFileCache when app closes (network file cache) (bitmap thumbnails remain in Glide cache) Skip cleanup if just recreating (rotation, theme change, etc)
-        // The delete walks the whole cache directory, so it runs on the IO-backed application scope,
-        // which outlives this finishing Activity.
-        // S5224: an instance that only forwarded the launch finishes while the app is opening, so it keeps
-        // the cache; the files stay under the cache's own age and size eviction.
-        if (!forwardedBeforeContent && isFinishing && !isChangingConfigurations) {
-            val cache = unifiedCache
-            applicationScope.launch {
-                try {
-                    cache.clearAll()
-                } catch (e: SecurityException) {
-                    Timber.e(e, "Failed to clear UnifiedFileCache on app close")
-                }
-            }
-        }
     }
 
     private var isReturningFromAnotherActivity = false
