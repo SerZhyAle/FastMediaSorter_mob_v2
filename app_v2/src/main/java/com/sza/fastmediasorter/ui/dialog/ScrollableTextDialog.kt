@@ -22,11 +22,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
-import com.sza.fastmediasorter.core.logging.LogExportHelper
 import com.sza.fastmediasorter.core.ui.DialogAccessibilityHelper
-import com.sza.fastmediasorter.ui.common.support.SupportIntentFactory
+import com.sza.fastmediasorter.ui.diagnostics.LogReviewActivity
 import com.sza.fastmediasorter.util.applicationScope
-import com.sza.fastmediasorter.util.launchBoundToHost
 import com.sza.fastmediasorter.util.queryIntentActivitiesCompat
 import com.sza.fastmediasorter.util.showBoundToHost
 import kotlinx.coroutines.Dispatchers
@@ -75,8 +73,8 @@ object ScrollableTextDialog {
      * @param showSave  Show the Save-to-file icon (ignored when an inline action is set).
      * @param onSaveClick Optional override for the default Save-to-file action.
      * @param extraAction Optional extra icon action.
-     * @param reportableThrowable When non-null, shows a crash-report action that emails the error
-     *        text plus the app log ZIP to the author; pass the originating exception only for real
+     * @param reportableThrowable When non-null, shows a crash-report action that opens the log review
+     *        with the error text as the message to the author; pass the originating exception only for real
      *        failures, not informational "unavailable" messages.
      */
     fun show(
@@ -244,17 +242,8 @@ object ScrollableTextDialog {
                     append(fullText)
                 }
                 val subject = context.getString(R.string.crash_report_email_subject)
-                // S2358: bound to the host - a destroyed activity has nowhere to receive the intent,
-                // so packaging the ZIP for it is wasted work that also outlives its own context.
-                context.launchBoundToHost {
-                    val zipUri = withContext(Dispatchers.IO) { LogExportHelper.buildLogsZipUri(context) }
-                    // Email-first with share-sheet fallback; previously createChooser stripped the
-                    // mailto selector and silently dropped the recipient for non-email targets.
-                    val delivered = SupportIntentFactory.launchCrashReport(context, subject, body, zipUri)
-                    if (!delivered) {
-                        Toast.makeText(context, R.string.crash_report_no_share_target, Toast.LENGTH_LONG).show()
-                    }
-                }
+                // S5133: the review screen builds the archive and hands it off; the dialog stays open.
+                context.startActivity(LogReviewActivity.createIntent(context, subject, body))
             }
         } else {
             btnReport.visibility = View.GONE

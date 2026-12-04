@@ -3,11 +3,13 @@ layout: doc
 title: "Copia de Seguridad Programada de la Cámara al PC - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-camera-backup-es.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="es" dir="ltr" markdown="1">
 
-# 📷 Copia de Seguridad Programada de la Cámara al PC
+<a id="-copia-de-seguridad-programada-de-la-cámara-al-pc"></a>
+
+# Copia de Seguridad Programada de la Cámara al PC
 
 > **Nivel:** Principiante &bull; **Tiempo:** ~15 minutos de configuración &bull; **Edición:** Standard, Photos, Legacy, VR, noLegal (necesita fuentes de red - Lite no tiene ninguna)
 

@@ -1,12 +1,15 @@
 ---
 layout: doc
-title: "⚠️ Program Limitations"
+title: "Program Limitations"
+description: "Known limits of Fast Media Sorter & Organizer: Android versions, hardware, storage access, network and cloud sources, file formats, AI and OCR models."
 permalink: /docs/LIMITATIONS.html
 ---
 
-<sub class="doc-stamp">26.11.25 01:43</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
-# ⚠️ Program Limitations
+<a id="️-program-limitations"></a>
+
+# Program Limitations
 
 This document outlines the current technical constraints, functional limitations, and performance considerations of Fast Media Sorter & Organizer.
 

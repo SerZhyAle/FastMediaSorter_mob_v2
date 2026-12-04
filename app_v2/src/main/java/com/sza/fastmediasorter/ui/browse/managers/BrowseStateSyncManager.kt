@@ -13,7 +13,8 @@ import timber.log.Timber
  * Browse-side state synchroniser. Two responsibilities only:
  * - Load the virtual Favorites resource into [BrowseState].
  * - Detect resource setting changes from the database on `onResume` and trigger a reload
- *   when the user has edited supportedMediaTypes / scanSubdirectories / showSubfoldersAsItems in
+ *   when the user has edited supportedMediaTypes / scanSubdirectories / showSubfoldersAsItems /
+ *   showHiddenFiles in
  *   `ResourceEditorActivity` while Browse was paused.
  *
  * S0242 Phase 03 - the structural-equality cache-comparison fast-path was removed.
@@ -86,8 +87,12 @@ class BrowseStateSyncManager(
             // change. It has to cover every setting that reshapes the list, not just the first two.
             val showAsItemsChanged =
                 currentResource.showSubfoldersAsItems != updatedResource.showSubfoldersAsItems
+            // The open list may hold dot entries (or lack them) from the old visibility.
+            val hiddenVisibilityChanged =
+                currentResource.showHiddenFiles != updatedResource.showHiddenFiles
+            val listOptionsChanged = subfoldersChanged || showAsItemsChanged || hiddenVisibilityChanged
 
-            if (typesChanged || subfoldersChanged || showAsItemsChanged) {
+            if (typesChanged || listOptionsChanged) {
                 Timber.d("BrowseStateSyncManager.checkAndReloadIfResourceChanged: settings changed, reloading")
                 Timber.d("  supportedMediaTypes: ${currentResource.supportedMediaTypes} -> ${updatedResource.supportedMediaTypes}")
                 Timber.d("  scanSubdirectories: ${currentResource.scanSubdirectories} -> ${updatedResource.scanSubdirectories}")

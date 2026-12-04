@@ -270,4 +270,5 @@
     <string name="sysinfo_field_audio_sample_rate">Frecuencia de muestreo nativa / búfer</string>
     <string name="sysinfo_field_bench_cpu_single">CPU de un solo hilo</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU multihilo</string>
+    <string name="welcome_skip">Omitir</string>
 </resources>

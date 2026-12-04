@@ -34,7 +34,6 @@
     <string name="epub_controls_hidden">Comandi nascosti. Scorri verso l\'alto per visualizzarli.</string>
     <string name="epub_display_error">Impossibile visualizzare questo file EPUB. Riprova.</string>
     <string name="epub_e">EPUB (E)</string>
-    <string name="epub_exit_fullscreen">Uscita dalla modalità a schermo intero</string>
     <string name="epub_file_not_found">Questo file EPUB non è più disponibile.</string>
     <string name="epub_go_to_chapter_cancel">Annulla</string>
     <string name="epub_go_to_chapter_hint">Numero del capitolo (1-%1$d)</string>
@@ -84,4 +83,17 @@
     <string name="text_page_indicator_estimated">Pagina %1$d / ~%2$d</string>
     <string name="text_size_limit">Limite di dimensione del file di testo (visualizzatore interno)</string>
     <string name="text_t">Testo (T)</string>
+    <string name="pdf_export_selected_to_jpg">Esporta le pagine selezionate come JPG</string>
+    <string name="pdf_export_pages_hint">Pagine, per esempio 1-3, 5</string>
+    <string name="pdf_export_pages_invalid">Inserisci numeri di pagina da 1 a %1$d, per esempio 1-3, 5</string>
+    <string name="pdf_links_need_android_15">I link nelle pagine PDF si possono aprire con Android 15 o versioni successive</string>
+    <string name="search_options">Regola le opzioni di ricerca</string>
+    <string name="search_option_regex">Espressione regolare</string>
+    <string name="search_option_whole_word">Solo parole intere</string>
+    <string name="search_option_invalid_regex">Modello non valido</string>
+    <string name="text_file_binary_refused">Questo file sembra contenere dati binari, quindi non viene aperto come testo.</string>
+    <string name="text_encoding_guessed">Codifica non riconosciuta. Il file è mostrato come %1$s.</string>
+    <string name="text_unreadable_bytes">Alcuni caratteri non possono essere letti come %1$s e sono mostrati come segni sostitutivi.</string>
+    <string name="pdf_search_scanning_page">Pagina %1$d..</string>
+    <string name="pdf_search_document_no_text">Nessun testo trovato in questo documento</string>
 </resources>

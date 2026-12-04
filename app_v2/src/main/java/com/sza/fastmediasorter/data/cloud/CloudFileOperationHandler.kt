@@ -152,13 +152,14 @@ class CloudFileOperationHandler @Inject constructor(
 
                 // Handle Cloud-to-Cloud copy separately
                 val cloudFile = if (sourceType == ResourceType.CLOUD) {
-                    copyCloudToCloud(source.path, destinationPath)
+                    copyCloudToCloud(source.path, destinationPath, operation.overwrite)
                 } else {
                     uploadToCloudFromPath(
                         sourcePath = source.path,
                         fileName = fileName,
                         cloudPath = destinationPath,
                         sourceType = sourceType,
+                        overwrite = operation.overwrite,
                         progressCallback = progressCallback
                     )
                 }
@@ -197,6 +198,7 @@ class CloudFileOperationHandler @Inject constructor(
                     cloudPath = source.path,
                     destPath = destinationPath,
                     fileName = fileName,
+                    overwrite = operation.overwrite,
                     progressCallback = progressCallback
                 )
 
@@ -252,13 +254,14 @@ class CloudFileOperationHandler @Inject constructor(
                 // 1. Upload/Copy to destination
                 val cloudFile = if (sourceType == ResourceType.CLOUD) {
                     // Use moveCloudToCloud for native move (or copy+delete for cross-provider)
-                    moveCloudToCloud(source.path, destinationPath)
+                    moveCloudToCloud(source.path, destinationPath, operation.overwrite)
                 } else {
                     uploadToCloudFromPath(
                         sourcePath = source.path,
                         fileName = fileName,
                         cloudPath = destinationPath,
                         sourceType = sourceType,
+                        overwrite = operation.overwrite,
                         progressCallback = progressCallback
                     )
                 }
@@ -344,6 +347,7 @@ class CloudFileOperationHandler @Inject constructor(
                     cloudPath = source.path,
                     destPath = destinationPath,
                     fileName = fileName,
+                    overwrite = operation.overwrite,
                     progressCallback = progressCallback
                 )
 
@@ -390,14 +394,17 @@ class CloudFileOperationHandler @Inject constructor(
 
             val result = cloudAuthHelper.executeWithAutoReauth(pathInfo.provider) { client ->
                 // Check if file with new name already exists
-                val existsResult = client.fileExists(operation.newName, pathInfo.folderId ?: "root")
-                if (existsResult is CloudResult.Success && existsResult.data) {
-                    val error = "File with name '${operation.newName}' already exists"
-                    Timber.w("Cloud executeRename: SKIPPED - $error")
-                    return@executeWithAutoReauth CloudResult.Error(error)
+                when (val existsResult = client.fileExists(operation.newName, pathInfo.folderId ?: "root")) {
+                    // S5196: a check the provider did not answer refuses the rename, like a taken name.
+                    is CloudResult.Error -> existsResult
+                    is CloudResult.Success -> if (existsResult.data) {
+                        val error = "File with name '${operation.newName}' already exists"
+                        Timber.w("Cloud executeRename: SKIPPED - $error")
+                        CloudResult.Error(error)
+                    } else {
+                        client.renameFile(pathInfo.fileId, operation.newName)
+                    }
                 }
-
-                client.renameFile(pathInfo.fileId, operation.newName)
             }
 
             when (result) {
@@ -481,10 +488,12 @@ class CloudFileOperationHandler @Inject constructor(
         destPath: String,
         fileName: String,
         progressCallback: ByteProgressCallback? = null,
+        overwrite: Boolean = false
     ): Boolean = cloudDownloadUseCase.downloadToPublic(
         cloudPath = cloudPath,
         destPath = destPath,
         fileName = fileName,
+        overwrite = overwrite,
         progressCallback = progressCallback,
     )
 
@@ -494,180 +503,55 @@ class CloudFileOperationHandler @Inject constructor(
         fileName: String,
         cloudPath: String,
         sourceType: ResourceType,
+        overwrite: Boolean = false,
         @Suppress("UNUSED_PARAMETER") progressCallback: ByteProgressCallback? = null
     ): String? {
         val normalizedSourcePath = normalizeNetworkPath(sourcePath)
-        Timber.d("uploadToCloudFromPath: START - sourcePath=$normalizedSourcePath (orig: $sourcePath), fileName=$fileName, cloudPath=$cloudPath, sourceType=$sourceType")
+        Timber.d(
+            "uploadToCloudFromPath: START - source=$normalizedSourcePath, file=$fileName, cloud=$cloudPath"
+        )
 
-        // Check if source is SAF URI (needs temp file even though it's LOCAL type)
+        val pathInfo = cloudPathParser.parseCloudPath(cloudPath)
+        val resolved = pathInfo?.let {
+            resolveUploadSourceFile(normalizedSourcePath, sourceType, progressCallback)
+        }
+        val uploadSource = resolved?.first
+        val tempFile = if (resolved?.second == true) uploadSource else null
+
+        return try {
+            if (pathInfo == null || uploadSource == null) {
+                Timber.e("uploadToCloudFromPath: Failed to resolve path or source for $normalizedSourcePath")
+                null
+            } else {
+                performCloudUploadWithRetry(uploadSource, fileName, pathInfo, overwrite)
+            }
+        } finally {
+            tempFile?.delete()
+        }
+    }
+
+    private suspend fun resolveUploadSourceFile(
+        normalizedSourcePath: String,
+        sourceType: ResourceType,
+        progressCallback: ByteProgressCallback?
+    ): Pair<File, Boolean>? {
         val isSafUri = normalizedSourcePath.startsWith("content:/") || normalizedSourcePath.startsWith("content://")
-
-        // Get file from source (use temp file for network sources and SAF URIs)
         val tempFile = if (sourceType != ResourceType.LOCAL || isSafUri) {
             File.createTempFile("cloud_upload_", ".tmp", context.cacheDir)
         } else {
             null
         }
-
         val sourceFile = try {
             when (sourceType) {
-                ResourceType.LOCAL -> {
-                    // Check if it's a SAF URI (content://)
-                    if (isSafUri) {
-                        // Handle SAF URI - copy to temp file first
-                        val normalizedPath = if (normalizedSourcePath.startsWith("content:/") && !normalizedSourcePath.startsWith("content://")) {
-                            normalizedSourcePath.replaceFirst("content:/", "content://")
-                        } else {
-                            normalizedSourcePath
-                        }
-                        val uri = Uri.parse(normalizedPath)
-                        val docFile = DocumentFile.fromSingleUri(context, uri)
-
-                        if (docFile == null || !docFile.exists()) {
-                            Timber.e("uploadToCloudFromPath: SAF file does not exist: $normalizedPath")
-                            tempFile?.delete()
-                            return null
-                        }
-
-                        // Copy SAF content to temp file for upload
-                        try {
-                            context.contentResolver.openInputStream(uri)?.use { input ->
-                                tempFile!!.outputStream().use { output ->
-                                    input.copyTo(output)
-                                }
-                            } ?: run {
-                                Timber.e("uploadToCloudFromPath: Failed to open SAF input stream: $normalizedPath")
-                                tempFile?.delete()
-                                return null
-                            }
-                            tempFile
-                        } catch (e: Exception) {
-                            e.rethrowIfCancellation()
-                            Timber.e(e, "uploadToCloudFromPath: Failed to copy SAF content to temp")
-                            tempFile?.delete()
-                            return null
-                        }
-                    } else {
-                        // Regular local file path
-                        val localFile = File(normalizedSourcePath)
-                        if (!localFile.exists()) {
-                            Timber.e("uploadToCloudFromPath: Local file does not exist: ${localFile.absolutePath}")
-                            return null
-                        }
-                        localFile
-                    }
-                }
-                ResourceType.SMB -> {
-                    val credentials = networkCredentialsResolver.getCredentials(normalizedSourcePath)
-                    if (credentials == null) {
-                        Timber.e("uploadToCloudFromPath: No credentials for SMB path $normalizedSourcePath")
-                        tempFile?.delete()
-                        return null
-                    }
-                    // Extract remote path: smb://server:port/share/path/file.ext -> path/file.ext
-                    val remotePath = networkCredentialsResolver.extractSmbRemotePath(normalizedSourcePath)
-
-                    val downloadResult = tempFile!!.outputStream().use { outputStream ->
-                        smbClient.downloadFile(
-                            networkCredentialsResolver.run { credentials.toSmbConnectionInfo() },
-                            remotePath,
-                            outputStream,
-                            0L, // fileSize unknown
-                            progressCallback
-                        )
-                    }
-
-                    when (downloadResult) {
-                        is SmbResult.Success -> {
-                            tempFile
-                        }
-                        is SmbResult.Error -> {
-                            Timber.e("uploadToCloudFromPath: SMB download failed - ${downloadResult.message}")
-                            tempFile.delete()
-                            return null
-                        }
-                    }
-                }
-                ResourceType.SFTP -> {
-                    val credentials = networkCredentialsResolver.getCredentials(normalizedSourcePath)
-                    if (credentials == null) {
-                        Timber.e("uploadToCloudFromPath: No credentials for SFTP path $normalizedSourcePath")
-                        tempFile?.delete()
-                        return null
-                    }
-                    val remotePath = extractSftpRemotePath(normalizedSourcePath, credentials)
-
-                    val downloadResult = tempFile!!.outputStream().use { outputStream ->
-                        sftpClient.downloadFile(
-                            networkCredentialsResolver.run { credentials.toSftpConnectionInfo() },
-                            remotePath,
-                            outputStream,
-                            0L, // fileSize unknown
-                            progressCallback
-                        )
-                    }
-
-                    if (downloadResult.isSuccess) {
-                        tempFile
-                    } else {
-                        Timber.e("uploadToCloudFromPath: SFTP download failed - ${downloadResult.exceptionOrNull()?.message}")
-                        tempFile.delete()
-                        return null
-                    }
-                }
-                ResourceType.FTP -> {
-                    val credentials = networkCredentialsResolver.getCredentials(normalizedSourcePath)
-                    if (credentials == null) {
-                        Timber.e("uploadToCloudFromPath: No credentials for FTP path $normalizedSourcePath")
-                        tempFile?.delete()
-                        return null
-                    }
-
-                    // Connect to FTP
-                    val connectResult = ftpClient.connect(
-                        host = credentials.server,
-                        port = credentials.port,
-                        username = credentials.username,
-                        password = credentials.password
-                    )
-
-                    if (connectResult.isFailure) {
-                        Timber.e("uploadToCloudFromPath: FTP connection failed - ${connectResult.exceptionOrNull()?.message}")
-                        tempFile?.delete()
-                        return null
-                    }
-
-                    try {
-                        val remotePath = extractFtpRemotePath(normalizedSourcePath, credentials)
-
-                        val downloadResult = tempFile!!.outputStream().use { outputStream ->
-                            ftpClient.downloadFile(
-                                remotePath,
-                                outputStream,
-                                0L, // fileSize unknown
-                                progressCallback
-                            )
-                        }
-
-                        if (downloadResult.isSuccess) {
-                            tempFile
-                        } else {
-                            Timber.e("uploadToCloudFromPath: FTP download failed - ${downloadResult.exceptionOrNull()?.message}")
-                            tempFile.delete()
-                            return null
-                        }
-                    } finally {
-                        ftpClient.disconnect()
-                    }
-                }
+                ResourceType.LOCAL -> resolveLocalUploadSource(normalizedSourcePath, isSafUri, tempFile)
+                ResourceType.SMB -> tempFile?.let { downloadSmbToTemp(normalizedSourcePath, it, progressCallback) }
+                ResourceType.SFTP -> tempFile?.let { downloadSftpToTemp(normalizedSourcePath, it, progressCallback) }
+                ResourceType.FTP -> tempFile?.let { downloadFtpToTemp(normalizedSourcePath, it, progressCallback) }
                 ResourceType.CLOUD -> {
                     Timber.e("uploadToCloudFromPath: Cannot upload cloud to cloud, use copyCloudToCloud")
-                    tempFile?.delete()
-                    return null
+                    null
                 }
                 ResourceType.WEAR_WATCH ->
-                    // S1861: the bytes are on the watch, so a cloud upload has to pull them across the
-                    // bridge first; that half lands with the receiving side, not here.
                     throw IllegalArgumentException("Cannot upload from a paired watch source: $sourceType")
                 ResourceType.HTTP_STREAM, ResourceType.RTSP_STREAM ->
                     throw IllegalArgumentException("Cannot upload from an internet stream source: $sourceType")
@@ -675,64 +559,191 @@ class CloudFileOperationHandler @Inject constructor(
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             Timber.e(e, "uploadToCloudFromPath: Exception during read from $sourceType: ${e.message}")
-            tempFile?.delete()
+            null
+        }
+        if (sourceFile == null) tempFile?.delete()
+        return sourceFile?.let { it to (tempFile != null) }
+    }
+
+    private fun resolveLocalUploadSource(
+        normalizedSourcePath: String,
+        isSafUri: Boolean,
+        tempFile: File?
+    ): File? = if (!isSafUri || tempFile == null) {
+        val localFile = File(normalizedSourcePath)
+        if (!localFile.exists()) {
+            Timber.e("uploadToCloudFromPath: Local file does not exist: ${localFile.absolutePath}")
+            null
+        } else {
+            localFile
+        }
+    } else {
+        copySafToTemp(normalizedSourcePath, tempFile)
+    }
+
+    private fun copySafToTemp(normalizedSourcePath: String, tempFile: File): File? {
+        val normalizedPath = if (!normalizedSourcePath.startsWith("content://")) {
+            normalizedSourcePath.replaceFirst("content:/", "content://")
+        } else {
+            normalizedSourcePath
+        }
+        val uri = Uri.parse(normalizedPath)
+        val docFile = DocumentFile.fromSingleUri(context, uri)
+        val input = if (docFile != null && docFile.exists()) {
+            context.contentResolver.openInputStream(uri)
+        } else {
+            null
+        }
+        return if (input == null) {
+            Timber.e("uploadToCloudFromPath: Failed to read SAF file: $normalizedPath")
+            null
+        } else {
+            input.use { stream -> tempFile.outputStream().use { out -> stream.copyTo(out) } }
+            tempFile
+        }
+    }
+
+    private suspend fun downloadSmbToTemp(
+        normalizedSourcePath: String,
+        tempFile: File,
+        progressCallback: ByteProgressCallback?
+    ): File? {
+        val credentials = networkCredentialsResolver.getCredentials(normalizedSourcePath)
+        if (credentials == null) {
+            Timber.e("uploadToCloudFromPath: No credentials for SMB path $normalizedSourcePath")
             return null
         }
+        val remotePath = networkCredentialsResolver.extractSmbRemotePath(normalizedSourcePath)
+        val result = tempFile.outputStream().use { out ->
+            smbClient.downloadFile(
+                networkCredentialsResolver.run { credentials.toSmbConnectionInfo() },
+                remotePath,
+                out,
+                0L,
+                progressCallback
+            )
+        }
+        return when (result) {
+            is SmbResult.Success -> tempFile
+            is SmbResult.Error -> {
+                Timber.e("uploadToCloudFromPath: SMB download failed - ${result.message}")
+                null
+            }
+        }
+    }
 
-        // Upload to cloud
-        val pathInfo = cloudPathParser.parseCloudPath(cloudPath)
-        if (pathInfo == null) {
-            Timber.e("uploadToCloudFromPath: Failed to parse cloud path: $cloudPath")
-            tempFile?.delete()
+    private suspend fun downloadSftpToTemp(
+        normalizedSourcePath: String,
+        tempFile: File,
+        progressCallback: ByteProgressCallback?
+    ): File? {
+        val credentials = networkCredentialsResolver.getCredentials(normalizedSourcePath)
+        if (credentials == null) {
+            Timber.e("uploadToCloudFromPath: No credentials for SFTP path $normalizedSourcePath")
             return null
         }
+        val remotePath = extractSftpRemotePath(normalizedSourcePath, credentials)
+        val result = tempFile.outputStream().use { out ->
+            sftpClient.downloadFile(
+                networkCredentialsResolver.run { credentials.toSftpConnectionInfo() },
+                remotePath,
+                out,
+                0L,
+                progressCallback
+            )
+        }
+        return if (result.isSuccess) {
+            tempFile
+        } else {
+            Timber.e("uploadToCloudFromPath: SFTP download failed - ${result.exceptionOrNull()?.message}")
+            null
+        }
+    }
 
+    private suspend fun downloadFtpToTemp(
+        normalizedSourcePath: String,
+        tempFile: File,
+        progressCallback: ByteProgressCallback?
+    ): File? {
+        val credentials = networkCredentialsResolver.getCredentials(normalizedSourcePath)
+        val connectedCredentials = if (credentials == null) {
+            Timber.e("uploadToCloudFromPath: No credentials for FTP path $normalizedSourcePath")
+            null
+        } else {
+            val connectResult = ftpClient.connect(
+                host = credentials.server,
+                port = credentials.port,
+                username = credentials.username,
+                password = credentials.password
+            )
+            if (connectResult.isFailure) {
+                Timber.e("uploadToCloudFromPath: FTP connection failed - ${connectResult.exceptionOrNull()?.message}")
+                null
+            } else {
+                credentials
+            }
+        }
+        return if (connectedCredentials == null) {
+            null
+        } else {
+            try {
+                val remotePath = extractFtpRemotePath(normalizedSourcePath, connectedCredentials)
+                val result = tempFile.outputStream().use { out ->
+                    ftpClient.downloadFile(remotePath, out, 0L, progressCallback)
+                }
+                if (result.isSuccess) {
+                    tempFile
+                } else {
+                    Timber.e("uploadToCloudFromPath: FTP download failed - ${result.exceptionOrNull()?.message}")
+                    null
+                }
+            } finally {
+                ftpClient.disconnect()
+            }
+        }
+    }
+
+    private suspend fun performCloudUploadWithRetry(
+        uploadSource: File,
+        fileName: String,
+        pathInfo: CloudPathParser.CloudPathInfo,
+        overwrite: Boolean
+    ): String? {
         val mimeType = getMimeType(fileName)
-        val uploadSource = sourceFile ?: run {
-            Timber.e("uploadToCloudFromPath: No readable source file for $normalizedSourcePath")
-            tempFile?.delete()
-            return null
+        var result: CloudResult<CloudFile>? = null
+        for (attempt in 1..UPLOAD_MAX_ATTEMPTS) {
+            result = cloudAuthHelper.executeWithAutoReauth(pathInfo.provider) { client ->
+                val resourceKey = "cloud://${pathInfo.provider}"
+                val bufferSize = ConnectionThrottleManager.getRecommendedBufferSize(resourceKey)
+                java.io.BufferedInputStream(FileInputStream(uploadSource), bufferSize).use { inputStream ->
+                    client.uploadFile(
+                        inputStream = inputStream,
+                        fileName = fileName,
+                        mimeType = mimeType,
+                        parentFolderId = pathInfo.folderId,
+                        fileSize = uploadSource.length(),
+                        overwrite = overwrite,
+                        progressCallback = null
+                    )
+                }
+            }
+            if (!isRetriableUploadFailure(result) || attempt == UPLOAD_MAX_ATTEMPTS) break
+            Timber.w("uploadToCloudFromPath: attempt $attempt/$UPLOAD_MAX_ATTEMPTS failed for $fileName, retrying")
+            delay(UPLOAD_RETRY_DELAYS_MS[attempt - 1])
         }
-
-        return try {
-            var result: CloudResult<CloudFile>? = null
-            for (attempt in 1..UPLOAD_MAX_ATTEMPTS) {
-                result = cloudAuthHelper.executeWithAutoReauth(pathInfo.provider) { client ->
-                    val resourceKey = "cloud://${pathInfo.provider}"
-                    val bufferSize = ConnectionThrottleManager.getRecommendedBufferSize(resourceKey)
-
-                    java.io.BufferedInputStream(FileInputStream(uploadSource), bufferSize).use { inputStream ->
-                        client.uploadFile(
-                            inputStream = inputStream,
-                            fileName = fileName,
-                            mimeType = mimeType,
-                            parentFolderId = pathInfo.folderId,
-                            fileSize = uploadSource.length(),
-                            progressCallback = null
-                        )
-                    }
-                }
-                if (!isRetriableUploadFailure(result) || attempt == UPLOAD_MAX_ATTEMPTS) break
-                Timber.w("uploadToCloudFromPath: attempt $attempt/$UPLOAD_MAX_ATTEMPTS failed for $fileName, retrying")
-                delay(UPLOAD_RETRY_DELAYS_MS[attempt - 1])
+        return when (result) {
+            is CloudResult.Success -> {
+                Timber.i("uploadToCloudFromPath: SUCCESS - uploaded $fileName, cloud path=${result.data.path}")
+                "cloud://${pathInfo.provider}/${result.data.path}"
             }
-
-            when (result) {
-                is CloudResult.Success -> {
-                    Timber.i("uploadToCloudFromPath: SUCCESS - uploaded $fileName, cloud path=${result.data.path}")
-                    "cloud://${pathInfo.provider}/${result.data.path}"
-                }
-                is CloudResult.Error -> {
-                    Timber.e("uploadToCloudFromPath: FAILED - ${result.message}")
-                    null
-                }
-                null -> {
-                    Timber.e("uploadToCloudFromPath: Re-authentication failed or cancelled")
-                    null
-                }
+            is CloudResult.Error -> {
+                Timber.e("uploadToCloudFromPath: FAILED - ${result.message}")
+                null
             }
-        } finally {
-            tempFile?.delete()
+            null -> {
+                Timber.e("uploadToCloudFromPath: Re-authentication failed or cancelled")
+                null
+            }
         }
     }
 
@@ -794,11 +805,17 @@ class CloudFileOperationHandler @Inject constructor(
     private suspend fun deleteFromCloud(cloudPath: String): Boolean =
         cloudToCloud.deleteFromCloud(cloudPath)
 
-    private suspend fun copyCloudToCloud(sourcePath: String, destPath: String): String? =
-        cloudToCloud.copyCloudToCloud(sourcePath, destPath)
+    private suspend fun copyCloudToCloud(
+        sourcePath: String,
+        destPath: String,
+        overwrite: Boolean = false
+    ): String? = cloudToCloud.copyCloudToCloud(sourcePath, destPath, overwrite)
 
-    private suspend fun moveCloudToCloud(sourcePath: String, destPath: String): String? =
-        cloudToCloud.moveCloudToCloud(sourcePath, destPath)
+    private suspend fun moveCloudToCloud(
+        sourcePath: String,
+        destPath: String,
+        overwrite: Boolean = false
+    ): String? = cloudToCloud.moveCloudToCloud(sourcePath, destPath, overwrite)
     /** Returns AuthenticationRequired result when [provider] needs re-auth; null otherwise. */
     internal suspend fun checkAuthenticationRequired(provider: CloudProvider): FileOperationResult? =
         when (cloudAuthHelper.getCloudClientResult(provider)) {

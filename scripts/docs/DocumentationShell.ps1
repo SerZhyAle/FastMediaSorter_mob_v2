@@ -1,8 +1,9 @@
-<#
+﻿<#
 .SYNOPSIS
     Build locale navigation and shared shell metadata for documentation pages.
 .DESCRIPTION
     Dot-sourced library used by the owning documentation generators; it returns HTML and never exits.
+    The picker uses PAGE-STYLE 4.2 keys in RU / EN / UA order and keeps ISO locale codes in URLs and metadata.
 #>
 . (Join-Path $PSScriptRoot 'lib/portal-glyphs.ps1')
 # Shared generated shell: locale links must match the published page, not a query parameter.
@@ -15,7 +16,7 @@ function ConvertTo-DocumentationShell {
     $labels = @{ en = 'English'; ru = 'Русский'; uk = 'Українська' }
     $alternates = [ordered]@{}
     $menu = [Text.StringBuilder]::new()
-    foreach ($code in 'en', 'ru', 'uk') {
+    foreach ($code in 'ru', 'en', 'uk') {
         $target = if ($code -eq 'en') { $stem } else { $stem -replace '\.html$', "-$code.html" }
         if ($target -eq $RelativePath -or (Test-Path -LiteralPath (Join-Path $DocumentationRoot $target))) {
             $alternates[$code] = $target
@@ -23,7 +24,9 @@ function ConvertTo-DocumentationShell {
             $href = $baseUri.MakeRelativeUri($targetUri).ToString()
             $active = if ($code -eq $locale) { ' active' } else { '' }
             $current = if ($code -eq $locale) { ' aria-current="page"' } else { '' }
-            $null = $menu.AppendLine("                        <a href=`"$href`" class=`"doc-lang-item$active`" data-lang=`"$code`"$current><span>$($labels[$code])</span><span class=`"lang-code`">$code</span></a>")
+            $key = if ($code -eq 'uk') { 'ua' } else { $code }
+            $label = $key.ToUpperInvariant()
+            $null = $menu.AppendLine("                        <a href=`"$href`" class=`"doc-lang-item$active`" data-lang=`"$key`"$current><span>$($labels[$code])</span><span class=`"lang-code`">$label</span></a>")
         }
     }
     $menuHtml = $menu.ToString().TrimEnd()
@@ -33,15 +36,20 @@ function ConvertTo-DocumentationShell {
     })
     $Html = [regex]::Replace($Html, '(?s)(<button class="doc-lang-btn" id="langBtn"[^>]*>).*?</button>', {
         param($match)
-        return $match.Groups[1].Value + $locale.ToUpperInvariant() + '</button>'
+        $label = if ($locale -eq 'uk') { 'UA' } else { $locale.ToUpperInvariant() }
+        return $match.Groups[1].Value + $label + '</button>'
     })
-    # PAGE-STYLE 4.3 (1.4): the theme control names itself in visible text beside the app.theme
-    # glyph; the bare glyph alone did not.
-    $themeLabels = @{ en = 'Theme'; ru = 'Тема'; uk = 'Тема' }
-    $themeBody = (Get-PortalGlyph -Meaning 'app.theme') + '<span>' + $themeLabels[$locale] + '</span>'
-    $Html = [regex]::Replace($Html, '(?s)(<button class="doc-theme-btn" id="themeBtn"[^>]*>).*?</button>', {
+    # PAGE-STYLE 4.3 (3.14): icon-only theme toggle with localized aria-label and title, no visible label.
+    $themeAction = @{
+        en = 'Switch to light theme'
+        ru = 'Переключить на светлую тему'
+        uk = 'Перемкнути на світлу тему'
+    }
+    $themeGlyph = Get-PortalGlyph -Meaning 'app.theme'
+    $Html = [regex]::Replace($Html, '(?s)<button\b[^>]*\bclass="doc-theme-btn"[^>]*\bid="themeBtn"[^>]*>.*?</button>', {
         param($match)
-        return $match.Groups[1].Value + $themeBody + '</button>'
+        $label = $themeAction[$locale]
+        return "<button type=`"button`" class=`"doc-theme-btn`" id=`"themeBtn`" aria-label=`"$label`" title=`"$label`">$themeGlyph</button>"
     })
     # Footer scope (PAGE-CONTENT 1.5, SITE-FAMILY-MAP 1.5, SITE-STRUCTURE 0.3, S4366): a portal page
     # footer carries the Support page, the one contact and the hub. Rewritten on every pass, so a
@@ -52,11 +60,13 @@ function ConvertTo-DocumentationShell {
     $supportFile = if ($locale -eq 'en') { 'SUPPORT.html' } else { "SUPPORT-$locale.html" }
     $depth = ([regex]::Matches($RelativePath.Replace('\', '/'), '/')).Count
     $supportHref = ('../' * ($depth + 1)) + 'docs/' + $supportFile
+    $issueLabels = @{ en = 'Issues'; ru = 'Сообщить о проблеме'; uk = 'Повідомити про проблему' }
     $Html = [regex]::Replace($Html, '(?s)(<div class="doc-footer-links">.*?)(\r?\n)([ \t]*)</div>', {
         param($match)
         $indent = $match.Groups[3].Value + '    '
         $links = @(
             "<a href=`"$supportHref`" data-footer-contact>$($supportLabels[$locale])</a>",
+            "<a href=`"https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues`" data-footer-contact>$($issueLabels[$locale])</a>",
             '<a href="mailto:sza@ukr.net" data-footer-contact>sza@ukr.net</a>',
             '<a href="https://sza.od.ua" data-footer-contact>sza.od.ua</a>'
         )
@@ -91,12 +101,16 @@ function ConvertTo-DocumentationShell {
     if ($canonical.Success) {
         $site = $canonical.Groups[1].Value -replace '/documentation/.*$', ''
         $Html = [regex]::Replace($Html, '\s*<link rel="alternate" hreflang="[^"]+" href="[^"]+">', '')
+        # A folder index is published at its folder address, which is also its canonical; naming the file
+        # left the canonical out of its own language cluster (S1268, finding F14).
+        $address = { param($rel) $rel -replace '(^|/)index\.html$', '$1' }
         $head = [Text.StringBuilder]::new()
-        foreach ($code in $alternates.Keys) {
-            $null = $head.AppendLine("    <link rel=`"alternate`" hreflang=`"$code`" href=`"$site/documentation/$($alternates[$code])`">")
+        foreach ($code in 'en', 'ru', 'uk') {
+            if (-not $alternates.Contains($code)) { continue }
+            $null = $head.AppendLine("    <link rel=`"alternate`" hreflang=`"$code`" href=`"$site/documentation/$(& $address $alternates[$code])`">")
         }
         $default = if ($alternates.Contains('en')) { $alternates['en'] } else { $RelativePath }
-        $null = $head.Append("    <link rel=`"alternate`" hreflang=`"x-default`" href=`"$site/documentation/$default`">")
+        $null = $head.Append("    <link rel=`"alternate`" hreflang=`"x-default`" href=`"$site/documentation/$(& $address $default)`">")
         $alternateHtml = $head.ToString()
         $Html = [regex]::Replace($Html, '<link rel="canonical" href="[^"]+">', {
             param($match)

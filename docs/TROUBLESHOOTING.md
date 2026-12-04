@@ -1,11 +1,14 @@
 ---
 layout: doc
-title: "🔧 Troubleshooting Guide"
+title: "Troubleshooting Guide"
+description: "Fixes for common problems in Fast Media Sorter & Organizer: network connections, slow folders, file errors, crashes, display, translation and streams."
 permalink: /docs/TROUBLESHOOTING.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
-# 🔧 Troubleshooting Guide
+<a id="-troubleshooting-guide"></a>
+
+# Troubleshooting Guide
 
 Current troubleshooting guide for Fast Media Sorter & Organizer. Use the canonical flavor matrix in [FLAVOR_MATRIX.md](FLAVOR_MATRIX.md) when the issue depends on the selected build path (Standard, Lite, Photos, Legacy, or XR / noLegal).
 

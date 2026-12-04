@@ -3,11 +3,13 @@ layout: doc
 title: "Musikplayer fürs Auto (Android-Autoradio) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-car-music-de.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="de" dir="ltr" markdown="1">
 
-# 🚗 Musikplayer fürs Auto (Android-Autoradio)
+<a id="-musikplayer-fürs-auto-android-autoradio"></a>
+
+# Musikplayer fürs Auto (Android-Autoradio)
 
 > **Niveau:** Anfänger &bull; **Zeit:** ~10 Minuten &bull; **Edition:** Standard, Legacy, VR, noLegal (Lite spielt lokale Audiodateien ab, hat aber keine Hintergrundwiedergabe und keine Streams; Photos hat kein Audio)
 

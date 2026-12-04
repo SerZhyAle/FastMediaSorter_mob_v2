@@ -40,7 +40,7 @@
         android:layout_marginStart="@dimen/dialog_field_spacing"
         android:layout_weight="1"
         android:ellipsize="end"
-        android:maxLines="1"
+        android:maxLines="2"
         android:textColor="?attr/colorOnSurface"
         android:textSize="@dimen/resource_card_desc_text_size" />
 

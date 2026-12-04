@@ -28,7 +28,10 @@ class SeedAppCategoriesUseCase @Inject constructor(
     suspend fun seed(apps: List<InstalledApp>): Result<AppCategoryCatalog> =
         appCategories.update { catalog ->
             val fresh = apps.filter { it.packageName !in catalog.seededPackages }
-            if (fresh.isEmpty()) catalog else seedInto(catalog, fresh)
+            val seeded = if (fresh.isEmpty()) catalog else seedInto(catalog, fresh)
+            // S4976: the same atomic write hands out missing colours, so catalogs from before colours
+            // existed get theirs once and a new system category arrives already coloured.
+            seeded.withAssignedColors()
         }
 
     private fun seedInto(catalog: AppCategoryCatalog, fresh: List<InstalledApp>): AppCategoryCatalog {

@@ -12,6 +12,8 @@ import com.sza.fastmediasorter.wear.domain.repository.WearNowPlayingRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
 import com.sza.fastmediasorter.wear.domain.usecase.DrainPendingVoiceNotesUseCase
 import com.sza.fastmediasorter.wear.domain.usecase.RefreshVoiceNoteTitlesUseCase
+import com.sza.fastmediasorter.wear.domain.usecase.ReportWearVersionIfChangedUseCase
+import com.sza.fastmediasorter.wear.domain.usecase.RequestWearComplicationRefreshUseCase
 import com.sza.fastmediasorter.wear.service.helpers.WearExchangeRuntime
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
@@ -22,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -68,6 +71,12 @@ class FastMediaSorterWearApp : Application() {
     /** Lazy, so the encrypted entry store it reads is not opened on the main thread during process start. */
     @Inject lateinit var exchangeRuntime: Lazy<WearExchangeRuntime>
 
+    /** Lazy, so nothing is built for it on the main thread during process start. */
+    @Inject lateinit var requestComplicationRefresh: Lazy<RequestWearComplicationRefreshUseCase>
+
+    /** S5021: Lazy, so the Data Layer client and the settings reads it uses stay off the process-start path. */
+    @Inject lateinit var reportVersionIfChanged: Lazy<ReportWearVersionIfChangedUseCase>
+
     /**
      * Outlives every screen by construction: the drain must finish even if the user closes the app
      * while it is running. Never cancelled - an Application has no end short of the process ending.
@@ -108,7 +117,12 @@ class FastMediaSorterWearApp : Application() {
                     WearLocaleManager.applyLocale(this@FastMediaSorterWearApp, lang)
                     // S2626: repairs titles a build that predates the refresh pass left in an
                     // abandoned language. Exits without touching the note index once they match.
-                    refreshVoiceNoteTitlesUseCase.get().invoke(lang)
+                    // S4941: built off the main thread - the drain below builds the same note store
+                    // there, and the main thread otherwise waits on its lock.
+                    val refreshTitles = withContext(Dispatchers.IO) {
+                        refreshVoiceNoteTitlesUseCase.get()
+                    }
+                    refreshTitles.invoke(lang)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -126,6 +140,12 @@ class FastMediaSorterWearApp : Application() {
         applicationScope.launch { nowPlayingRepository.get().clearPlayingFlag() }
 
         applicationScope.launch { exchangeRuntime.get().start() }
+
+        // S4939: a button whose tap record the system dropped heals at the next process start.
+        applicationScope.launch { requestComplicationRefresh.get().restoreDroppedTapActions() }
+
+        // S5021: a freshly updated watch build tells the phone its version without waiting for a sync.
+        applicationScope.launch { reportVersionIfChanged.get().invoke() }
 
         Timber.d("FastMediaSorter Wear OS app started")
     }

@@ -226,7 +226,6 @@
     <string name="setting_camera_photos_destination_title">कैमरा तस्वीरों का गंतव्य</string>
     <string name="setting_camera_photos_destination_default_camera">डिफ़ॉल्ट: डिवाइस का कैमरा फ़ोल्डर</string>
     <string name="setting_video_recording_destination_title">वीडियो रिकॉर्डिंग का गंतव्य</string>
-    <string name="setting_video_recording_destination_default_movies">डिफ़ॉल्ट: मौजूदा स्रोत उपलब्ध न हो तो डिवाइस का Movies फ़ोल्डर</string>
     <string name="setting_select_destination">स्रोत चुनें..</string>
     <string name="settings_default_player_btn_images">डिफ़ॉल्ट छवि व्यूअर</string>
     <string name="settings_default_player_btn_audio">डिफ़ॉल्ट ऑडियो प्लेयर</string>
@@ -301,4 +300,7 @@
     <string name="drive_channel_send_waiting_any">आपके किसी डिवाइस के Google Drive के ज़रिए इसे प्राप्त करने की प्रतीक्षा है।</string>
     <string name="drive_channel_consent_required">Google Drive ने अभी तक इस ऐप को अपना फ़ोल्डर नहीं दिया है। अपने डिवाइसों के बीच फ़ाइलें भेजने और पाने के लिए इसे अनुमति दें। कुछ भी हटाया नहीं गया।</string>
     <string name="drive_channel_consent_allow">अनुमति दें</string>
+    <string name="settings_profile_confirm_title">\"%1$s\" प्रोफ़ाइल पर स्विच करें?</string>
+    <string name="settings_profile_confirm_apply">स्विच करें</string>
+    <string name="setting_video_recording_destination_default_camera">डिफ़ॉल्ट: अगर मौजूदा संसाधन उपलब्ध नहीं है, तो डिवाइस का कैमरा फ़ोल्डर</string>
 </resources>

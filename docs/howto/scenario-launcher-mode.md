@@ -3,9 +3,11 @@ layout: doc
 title: "Use the App as Your Home Screen - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-launcher-mode.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 🖥️ Use the App as Your Home Screen
+<a id="️-use-the-app-as-your-home-screen"></a>
+
+# Use the App as Your Home Screen
 
 > **Level:** Beginner &bull; **Flavor:** Standard / noLegal
 

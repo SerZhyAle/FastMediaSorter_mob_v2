@@ -903,7 +903,7 @@
     <string name="wear_filedo_result_not_viewable">手表无法打开此类文件。</string>
     <string name="wear_filedo_remember">记住密码</string>
     <string name="wear_filedo_remembered_forgotten">保存的密码不匹配，已被遗忘。请输入密码。</string>
-    <string name="wear_water_flashlight_exit_hint">已锁定。快速向后滑动 3 次即可退出</string>
+    <string name="wear_water_flashlight_exit_hint">已锁定。长按或按手表按钮退出</string>
     <string name="wear_complication_last_resource_a11y">上次资源：%1$s</string>
     <string name="wear_complication_now_playing_a11y">正在播放：%1$s</string>
     <string name="wear_complication_last_played_a11y">上次播放：%1$s</string>
@@ -1105,11 +1105,27 @@
     <string name="wear_scheduled_message_channel_name">定时消息</string>
     <string name="wear_audio_fetching">正在加载曲目..</string>
     <string name="wear_stream_ended">此直播已停播。请在重新开播时重试。</string>
-    <string name="wear_tourist_lock_exit_hint">已锁定。快速连续滑动返回 3 次即可解锁</string>
+    <string name="wear_tourist_lock_exit_hint">已锁定。长按或按手表按钮解锁</string>
     <string name="wear_broadcast_waiting_until">广播尚未开始。链接在 %1$s 前有效</string>
     <string name="wear_broadcast_started">广播已开始</string>
     <string name="wear_broadcast_expired">此链接已失效</string>
     <string name="wear_broadcast_play">播放</string>
     <string name="wear_tourist_no_fix_approximate">正在搜索位置..</string>
     <string name="wear_tourist_precise_needed">需要精确位置</string>
+    <string name="wear_complication_face_slot_5_label">表盘按钮 5</string>
+    <string name="wear_complication_face_slot_6_label">表盘按钮 6</string>
+    <string name="about_app_description">在手表上浏览并播放照片、视频和音乐。</string>
+    <string name="about_author_line">作者：%1$s</string>
+    <string name="about_official_site">官方网站</string>
+    <string name="about_help">帮助</string>
+    <string name="about_phone_app_mention">手机应用：Fast Media Sorter &amp; Organizer，适用于 Android。</string>
+    <string name="about_watch_face_mention">表盘：FastMediaSorter，适用于 Wear OS 6 及更高版本。</string>
+    <string name="system_info_environment_value_pressure">%1$.1f 百帕</string>
+    <string name="wear_tourist_detail_max_speed">最大：%1$s %2$s</string>
+    <string name="wear_sos_flashing_notice">灯光模式会明亮闪烁。如果闪光可能引发癫痫发作，请勿使用。</string>
+    <string name="wear_sos_no_responders">仅声音和灯光。不会呼叫紧急服务。</string>
+    <string name="wear_sos_sound_unavailable">此手表无法发声。灯光仍可使用。</string>
+    <string name="phone_resource_pin_locked">已用 PIN 码锁定</string>
+    <string name="system_info_state_expanded">已展开</string>
+    <string name="system_info_state_collapsed">已收起</string>
 </resources>

@@ -99,7 +99,7 @@ class ImportStreamPlaylistUseCaseTest {
     }
 
     @Test
-    fun `the normalized spelling is stored and rows the catalog already held are counted as duplicates`() = runTest {
+    fun `the supplied spelling is stored and rows the catalog already held are counted as duplicates`() = runTest {
         val written = slot<List<StreamSourceEntity>>()
         coEvery { repository.addAllIgnoringDuplicates(capture(written)) } returns 1
         val playlist = """
@@ -116,8 +116,8 @@ class ImportStreamPlaylistUseCaseTest {
 
         assertEquals(ImportStreamPlaylistUseCase.ImportResult.Success(1, duplicate = 1, skipped = 2), result)
         assertEquals(
-            "scheme, host and default port are folded, the case of the path is kept",
-            listOf("http://radio.example/live", "https://radio.example/Live"),
+            "the first spelling of a key is stored as the file supplied it",
+            listOf("HTTP://Radio.Example:80/live", "https://radio.example/Live"),
             written.captured.map { it.url }
         )
         assertEquals("First title", written.captured.first().title)
@@ -154,10 +154,23 @@ class ImportStreamPlaylistUseCaseTest {
     }
 
     @Test
-    fun `a JSON body is refused whole and writes nothing`() = runTest {
-        val json = "﻿\n  {\n  \"schemaVersion\": 1,\n  \"channels\": [\n    \"http://radio.example/one\"\n  ]\n}\n"
+    fun `a JSON body behind a byte order mark is refused whole and writes nothing`() = runTest {
+        val json = "﻿\n  {\n  \"schemaVersion\": 1,\n  \"items\": []\n}\n"
 
         val result = useCaseServing(json.toByteArray())(PLAYLIST_URL)
+
+        assertEquals(ImportStreamPlaylistUseCase.ImportResult.UnsupportedFormat, result)
+        coVerify(exactly = 0) { repository.addAllIgnoringDuplicates(any()) }
+    }
+
+    /** USER-PLAYLIST 0.13 section 10 item 3: the catalog's JSON vector is the input of this refusal. */
+    @Test
+    fun `the catalog JSON carrier vector is refused whole and writes nothing`() = runTest {
+        val json = requireNotNull(javaClass.classLoader?.getResourceAsStream(JSON_CARRIER_VECTOR)) {
+            "$JSON_CARRIER_VECTOR is missing from the test resources"
+        }.use { it.readBytes() }
+
+        val result = useCaseServing(json)(PLAYLIST_URL)
 
         assertEquals(ImportStreamPlaylistUseCase.ImportResult.UnsupportedFormat, result)
         coVerify(exactly = 0) { repository.addAllIgnoringDuplicates(any()) }
@@ -215,5 +228,6 @@ class ImportStreamPlaylistUseCaseTest {
         const val HTTP_OK = 200
         const val PLAYLIST_URL = "http://lists.example/list.m3u"
         const val JSON_PLAYLIST_URL = "http://lists.example/list.sza-playlist.JSON?v=1"
+        const val JSON_CARRIER_VECTOR = "user-playlist/valid-playlist.sza-playlist.json"
     }
 }

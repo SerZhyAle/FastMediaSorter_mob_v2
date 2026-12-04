@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -23,14 +24,17 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphIntrinsics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.resolveDefaults
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
+import com.sza.fastmediasorter.wear.util.GridColumnFit
 
 private val INFORMATION_ROW_VERTICAL_PADDING = 2.dp
 private const val INFORMATION_ROW_COLUMNS = 2
@@ -49,19 +53,22 @@ private val INFORMATION_ROW_COLUMN_GAP = 8.dp
  * @param onClick what a tap does instead of copying. A row that declares one copies on long press.
  * @param copyText what to put in the clipboard instead of the rendered "label: value", for a row
  * whose visible value stands for content it does not itself show - a collapsed set showing its size.
+ * @param toggledState the spoken state of what the tap opens and closes, for a row that discloses a set.
  */
 data class WearInformationRowGestures(
     val onClick: (() -> Unit)? = null,
-    val copyText: String? = null
+    val copyText: String? = null,
+    val toggledState: String? = null
 )
 
 /**
  * A compact caption-value pair for watch-sized information screens.
  *
  * In the side-by-side layout, the caption and value meet at the row centre across a gap. The value
- * wraps within its half so it stays close to the caption that explains it. When a caption word is
- * wider than its half, stacking makes the full row width available for that word. One merged
- * semantic node keeps the pair meaningful to TalkBack as well.
+ * wraps within its half so it stays close to the caption that explains it. When a word of either
+ * one is wider than its half, the half would break it mid-word, so the pair stacks and that word
+ * gets the full row width (S4738). One merged semantic node keeps the pair meaningful to TalkBack
+ * as well.
  *
  * Vertically the two columns share a first baseline rather than a centre (S3180): a device-provided
  * value that wraps to three lines used to centre the caption against the whole block, leaving the
@@ -109,43 +116,55 @@ fun WearInformationRow(
         onLongClick = copy
     )
 
+    // The row is a tap target even when its pair is one short line, so it holds the touch floor and
+    // centres the pair inside it; the floor precedes the padding so the padding is part of the target.
     val commonModifier = interactionModifier
         .fillMaxWidth()
+        .heightIn(min = GridColumnFit.DEFAULT_MIN_TARGET_DP.dp)
         .padding(vertical = INFORMATION_ROW_VERTICAL_PADDING)
-        .semantics(mergeDescendants = true) { contentDescription = description }
+        .semantics(mergeDescendants = true) {
+            contentDescription = description
+            gestures.toggledState?.let { stateDescription = it }
+        }
 
-    BoxWithConstraints(modifier = commonModifier, propagateMinConstraints = true) {
-        val stacked = narrow || captionNeedsFullWidth(label, constraints)
+    BoxWithConstraints(modifier = commonModifier, contentAlignment = Alignment.Center) {
+        val stacked = narrow || pairNeedsFullWidth(label, value, constraints)
         InformationRowContent(label, value, accentColor, stacked)
     }
 }
 
 @Composable
-private fun captionNeedsFullWidth(label: String, constraints: Constraints): Boolean {
+private fun pairNeedsFullWidth(label: String, value: String, constraints: Constraints): Boolean {
     if (!constraints.hasBoundedWidth) return false
 
-    val captionStyle = MaterialTheme.typography.caption2
+    val columnWidth = with(LocalDensity.current) {
+        (constraints.maxWidth - INFORMATION_ROW_COLUMN_GAP.roundToPx()).coerceAtLeast(0) / INFORMATION_ROW_COLUMNS
+    }
+    val captionWordWidth = longestWordWidth(label, MaterialTheme.typography.caption2)
+    val valueWordWidth = longestWordWidth(value, MaterialTheme.typography.body2)
+    return maxOf(captionWordWidth, valueWordWidth) > columnWidth
+}
+
+/** The narrowest width, in pixels, at which [text] still wraps only between words. */
+@Composable
+private fun longestWordWidth(text: String, style: TextStyle): Float {
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val fontFamilyResolver = LocalFontFamilyResolver.current
-    val minCaptionWidth = remember(label, captionStyle, density, layoutDirection, fontFamilyResolver) {
+    return remember(text, style, density, layoutDirection, fontFamilyResolver) {
         ParagraphIntrinsics(
-            text = label,
-            style = resolveDefaults(captionStyle, layoutDirection),
+            text = text,
+            style = resolveDefaults(style, layoutDirection),
             density = density,
             fontFamilyResolver = fontFamilyResolver
         ).minIntrinsicWidth
     }
-    val columnWidth = with(density) {
-        (constraints.maxWidth - INFORMATION_ROW_COLUMN_GAP.roundToPx()).coerceAtLeast(0) / INFORMATION_ROW_COLUMNS
-    }
-    return minCaptionWidth > columnWidth
 }
 
 @Composable
 private fun InformationRowContent(label: String, value: String, accentColor: Color?, stacked: Boolean) {
     if (stacked) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.caption2,
@@ -160,7 +179,10 @@ private fun InformationRowContent(label: String, value: String, accentColor: Col
             )
         }
     } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(INFORMATION_ROW_COLUMN_GAP)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(INFORMATION_ROW_COLUMN_GAP)
+        ) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.caption2,

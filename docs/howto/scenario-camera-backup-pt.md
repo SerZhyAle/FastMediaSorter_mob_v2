@@ -3,11 +3,13 @@ layout: doc
 title: "Backup Agendado da Câmera para o PC - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-camera-backup-pt.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="pt" dir="ltr" markdown="1">
 
-# 📷 Backup Agendado da Câmera para o PC
+<a id="-backup-agendado-da-câmera-para-o-pc"></a>
+
+# Backup Agendado da Câmera para o PC
 
 > **Nível:** Iniciante &bull; **Tempo:** ~15 minutos de configuração &bull; **Edição:** Standard, Photos, Legacy, VR, noLegal (precisa de fontes de rede - Lite não tem)
 

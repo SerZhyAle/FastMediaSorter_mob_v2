@@ -570,6 +570,16 @@ class BrowseFileTransferWorker @AssistedInject constructor(
                 override fun length(): Long = sourceSize
             }
         }
+        path.startsWith("content:/") -> {
+            // A SAF document id keeps its own `/` percent-encoded, so File(path).name is the whole
+            // `primary%3A..%2FIMG.jpg` id and the progress text would show it. Only the name is
+            // replaced: path and length stay as File(path) reports them, which the SAF branches rely on.
+            val sourcePath = path
+            val sourceName = displayName
+            object : File(sourcePath) {
+                override fun getName(): String = sourceName
+            }
+        }
         else -> File(path)
     }
 

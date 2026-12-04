@@ -97,6 +97,27 @@ class ExportCompanionConfigConformanceTest {
     }
 
     @Test
+    fun `a padded stored pin is exported in the canonical spelling`() = runTest {
+        val padded = readOnlyResource.copy(hostKeyFingerprint = "$FINGERPRINT=")
+
+        val payload = exportQrJson(padded, includePassword = true)
+
+        assertEquals(EXPECTED_READ_ONLY, maskCreatedAt(payload))
+    }
+
+    @Test
+    fun `an unreadable stored pin is refused as unpinned`() = runTest {
+        val unreadable = readOnlyResource.copy(hostKeyFingerprint = "not-a-fingerprint")
+
+        val result = useCase().exportQrPayload(unreadable, includePassword = true)
+
+        assertEquals(
+            CompanionConfigException.Reason.UNPINNED_HOST_KEY,
+            (result.exceptionOrNull() as? CompanionConfigException)?.reason
+        )
+    }
+
+    @Test
     fun `top-level keys follow the canonical order`() = runTest {
         val canonicalKeys = keysOf(readResource(CANONICAL_V2))
         assertEquals(canonicalKeys, keysOf(readResource(CANONICAL_V1)))

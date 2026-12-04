@@ -194,12 +194,16 @@ private class StreamWindowGadgetView(
      * Wired once per face: every return to STARTED re-enters here, and a second inflate would stack a
      * hidden overlay with its own listeners into the same player each time. The callbacks capture
      * [source], which is the same channel for the life of this view.
+     *
+     * The overlay goes into the face root, after the poster and the title, never into the PlayerView:
+     * a child of the PlayerView is drawn under both, which hid the buttons while the cell was stopped
+     * (poster on top) and let the title run across the mute button while it played.
      */
     private fun bindVideoFace(source: StreamSourceEntity, face: GadgetLauncherStreamWindowPlayerBinding) {
         if (controlsBinding != null) return
         val controls = GadgetLauncherStreamWindowControlsBinding
-            .inflate(LayoutInflater.from(context), face.streamWindowPlayer, true)
-        val manager = StreamWindowOverlayManager(controls.root)
+            .inflate(LayoutInflater.from(context), face.root, true)
+        val manager = StreamWindowOverlayManager(controls.root, hiddenWhileShown = face.streamWindowPlayerTitle)
         overlay = manager
         controlsBinding = controls
         manager.callbacks = StreamWindowOverlayManager.Callbacks(

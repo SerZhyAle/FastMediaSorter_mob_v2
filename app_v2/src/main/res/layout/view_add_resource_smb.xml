@@ -171,11 +171,11 @@
                     </LinearLayout>
 
                     <!-- Comment and PIN Code in one row -->
-                    <com.sza.fastmediasorter.ui.common.widget.FormFieldPairLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/resource_card_margin_bottom" app:ffp_ratio="two_one">
+                    <com.sza.fastmediasorter.ui.common.widget.FormFieldPairLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/resource_card_margin_bottom" app:ffp_ratio="two_one" app:ffp_stackThreshold="@dimen/form_field_pair_pin_stack_threshold">
                         <com.google.android.material.textfield.TextInputLayout android:id="@+id/tilSmbComment" android:layout_width="0dp" android:layout_height="wrap_content" android:hint="@string/resource_comment">
                             <com.google.android.material.textfield.TextInputEditText android:id="@+id/etSmbComment" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="text" android:imeOptions="flagNoExtractUi" android:maxLines="1" />
                         </com.google.android.material.textfield.TextInputLayout>
-                        <com.google.android.material.textfield.TextInputLayout android:id="@+id/tilSmbPinCode" android:layout_width="0dp" android:layout_height="wrap_content" android:hint="@string/resource_pin_code" app:endIconMode="password_toggle">
+                        <com.google.android.material.textfield.TextInputLayout android:id="@+id/tilSmbPinCode" android:layout_width="0dp" android:layout_height="wrap_content" android:hint="@string/resource_pin_code" app:helperText="@string/resource_pin_limit_note" app:helperTextEnabled="true" app:helperTextTextAppearance="@style/TextAppearance.FastMediaSorter.HelperText" app:endIconMode="password_toggle">
                             <com.google.android.material.textfield.TextInputEditText android:id="@+id/etSmbPinCode" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="numberPassword" android:imeOptions="flagNoExtractUi" android:maxLength="6" android:maxLines="1" />
                         </com.google.android.material.textfield.TextInputLayout>
                     </com.sza.fastmediasorter.ui.common.widget.FormFieldPairLayout>

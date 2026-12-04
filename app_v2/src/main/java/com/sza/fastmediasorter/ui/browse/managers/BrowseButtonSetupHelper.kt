@@ -396,8 +396,8 @@ class BrowseButtonSetupHelper(
         val OPERATION_ACTIONS = listOf(
             ActionBarView.Action(R.id.actionBrowseCopy, R.drawable.ic_copy, R.string.copy),
             ActionBarView.Action(R.id.actionBrowseMove, R.drawable.ic_move, R.string.move),
-            ActionBarView.Action(R.id.actionBrowseRename, R.drawable.ic_edit, R.string.rename),
-            ActionBarView.Action(R.id.actionBrowseDelete, R.drawable.ic_delete, R.string.delete),
+            ActionBarView.Action(R.id.actionBrowseRename, R.drawable.ic_rename, R.string.rename),
+            ActionBarView.Action(R.id.actionBrowseDelete, R.drawable.ic_delete, R.string.delete, destructive = true),
             ActionBarView.Action(R.id.actionBrowseUndo, R.drawable.ic_undo, R.string.undo),
             ActionBarView.Action(R.id.actionBrowseShare, R.drawable.ic_share, R.string.share),
             ActionBarView.Action(R.id.actionBrowseArchive, R.drawable.ic_archive, R.string.archive_files),

@@ -16,6 +16,14 @@
             android:layout_height="wrap_content"
             android:text="@string/exchange_standard_settings_summary"
             android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:layout_marginBottom="@dimen/margin_small" />
+
+        <TextView
+            android:id="@+id/textStandardSettingsDisclosure"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:visibility="gone"
             android:layout_marginBottom="@dimen/margin_normal" />
 
         <TextView

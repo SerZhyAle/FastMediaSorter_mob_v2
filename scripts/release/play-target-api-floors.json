@@ -1,6 +1,6 @@
 {
-  "readOn": "2026-09-21",
-  "source": "Play Console target API level requirement page, as recorded in catalog contract GOOGLE-PLAY rule 8",
+  "readOn": "2026-11-26",
+  "source": "Play target API level requirement pages (developer.android.com/google/play/requirements/target-sdk, Play Console Help answer 11926878); Wear 64-bit from the Android Developers Blog post of 2026-04-01",
   "floors": [
     {
       "formFactor": "phone",

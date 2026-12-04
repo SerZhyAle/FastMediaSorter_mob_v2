@@ -3,11 +3,13 @@ layout: doc
 title: "انٹرنیٹ ریڈیو اور اسٹریمز - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-internet-radio-ur.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="ur" dir="rtl" markdown="1">
 
-# 📻 انٹرنیٹ ریڈیو اور اسٹریمز
+<a id="-انٹرنیٹ-ریڈیو-اور-اسٹریمز"></a>
+
+# انٹرنیٹ ریڈیو اور اسٹریمز
 
 > **سطح:** ابتدائی - **وقت:** ~10 منٹ - **فلیور:** Standard, Legacy, VR, noLegal (Streams، Lite اور Photos میں موجود نہیں ہیں)
 

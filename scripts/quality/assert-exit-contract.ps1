@@ -103,6 +103,7 @@
     The parser distinguishes live output commands from comments and fixture bodies. Exact
     path-plus-command identities in test-count-baseline.txt allow only the existing residue;
     new writers and stale residue fail. Check aggregators count checks and are outside this rule.
+    Without -Path it also reads maestro/, whose runners print flow counts; no other rule reads it.
 
     RULE H - a failing or undecided path names its verdict (S4367, contract CHECK-VERDICT rule 2.11:
     the verdict line is owed on every path that sets a verdict code, the failure path included). In
@@ -121,14 +122,32 @@
     or be listed in scripts/quality/empty-set-form-exempt.txt. A listed check that carries the form,
     no longer declares the parameter, or no longer exists fails the gate. A -Path probe gates with an empty list.
 
+    RULE J - a runner wrapper reports its skips (S4923, CHECK-VERDICT rule 2.13). A script that starts
+    a runner whose pass can hide skipped tests (a Gradle JUnit task, Pester, pytest, unittest, go test,
+    dotnet test, node --test, am instrument) reads the skip counter and prints skipped= in code. Exit 2
+    on a skip that covers a declared input is behaviour a static read cannot prove: the shared readers
+    carry it and their suites test it. Existing residue: scripts/quality/runner-skip-baseline.txt.
+
+    RULE K - a wrapper maps the outcomes of what it wraps (S4923, CHECK-VERDICT rule 2.15). An exit
+    that hands a native tool's own code to the caller (`exit $LASTEXITCODE` after gradle, adb, maestro,
+    python and the other tools the library lists, or a variable or .ExitCode holding it) is refused;
+    constants per branch are a mapping. A .ps1 child is not judged - a project script already answers
+    in the 0..4 vocabulary. Existing residue: scripts/quality/exit-forward-baseline.txt.
+
+    Both rules read the Rule G file set, node_modules excluded, through lib/runner-wrapper-contract.ps1.
+    Their baselines are exact keys without line numbers that may only shrink: a new finding fails, and
+    so does a listed one that the tree no longer holds. A -Path probe gates with empty lists.
+
     Exit codes:
       0 - no unreachable exit site, no silent script, Rule C at or below baseline,
-          no unlisted or stale Rule D entry, no Rule H site, no Rule I violation (or report mode).
+          no unlisted or stale Rule D entry, no Rule H site, no Rule I violation, no new or stale
+          Rule J or K finding (or report mode).
       1 - substantive failure: an unreachable exit site, a silent script, Rule C
           above its baseline, a Rule D check with no verdict line / a stale listing,
           a Rule E line spelling exit 2 other than COULD NOT VERIFY, or a Rule F line
           spelling NOT APPLICABLE in lowercase, new/stale Rule G test counters, a Rule H
-          exit site with no verdict line of its own, or a Rule I empty-set form violation / stale exempt row.
+          exit site with no verdict line of its own, a Rule I empty-set form violation / stale exempt
+          row, or a new/stale Rule J or Rule K finding.
       2 - the gate itself cannot run (scan root missing). Distinct from 1 on purpose -
           this gate must not commit the very sin it audits.
 
@@ -163,6 +182,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/test-count-contract.ps1')
+. (Join-Path $PSScriptRoot 'lib/runner-wrapper-contract.ps1')
 
 # The gate's own refusal path must reach its own exit code - see the note above.
 function Reject([string]$msg) {
@@ -428,13 +448,33 @@ $testCountBaselineFile = Join-Path $PSScriptRoot 'test-count-baseline.txt'
 $testCountBaseline = if (-not $Path -and (Test-Path -LiteralPath $testCountBaselineFile)) {
     @(Get-Content -LiteralPath $testCountBaselineFile)
 } else { @() }
+$runnerSkipBaselineFile = Join-Path $PSScriptRoot 'runner-skip-baseline.txt'
+$runnerSkipBaseline = if (-not $Path -and (Test-Path -LiteralPath $runnerSkipBaselineFile)) {
+    @(Get-Content -LiteralPath $runnerSkipBaselineFile)
+} else { @() }
+$exitForwardBaselineFile = Join-Path $PSScriptRoot 'exit-forward-baseline.txt'
+$exitForwardBaseline = if (-not $Path -and (Test-Path -LiteralPath $exitForwardBaselineFile)) {
+    @(Get-Content -LiteralPath $exitForwardBaselineFile)
+} else { @() }
+# maestro/ is read by rules G, J and K only: its runners print flow counts and wrap the maestro CLI,
+# while rules A-F, H and I were never scoped to it and would report a finding class nobody measured
+# (S4894, S4923).
+$testCountRoots = @($scanRoots)
+if (-not $Path) { $testCountRoots += @((Join-Path $repoRoot 'maestro') | Where-Object { Test-Path -LiteralPath $_ }) }
 try {
-    $testCountFiles = @(foreach ($root in $scanRoots) {
+    $testCountFiles = @(foreach ($root in $testCountRoots) {
         if (Test-Path -LiteralPath $root -PathType Leaf) { Get-Item -LiteralPath $root }
         else { Get-ChildItem -LiteralPath $root -Recurse -File -Filter *.ps1 }
     })
     $legacyTestCounts = @(Get-LegacyTestCountWriter -Files @($testCountFiles.FullName) -RepoRoot $repoRoot)
     $testCountResidue = Get-TestCountResidue -Writers $legacyTestCounts -Baseline $testCountBaseline
+    # Vendored node packages ship their own scripts; they are not wrappers of this repository.
+    $wrapperFiles = @($testCountFiles.FullName | Where-Object { $_ -and $_ -notmatch '[\\/]node_modules[\\/]' })
+    # Get-TestCountResidue is a plain exact-key comparison, so both new baselines reuse it.
+    $skipBlind = @(Get-SkipBlindRunnerWrapper -Files $wrapperFiles -RepoRoot $repoRoot)
+    $skipBlindResidue = Get-TestCountResidue -Writers $skipBlind -Baseline $runnerSkipBaseline
+    $exitForwards = @(Get-UnmappedExitForward -Files $wrapperFiles -RepoRoot $repoRoot)
+    $exitForwardResidue = Get-TestCountResidue -Writers $exitForwards -Baseline $exitForwardBaseline
 } catch {
     Write-Host "assert-exit-contract: COULD NOT VERIFY - $($_.Exception.Message)"
     exit 2
@@ -777,11 +817,37 @@ if (-not $Quiet) {
 $ruleITotal = $ruleIFailures.Count + $staleExemptChecks.Count + $emptySetExemptMalformed.Count
 Write-Host ("assert-exit-contract rule I: expected: 0 | actual: {0} non-conforming check(s), {1} stale exempt row(s), {2} malformed row(s)" -f $ruleIFailures.Count, $staleExemptChecks.Count, $emptySetExemptMalformed.Count)
 
-if ($Gate -and ($findings.Count -gt 0 -or $silent.Count -gt 0 -or $reasonless.Count -gt $reasonBaseline -or $newNoVerdict.Count -gt 0 -or $staleVerdict.Count -gt 0 -or $oldSpelling.Count -gt 0 -or $naSpelling.Count -gt 0 -or $testCountResidue.New.Count -gt 0 -or $testCountResidue.Stale.Count -gt 0 -or $exitNoVerdict.Count -gt 0 -or $ruleITotal -gt 0)) {
-    Write-Host 'assert-exit-contract: FAIL - unreachable or silent exit, missing verdict, invalid verdict spelling, new/stale legacy test counters, exit site with no verdict line, or rule I empty-set form violation.' -ForegroundColor Red
+if (-not $Quiet) {
+    foreach ($x in $skipBlindResidue.New) {
+        Write-Host ("  {0}  starts {1} and has {2}" -f $x.File, $x.Runner, $x.Missing) -ForegroundColor Red
+    }
+    if ($skipBlindResidue.New.Count -gt 0) {
+        Write-Host ''
+        Write-Host '  Fix: read the runner report''s skip counter (Get-JUnitSuiteOutcome, Pester SkippedCount, the report''s skipped attribute), print skipped=<n> on the verdict line, and exit 2 when a skip covers a declared input (CHECK-VERDICT rule 2.13).' -ForegroundColor Yellow
+    }
+    foreach ($entry in $skipBlindResidue.Stale) {
+        Write-Host "  stale runner-skip-baseline.txt line, delete it: $entry" -ForegroundColor Red
+    }
+    foreach ($x in $exitForwardResidue.New) {
+        Write-Host ("  {0}:{1}  '{2}' hands the {3} exit code to the caller" -f $x.File, $x.Line, $x.Text, $x.Tool) -ForegroundColor Red
+    }
+    if ($exitForwardResidue.New.Count -gt 0) {
+        Write-Host ''
+        Write-Host '  Fix: map each outcome of the tool to 0/1/2/3 on purpose and write the mapping down in the wrapper (CHECK-VERDICT rule 2.15).' -ForegroundColor Yellow
+    }
+    foreach ($entry in $exitForwardResidue.Stale) {
+        Write-Host "  stale exit-forward-baseline.txt line, delete it: $entry" -ForegroundColor Red
+    }
+}
+Write-Host ("assert-exit-contract rule J: expected: 0 new/stale | actual: {0} new, {1} stale (residue {2})" -f $skipBlindResidue.New.Count, $skipBlindResidue.Stale.Count, $skipBlindResidue.Count)
+Write-Host ("assert-exit-contract rule K: expected: 0 new/stale | actual: {0} new, {1} stale (residue {2})" -f $exitForwardResidue.New.Count, $exitForwardResidue.Stale.Count, $exitForwardResidue.Count)
+$wrapperTotal = $skipBlindResidue.New.Count + $skipBlindResidue.Stale.Count + $exitForwardResidue.New.Count + $exitForwardResidue.Stale.Count
+
+if ($Gate -and ($findings.Count -gt 0 -or $silent.Count -gt 0 -or $reasonless.Count -gt $reasonBaseline -or $newNoVerdict.Count -gt 0 -or $staleVerdict.Count -gt 0 -or $oldSpelling.Count -gt 0 -or $naSpelling.Count -gt 0 -or $testCountResidue.New.Count -gt 0 -or $testCountResidue.Stale.Count -gt 0 -or $exitNoVerdict.Count -gt 0 -or $ruleITotal -gt 0 -or $wrapperTotal -gt 0)) {
+    Write-Host 'assert-exit-contract: FAIL - unreachable or silent exit, missing verdict, invalid verdict spelling, new/stale legacy test counters, exit site with no verdict line, rule I empty-set form violation, or a new/stale runner-wrapper finding (rules J, K).' -ForegroundColor Red
     exit 1
 }
-if (-not $Quiet -and $findings.Count -eq 0 -and $silent.Count -eq 0 -and $newNoVerdict.Count -eq 0 -and $staleVerdict.Count -eq 0 -and $oldSpelling.Count -eq 0 -and $naSpelling.Count -eq 0 -and $testCountResidue.New.Count -eq 0 -and $testCountResidue.Stale.Count -eq 0 -and $exitNoVerdict.Count -eq 0 -and $ruleITotal -eq 0) {
+if (-not $Quiet -and $findings.Count -eq 0 -and $silent.Count -eq 0 -and $newNoVerdict.Count -eq 0 -and $staleVerdict.Count -eq 0 -and $oldSpelling.Count -eq 0 -and $naSpelling.Count -eq 0 -and $testCountResidue.New.Count -eq 0 -and $testCountResidue.Stale.Count -eq 0 -and $exitNoVerdict.Count -eq 0 -and $ruleITotal -eq 0 -and $wrapperTotal -eq 0) {
     Write-Host 'assert-exit-contract: PASS - every exit code is reachable, every scanned script sets one, every check names its verdict, and empty-set forms conform.' -ForegroundColor Green
 }
 exit 0

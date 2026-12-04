@@ -211,7 +211,6 @@ class BrowseLoadingManager(
         callbacks: LoadingCallbacks
     ) {
         val totalElapsed = System.currentTimeMillis() - flowStartTime
-        Timber.d("S4699: single scan finalized files=${files.size}")
         Timber.d("BrowseLoadingManager: Flow COMPLETE after ${totalElapsed}ms - final batch: ${files.size} files")
 
         if (files.isEmpty()) {

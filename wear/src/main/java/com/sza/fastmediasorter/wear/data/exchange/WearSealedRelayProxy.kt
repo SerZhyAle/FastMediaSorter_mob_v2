@@ -68,6 +68,7 @@ class WearSealedRelayProxy(
 
     // The player's request is read and dropped: the proxy serves one stream, whatever the player asked.
     private fun serve(client: Socket) {
+        var ended = false
         try {
             E2eRelayHttp.skipRequest(client.getInputStream())
             val player = client.getOutputStream()
@@ -75,13 +76,27 @@ class WearSealedRelayProxy(
             var end = listen(listener, player)
             // Item DL: a record of an unknown epoch makes the listener reconnect once for the current ring.
             if (end == E2eRelayEnd.UNKNOWN_EPOCH && !closed.get()) end = listen(listener, player)
-            if (end != E2eRelayEnd.ENDED && !closed.get()) {
+            ended = end == E2eRelayEnd.ENDED
+            if (!ended && !closed.get()) {
                 Timber.w("WearSealedRelayProxy %s: stopped, code=sealed-failed", label)
             }
         } catch (e: IOException) {
-            Timber.d("WearSealedRelayProxy %s: stream ended - %s", label, e.javaClass.simpleName)
+            Timber.d("WearSealedRelayProxy %s: upstream lost - %s", label, e.javaClass.simpleName)
         } finally {
+            if (!ended && !closed.get()) abortQuietly(client)
             release(client)
+        }
+    }
+
+    /**
+     * The answer carries no length, so a graceful close reads as the producer's end and the player stops for good.
+     * A reset reaches the player as a load error instead, which its own retry and the endpoint walk can recover from.
+     */
+    private fun abortQuietly(client: Socket) {
+        try {
+            client.setSoLinger(true, 0)
+        } catch (e: java.net.SocketException) {
+            Timber.v("WearSealedRelayProxy %s: reset not armed - %s", label, e.javaClass.simpleName)
         }
     }
 

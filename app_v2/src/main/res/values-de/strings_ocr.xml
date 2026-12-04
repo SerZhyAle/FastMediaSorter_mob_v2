@@ -32,4 +32,6 @@
     <string name="translation_started">Übersetzung gestartet..</string>
     <string name="translation_target_language">Übersetzen nach</string>
     <string name="ocr_language_assumed_unreadable">Der Text ist in einer Schrift, für die die Texterkennung nicht eingerichtet wurde, daher wird keine Übersetzung über das Bild gelegt. Wählen Sie die Originalsprache in den Übersetzungseinstellungen.</string>
+    <string name="translation_ocr_language">Sprache der Texterkennung</string>
+    <string name="translation_ocr_language_follow_source">Wie die Originalsprache</string>
 </resources>

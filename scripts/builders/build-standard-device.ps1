@@ -3,11 +3,12 @@
 #
 # EXIT CODES
 #   0   - built, installed and launched on the resolved device.
-#   1   - APK not found after a successful build, or no unambiguous target device.
+#   1   - gradle, adb install or adb launch failed, APK not found after a successful build, or no
+#         unambiguous target device.
+#   2   - could not verify: gradle or adb ended with a code other than 0 or 1, or the build passed
+#         its wall-clock ceiling and was stopped (S3290; the watcher reports it as 124).
 #   3   - the app crashed at launch with the stale-Hilt ClassCastException even after a full rebuild
 #         (S3510), so the component mismatch is in the source, not in reused build outputs.
-#   124 - the build passed its wall-clock ceiling and was stopped (S3290).
-#   other - the exit code of the failing gradle, adb install or adb launch call.
 
 param(
     # S3169: without a named device adb picks for itself, and with a watch paired over Wi-Fi
@@ -107,12 +108,15 @@ while ($true) {
 
     if ($run.TimedOut) {
         Write-Host "`nBuild stopped at the ceiling inside $($run.LastTask). Transcript: $buildLogPath" -ForegroundColor Red
-        exit $run.ExitCode
+        # CHECK-VERDICT 2.15: the watcher's ceiling is a run that ended without a verdict.
+        exit 2
     }
 
     if ($run.ExitCode -ne 0) {
-        Write-Host "`nBuild Failed! Exiting..." -ForegroundColor Red
-        exit $run.ExitCode
+        Write-Host "`nBuild Failed (gradle exit $($run.ExitCode))! Exiting..." -ForegroundColor Red
+        # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+        if ($run.ExitCode -eq 1) { exit 1 }
+        exit 2
     }
 
     # Taken before the build and written only after it passed, so an edit made during the build is
@@ -154,12 +158,16 @@ while ($true) {
     & $adb @target install -r -d $apkPath
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Install failed on $targetSerial (exit $LASTEXITCODE)." -ForegroundColor Red
-        exit $LASTEXITCODE
+        # CHECK-VERDICT 2.15: adb 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+        if ($LASTEXITCODE -eq 1) { exit 1 }
+        exit 2
     }
     & $adb @target shell am start -n $launchComponent
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Launch failed on $targetSerial (exit $LASTEXITCODE)." -ForegroundColor Red
-        exit $LASTEXITCODE
+        # CHECK-VERDICT 2.15: adb 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+        if ($LASTEXITCODE -eq 1) { exit 1 }
+        exit 2
     }
 
     $launchOutcome = Wait-DeviceLaunchOutcome -Package 'com.sza.fastmediasorter.debug' -ReadLog {

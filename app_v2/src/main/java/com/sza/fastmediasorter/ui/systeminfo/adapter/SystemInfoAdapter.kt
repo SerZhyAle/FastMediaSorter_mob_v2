@@ -6,6 +6,7 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageButton
 import androidx.appcompat.content.res.AppCompatResources
@@ -74,20 +75,23 @@ class SystemInfoAdapter(
     ) : RecyclerView.ViewHolder(header) {
 
         private val copyButton: ImageButton = ImageButton(header.context).apply {
-            // Full touch height, narrower than tall: the width comes out of the title column.
-            layoutParams = ViewGroup.LayoutParams(
-                header.resources.getDimensionPixelSize(R.dimen.system_info_group_copy_button_width),
-                header.resources.getDimensionPixelSize(R.dimen.touch_target_min_height),
-            )
+            // The grid variant (COLLAPSIBLE-GROUP, CANONR-0181) holds only with a full 48 dp copy target.
+            val touchTarget = header.resources.getDimensionPixelSize(R.dimen.touch_target_min_height)
+            layoutParams = ViewGroup.LayoutParams(touchTarget, touchTarget)
             setImageDrawable(AppCompatResources.getDrawable(context, R.drawable.ic_copy))
             background = AppCompatResources.getDrawable(context, R.drawable.focus_button_background)
             contentDescription = context.getString(R.string.sysinfo_action_copy_section)
             isFocusable = true
             isClickable = true
+            id = View.generateViewId()
+            // Inside the header row, so the arrows cannot reach it geometrically in either direction; the
+            // header ids repeat per tile and resolve to the nearest one from this button.
+            nextFocusLeftId = R.id.csh_headerRow
         }
 
         init {
             header.setTrailingControl(copyButton)
+            header.setHeaderNextFocusRightId(copyButton.id)
             header.setHeaderPadding(
                 header.resources.getDimensionPixelSize(R.dimen.system_info_group_padding_horizontal),
                 header.resources.getDimensionPixelSize(R.dimen.system_info_group_padding_vertical),
@@ -95,6 +99,8 @@ class SystemInfoAdapter(
             header.setLeadingSpacing(header.resources.getDimensionPixelSize(R.dimen.system_info_group_leading_spacing))
             header.setTitleTextSizePx(header.resources.getDimension(R.dimen.system_info_group_title_text_size))
             header.setTitleBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE)
+            // A clipped caption voids the grid variant; the column count, not an ellipsis, absorbs long titles.
+            header.setTitleUnbounded()
         }
 
         fun bind(item: SystemInfoListItem.SectionHeader) {

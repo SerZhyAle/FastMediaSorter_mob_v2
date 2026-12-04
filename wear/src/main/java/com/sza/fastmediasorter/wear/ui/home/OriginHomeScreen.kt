@@ -134,14 +134,15 @@ private fun OriginCategoryGrid(
         // this call site is the one that decides how many cells share a chord of round glass. A
         // row that fits by the default and not by this screen's own padding puts its outer cell
         // past the edge, where it is drawn and cannot be tapped.
+        val rowWidthDp = wearListRowWidth(maxWidth).value.toInt()
         val columns = GridColumnFit.columnsFittingLabel(
             columns = GridColumnFit.columnsFor(
                 mode = viewMode,
-                availableWidthDp = maxWidth.value.toInt(),
+                availableWidthDp = rowWidthDp,
                 gapDp = GridColumnFit.DEFAULT_GAP_DP,
                 minTargetDp = GridColumnFit.DEFAULT_MIN_TARGET_DP
             ),
-            availableWidthDp = wearListRowWidth(maxWidth).value.toInt(),
+            availableWidthDp = rowWidthDp,
             widestLabelDp = widestLabelDp
         )
         CompositionLocalProvider(LocalWearCaptionGroup provides captionGroup) {

@@ -266,8 +266,9 @@ private fun BoxScope.RoundScreenLayout(
  * The back mark and the skip-turn button, flanking the board at the middles of the two side bands.
  *
  * Drawn after the board so a tap on either wins over the board's own long press where the touch
- * targets grow inwards over it. Both are hidden while the menu is open: the menu already carries
- * exit and skip rows, and a control under an overlay answers a tap the player cannot see it accept.
+ * targets grow inwards over it, which is why the back mark does not yield to the content under it
+ * here. Both are hidden while the menu is open: the menu already carries exit and skip rows, and a
+ * control under an overlay answers a tap the player cannot see it accept.
  */
 @Composable
 private fun BoxScope.GameSideAffordances(
@@ -280,7 +281,8 @@ private fun BoxScope.GameSideAffordances(
         onClick = onBack,
         modifier = Modifier
             .align(Alignment.CenterStart)
-            .padding(start = wearBackAffordanceInset())
+            .padding(start = wearBackAffordanceInset()),
+        yieldsToContent = false
     )
     if (skipVisible) {
         GameSkipTurnButton(

@@ -26,12 +26,12 @@ steps:
       There are two ways:
 
       - **As a program.** Switch on **System information** in **[Settings](term:settings)**, the **Management** tab, **Additional programs and scenarios**. It then appears in the programs menu, on the [programs panel](term:programs-panel) and on the [launcher](term:launcher) desktop, next to the calculator and [Network Monitor](term:network-monitor) - see [Built-in programs](page:programs.built-in-mini-apps). It opens as a full screen.
-      - **From Settings.** **Settings**, the **General** tab, **About system**. This shows the same report in a window, with private values hidden.
+      - **From Settings.** **Settings**, the **General** tab, **About system**. Opens the same full-screen **System information** report.
     image_bookmark:
       shot_id: programs.system-info-screen
       device_profile: phone
       screen_state: system-info-sections-collapsed
-      alt: The System information screen with its folded sections Device, OS, App, Hardware, Cameras, Battery, Memory, Storage, Network and Display, and the Copy, Save and Share buttons
+      alt: The System information screen with its folded sections in two columns, each with its own copy button, and the menu button in the top bar
       caption: "System information, section by section."
       title: "Screenshot: System information"
       desc: System information full screen opened from the programs menu, all sections folded, portrait.
@@ -39,7 +39,7 @@ steps:
     id: read-report
     title: Read the report
     text: |
-      The report is split into sections you fold and unfold with a tap: **Device**, **User**, **OS**, **App**, **Hardware**, **Cameras**, **Battery**, **Memory**, **Storage**, **Network**, **Display**, **Locale**, **Time**, **System** and **Benchmarks**.
+      The report is split into sections you fold and unfold with a tap: **Device**, **User**, **OS**, **App**, **Hardware**, **Sensors**, **Cameras**, **Media & Audio**, **Battery**, **Memory**, **Storage**, **Network**, **Display**, **Locale**, **Time**, **System** and **Benchmarks**.
 
       - **Cameras** lists every camera of the phone, including the separate lenses hidden behind one camera, with the direction it faces, the focal length, the sensor size, the zoom range and the **Active sensor area** - the part of the sensor a picture is really taken from. More about lenses: [Lenses, zoom, shooting profiles and camera settings](page:capture.camera-lenses-zoom-and-profiles).
       - **App** shows the app version and the build.
@@ -57,13 +57,13 @@ steps:
     id: copy-save-share
     title: Copy, save or share the whole report
     text: |
-      At the bottom of the full screen:
+      From the toolbar overflow menu:
 
       - **Copy** puts the whole report on the clipboard, ready to paste into a message.
       - **Save** writes it as a text file into your Downloads folder, named with the date and time.
       - **Share** opens the Android share menu with the report.
 
-      In the **About system** window from Settings, private values - the app signature, local network addresses, storage paths - are hidden. **Copy full report** includes them, but first asks: **Copy full report?** **The copy will include sensitive values (signature hash, local addresses, mount paths). Continue?**
+      In the noLegal edition, sensitive extended fields - the app signature hash, local network details, mount paths - are masked as `[REDACTED]` on screen and in **Copy**, **Save** and **Share**. The same menu adds **Copy full report**, which asks first: **Copy full report?** **The copy will include sensitive values (signature hash, local addresses, mount paths). Continue?**
   - number: 4
     id: version
     title: Find out exactly which build you have

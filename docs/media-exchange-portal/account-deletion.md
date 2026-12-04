@@ -1,13 +1,15 @@
 ---
 layout: doc
-title: "How to delete an account"
+title: "Media Exchange Server: How to delete an account"
 description: "How to delete your account on an exchange server of Fast Media Sorter & Organizer: in the app, or without it by asking whoever runs the server - what is erased at once, what stays, and what to do when the phone is lost."
 category: "Media exchange"
 permalink: /docs/media-exchange-portal/account-deletion.html
 ---
-<sub class="doc-stamp">26.10.22 01:29</sub>
+<sub class="doc-stamp">26.11.26 11:06</sub>
 
 # How to delete an account
+
+<img src="exchange-mark/full-256.png" alt="Media Exchange Server" width="128">
 
 This page is about the exchange server account you made with the app **Fast Media Sorter & Organizer** for Android, published by its developer **SerZhyAle**. The account lives on an exchange server - the one you run, or the one a person you know runs for you. The developer runs no server, so the account is deleted on that server, by you in the app or by whoever runs it.
 

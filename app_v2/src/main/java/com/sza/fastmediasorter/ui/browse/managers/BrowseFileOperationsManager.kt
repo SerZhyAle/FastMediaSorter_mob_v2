@@ -410,7 +410,6 @@ class BrowseFileOperationsManager(
         skippedNames: List<String>,
         undoOffered: Boolean,
     ) {
-        Timber.d("S4719: terminal done message undoOffered=$undoOffered skipped=$skippedCount")
         val base = TransferDoneMessage.format(context, operationType, processedCount)
         if (skippedCount > 0) {
             val text = TransferSkipSummary.append(context, base, skippedCount, skippedNames)
@@ -650,7 +649,6 @@ class BrowseFileOperationsManager(
                     timestamp = System.currentTimeMillis()
                 )
                 callbacks.saveUndoOperation(undoOp)
-                Timber.d("S4719: path operation done undoOffered=${undoOffered(undoOp)}")
                 showDoneToast(
                     TransferDoneMessage.format(context, operationType, result.processedCount),
                     result,

@@ -70,7 +70,8 @@ internal suspend fun VideoPlayerManager.playFtpVideo(
         useCloudDefaults = false,
         isAudio = isAudio,
         useNetworkAudioDefaults = isAudio,
-        tag = "ftp"
+        tag = "ftp",
+        multiplier = prefetchCacheMultiplier
     )
 
     val audioAttributes = AudioAttributes.Builder()

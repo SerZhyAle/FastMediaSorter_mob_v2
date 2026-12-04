@@ -25,7 +25,6 @@
     <string name="game_move_up">बढ़ाना</string>
     <string name="game_new_game">नया खेल</string>
     <string name="game_next_level">अगला स्तर</string>
-    <string name="game_reset">रीसेट करें</string>
     <string name="game_restart_level">पुनः आरंभ स्तर</string>
     <string name="game_score">स्कोर: %1$d</string>
     <string name="game_settings_help_message">यह एक स्थानीय बारी-आधारित पहेली को सक्षम बनाता है। जब तक आप इसे चालू नहीं करते, गेम बंद रहता है।</string>

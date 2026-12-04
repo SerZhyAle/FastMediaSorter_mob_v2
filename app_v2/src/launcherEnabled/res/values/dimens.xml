@@ -50,9 +50,22 @@
          the largest that keeps the header readable. -->
     <dimen name="launcher_gadget_action_size">40dp</dimen>
 
+    <!-- S5011: the now-playing row's top and bottom padding. A dimen because the layout draws it and
+         AudioNowPlayingGadget subtracts it from the cell height to decide what fits; a literal in each
+         place would let the two drift apart. -->
+    <dimen name="launcher_now_playing_padding_vertical">4dp</dimen>
+
     <!-- S0404: the remove badge on a cell in edit mode. Small on purpose - it overlays the cell's own
-         content, and the cell can be as little as ~63dp across at the highest density factor. -->
+         content, and the cell can be as little as ~63dp across at the highest density factor.
+         S5193: for a desktop cell this is the glyph edge of its edit controls; their hit bounds are the
+         target dimens below. S5206: for the taskbar unpin indicator it is the glyph edge too, while the
+         whole taskbar icon slot (52x56 dp / 56x52 dp) is the edit-mode unpin target. -->
     <dimen name="launcher_edit_badge_size">24dp</dimen>
+
+    <!-- S5193: hit edge of a cell's edit control, and the compact floor of the dense grid (densities 1.25
+         and 1.5), declared in docs/ui/PHONE_SIZE_PROFILE.md. -->
+    <dimen name="launcher_edit_target_size">48dp</dimen>
+    <dimen name="launcher_edit_target_size_compact">32dp</dimen>
 
     <!-- S0427: floor width of the quick-actions popup. A desktop cell can be ~63dp across, and a popup
          that narrow would ellipsize every action label to two words. -->

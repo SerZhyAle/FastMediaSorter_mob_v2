@@ -6,6 +6,7 @@ import android.os.Looper
 import android.os.SystemClock
 import androidx.core.view.isVisible
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -22,7 +23,9 @@ import androidx.media3.extractor.metadata.icy.IcyInfo
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.playback.NowPlayingMetadata
 import com.sza.fastmediasorter.core.playback.RadioStreamBufferConfig
+import com.sza.fastmediasorter.core.playback.RadioTrackInfoWatch
 import com.sza.fastmediasorter.core.playback.StreamPlaybackFailureReader
+import com.sza.fastmediasorter.core.playback.expectsRadioTrackInfo
 import com.sza.fastmediasorter.core.playback.resilience.StreamEndedOutcome
 import com.sza.fastmediasorter.core.playback.resilience.StreamEndedRule
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureReason
@@ -91,8 +94,14 @@ class StreamInlineAudioManager(
     // start, the tolerance timer is the 15 s bound to the dialog, whatever the station did on earlier days.
     private var readySincePrepare = false
     private var noSignalVisible = false
+
+    // True from a start or resume until the first audio: without it the row shows no marker during a slow
+    // first connect, which reads as playback.
+    private var connecting = false
     private val toleranceRunnable = Runnable { handleToleranceTimeout() }
     private val retryRunnable = Runnable { retryLocalPlayback() }
+
+    private val trackInfoWatch = RadioTrackInfoWatch(lifecycleOwner.lifecycleScope) { renderTitle() }
 
     // Audio-sink starvation never surfaces as a state change or error, so radio stutters in the
     // OFF-mode (in-app) player were invisible to logging. Underruns are the ground truth for them.
@@ -116,6 +125,8 @@ class StreamInlineAudioManager(
             // S0593: first transition to actually-playing = the stream works here -> record OK once.
             if (isPlaying) {
                 markPlaybackHealthy()
+                clearConnecting()
+                armTrackInfoWatch()
                 reportSuccessfulPlayback()
                 callbacks.onPlaybackStateChanged(currentSource, true)
             }
@@ -142,7 +153,7 @@ class StreamInlineAudioManager(
             for (i in 0 until metadata.length()) {
                 val entry = metadata.get(i)
                 if (entry is IcyInfo) {
-                    nowPlaying.value = entry.title?.takeIf { it.isNotBlank() }?.let(NowPlayingMetadata::parse)
+                    publishTrack(entry.title?.takeIf { it.isNotBlank() }?.let(NowPlayingMetadata::parse))
                 }
             }
         }
@@ -153,11 +164,13 @@ class StreamInlineAudioManager(
             // from the station name; the pre-track state (title still == station) renders station-only.
             if (!usingService) return
             val title = mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() }
-            nowPlaying.value = if (title != null && title != currentSource?.title) {
-                NowPlayingMetadata(mediaMetadata.artist?.toString()?.takeIf { it.isNotBlank() }, title)
-            } else {
-                null
-            }
+            publishTrack(
+                if (title != null && title != currentSource?.title) {
+                    NowPlayingMetadata(mediaMetadata.artist?.toString()?.takeIf { it.isNotBlank() }, title)
+                } else {
+                    null
+                }
+            )
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -250,6 +263,7 @@ class StreamInlineAudioManager(
         readySincePrepare = false
         retryPolicy.onStreamStarted(SystemClock.elapsedRealtime())
         noSignalVisible = false
+        connecting = true
         scheduleToleranceTimeout()
         nowPlaying.value = null
         showBar()
@@ -269,6 +283,12 @@ class StreamInlineAudioManager(
                 }
                 player = startedPlayer
                 startedPlayer.addListener(playerListener)
+                // A player already playing when the listener attaches emits no onIsPlayingChanged, so the
+                // marker would otherwise stay until the user stops the stream.
+                if (startedPlayer.isPlaying) {
+                    clearConnecting()
+                    armTrackInfoWatch()
+                }
                 // Paused during the connect window: keep the item for resume, but play nothing.
                 if (paused) quiesceKeepingItem(startedPlayer)
             }
@@ -328,12 +348,13 @@ class StreamInlineAudioManager(
         // S4609: from here the service alone answers a lost link or a refusal of this broadcast.
         currentSource?.url?.takeIf { usingService && BroadcastPlaybackSessions.forUrl(it) != null }
             ?.let(BroadcastPlaybackSessions::markLeftToService)
-        Timber.d("S4609: screen left, broadcast handed to the service=${usingService && currentSource != null}")
         player?.removeListener(playerListener)
         player = null
         usingService = false
         currentSource = null
         updatePaused(false)
+        connecting = false
+        trackInfoWatch.reset()
         nowPlaying.value = null
         callbacks.onPlayingChanged(null)
         views.miniControl.isVisible = false
@@ -358,7 +379,9 @@ class StreamInlineAudioManager(
         usingService = false
         currentSource = null
         updatePaused(false)
+        connecting = false
         countPlay = true
+        trackInfoWatch.reset()
         nowPlaying.value = null
         callbacks.onPlayingChanged(null)
         renderButton()
@@ -388,7 +411,7 @@ class StreamInlineAudioManager(
             player = null
         }
         updatePaused(true)
-        Timber.d("S4615: paused service=$usingService")
+        trackInfoWatch.reset()
         // A paused station is not resumed after a restart, as a pause from the notification is not either.
         callbacks.onPlaybackStateChanged(null, false)
         renderTitle()
@@ -403,16 +426,18 @@ class StreamInlineAudioManager(
             return
         }
         updatePaused(false)
-        Timber.d("S4615: resume on the service player at the live edge")
         successReported = false
         countPlay = false
         readySincePrepare = false
+        // The resumed item keeps its metadata, so the service repeats no title the bar already shows.
+        trackInfoWatch.onTrack(nowPlaying.value != null)
         retryPolicy.onStreamStarted(SystemClock.elapsedRealtime())
         scheduleToleranceTimeout()
         // The default position of a live item is its live edge, so the listener hears the station now.
         servicePlayer.seekToDefaultPosition()
         servicePlayer.prepare()
         servicePlayer.playWhenReady = true
+        connecting = true
         renderTitle()
         renderButton()
     }
@@ -457,6 +482,16 @@ class StreamInlineAudioManager(
     private fun isCountedByService(source: StreamSourceEntity): Boolean =
         usingService && BroadcastPlaybackSessions.forUrl(source.url) == null
 
+    private fun publishTrack(track: NowPlayingMetadata?) {
+        trackInfoWatch.onTrack(track != null)
+        nowPlaying.value = track
+    }
+
+    private fun armTrackInfoWatch() {
+        val url = currentSource?.url ?: return
+        if (player?.expectsRadioTrackInfo(url) == true) trackInfoWatch.onAudioFlowing()
+    }
+
     private fun renderTitle() {
         // S1142: single-string `station - Artist - Title` via the shared formatter (ADR-3/ADR-5); the
         // formatter reuses S0691's `Name (Name)` dedup so the mini-control matches the list/grid rendering.
@@ -465,10 +500,19 @@ class StreamInlineAudioManager(
         val marker = when {
             paused -> R.string.streams_paused
             noSignalVisible -> R.string.streams_no_signal
+            connecting -> R.string.streams_connecting
+            trackInfoWatch.isUnavailable && nowPlaying.value == null -> R.string.streams_no_track_info
             else -> null
         }
         views.titleView.text = marker?.let { "$displayTitle - [${views.miniControl.context.getString(it)}]" }
             ?: displayTitle
+    }
+
+    // Renders only on a real flip: isPlaying toggles on every re-buffer, and the title rebuild is not free.
+    private fun clearConnecting() {
+        if (!connecting) return
+        connecting = false
+        renderTitle()
     }
 
     /**
@@ -494,7 +538,6 @@ class StreamInlineAudioManager(
         renderTitle()
         val source = currentSource ?: return
         callbacks.onPlaybackStarted(source)
-        Timber.d("S4615: playback started counted=${countPlay && !isCountedByService(source)} service=$usingService")
         if (countPlay && !isCountedByService(source)) callbacks.onSuccess(source)
     }
 
@@ -602,12 +645,10 @@ class StreamInlineAudioManager(
             hasPlayed = successReported,
             wasLiveOrDurationUnknown = liveWhilePlaying,
         )
-        Timber.d("S4598: inline stream ended outcome=$outcome liveWhilePlaying=$liveWhilePlaying")
         if (outcome != StreamEndedOutcome.RECONNECT) {
             // A finished track has nothing left to pause or resume, so its bar and row would only advertise
             // audio that is gone. A source that never played keeps its tolerance timer, which answers it
             // with the failure dialog that stop() would cancel.
-            Timber.d("S4750: finite track ended played=$successReported service=$usingService")
             if (successReported) stop()
             return
         }

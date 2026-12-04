@@ -7,6 +7,8 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.debug.MemoryEnduranceTracker
+import com.sza.fastmediasorter.core.playback.RadioTrackInfoWatch
+import com.sza.fastmediasorter.core.playback.expectsRadioTrackInfo
 import com.sza.fastmediasorter.databinding.ActivityPlayerUnifiedBinding
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.StereoMode
@@ -39,6 +41,10 @@ class PlayerPlaybackCallbackImpl(
     private val audioEmptyStateControllerProvider: () -> AudioEmptyStateController? = { null },
     private val mediaCapabilities: com.sza.fastmediasorter.core.capability.MediaCapabilities
 ) : VideoPlayerManager.PlayerCallback {
+
+    private val trackInfoWatch = RadioTrackInfoWatch(activity.lifecycleScope) { unavailable ->
+        if (unavailable) showProgramCaption(activity.getString(R.string.streams_no_track_info))
+    }
 
     override fun onPlaybackReady() {
         activity.slideshowResourceAvailabilityManager.onPlaybackReady()
@@ -162,19 +168,32 @@ class PlayerPlaybackCallbackImpl(
      * its own stream starting to play. The reset lives in `VideoPlayerManager.playVideo`.
      */
     override fun onStreamProgramName(name: String?) {
-        val label = binding.streamProgramLabel
         val text = name?.trim().orEmpty()
         if (text.isEmpty()) {
-            label.isVisible = false
+            trackInfoWatch.reset()
+            binding.streamProgramLabel.isVisible = false
             return
         }
+        trackInfoWatch.onTrack(true)
+        showProgramCaption(text)
+    }
+
+    private fun showProgramCaption(text: String) {
+        val label = binding.streamProgramLabel
         label.text = text
         label.isVisible = true
+    }
+
+    private fun armTrackInfoWatch() {
+        val manager = activity._videoPlayerManager ?: return
+        val path = (manager.currentFilePath ?: viewModel.state.value.currentFile?.path)?.takeIf(::isStreamUrl)
+        if (path != null && manager.getPlayer()?.expectsRadioTrackInfo(path) == true) trackInfoWatch.onAudioFlowing()
     }
 
     override fun onPlaybackStateChanged(isPlaying: Boolean) {
         val currentFile = viewModel.state.value.currentFile
         val isAudioFile = currentFile?.type == MediaType.AUDIO
+        if (isPlaying && isAudioFile) armTrackInfoWatch()
         sleepTimerManagerProvider()?.updateVinylState(isPlaying, isAudioFile)
         if (isAudioFile) {
             audioEmptyStateControllerProvider()?.onIsPlayingChanged(isPlaying)

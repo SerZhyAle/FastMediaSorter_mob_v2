@@ -5,7 +5,10 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
 import java.nio.ByteBuffer
+import java.text.ParsePosition
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Locale
 import java.util.TimeZone
 import java.util.zip.CRC32
 
@@ -20,12 +23,13 @@ object PngTimeChunk {
     private const val SIGNATURE_TEXT = "\u0089PNG\r\n\u001A\n"
     private val SIGNATURE = SIGNATURE_TEXT.toByteArray(Charsets.ISO_8859_1)
     private const val IHDR = "IHDR"
-    private const val TIME = "tIME"
     private const val LENGTH_SIZE = 4
     private const val TYPE_SIZE = 4
     private const val CRC_SIZE = 4
-    private const val TIME_DATA_SIZE = 7
     private const val PNG_QUALITY = 100
+
+    internal const val TYPE = "tIME"
+    internal const val DATA_SIZE = 7
 
     /** Encodes [bitmap] as PNG and writes it to [output] with a `tIME` chunk for [timestampMillis]. */
     fun writePng(bitmap: Bitmap, timestampMillis: Long, output: OutputStream) {
@@ -67,10 +71,23 @@ object PngTimeChunk {
         return end.toInt()
     }
 
-    private fun buildTimeChunk(timestampMillis: Long, timeZone: TimeZone): ByteArray {
+    /**
+     * The `tIME` data for an EXIF `yyyy:MM:dd HH:mm:ss` value, field for field: both carriers hold local
+     * wall-clock time. Null when [dateTime] is not in that form or names no real moment.
+     */
+    fun timeDataOfExif(dateTime: String): ByteArray? {
+        // Parsed and read back in one zone without DST, so no wall-clock value is shifted or refused.
+        val zone = TimeZone.getTimeZone("UTC")
+        val parser = SimpleDateFormat(ExifTimeWriter.EXIF_DATETIME_PATTERN, Locale.US).apply {
+            timeZone = zone
+            isLenient = false
+        }
+        return parser.parse(dateTime, ParsePosition(0))?.let { timeData(it.time, zone) }
+    }
+
+    private fun timeData(timestampMillis: Long, timeZone: TimeZone): ByteArray {
         val calendar = Calendar.getInstance(timeZone).apply { timeInMillis = timestampMillis }
-        val typeBytes = TIME.toByteArray(Charsets.US_ASCII)
-        val data = ByteBuffer.allocate(TIME_DATA_SIZE)
+        return ByteBuffer.allocate(DATA_SIZE)
             .putShort(calendar.get(Calendar.YEAR).toShort())
             .put((calendar.get(Calendar.MONTH) + 1).toByte())
             .put(calendar.get(Calendar.DAY_OF_MONTH).toByte())
@@ -78,12 +95,17 @@ object PngTimeChunk {
             .put(calendar.get(Calendar.MINUTE).toByte())
             .put(calendar.get(Calendar.SECOND).toByte())
             .array()
+    }
+
+    private fun buildTimeChunk(timestampMillis: Long, timeZone: TimeZone): ByteArray {
+        val typeBytes = TYPE.toByteArray(Charsets.US_ASCII)
+        val data = timeData(timestampMillis, timeZone)
         val crc = CRC32().apply {
             update(typeBytes)
             update(data)
         }
-        return ByteBuffer.allocate(LENGTH_SIZE + TYPE_SIZE + TIME_DATA_SIZE + CRC_SIZE)
-            .putInt(TIME_DATA_SIZE)
+        return ByteBuffer.allocate(LENGTH_SIZE + TYPE_SIZE + DATA_SIZE + CRC_SIZE)
+            .putInt(DATA_SIZE)
             .put(typeBytes)
             .put(data)
             .putInt(crc.value.toInt())

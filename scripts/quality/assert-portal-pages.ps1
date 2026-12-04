@@ -37,6 +37,8 @@
       1  at least one finding (each is named)
       2  could not verify: the manifest is missing or malformed, the portal or the renderer is missing, or
          the renderer refused its own input
+      3  advisory: only stale translations were found, which belong to the release rather than to this
+         change (CHECK-VERDICT rule 2.1); -Strict makes them findings
 #>
 [CmdletBinding()]
 param(
@@ -197,6 +199,6 @@ if ($findings.Count -gt 0) {
     exit 1
 }
 foreach ($advisory in $freshnessAdvisories) { if (-not $Quiet) { Write-Host "  advisory: $advisory" -ForegroundColor Yellow } }
-if ($freshnessAdvisories.Count -gt 0) { Write-Host "assert-portal-pages: PASS WITH ADVISORIES ($($freshnessAdvisories.Count) stale translation(s); fatal with -Strict, the release scope)" -ForegroundColor Yellow; exit 0 }
+if ($freshnessAdvisories.Count -gt 0) { Write-Host "assert-portal-pages: PASS WITH ADVISORIES ($($freshnessAdvisories.Count) stale translation(s); fatal with -Strict, the release scope)" -ForegroundColor Yellow; exit 3 }
 Write-Host "assert-portal-pages: PASS (dimension: $Dimension, $($sectionPages.Count) section(s) x $($languages.Count) language(s))" -ForegroundColor Green
 exit 0

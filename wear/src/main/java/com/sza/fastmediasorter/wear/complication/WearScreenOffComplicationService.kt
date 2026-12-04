@@ -1,62 +1,71 @@
 package com.sza.fastmediasorter.wear.complication
 
-import android.app.PendingIntent
-import android.content.Intent
 import android.graphics.drawable.Icon
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.data.MonochromaticImage
 import androidx.wear.watchface.complications.data.MonochromaticImageComplicationData
+import androidx.wear.watchface.complications.data.NoDataComplicationData
 import androidx.wear.watchface.complications.data.PlainComplicationText
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
-import androidx.wear.watchface.complications.datasource.SuspendingComplicationDataSourceService
-import com.sza.fastmediasorter.wear.MainActivity
 import com.sza.fastmediasorter.wear.R
-import com.sza.fastmediasorter.wear.domain.model.markWearScreenOffRequest
+import dagger.hilt.android.AndroidEntryPoint
 
 /**
- * S4018: a glyph-only button whose tap opens the watch app under its dark sheet.
+ * S4018 / S4944: the provider the product face bound to its top-right zone before that zone got
+ * [WearFaceSlot6ComplicationService] as its default.
  *
- * The product face binds it to its top-right slot. The data never changes, so it reads nothing and
- * needs no injection; only the tap carries meaning.
+ * The watch keeps a face instance's bindings and applies a slot's DefaultProviderPolicy only when the
+ * face is chosen afresh, so every face already in use stays bound here. Serving the phone's top-right
+ * (slot 6) choice from this component is the only way that choice reaches such a face; slot 6 defaults
+ * to Screen off, so a face nobody reconfigured looks as before. Such a face asks for the icon-only type,
+ * which gets the chosen option's glyph and tap.
  */
-class WearScreenOffComplicationService : SuspendingComplicationDataSourceService() {
+@AndroidEntryPoint
+class WearScreenOffComplicationService : BaseWearFaceSlotComplicationService() {
 
-    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
-        return dataFor(request.complicationType, tapIntent())
+    override val slot: Int = TOP_RIGHT_SLOT
+
+    override val tapRequestCode: Int = REQUEST_CODE
+
+    override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
+        if (request.complicationType != ComplicationType.MONOCHROMATIC_IMAGE) {
+            return super.onComplicationRequest(request)
+        }
+        return iconOnly(slotShortText())
     }
 
-    override fun getPreviewData(type: ComplicationType): ComplicationData? = dataFor(type, tapIntent = null)
+    override fun getPreviewData(type: ComplicationType): ComplicationData? {
+        if (type == ComplicationType.MONOCHROMATIC_IMAGE) return screenOffPreview()
+        return super.getPreviewData(type)
+    }
 
-    private fun dataFor(type: ComplicationType, tapIntent: PendingIntent?): ComplicationData? {
-        val icon = Icon.createWithResource(this, R.drawable.ic_night_mode)
-        val image = MonochromaticImage.Builder(icon).setAmbientImage(icon).build()
-        val description = PlainComplicationText.Builder(getString(R.string.wear_screen_off)).build()
-        return when (type) {
-            ComplicationType.MONOCHROMATIC_IMAGE ->
-                MonochromaticImageComplicationData.Builder(image, description)
-                    .setTapAction(tapIntent)
-                    .build()
-            // An empty text is the glyph-only form the product face already draws for a shortcut.
-            ComplicationType.SHORT_TEXT ->
-                ShortTextComplicationData.Builder(PlainComplicationText.Builder("").build(), description)
-                    .setMonochromaticImage(image)
-                    .setTapAction(tapIntent)
-                    .build()
-            else -> null
+    // The face keeps the type it bound with, so a value such as the battery level has no field here and
+    // stays in the description only. A choice that draws nothing empties the zone as it does elsewhere.
+    private fun iconOnly(data: ComplicationData): ComplicationData {
+        val choice = data as? ShortTextComplicationData
+        val image = choice?.monochromaticImage
+        val description = choice?.contentDescription
+        return if (choice == null || image == null || description == null) {
+            NoDataComplicationData()
+        } else {
+            MonochromaticImageComplicationData.Builder(image, description)
+                .setTapAction(choice.tapAction)
+                .build()
         }
     }
 
-    private fun tapIntent(): PendingIntent = PendingIntent.getActivity(
-        this,
-        REQUEST_CODE,
-        Intent(this, MainActivity::class.java).markWearScreenOffRequest(),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-    )
+    private fun screenOffPreview(): ComplicationData {
+        val icon = Icon.createWithResource(this, R.drawable.ic_night_mode)
+        val image = MonochromaticImage.Builder(icon).setAmbientImage(icon).build()
+        val description = PlainComplicationText.Builder(getString(R.string.wear_screen_off)).build()
+        return MonochromaticImageComplicationData.Builder(image, description).build()
+    }
 
-    private companion object {
-        // Clear of the stand-alone providers' 0..2 and the face slots' 355801..355804.
+    companion object {
+        // Clear of the stand-alone providers' 0..2 and the face slots' 355801..355806.
         const val REQUEST_CODE = 4018_00
+        private const val TOP_RIGHT_SLOT = 6
     }
 }

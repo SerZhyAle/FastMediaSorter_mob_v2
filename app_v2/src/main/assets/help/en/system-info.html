@@ -7,7 +7,6 @@
 <meta name="color-scheme" content="light dark">
 <title>Help - System information</title>
 <link rel="stylesheet" href="../help.css">
-<link rel="icon" type="image/png" href="../img/product-mark.png">
 </head>
 <body class="help">
 <main class="container">
@@ -15,8 +14,10 @@
 <a href="index.html">Help index</a><span class="sep" aria-hidden="true">/</span><span>System information</span>
 </nav>
 <header class="hero">
-<img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter">
+<div class="title-line">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../img/product-mark-dark.png"><img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter &amp; Organizer"></picture>
 <h1>System information</h1>
+</div>
 </header>
 <h2>What this is for</h2>
 <p class="lead">A readable report about your phone and about this app: the device, Android version, battery, memory, storage, network, display and more. You can search it, copy a single value or the whole report, save it to a file or send it, which is what a person helping you with a problem usually asks for.</p>
@@ -36,7 +37,7 @@
 <div class="elements">
 <h3>Title bar</h3>
 <details class="el" id="back">
-<summary><span class="mk">1</span><span><span class="name">Back arrow</span><span class="one">Leaves the screen and returns to where you came from.</span></span></summary>
+<summary><span class="mk">1</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z" fill="currentColor"/></svg>Back arrow</span><span class="one">Leaves the screen and returns to where you came from.</span></span></summary>
 <div class="full">
 <p>The title bar names the screen, System information, and the arrow in front of it takes you back, for example to the programs menu or to Settings. Nothing is lost: the report is gathered again the next time you open the screen.</p>
 </div>
@@ -45,13 +46,16 @@
 <details class="el" id="copy-report">
 <summary><span class="mk">2</span><span><span class="name">Copy</span><span class="one">Copies the whole report to the clipboard as plain text.</span></span></summary>
 <div class="full">
-<p>Use it to paste the report into a chat or an email. The text lists the groups in the order of the screen, including those that are collapsed or hidden by a search. It holds every value the screen can show, so read it through before you paste it into a public place.</p>
+<p>Use it to paste the report into a chat or an email. The text lists the groups in the order of the screen, including those that are collapsed or hidden by a search. Local IPv4 and IPv6 addresses, DNS servers, the device name and the user name are masked as [REDACTED] on screen and in Copy, Save and Share in every edition. In the noLegal edition more sensitive values (signature, APK layout, mount points, network interfaces, Wi-Fi, Bluetooth and SIM) are masked the same way. When anything is masked, the menu adds Copy full report, which asks for confirmation before copying the unmasked values.</p>
 </div>
 </details>
 <details class="el" id="save-report">
 <summary><span class="mk">3</span><span><span class="name">Save</span><span class="one">Writes the whole report to a text file in your Downloads folder.</span></span></summary>
 <div class="full">
 <p>The file is named fms_system_info plus the date and time, and a message tells you where it went. If the file cannot be written, a message says so and nothing is saved. Use it when you want to attach the report to a message rather than paste it.</p>
+<dl class="facts">
+<dt>Shortcut</dt><dd><kbd>Ctrl</kbd> + <kbd>S</kbd></dd>
+</dl>
 </div>
 </details>
 <details class="el" id="expand-collapse">
@@ -71,6 +75,9 @@
 <summary><span class="mk">6</span><span><span class="name">Search system parameters..</span><span class="one">Narrows the report to the parameters that match what you type.</span></span></summary>
 <div class="full">
 <p>It looks in the names of the groups, the names of the values and the values themselves, ignoring upper and lower case. The groups with a match open for the time being, without changing what you left open. If nothing matches, the list says so. Clear the field to get your groups back.</p>
+<dl class="facts">
+<dt>Shortcut</dt><dd><kbd>Ctrl</kbd> + <kbd>F</kbd></dd>
+</dl>
 </div>
 </details>
 <details class="el" id="groups">
@@ -92,7 +99,7 @@
 <li><a href="index.html"><b>Help index</b></a></li>
 </ul>
 <footer class="help-foot">
-<span>Fast Media Sorter, 2026-11-24</span>
+<span>Fast Media Sorter &amp; Organizer</span>
 <a href="index.html">Help index</a>
 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">Ask a question or report a problem</a>
 </footer>

@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.usecase.apps
 
 import com.sza.fastmediasorter.domain.model.launcher.AppCategory
 import com.sza.fastmediasorter.domain.model.launcher.AppCategoryCatalog
+import com.sza.fastmediasorter.domain.model.launcher.AppCategoryColor
 import com.sza.fastmediasorter.domain.repository.AppCategoryRepository
 import java.util.UUID
 import javax.inject.Inject
@@ -11,12 +12,13 @@ import javax.inject.Inject
  *
  * A name the user already has, in any letter case, returns that category instead of a twin. The new
  * category stays in the catalog while empty, so it can be chosen for an app later (strategic §3.1).
+ * S4976: it is born with [color], or with a random colour no other group uses yet when none is chosen.
  */
 class CreateAppCategoryUseCase @Inject constructor(
     private val repository: AppCategoryRepository,
 ) {
 
-    suspend operator fun invoke(name: String): Result<String> {
+    suspend operator fun invoke(name: String, color: AppCategoryColor? = null): Result<String> {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) return Result.failure(IllegalArgumentException("A category name is blank"))
         var id = ""
@@ -30,6 +32,7 @@ class CreateAppCategoryUseCase @Inject constructor(
                     id = AppCategoryCatalog.USER_CATEGORY_ID_PREFIX + UUID.randomUUID(),
                     name = trimmed,
                     systemCategory = null,
+                    color = color ?: AppCategoryColor.pickRandom(catalog.usedColors()),
                 )
                 id = created.id
                 catalog.copy(

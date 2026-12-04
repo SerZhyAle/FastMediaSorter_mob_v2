@@ -31,7 +31,7 @@ steps:
       shot_id: wear.programs-grid-home-row
       device_profile: watch
       screen_state: wear-programs-grid-and-home-row
-      alt: The watch Programs grid showing Calculator, Network Monitor, Mini-game and other program icons, each in its own accent color, above a home screen row that opens the last program used
+      alt: The watch home screen with the Programs section and, next to it, a Mini-game shortcut that opens the last program used
       caption: "The Programs grid and the last-used shortcut on the home row."
       title: "Screenshot: Programs grid"
       desc: Round watch, Programs grid open, icons in matching accent colors, home row beneath showing the most recently opened program.
@@ -48,8 +48,8 @@ steps:
       shot_id: wear.calculator-keypad
       device_profile: watch
       screen_state: wear-calculator-keypad-result-copied
-      alt: The watch Calculator with a full-size keypad, a right-aligned running value and a confirmation that the result was copied to the clipboard
-      caption: "The watch Calculator, result copied to the clipboard."
+      alt: The watch Calculator with a full-size keypad and the current value at the top, with the pending operation beside it
+      caption: "The watch Calculator with its full-size keypad."
       title: "Screenshot: Calculator"
       desc: Round watch, Calculator keypad open first row, running value shown, copy confirmation visible.
   - number: 3
@@ -63,8 +63,8 @@ steps:
       shot_id: wear.mini-game-board
       device_profile: watch
       screen_state: wear-mini-game-board-in-play-menu
-      alt: The watch Mini-game board filling the round display with score, level and turn count around it, and the in-play menu offering skip turn, restart level and exit
-      caption: "The Mini-game board, sized to the round display, with its in-play menu open."
+      alt: The watch Mini-game board filling the round display, with score, level and turn count below it
+      caption: "The Mini-game board, sized to the round display."
       title: "Screenshot: Mini-game"
       desc: Round watch, Mini-game board full size, band of counters around it, long-press menu overlay visible.
   - number: 4
@@ -76,8 +76,8 @@ steps:
       shot_id: wear.stopwatch-multi-participant
       device_profile: watch
       screen_state: wear-stopwatch-two-participants-running
-      alt: The watch Stopwatch running two independent timings side by side, each with its own Start, Lap and Stop buttons
-      caption: "Two timings running side by side in Stopwatch."
+      alt: The watch Stopwatch with two independent timers one above the other, the first running with Lap and Stop, the second waiting with Start and Reset
+      caption: "Two independent timings in Stopwatch."
       title: "Screenshot: Stopwatch"
       desc: Round watch, Stopwatch screen, two participants running, per-participant Start/Lap/Stop buttons visible.
   - number: 5
@@ -110,7 +110,7 @@ steps:
       shot_id: wear.voice-recorder-notes-list
       device_profile: watch
       screen_state: wear-voice-recorder-my-notes-list
-      alt: The watch Voice recorder My notes list with recorded notes, their titles built from the recording time and their sending status
+      alt: The watch Voice notes list with two notes titled by their recording time, each with its length and a Waiting for the phone status
       caption: "My notes in Voice recorder, each note showing whether it reached the phone."
       title: "Screenshot: Voice recorder"
       desc: Round watch, Voice recorder, My notes list, several notes with sent/waiting status shown.
@@ -142,8 +142,8 @@ steps:
       shot_id: wear.system-info-report
       device_profile: watch
       screen_state: wear-system-info-two-column-headings-cloud
-      alt: The watch System information screen with collapsed group headings in a wrapping row and a two-field-per-row report below
-      caption: "System information, headings wrapped, two facts to a row."
+      alt: The watch System information screen with the Device group open as a report of two fields per row
+      caption: "System information, two facts to a row."
       title: "Screenshot: System information"
       desc: Round watch, System information, collapsed headings cloud at top, Device and App sections expanded below.
   - number: 9
@@ -198,7 +198,7 @@ steps:
       shot_id: wear.clipboard-screen
       device_profile: watch
       screen_state: wear-clipboard-text-sent-to-phone
-      alt: The watch Clipboard screen showing the held text and a confirmation that the phone took it
+      alt: The watch Clipboard screen showing the held text, with Send to phone and Open in.. actions below it
       caption: "Sending the watch clipboard to the phone."
       title: "Screenshot: Clipboard"
       desc: Round watch, Clipboard screen, held text visible, sent-to-phone confirmation shown.
@@ -240,6 +240,6 @@ next_recipes:
     description: The Wear Companion window these Send to phone and Clipboard actions land in.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.01 13:02</sub>
 
 The watch's [programs](term:program) turn the wrist into a small toolbox - a [calculator](term:calculator), a [Network Monitor](term:network-monitor), a mini-game, a stopwatch, a water flashlight, a voice recorder, System information, Tourist, Phone camera, Clipboard and an on-request [screenshot](term:screenshot) - each reachable straight from the watch, with or without the phone nearby.

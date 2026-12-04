@@ -9,12 +9,14 @@ import com.sza.fastmediasorter.wear.domain.playback.WearStreamFailure
 import com.sza.fastmediasorter.wear.domain.usecase.WalkWearBroadcastEndpointsUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
 /**
@@ -29,13 +31,21 @@ import timber.log.Timber
 class BroadcastEndpointWalkManager(
     private val scope: CoroutineScope,
     private val walkEndpoints: WalkWearBroadcastEndpointsUseCase,
-    networkChannel: Flow<WearNetworkChannel>,
+    private val networkChannel: StateFlow<WearNetworkChannel>,
     private val reconnectRoute: () -> WearBroadcastRoute?,
     private val onMoved: suspend (WearBroadcastPlayback.Playable) -> Unit,
     private val onExhausted: (WearStreamFailure) -> Unit,
 ) {
 
     private var job: Job? = null
+
+    /**
+     * The broadcast whose one after-end reconnect is spent (LIVE-BROADCAST item U). Callers keep `afterPlay` true
+     * until the failure screen shows, so without this a producer that answers while its stream cannot play would
+     * cycle question - resolve - player error forever. Read and written on the main thread only: every owner's
+     * scope runs on Main, and [markPlayed] comes from a player listener.
+     */
+    private var afterEndSpentFor: String? = null
 
     init {
         // A link lost on the way is not a change: the kind the watch lands on is compared with the kind it left, so
@@ -63,16 +73,30 @@ class BroadcastEndpointWalkManager(
     fun walk(route: WearBroadcastRoute, fromTop: Boolean, failure: WearStreamFailure, afterPlay: Boolean = false) {
         job?.cancel()
         job = scope.launch {
-            val next = walkEndpoints(route, fromTop)
+            val next = walkEndpoints(route, fromTop || awaitLinkReturned())
             when {
                 next != null -> onMoved(next)
-                afterPlay -> askAfterEnd(route, failure)
+                afterPlay && afterEndSpentFor != route.record.broadcastId -> askAfterEnd(route, failure)
                 else -> {
                     Timber.i("BroadcastEndpointWalkManager: no endpoint after %s plays", route)
                     onExhausted(failure)
                 }
             }
         }
+    }
+
+    /**
+     * S4902: while the watch's own link is down every endpoint and the after-end question fail with it, so a short
+     * Wi-Fi drop used to exhaust the walk. A link that returns inside the window is a reconnect, which 7.7 starts
+     * from the top; a window that passes with none walks on as before.
+     */
+    private suspend fun awaitLinkReturned(): Boolean {
+        if (networkChannel.value.kind != WearNetworkChannelKind.NONE) return false
+        Timber.i("BroadcastEndpointWalkManager: no network, waiting for the link before walking")
+        val returned = withTimeoutOrNull(LINK_RETURN_WAIT_MS) {
+            networkChannel.first { it.kind != WearNetworkChannelKind.NONE }
+        }
+        return returned != null
     }
 
     private suspend fun askAfterEnd(route: WearBroadcastRoute, failure: WearStreamFailure) {
@@ -82,6 +106,7 @@ class BroadcastEndpointWalkManager(
             WearAfterEndAnswer.ENDED -> onExhausted(WearStreamFailure.ENDED)
             // Answered with a status: resolve from the top once more, with no second question.
             WearAfterEndAnswer.ALIVE -> {
+                afterEndSpentFor = route.record.broadcastId
                 val next = walkEndpoints(route, fromTop = true)
                 if (next != null) onMoved(next) else onExhausted(failure)
             }
@@ -89,7 +114,16 @@ class BroadcastEndpointWalkManager(
         }
     }
 
+    /** The broadcast reached `STATE_READY`: the producer proved alive, so a later end earns its own reconnect. */
+    fun markPlayed() {
+        afterEndSpentFor = null
+    }
+
     fun cancel() {
         job?.cancel()
+    }
+
+    private companion object {
+        const val LINK_RETURN_WAIT_MS = 15_000L
     }
 }

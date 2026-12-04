@@ -3,8 +3,10 @@ package com.sza.fastmediasorter.data.link.streaming
 import android.content.Context
 import com.sza.fastmediasorter.core.log.LinkDownloadTrace
 import com.sza.fastmediasorter.domain.model.link.MediaQualityPreference
+import com.sza.fastmediasorter.domain.model.link.QualityFallback
 import com.sza.fastmediasorter.domain.model.link.StreamingManifest
 import com.sza.fastmediasorter.domain.usecase.link.streaming.PipelineOutcome
+import com.sza.fastmediasorter.domain.usecase.link.streaming.StreamRefusal
 import com.sza.fastmediasorter.domain.usecase.link.streaming.StreamingPipeline
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -22,7 +24,7 @@ import javax.inject.Singleton
  * 4. Remux segments → standard MP4 via [MediaMuxerRemuxer] (sample-copy).
  * 5. Cleanup the session dir on every outcome; only the final MP4, written beside it, survives.
  *
- * Errors are caught and projected to [PipelineOutcome.NetworkError] /
+ * Errors are caught and projected to [PipelineOutcome.NetworkError] / [PipelineOutcome.Refused] /
  * [PipelineOutcome.MuxFailed] / [PipelineOutcome.DrmBlocked]. `CancellationException`
  * always propagates so structured concurrency works.
  */
@@ -58,13 +60,10 @@ class StreamingDownloadStrategy @Inject constructor(
                 // 1. DRM check.
                 drmDetector.isDrmProtected(manifest.manifestUrl) -> PipelineOutcome.DrmBlocked
 
-                // 2. Pre-flight cache space (best-effort; we do not know exact size yet).
-                //    Use a coarse 64 MiB lower bound - short clips fit; longer ones will hit
-                //    a real out-of-space error during download which is also surfaced cleanly.
-                !cacheCleaner.preflightCheck(context.cacheDir, requiredBytes = PRE_FLIGHT_RESERVE) ->
-                    PipelineOutcome.NetworkError(
-                        cause = StreamingDownloadException("insufficient cache space (<64 MiB)"),
-                    )
+                // 2. Pre-flight cache space: the size is unknown yet, so only the reserve is asked for;
+                //    StreamFetchBudget re-checks the free space while the download grows.
+                !cacheCleaner.preflightCheck(context.cacheDir, requiredBytes = StreamFetchBudget.RESERVE_BYTES) ->
+                    PipelineOutcome.Refused(StreamRefusal.NO_SPACE)
 
                 else -> downloadAndRemux(manifest, quality, accountId, sessionDir, outputFile, onProgress)
             }
@@ -72,6 +71,9 @@ class StreamingDownloadStrategy @Inject constructor(
             outcome
         } catch (ce: CancellationException) {
             throw ce
+        } catch (refused: StreamRefusedException) {
+            LinkDownloadTrace.verbose("streaming refused session=$sessionId outcome=${refused.outcome}")
+            refused.outcome
         } catch (t: Throwable) {
             LinkDownloadTrace.verbose(
                 "fallback=streaming-network-error session=$sessionId reason=${t::class.simpleName}"
@@ -101,12 +103,12 @@ class StreamingDownloadStrategy @Inject constructor(
                 "segments=${bundle.segmentFiles.size}",
         )
         return when (val muxed = remuxer.remux(bundle, outputFile)) {
-            is RemuxResult.Success -> PipelineOutcome.Success(file = muxed.file, mime = "video/mp4")
+            is RemuxResult.Success -> PipelineOutcome.Success(
+                file = muxed.file,
+                mime = "video/mp4",
+                qualityFallback = QualityFallback.of(quality, muxed.videoShortSidePx),
+            )
             is RemuxResult.MuxFailed -> PipelineOutcome.MuxFailed(codec = muxed.codec)
         }
-    }
-
-    private companion object {
-        const val PRE_FLIGHT_RESERVE: Long = 64L * 1024L * 1024L
     }
 }

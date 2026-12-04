@@ -72,6 +72,7 @@ import com.sza.fastmediasorter.ui.player.helpers.AudioServiceController
 import com.sza.fastmediasorter.ui.player.helpers.BroadcastStoppedNotifier
 import com.sza.fastmediasorter.ui.player.helpers.NetworkAwareMediaSourceFactory
 import com.sza.fastmediasorter.ui.player.helpers.PositionSaveLoop
+import com.sza.fastmediasorter.ui.player.helpers.ServiceRadioTrackInfoPublisher
 import com.sza.fastmediasorter.ui.player.helpers.createPlaybackRenderersFactory
 import com.sza.fastmediasorter.widget.AudioNowPlayingSnapshotStore
 import dagger.hilt.android.AndroidEntryPoint
@@ -157,6 +158,8 @@ class AudioPlaybackService : MediaSessionService() {
     }
     // Position persistence for SFTP/SMB/FTP/Cloud audio
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val radioTrackInfo =
+        ServiceRadioTrackInfoPublisher(serviceScope, { player }) { getString(R.string.streams_no_track_info) }
     private var positionSaveLoop: PositionSaveLoop? = null
     // Number of tracks skipped in a row due to skippable source errors; reset once a track actually
     // reaches STATE_READY. Bounds the skip loop under REPEAT_MODE_ALL (see S0413 research/03).
@@ -315,9 +318,9 @@ class AudioPlaybackService : MediaSessionService() {
         devices.filter { it.isSink }
             .joinToString(prefix = "[", postfix = "]") { "type=${it.type} name=${it.productName}" }
 
-    // "Player time" accounting: the service lifetime is the audio-open window, so wall-clock accrues
-    // from the first ready track until the service is destroyed, including paused/buffering. A periodic
-    // bank caps the loss to one interval if the process is killed mid-session (e.g. swipe-away). 0 = off.
+    // "Player time" accounting: counts only active playback (isPlaying == true), excluding paused,
+    // buffering, ended, and idle windows. A periodic bank caps the loss to one interval if the
+    // process is killed mid-session (e.g. swipe-away). 0 = off.
     private var listenClockStartMs = 0L
     private val listenBankHandler = Handler(Looper.getMainLooper())
     private val listenBankRunnable = object : Runnable {
@@ -334,6 +337,7 @@ class AudioPlaybackService : MediaSessionService() {
         /** Suppress repeat skip toasts within this window so a run of bad files does not spam (S0413). */
         private const val SKIP_TOAST_DEBOUNCE_MS = 3_000L
         private const val STREAM_OUTCOME_OK = "OK"
+        private const val STREAM_KIND_AUDIO = "AUDIO"
         /** Matches VideoPlayerManager.POSITION_SAVE_INTERVAL_MS (15 s). */
         private const val POSITION_SAVE_INTERVAL_MS = 15_000L
         const val ACTION_WIDGET_COMMAND = "com.sza.fastmediasorter.action.AUDIO_WIDGET_COMMAND"
@@ -455,7 +459,6 @@ class AudioPlaybackService : MediaSessionService() {
                         // New track loaded - cancel auto-stop, start position save loop
                         liveWhilePlaying = isLiveOrDurationUnknown()
                         consecutiveSkipCount = 0
-                        startListenClock()
                         autoStopHandler.removeCallbacks(autoStopRunnable)
                         // S0172: begin periodic save once player is ready
                         startPositionSaving()
@@ -477,7 +480,10 @@ class AudioPlaybackService : MediaSessionService() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 LoggingHelper.recordAudioServicePlayback(isPlaying)
-                if (!isPlaying) {
+                if (isPlaying) {
+                    startListenClock()
+                } else {
+                    stopListenClock()
                     // S0172: persist position on pause so it survives a kill
                     saveCurrentPosition()
                 }
@@ -495,14 +501,25 @@ class AudioPlaybackService : MediaSessionService() {
                 for (i in 0 until metadata.length()) {
                     val entry = metadata.get(i)
                     if (entry is IcyInfo) {
-                        entry.title?.takeIf { it.isNotBlank() }?.let { applyLiveIcyMetadata(it) }
+                        entry.title?.takeIf { it.isNotBlank() }?.let {
+                            radioTrackInfo.onTrack()
+                            applyLiveIcyMetadata(it)
+                        }
                     }
                 }
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                // Multi-item playlists advance (AUTO) or repeat (REPEAT) without STATE_ENDED,
+                // so settleEndedTrack only fires when a non-repeating queue ends.
+                val completedNaturally = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+                    reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
+                if (completedNaturally && !liveWhilePlaying) {
+                    statsSink.record(StatsEvent.View(ViewKind.AUDIO))
+                }
                 // S1142: a new station may legitimately repeat a previous track string - forget the last.
                 lastIcyTitle = null
+                radioTrackInfo.reset()
                 val itemUrl = mediaItem?.localConfiguration?.uri?.toString()
                 // S4609: an address swapped in for the same broadcast continues its outage, so its ladder stays.
                 if (broadcastFailover.consumeSwap(itemUrl)) {
@@ -746,10 +763,11 @@ class AudioPlaybackService : MediaSessionService() {
 
     // ─── Player-time accounting (S0473 follow-up) ───────────────────────────
 
-    /** Start the listen clock and the periodic bank loop on the first ready track. */
+    /** Start the listen clock and periodic bank loop when active playback starts (`isPlaying == true`). */
     private fun startListenClock() {
         if (listenClockStartMs != 0L) return
         listenClockStartMs = SystemClock.elapsedRealtime()
+        listenBankHandler.removeCallbacks(listenBankRunnable)
         listenBankHandler.postDelayed(listenBankRunnable, LISTEN_BANK_INTERVAL_MS)
     }
 
@@ -764,7 +782,7 @@ class AudioPlaybackService : MediaSessionService() {
         statsSink.record(StatsEvent.PlaybackTime(ViewKind.AUDIO, elapsed))
     }
 
-    /** Bank the final partial interval and stop the clock; called on service destroy. */
+    /** Bank the final partial interval and stop the clock; called on pause/stop (`!isPlaying`) and destroy. */
     private fun stopListenClock() {
         listenBankHandler.removeCallbacks(listenBankRunnable)
         bankListenTime()
@@ -852,7 +870,6 @@ class AudioPlaybackService : MediaSessionService() {
         val asEnded = channelTitle != null && (ended || (notify && broadcastEnd.removedAtFailure()))
         if (asEnded) broadcastEnd.recordEnded(endedUrl)
         broadcastEnd.cancel()
-        Timber.d("S4609: service session ended, queue cleared, notify=$notify broadcast=${channelTitle != null}")
         cancelPendingStreamRetry()
         broadcastFailover.cancelResolution()
         broadcastFailover.closeBridgeOf(endedUrl)
@@ -910,7 +927,6 @@ class AudioPlaybackService : MediaSessionService() {
     /** S4609: a different default network makes the LAN address of a broadcast left here a guess; ask again. */
     private fun onDefaultNetworkChanged() {
         val playedUrl = currentStreamUrl()
-        Timber.d("S4609: default network changed, left=${broadcastFailover.isLeftToService(playedUrl)}")
         if (player?.playWhenReady == true && broadcastFailover.isLeftToService(playedUrl) && playedUrl != null) {
             Timber.i("AudioPlaybackService: default network changed - resolving the broadcast again")
             broadcastFailover.reresolve(serviceScope, playedUrl) { applyBroadcastOutcome(playedUrl, it) }
@@ -918,7 +934,6 @@ class AudioPlaybackService : MediaSessionService() {
     }
 
     private fun applyBroadcastOutcome(resolvedFor: String, outcome: AudioServiceBroadcastFailoverManager.Outcome) {
-        Timber.d("S4609: broadcast resolved again in the service - $outcome")
         val p = player
         // Paused, stopped or switched while the resolution ran: the answer is about something no longer playing.
         if (p == null || !p.playWhenReady || currentStreamUrl() != resolvedFor) return
@@ -965,7 +980,6 @@ class AudioPlaybackService : MediaSessionService() {
                 wasLiveOrDurationUnknown = liveWhilePlaying,
             )
         }
-        Timber.d("S4598: service stream ended outcome=$outcome liveWhilePlaying=$liveWhilePlaying")
         val decision = if (outcome == StreamEndedOutcome.RECONNECT) {
             streamRetryPolicy.onFailure(StreamEndedRule.CONNECTION_LOST, SystemClock.elapsedRealtime())
         } else {
@@ -1098,6 +1112,7 @@ class AudioPlaybackService : MediaSessionService() {
             // item made an ordinary file (e.g. FILE_NOT_FOUND after cache eviction) retry forever
             // instead of taking the fatal-error path that stops the service.
             streamRetryPolicy.onCatalogStreamPlaying(streamUrl)
+            if (source.mediaKind == STREAM_KIND_AUDIO) radioTrackInfo.onRadioReady(streamUrl)
             if (firstReady) {
                 // S1536: the use case owns the StreamPlayed statistic; going to the repository direct
                 // is what left background radio out of the "streams played" count entirely.

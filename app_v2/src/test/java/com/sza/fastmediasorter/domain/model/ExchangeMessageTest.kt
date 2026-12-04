@@ -54,6 +54,7 @@ class ExchangeMessageTest {
             ExchangeMessage.SETTINGS_INVALID_PAYLOAD to null,
             ExchangeMessage.SETTINGS_APP_ID_MISMATCH to "operator",
             ExchangeMessage.SETTINGS_VERSION_INCOMPATIBLE to "operator",
+            ExchangeMessage.SETTINGS_NOT_ADDRESSED to null,
             ExchangeMessage.TOKEN_NOT_STORED to null,
         )
         assertEquals(ExchangeMessage.entries.toSet(), expected.keys)
@@ -97,6 +98,15 @@ class ExchangeMessageTest {
     fun `an entry without a token reads as a removed device and the secret store keeps its own row`() {
         assertEquals(ExchangeMessage.DEVICE_REVOKED, ExchangeMessage.ofWire("not-enrolled"))
         assertEquals(ExchangeMessage.TOKEN_NOT_STORED, ExchangeMessage.ofWire("token-not-stored"))
+    }
+
+    @Test
+    fun `the settings-not-addressed row is local and never read off the wire`() {
+        assertEquals(ExchangeMessage.Kind.LOCAL, ExchangeMessage.SETTINGS_NOT_ADDRESSED.kind)
+        assertEquals("settings-not-addressed", ExchangeMessage.SETTINGS_NOT_ADDRESSED.code)
+        assertEquals(ExchangeMessage.REFUSED, ExchangeMessage.ofWire("settings-not-addressed"))
+        assertEquals(ExchangeMessage.REFUSED, ExchangeMessage.ofSettings("settings-not-addressed"))
+        assertFalse(ExchangeMessage.SETTINGS_NOT_ADDRESSED.walked)
     }
 
     @Test

@@ -37,13 +37,16 @@ import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.common.help.HelpTooltipManager
 import com.sza.fastmediasorter.ui.common.input.FocusDirection
 import com.sza.fastmediasorter.ui.common.input.UiSurface
+import com.sza.fastmediasorter.ui.delivery.ExtensionsManagerFragment
 import com.sza.fastmediasorter.ui.scheduledops.ScheduledOperationsActivity
 import com.sza.fastmediasorter.ui.settings.fragments.BaseSettingsFragment
 import com.sza.fastmediasorter.ui.settings.fragments.MediaSettingsFragment
+import com.sza.fastmediasorter.ui.settings.fragments.PermissionsManagementFragment
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.utils.dimenIgnoringFontScale
 import com.sza.fastmediasorter.utils.getStatusBarHeightSafe
 import com.sza.fastmediasorter.utils.keepLongestWordOnOneLine
+import com.sza.fastmediasorter.utils.matchStatusBarIconsToHeader
 import com.sza.fastmediasorter.utils.matchSystemBarIconsToBackground
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -161,6 +164,20 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             }
         }
 
+        internal fun resolveTopInset(statusBarTop: Int, systemAndCutoutTop: Int): Int =
+            max(statusBarTop, systemAndCutoutTop)
+
+        internal fun resolveBottomInset(
+            sdkInt: Int,
+            navBarBottom: Int,
+            systemAndCutoutBottom: Int,
+            imeBottom: Int,
+        ): Int {
+            val baseBottom = max(navBarBottom, systemAndCutoutBottom)
+            val effectiveImeBottom = if (sdkInt >= android.os.Build.VERSION_CODES.R) imeBottom else 0
+            return max(baseBottom, effectiveImeBottom)
+        }
+
         /** S0780: open Settings on the Media tab and expand the Streams group (streams-panel "Configure"). */
         fun openStreamsSectionIntent(context: Context): Intent =
             Intent(context, SettingsActivity::class.java).apply {
@@ -224,11 +241,12 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.VANILLA_ICE_CREAM
         ) {
             applyEdgeToEdgeInsets()
+            // The toolbar container paints colorPrimary behind the status bar, so the icons follow it (S5025).
+            matchStatusBarIconsToHeader()
         } else {
             // Below API 35 this screen opts out of edge-to-edge, so the bars show the window background
             // and the default light icons are invisible on it (S4703).
             matchSystemBarIconsToBackground()
-            Timber.d("S4703: settings system-bar icons matched to background, sdk=${android.os.Build.VERSION.SDK_INT}")
         }
     }
 
@@ -269,7 +287,6 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             tab.text = getString(adapter.getTabTitleResId(position))
         }.attach()
         if (BuildConfig.DEBUG) Timber.d("SettingsActivity: [${elapsed()}ms] TabLayoutMediator attached")
-        Timber.d("S4634: four-tab strip attached tabs=${binding.tabLayout.tabCount}")
         setupConnectedTabs(adapter)
 
         val initialTab = intent.getIntExtra(EXTRA_INITIAL_TAB, -1)
@@ -418,7 +435,6 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             // word. The floor ignores the scale: a scaled one stops above the width the word needs (S4788).
             val floorPx = resources.dimenIgnoringFontScale(R.dimen.text_size_tiny)
             keepLongestWordOnOneLine(floorPx)
-            Timber.d("S4788: settings tab label fit floor=%.1f px", floorPx)
         }
     }
 
@@ -470,7 +486,6 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         if (isDestroyed || width <= 0) return
         val needed = tabLayout.tabCount * resources.getDimensionPixelSize(R.dimen.settings_tab_land_width)
         val scrollable = width < needed
-        Timber.d("S4704: wide tab fit width=$width needed=$needed scrollable=$scrollable")
         if (scrollable == (tabLayout.tabMode == TabLayout.MODE_SCROLLABLE)) return
         if (scrollable) {
             tabLayout.tabMode = TabLayout.MODE_SCROLLABLE
@@ -503,7 +518,6 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
     }
 
     private fun applyWindowInsets(insets: androidx.core.view.WindowInsetsCompat) {
-        statusBarInsetPx = insets.getStatusBarHeightSafe(resources)
         val navBar = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
         // S1619: in landscape the navigation bar - and on some devices the cutout - sits on a SIDE.
         // The toolbar spans the full width with the search button flush against the trailing edge, so
@@ -513,8 +527,23 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             androidx.core.view.WindowInsetsCompat.Type.systemBars() or
                 androidx.core.view.WindowInsetsCompat.Type.displayCutout()
         )
+        statusBarInsetPx = resolveTopInset(
+            statusBarTop = insets.getStatusBarHeightSafe(resources),
+            systemAndCutoutTop = sideBars.top,
+        )
+        val imeBottom = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime()).bottom
+        } else {
+            0
+        }
+        val bottomInset = resolveBottomInset(
+            sdkInt = android.os.Build.VERSION.SDK_INT,
+            navBarBottom = navBar.bottom,
+            systemAndCutoutBottom = sideBars.bottom,
+            imeBottom = imeBottom,
+        )
 
-        // Toolbar container below status bar, clear of the side bars
+        // Toolbar container below status bar and display cutout, clear of the side bars
         binding.toolbarContainer.setPadding(
             sideBars.left,
             statusBarInsetPx,
@@ -522,13 +551,15 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             binding.toolbarContainer.paddingBottom
         )
 
-        // ViewPager above nav bar only; adjustPan handles keyboard avoidance via window panning.
-        // IME insets are unreliable on API<30 and cause content clipping when keyboard is hidden.
+        // With adjustResize on edge-to-edge (API 35+), reserve the IME band on the scrollable
+        // containers instead of panning the window, so toolbarContainer never slides under the
+        // status bar. Below API 30 the platform resizes the window itself (resolveBottomInset).
+        val previousPagerBottom = binding.viewPager.paddingBottom
         binding.viewPager.setPadding(
             sideBars.left,
             binding.viewPager.paddingTop,
             sideBars.right,
-            navBar.bottom
+            bottomInset
         )
 
         // The search overlay covers the pager, so it needs the same clearance - its own XML padding
@@ -538,12 +569,30 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             overlayPadding + sideBars.left,
             overlayPadding,
             overlayPadding + sideBars.right,
-            overlayPadding + navBar.bottom
+            overlayPadding + bottomInset
         )
+
+        if (imeBottom > 0 && bottomInset > previousPagerBottom && !binding.searchOverlay.isVisible) {
+            revealFocusedPagerInput()
+        }
 
         // Re-apply compact toolbar height now that the inset is known
         if (resources.configuration.isWideLayout()) {
             updateLandscapeToolbarHeight()
+        }
+    }
+
+    /**
+     * Keeps the focused field above the IME after edge-to-edge padding shrinks the pager, in case
+     * the enclosing scroll container kept its pre-IME scroll offset.
+     */
+    private fun revealFocusedPagerInput() {
+        val focused = currentFocus ?: return
+        focused.post {
+            if (isFinishing || isDestroyed || !focused.isAttachedToWindow) return@post
+            val rect = Rect()
+            focused.getDrawingRect(rect)
+            focused.requestRectangleOnScreen(rect, false)
         }
     }
 
@@ -597,8 +646,25 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyboardManager.handleKeyDown(keyCode, event)) return true
-        return super.onKeyDown(keyCode, event)
+        // A full-screen tool on the back stack hides the tabs; tab keys would switch the page beneath it.
+        val handled = if (supportFragmentManager.backStackEntryCount > 0) {
+            handleToolKeyDown(keyCode)
+        } else {
+            keyboardManager.handleKeyDown(keyCode, event)
+        }
+        return handled || super.onKeyDown(keyCode, event)
+    }
+
+    private fun handleToolKeyDown(keyCode: Int): Boolean = when (keyCode) {
+        KeyEvent.KEYCODE_ESCAPE -> {
+            onBackPressedDispatcher.onBackPressed()
+            true
+        }
+        KeyEvent.KEYCODE_F1 -> {
+            openTabHelp()
+            true
+        }
+        else -> false
     }
 
     /**
@@ -615,6 +681,15 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
 
     /** The button and F1 both land here, so each tab gives one answer (CONTEXT-HELP rule 3). */
     private fun openTabHelp() {
+        val toolSurfaceId = when (supportFragmentManager.findFragmentById(android.R.id.content)) {
+            is PermissionsManagementFragment -> "fragment_permissions_management"
+            is ExtensionsManagerFragment -> "fragment_extensions_manager"
+            else -> null
+        }
+        if (toolSurfaceId != null) {
+            HelpOpenManager.open(this, toolSurfaceId, UiSurface.SETTINGS)
+            return
+        }
         val surfaceId = when (binding.viewPager.currentItem) {
             TAB_GENERAL -> "settings.general"
             TAB_MEDIA -> "settings.media"
@@ -646,7 +721,7 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             searchDebounceJob?.cancel()
             searchDebounceJob = lifecycleScope.launch {
                 delay(250)
-                updateSearchResults(settingsSearchRegistry.search(query))
+                updateSearchResults(settingsSearchRegistry.search(query, viewModel.settings.value))
             }
         }
 
@@ -654,31 +729,36 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    if (binding.searchOverlay.isVisible) {
-                        closeSearchOverlay()
-                        return
+                    when {
+                        binding.searchOverlay.isVisible -> closeSearchOverlay()
+                        // Pop a full-screen tool ourselves: disabling this callback below is permanent.
+                        supportFragmentManager.backStackEntryCount > 0 -> supportFragmentManager.popBackStack()
+                        else -> handleRootBack()
                     }
-                    // If the back stack is empty (e.g. process was restarted while Settings was open),
-                    // navigate up to MainActivity explicitly instead of going to home screen.
-                    if (isTaskRoot) {
-                        startActivity(
-                            android.content.Intent(
-                                this@SettingsActivity,
-                                com.sza.fastmediasorter.ui.main.MainActivity::class.java
-                            )
-                                .addFlags(
-                                    android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                                        android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP
-                                )
-                        )
-                        finish()
-                        return
-                    }
-                    isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
                 }
             }
         )
+    }
+
+    private fun OnBackPressedCallback.handleRootBack() {
+        // If the back stack is empty (e.g. process was restarted while Settings was open),
+        // navigate up to MainActivity explicitly instead of going to home screen.
+        if (isTaskRoot) {
+            startActivity(
+                android.content.Intent(
+                    this@SettingsActivity,
+                    com.sza.fastmediasorter.ui.main.MainActivity::class.java
+                )
+                    .addFlags(
+                        android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    )
+            )
+            finish()
+        } else {
+            isEnabled = false
+            onBackPressedDispatcher.onBackPressed()
+        }
     }
 
     private fun openSearchOverlay() {
@@ -686,7 +766,7 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         if (binding.searchInput.text?.isNotEmpty() == true) {
             binding.searchInput.setText("")
         }
-        updateSearchResults(settingsSearchRegistry.entries)
+        updateSearchResults(settingsSearchRegistry.search("", viewModel.settings.value))
         binding.searchInput.requestFocus()
     }
 

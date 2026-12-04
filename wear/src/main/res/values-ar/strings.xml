@@ -903,7 +903,7 @@
     <string name="wear_filedo_result_not_viewable">الساعة لا تفتح هذا النوع من الملفات.</string>
     <string name="wear_filedo_remember">تذكر كلمة المرور</string>
     <string name="wear_filedo_remembered_forgotten">كلمة المرور المحفوظة لم تتطابق وتم نسيانها. أدخل كلمة المرور.</string>
-    <string name="wear_water_flashlight_exit_hint">مقفل. اسحب للخلف 3 مرات بسرعة للخروج</string>
+    <string name="wear_water_flashlight_exit_hint">مقفل. اضغط مطولًا أو اضغط زرًا في الساعة للخروج</string>
     <string name="wear_complication_last_resource_a11y">آخر مورد: %1$s</string>
     <string name="wear_complication_now_playing_a11y">قيد التشغيل: %1$s</string>
     <string name="wear_complication_last_played_a11y">آخر تشغيل: %1$s</string>
@@ -1109,11 +1109,27 @@
     <string name="wear_scheduled_message_channel_name">الرسائل المجدولة</string>
     <string name="wear_audio_fetching">جارٍ تحميل المقطع..</string>
     <string name="wear_stream_ended">لم يعد هذا البث على الهواء. أعد المحاولة عندما يبدأ من جديد.</string>
-    <string name="wear_tourist_lock_exit_hint">مقفل. اسحب للخلف 3 مرات بسرعة لإلغاء القفل</string>
+    <string name="wear_tourist_lock_exit_hint">مقفل. اضغط مطولًا أو اضغط زرًا في الساعة لإلغاء القفل</string>
     <string name="wear_broadcast_waiting_until">لم تبدأ الإذاعة بعد. يعمل الرابط حتى %1$s</string>
     <string name="wear_broadcast_started">بدأت الإذاعة</string>
     <string name="wear_broadcast_expired">لم يعد هذا الرابط يعمل</string>
     <string name="wear_broadcast_play">تشغيل</string>
     <string name="wear_tourist_no_fix_approximate">جارٍ البحث عن الموقع..</string>
     <string name="wear_tourist_precise_needed">الموقع الدقيق مطلوب</string>
+    <string name="wear_complication_face_slot_5_label">زر واجهة الساعة 5</string>
+    <string name="wear_complication_face_slot_6_label">زر واجهة الساعة 6</string>
+    <string name="about_app_description">تصفّح الصور ومقاطع الفيديو والموسيقى وشغّلها على ساعتك.</string>
+    <string name="about_author_line">المؤلف: %1$s</string>
+    <string name="about_official_site">الموقع الرسمي</string>
+    <string name="about_help">المساعدة</string>
+    <string name="about_phone_app_mention">تطبيق الهاتف: Fast Media Sorter &amp; Organizer، لنظام Android.</string>
+    <string name="about_watch_face_mention">وجه الساعة: FastMediaSorter، لنظام Wear OS 6 والإصدارات الأحدث.</string>
+    <string name="system_info_environment_value_pressure">%1$.1f هكتوباسكال</string>
+    <string name="wear_tourist_detail_max_speed">الأقصى: %1$s %2$s</string>
+    <string name="wear_sos_flashing_notice">أوضاع الضوء تومض بقوة. تجنبها إذا كان الوميض قد يسبب نوبات.</string>
+    <string name="wear_sos_no_responders">صوت وضوء فقط. لا يتم الاتصال بالطوارئ.</string>
+    <string name="wear_sos_sound_unavailable">الصوت غير متاح على هذه الساعة. الضوء يعمل.</string>
+    <string name="phone_resource_pin_locked">مقفل برمز PIN</string>
+    <string name="system_info_state_expanded">موسّع</string>
+    <string name="system_info_state_collapsed">مطوي</string>
 </resources>

@@ -226,7 +226,6 @@
     <string name="setting_camera_photos_destination_title">ক্যামেরার ছবির গন্তব্য</string>
     <string name="setting_camera_photos_destination_default_camera">ডিফল্ট: ডিভাইসের ক্যামেরা ফোল্ডার</string>
     <string name="setting_video_recording_destination_title">ভিডিও রেকর্ডিংয়ের গন্তব্য</string>
-    <string name="setting_video_recording_destination_default_movies">ডিফল্ট: বর্তমান উৎস না মিললে ডিভাইসের Movies ফোল্ডার</string>
     <string name="setting_select_destination">উৎস বেছে নিন..</string>
     <string name="settings_default_player_btn_images">ডিফল্ট ছবি দর্শক</string>
     <string name="settings_default_player_btn_audio">ডিফল্ট অডিও প্লেয়ার</string>
@@ -301,4 +300,7 @@
     <string name="drive_channel_send_waiting_any">Google Drive-এর মাধ্যমে আপনার কোনো একটি ডিভাইসের গ্রহণ করার অপেক্ষায়।</string>
     <string name="drive_channel_consent_required">Google Drive এখনও এই অ্যাপকে নিজস্ব ফোল্ডার দেয়নি। আপনার ডিভাইসগুলোর মধ্যে ফাইল পাঠাতে ও পেতে এটিকে অনুমতি দিন। কিছুই মুছে ফেলা হয়নি।</string>
     <string name="drive_channel_consent_allow">অনুমতি দিন</string>
+    <string name="settings_profile_confirm_title">\"%1$s\" প্রোফাইলে বদলাবেন?</string>
+    <string name="settings_profile_confirm_apply">বদলান</string>
+    <string name="setting_video_recording_destination_default_camera">ডিফল্ট: বর্তমান রিসোর্স না পাওয়া গেলে ডিভাইসের ক্যামেরা ফোল্ডার</string>
 </resources>

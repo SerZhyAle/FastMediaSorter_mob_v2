@@ -162,8 +162,12 @@ class FtpFileOperationHandler @Inject constructor(
                 else -> operation.newName
             }
             val existsResult = ftpClient.existsWithNewConnection(connectionInfo.host, connectionInfo.port, connectionInfo.username, connectionInfo.password, newRemotePath)
-            if (existsResult.getOrDefault(false))
-                return@withContext FileOperationResult.Failure("File with name '${operation.newName}' already exists")
+            // S5196: a check the server did not answer refuses the rename, like a taken name.
+            val refusal = existsResult.fold(
+                onSuccess = { taken -> if (taken) "File with name '${operation.newName}' already exists" else null },
+                onFailure = { "${operation.file.name}\n  New name: ${operation.newName}\n  Error: ${it.message}" }
+            )
+            if (refusal != null) return@withContext FileOperationResult.Failure(refusal)
             val renameResult = ftpClient.renameFileWithNewConnection(connectionInfo.host, connectionInfo.port, connectionInfo.username, connectionInfo.password, connectionInfo.remotePath, operation.newName)
             if (renameResult.isSuccess) FileOperationResult.Success(1, operation, listOf("${ftpPath.substringBeforeLast('/')}/${operation.newName}"))
             else FileOperationResult.Failure("${operation.file.name}\n  New name: ${operation.newName}\n  Error: ${renameResult.exceptionOrNull()?.message ?: "Rename failed"}")
@@ -377,7 +381,8 @@ class FtpFileOperationHandler @Inject constructor(
     internal suspend fun parseFtpPath(path: String): FtpConnectionInfoWithPath? {
         return try {
             val (host, port, remotePath) = FtpPathUtils.parseFtpPath(path) ?: return null
-            val credentials = credentialsRepository.getByTypeServerAndPort("FTP", host, port)
+            val credentials = credentialsRepository.getByResourcePath(path)
+                ?: credentialsRepository.getByTypeServerAndPort("FTP", host, port)
                 ?: credentialsRepository.getCredentialsByHost(host)
                 ?: return null
             FtpConnectionInfoWithPath(host = host, port = port, username = credentials.username, password = credentials.password, remotePath = remotePath)
@@ -523,7 +528,8 @@ class FtpFileOperationHandler @Inject constructor(
         val port = if (hostPort.size > 1) hostPort[1].toIntOrNull() ?: 22 else 22
         val remotePath = if (parts.size > 1) "/" + parts[1] else "/"
 
-        val credentials = credentialsRepository.getByTypeServerAndPort("SFTP", host, port)
+        val credentials = credentialsRepository.getByResourcePath(path)
+            ?: credentialsRepository.getByTypeServerAndPort("SFTP", host, port)
             ?: credentialsRepository.getCredentialsByHost(host)
             ?: return null
 
@@ -550,7 +556,8 @@ class FtpFileOperationHandler @Inject constructor(
         val server = if (serverWithPort.contains(':')) serverWithPort.substringBefore(':') else serverWithPort
         val port = if (serverWithPort.contains(':')) serverWithPort.substringAfter(':').toIntOrNull() ?: 445 else 445
 
-        val credentials = credentialsRepository.getByServerAndShare(server, shareName)
+        val credentials = credentialsRepository.getByResourcePath(path)
+            ?: credentialsRepository.getByServerAndShare(server, shareName)
             ?: credentialsRepository.getCredentialsByHost(server)
             ?: return null
 

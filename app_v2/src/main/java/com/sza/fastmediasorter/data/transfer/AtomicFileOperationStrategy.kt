@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.data.transfer
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationCategory
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
+import com.sza.fastmediasorter.data.transfer.strategy.newWriteRefusal
 import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -90,14 +91,10 @@ class AtomicFileOperationStrategy(
             // Step 0: Check destination exists BEFORE copying if overwrite=false
             // This prevents unnecessary data transfer if file already exists
             if (!overwrite) {
-                val destExists = pathExists(destination).getOrNull() ?: false
-                if (destExists) {
-                    Timber.w("AtomicFileOperationStrategy: Destination exists and overwrite=false, aborting")
-                    // Extract filename from destination path for error message
-                    val fileName = destination.substringAfterLast('/')
-                        .ifEmpty { destination.substringAfterLast('\\') }
-                        .ifEmpty { destination }
-                    return Result.failure(FileExistsException(fileName, destination, isMove = false))
+                val refusal = newWriteRefusal(pathExists(destination), destination)
+                if (refusal != null) {
+                    Timber.w("AtomicFileOperationStrategy: overwrite=false, aborting: ${refusal.message}")
+                    return Result.failure(refusal)
                 }
             }
             

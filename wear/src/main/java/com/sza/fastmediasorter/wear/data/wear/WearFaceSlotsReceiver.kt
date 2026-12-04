@@ -3,11 +3,8 @@ package com.sza.fastmediasorter.wear.data.wear
 import android.content.ComponentName
 import android.content.Context
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
-import com.sza.fastmediasorter.wear.complication.WearFaceSlot1ComplicationService
-import com.sza.fastmediasorter.wear.complication.WearFaceSlot2ComplicationService
-import com.sza.fastmediasorter.wear.complication.WearFaceSlot3ComplicationService
-import com.sza.fastmediasorter.wear.complication.WearFaceSlot4ComplicationService
 import com.sza.fastmediasorter.wear.domain.repository.WearFaceSlotsRepository
+import com.sza.fastmediasorter.wear.domain.usecase.RequestWearComplicationRefreshUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
 import java.io.IOException
@@ -39,18 +36,9 @@ class WearFaceSlotsReceiver @Inject constructor(
         }
         // The face otherwise keeps the old slot content until the providers' next poll, and a choice
         // made on the phone has to show on the wrist at once.
-        SLOT_PROVIDERS.forEach { provider ->
+        RequestWearComplicationRefreshUseCase.FACE_SLOT_BOUND_PROVIDERS.forEach { provider ->
             ComplicationDataSourceUpdateRequester.create(context, ComponentName(context, provider))
                 .requestUpdateAll()
         }
-    }
-
-    private companion object {
-        val SLOT_PROVIDERS = listOf(
-            WearFaceSlot1ComplicationService::class.java,
-            WearFaceSlot2ComplicationService::class.java,
-            WearFaceSlot3ComplicationService::class.java,
-            WearFaceSlot4ComplicationService::class.java
-        )
     }
 }

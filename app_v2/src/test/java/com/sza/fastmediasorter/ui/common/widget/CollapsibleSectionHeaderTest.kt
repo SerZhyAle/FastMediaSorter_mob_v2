@@ -129,6 +129,17 @@ class CollapsibleSectionHeaderTest {
     }
 
     @Test
+    fun `header row is an accessibility heading in both modes`() {
+        val header = newHeader()
+        val headerRow = header.findViewById<View>(R.id.csh_headerRow)
+
+        assertTrue(ViewCompat.isAccessibilityHeading(headerRow))
+
+        header.setVirtual(true)
+        assertTrue(ViewCompat.isAccessibilityHeading(headerRow))
+    }
+
+    @Test
     fun `listener fires only on actual state change`() {
         val header = newHeader()
         var callCount = 0
@@ -227,6 +238,45 @@ class CollapsibleSectionHeaderTest {
         headerRow.performClick()
         assertTrue(header.isExpanded())
     }
+
+    @Test
+    fun `header actions are siblings of the toggle surface`() {
+        val header = newHeader()
+        val headerRow = header.findViewById<View>(R.id.csh_headerRow)
+        val trailingView = View(context)
+        header.setTrailingControl(trailingView)
+
+        assertFalse(isDescendant(header.findViewById(R.id.csh_iconHelp), headerRow))
+        assertFalse(isDescendant(trailingView, headerRow))
+    }
+
+    @Test
+    fun `clicking a header action does not toggle the group`() {
+        val header = newHeader()
+        val trailingView = View(context).apply { setOnClickListener { } }
+        header.setTrailingControl(trailingView)
+        header.setHelp(R.string.tooltip_saved_authorizations_title, R.string.tooltip_saved_authorizations_message)
+
+        header.findViewById<ImageButton>(R.id.csh_iconHelp).performClick()
+        trailingView.performClick()
+
+        assertFalse(header.isExpanded())
+    }
+
+    @Test
+    fun `title and prefix are not accessibility nodes of their own`() {
+        val header = newHeader()
+
+        listOf(R.id.csh_title, R.id.csh_prefix, R.id.csh_summary).forEach { id ->
+            assertEquals(
+                View.IMPORTANT_FOR_ACCESSIBILITY_NO,
+                header.findViewById<View>(id).importantForAccessibility
+            )
+        }
+    }
+
+    private fun isDescendant(view: View, ancestor: View): Boolean =
+        generateSequence(view.parent) { it.parent }.any { it === ancestor }
 
     private fun newHeader(): CollapsibleSectionHeader = CollapsibleSectionHeader(context)
 }

@@ -1,10 +1,11 @@
 ---
 layout: doc
 title: "Чому Android попереджає про цей APK"
+description: "Чому Android попереджає під час встановлення APK Fast Media Sorter & Organizer з файлу, що означає кожне попередження і що натиснути далі."
 permalink: /docs/INSTALL_TRUST-uk.html
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 # Чому Android попереджає про цей APK - і що натискати
 

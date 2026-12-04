@@ -85,4 +85,5 @@
     <string name="widget_front_flashlight_description">Вмикає екранний ліхтарик в один дотик</string>
     <string name="widget_stopwatch_label">Секундомір</string>
     <string name="widget_stopwatch_description">Запуск і зупинка заміру просто з домашнього екрана</string>
+    <string name="source_pin_locked">Захищено PIN-кодом</string>
 </resources>

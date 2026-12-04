@@ -18,6 +18,12 @@ class ExchangeNotesEnvelopesTest {
     }
 
     @Test
+    fun `a full continuation carries both the cursor and the flag`() {
+        val encoded = ExchangeNotesEnvelopes.listEnvelope(SINCE, full = true).encode()
+        assertEquals("""{"schemaVersion":2,"type":"notes_list","since":17,"full":true}""", encoded)
+    }
+
+    @Test
     fun `put envelope carries the box over its base revision`() {
         val box = JsonObject().apply { addProperty("v", 1) }
 

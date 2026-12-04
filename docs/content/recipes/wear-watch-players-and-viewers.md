@@ -34,7 +34,7 @@ steps:
       shot_id: wear.image-viewer-tap-zones
       device_profile: watch
       screen_state: wear-image-viewer-tap-zones-hint
-      alt: The watch image viewer showing a full-screen photo with faint left, middle and right tap zone hints
+      alt: The watch image viewer showing a photo across the whole round screen with no controls over it
       caption: "Tap left or right to page, tap the middle for controls."
       title: "Screenshot: Image viewer tap zones"
       desc: Round watch, image viewer, full-screen photo, left/middle/right zone hint overlay.
@@ -44,12 +44,12 @@ steps:
     text: |
       A **Play**-shaped command on the viewer starts a [slideshow](term:slideshow) right there, showing the next picture at once rather than waiting out a countdown; the same command stops a show that's already running, and turning the slideshow setting off anywhere also stops one that's open on screen.
 
-      The scale mode you just read about sits as its own button on the control row instead of hiding behind a second **more** button - and that is the rule behind every player's menu on the watch: whatever already has a button on the row is never repeated inside the menu. The image viewer's menu opens on **Back** and closes again with a tap anywhere past the buttons.
+      The scale mode you just read about lives in the viewer's **Actions** menu, together with sequential playback, sending to the phone, renaming and deleting. The menu opens on **Back** and closes again with a tap anywhere past the buttons.
     image_bookmark:
       shot_id: wear.image-viewer-menu
       device_profile: watch
       screen_state: wear-image-viewer-menu-open
-      alt: The watch image viewer with its command row visible - scale mode, slideshow and more buttons - and its menu open showing Back at the top
+      alt: The watch image viewer's Actions menu opened on Go back, with Sequential playback and Aspect ratio and zoom mode below it
       caption: "One row of buttons, one menu behind more."
       title: "Screenshot: Image viewer menu"
       desc: Round watch, image viewer, command row and open more menu, Back as first entry.
@@ -59,16 +59,18 @@ steps:
     text: |
       In the [video player](term:video-player), turning the crown or bezel changes the **media volume**, not the playback position, matching how the audio player and the platform itself treat a rotary input - and the current level is drawn right in the control panel while it is visible, so you are never adjusting it blind; turning the bezel brings the panel up if it was hidden. Seeking moved to a long press on the **Previous** and **Next** buttons instead, and both stay on screen even for a single file or a live stream, so seeking is always reachable. TalkBack announces each long press by its own name.
 
+      No crown needed: in **fit** mode a swipe up on the video raises the volume and a swipe down lowers it, in the same steps as the crown. In **crop-and-pan** mode a swipe moves the frame instead.
+
       Leave the player and come back, or restart the app entirely, and the frame mode you last chose - **fit** or **crop-and-pan** - is still set; one memory covers both a file and a stream, since they share the same player. Never touched the button? It starts on fit.
 
       With the slideshow turned on, a video that finishes opens the next one in the same set by itself, wrapping back to the first past the end - the same rule the phone app follows for video. With the slideshow off, or with only one file in the set, the player simply stops at the end instead.
 
-      The video player follows the same one-row, one-menu rule as the image viewer: scale mode lives on the row, the menu opens on Back, and nothing shown on the row is repeated inside it.
+      The video player's **Actions** menu works like the image viewer's: it opens on Back and holds the scale mode, Show on TV and the file actions.
     image_bookmark:
       shot_id: wear.video-player-controls
       device_profile: watch
       screen_state: wear-video-player-controls-bezel-volume
-      alt: The watch video player showing playback controls with a volume readout in the control panel
+      alt: The watch video player over the paused video, with the seek bar, Previous, Play and Next, and Back, Add to favorites and Actions
       caption: "Turn the bezel for volume, hold Previous or Next to seek."
       title: "Screenshot: Video player controls"
       desc: Round watch, video player, control row with time ring and volume readout visible.
@@ -130,7 +132,7 @@ steps:
       shot_id: wear.text-document-reader
       device_profile: watch
       screen_state: wear-text-reader-scrolled-page
-      alt: A text document open in the watch reader, scrolled partway down, with a font size control
+      alt: A text document open in the watch reader, with the Small, Medium and Large font size control above the text
       caption: "Scroll by finger or by bezel, the place is remembered."
       title: "Screenshot: Text document reader"
       desc: Round watch, text reader, scrolled page, font size row at the bottom.
@@ -145,7 +147,7 @@ steps:
       shot_id: wear.cast-to-tv
       device_profile: watch
       screen_state: wear-player-menu-show-on-tv
-      alt: The watch player menu with the Show on TV entry, and a Playing on your TV status once it is running
+      alt: The watch player's Actions menu with the Pin stream and Show on TV entries
       caption: "One entry to start, the same one to stop."
       title: "Screenshot: Show on TV"
       desc: Round watch, player menu, Show on TV entry, Playing on your TV state.
@@ -174,6 +176,6 @@ next_recipes:
     description: The Chromecast session the watch's Show on TV hands off to.
 ---
 
-<sub class="doc-stamp">26.10.26 10:12</sub>
+<sub class="doc-stamp">26.12.01 13:05</sub>
 
 A tour of the watch app's three players - image, video and audio - plus its text document reader and sending what's on the watch to a TV.

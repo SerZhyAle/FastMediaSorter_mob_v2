@@ -5,12 +5,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.view.KeyEvent
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.TooltipCompat
@@ -19,11 +22,11 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.debug.CameraTestHooksBridge
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.core.ui.SelfManagedScreenOrientation
-import com.sza.fastmediasorter.core.util.PermissionHelper
 import com.sza.fastmediasorter.databinding.ActivityCameraCaptureBinding
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraCaptureFlowManager
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraCaptureGestureCallbackHandler
@@ -37,8 +40,10 @@ import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraLocationProvider
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraOrientationManager
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraOverlayRotationManager
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraProfilePresentation
+import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraRecordingFinalizePolicy
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraSettingsCallbackHandler
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraZoomControlsManager
+import com.sza.fastmediasorter.ui.cameracapture.helpers.showToast
 import com.sza.fastmediasorter.ui.cameracapture.model.CameraAspectSelection
 import com.sza.fastmediasorter.ui.cameracapture.model.CameraCaptureMode
 import com.sza.fastmediasorter.ui.cameracapture.model.CameraRuntimeCapabilities
@@ -85,12 +90,7 @@ class CameraCaptureActivity :
         fun createIntent(context: Context, outputUri: Uri, outputPath: String): Intent =
             CameraCaptureContract.createIntent(context, outputUri, outputPath)
 
-        fun createIntent(
-            context: Context,
-            outputUri: Uri,
-            outputPath: String,
-            mode: CameraCaptureMode,
-        ): Intent =
+        fun createIntent(context: Context, outputUri: Uri, outputPath: String, mode: CameraCaptureMode): Intent =
             CameraCaptureContract.createIntent(context, outputUri, outputPath, mode)
 
         // S0812: carry the calling scenario so the host can show a context label.
@@ -100,12 +100,9 @@ class CameraCaptureActivity :
             outputPath: String,
             mode: CameraCaptureMode,
             scenario: CameraScenario,
-        ): Intent =
-            CameraCaptureContract.createIntent(context, outputUri, outputPath, mode, scenario = scenario)
+        ): Intent = CameraCaptureContract.createIntent(context, outputUri, outputPath, mode, scenario = scenario)
 
         private const val COUNTDOWN_TICK_INTERVAL_MS = 1_000L
-
-        /** S1262: one checkable group, so exactly one profile row can carry the tick. */
         private const val PROFILE_MENU_GROUP = 1
     }
 
@@ -153,6 +150,7 @@ class CameraCaptureActivity :
     private var recordingPaused = false
     private var recordingFile: File? = null
     private var countdownJob: Job? = null
+    private var activeErrorSnackbar: Snackbar? = null
 
     // A result pending across a recreation lands before setupViews() builds flowManager. It is dropped,
     // not replayed: setupViews() re-checks the permission and binds on its own, so a replay binds twice.
@@ -175,6 +173,8 @@ class CameraCaptureActivity :
 
     override fun setupViews() {
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        // Permanently dark camera surface: force light system-bar icons in light theme (S4994).
+        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         sessionManager = CameraCaptureSessionManager(this)
         flowManager = CameraCaptureFlowManager(intent, this, sessionManager)
         recordingTimer = RecordingElapsedTimer { formatted -> binding.txtRecordingTimer.text = formatted }
@@ -205,8 +205,7 @@ class CameraCaptureActivity :
         renderGridOverlay()
 
         if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) {
-            showError(R.string.camera_capture_error_no_camera_app)
-            finishCancelled()
+            finishCancelled(R.string.camera_capture_error_no_camera_app)
             return
         }
 
@@ -279,10 +278,8 @@ class CameraCaptureActivity :
                 flowManager.onZoomRatioSelected(preset)
                 syncZoomSelection()
             },
-            onCrossLensFloorSelected = { equivalent ->
-                // S1261: lens switch + zoom in one tap; the rebind redraws the row, then the sync
-                // highlights the landed value like any other pill.
-                flowManager.onCrossLensFloorSelected(equivalent)
+            onCrossLensFloorSelected = { eq ->
+                flowManager.onCrossLensFloorSelected(eq)
                 syncZoomSelection()
             },
             switchButton = binding.btnCameraLensSwitch,
@@ -294,27 +291,17 @@ class CameraCaptureActivity :
             onRestoreLabel = { zoomControlsManager.renderLensLabel(flowManager.currentCapabilities) },
         )
         resultManager = helperFactory.createResultManager(
-            activity = this,
-            lifecycleScope = lifecycleScope,
-            sessionManager = sessionManager,
-            sendToMenuManager = sendToMenuManager,
-            galleryThumbnail = binding.btnGalleryThumbnail,
-            sendToButton = binding.btnCameraSendTo,
-            onError = ::showError,
+            activity = this, lifecycleScope = lifecycleScope, sessionManager = sessionManager,
+            sendToMenuManager = sendToMenuManager, galleryThumbnail = binding.btnGalleryThumbnail,
+            sendToButton = binding.btnCameraSendTo, onError = { showError(it, persistent = true) },
         )
         saveDestinationLabelManager = helperFactory.createSaveDestinationLabelManager(
-            intent = intent,
-            flowManager = flowManager,
-            rotationManager = rotationManager,
-            destinationLabel = binding.cameraSaveDestination,
-            scenarioLabel = binding.cameraScenarioLabel,
+            intent = intent, flowManager = flowManager, rotationManager = rotationManager,
+            destinationLabel = binding.cameraSaveDestination, scenarioLabel = binding.cameraScenarioLabel,
             lifecycleScope = lifecycleScope,
         )
         settingsCallbackHandler = CameraSettingsCallbackHandler(
-            sessionManager = sessionManager,
-            flowManager = flowManager,
-            // Persists only on a user toggle: the startup render runs before the stored value is
-            // seeded, and persisting there could reset a stored grid choice to off.
+            sessionManager = sessionManager, flowManager = flowManager,
             onGridToggled = {
                 renderGridOverlay()
                 val enabled = flowManager.gridEnabled
@@ -377,22 +364,25 @@ class CameraCaptureActivity :
 
     override fun onDestroy() {
         cancelCountdown()
-        // S0801: same deferred-setup race - recordingTimer may not exist yet on an early destroy, so
-        // the shutdown path must not require a completed start.
+        activeErrorSnackbar?.dismiss()
+        activeErrorSnackbar = null
+        // S0801: same deferred-setup race - recordingTimer may not exist yet on an early destroy.
         if (::recordingTimer.isInitialized) recordingTimer.stop()
-        if (::sessionManager.isInitialized) {
-            sessionManager.unbind()
-        }
+        if (::sessionManager.isInitialized) sessionManager.unbind()
         super.onDestroy()
     }
 
     // region CameraCaptureFlowManager.Host
 
-    override fun showError(messageRes: Int) {
-        Toast.makeText(this, messageRes, Toast.LENGTH_LONG).show()
+    override fun showError(messageRes: Int, persistent: Boolean) {
+        activeErrorSnackbar?.dismiss()
+        activeErrorSnackbar = CameraRecordingFinalizePolicy.showAnchoredErrorSnackbar(
+            binding.root, binding.cameraModeSelector, binding.cameraActionBar, messageRes, persistent,
+        )
     }
 
-    override fun finishCancelled() {
+    override fun finishCancelled(errorMessageRes: Int?) {
+        errorMessageRes?.let { Toast.makeText(applicationContext, it, Toast.LENGTH_LONG).show() }
         setResult(RESULT_CANCELED)
         finish()
     }
@@ -428,8 +418,7 @@ class CameraCaptureActivity :
                 }
             },
             onError = {
-                showError(R.string.camera_capture_error_no_camera_app)
-                finishCancelled()
+                finishCancelled(R.string.camera_capture_error_no_camera_app)
             },
         )
     }
@@ -574,17 +563,12 @@ class CameraCaptureActivity :
             }
         }
         gestureCallbackHandler = CameraCaptureGestureCallbackHandler(
-            flowManager = flowManager,
-            sessionManager = sessionManager,
-            focusRingOverlay = binding.focusRingOverlay,
-            zoomControlsManager = zoomControlsManager,
-            selectMode = ::selectMode,
-            requestLensSwitch = lensSwitchManager::onRequested,
+            flowManager = flowManager, sessionManager = sessionManager,
+            focusRingOverlay = binding.focusRingOverlay, zoomControlsManager = zoomControlsManager,
+            selectMode = ::selectMode, requestLensSwitch = lensSwitchManager::onRequested,
         )
         gestureManager = CameraCaptureGestureManager(
-            touchSurface = binding.root,
-            previewView = binding.previewViewCamera,
-            callbacks = gestureCallbackHandler,
+            touchSurface = binding.root, previewView = binding.previewViewCamera, callbacks = gestureCallbackHandler,
         )
         gestureManager.attach()
     }
@@ -626,6 +610,8 @@ class CameraCaptureActivity :
     private fun selectMode(target: CameraCaptureMode) {
         if (sessionManager.isRecording()) return
         if (flowManager.switchMode(target)) {
+            activeErrorSnackbar?.dismiss()
+            activeErrorSnackbar = null
             sessionManager.applyMode(videoMode = target == CameraCaptureMode.VIDEO)
             applyCaptureModeUi()
             renderModeTabs()
@@ -674,6 +660,8 @@ class CameraCaptureActivity :
 
     private fun startRecording(withAudio: Boolean) {
         val file = flowManager.nextOutputFile() ?: return
+        activeErrorSnackbar?.dismiss()
+        activeErrorSnackbar = null
         recordingFile = file
         updateShutterRecordingState(recording = true)
         sessionManager.startRecording(file, withAudio) { hasError ->
@@ -683,12 +671,13 @@ class CameraCaptureActivity :
                 if (!hasError) recordingFile?.let { resultManager.persistMultiCapture(it, isVideo = true) }
                 recordingFile = null
             }
-            // Finalize callback can land after the user already left the screen.
             if (isFinishing || isDestroyed) return@startRecording
             updateShutterRecordingState(recording = false)
-            when {
-                !flowManager.multiCapture -> flowManager.onRecordingFinalized(hasError)
-                hasError -> showError(R.string.camera_capture_error_save_generic)
+            if (!flowManager.multiCapture) {
+                flowManager.onRecordingFinalized(hasError, sessionManager.lastRecordingFinalizeError)
+            } else if (hasError) {
+                val msg = CameraRecordingFinalizePolicy.errorMessageRes(sessionManager.lastRecordingFinalizeError)
+                showError(msg, persistent = true)
             }
         }
     }
@@ -724,22 +713,18 @@ class CameraCaptureActivity :
         val iconRes: Int
         val tintRes: Int
         val labelRes: Int
-        when {
-            !flowManager.isVideoMode -> {
-                iconRes = R.drawable.ic_shutter_photo
-                tintRes = R.color.camera_capture_shutter_icon
-                labelRes = R.string.cmd_camera_capture
-            }
-            recording -> {
-                iconRes = R.drawable.ic_shutter_video_recording
-                tintRes = R.color.recording_active_tint
-                labelRes = R.string.camera_capture_record_stop
-            }
-            else -> {
-                iconRes = R.drawable.ic_shutter_video_idle
-                tintRes = R.color.recording_active_tint
-                labelRes = R.string.camera_capture_record_start
-            }
+        if (!flowManager.isVideoMode) {
+            iconRes = R.drawable.ic_shutter_photo
+            tintRes = R.color.camera_capture_shutter_icon
+            labelRes = R.string.cmd_camera_capture
+        } else if (recording) {
+            iconRes = R.drawable.ic_shutter_video_recording
+            tintRes = R.color.recording_active_tint
+            labelRes = R.string.camera_capture_record_stop
+        } else {
+            iconRes = R.drawable.ic_shutter_video_idle
+            tintRes = R.color.recording_active_tint
+            labelRes = R.string.camera_capture_record_start
         }
         binding.btnCapturePhoto.setIconResource(iconRes)
         binding.btnCapturePhoto.iconTint = ContextCompat.getColorStateList(this, tintRes)
@@ -786,21 +771,17 @@ class CameraCaptureActivity :
     private fun capturePhoto() {
         val file = flowManager.nextOutputFile() ?: return
         if (captureInFlight) return
+        activeErrorSnackbar?.dismiss()
+        activeErrorSnackbar = null
         captureInFlight = true
         binding.btnCapturePhoto.isEnabled = false
-
-        // S0766: stamp the freshest warmed fix only when opted in + permission held; null = no GPS.
-        val location = if (geotagEnabled && PermissionHelper.hasLocationPermission(this)) {
-            locationProvider.lastKnownLocation()
-        } else {
-            null
-        }
 
         sessionManager.capture(
             previewView = binding.previewViewCamera,
             outputFile = file,
-            location = location,
-            onSaved = {
+            // S0766: opt-in flag, grant and warmed fix are read at this shutter press.
+            geotag = locationProvider.geotagFor(this, geotagEnabled),
+            onSaved = { geotagMiss ->
                 // CameraX delivers this asynchronously; bail out if the user already left the screen.
                 if (isFinishing || isDestroyed) return@capture
                 if (flowManager.multiCapture) {
@@ -808,7 +789,11 @@ class CameraCaptureActivity :
                     captureInFlight = false
                     binding.btnCapturePhoto.isEnabled = true
                     resultManager.persistMultiCapture(file, isVideo = false)
+                    // S1163: a toast reads badly across a turned viewfinder, so the open screen uses
+                    // its anchored snackbar.
+                    geotagMiss?.let { showError(it.messageRes) }
                 } else {
+                    geotagMiss?.showToast(this)
                     flowManager.onCaptureSucceeded()
                 }
             },
@@ -819,7 +804,7 @@ class CameraCaptureActivity :
                 captureInFlight = false
                 binding.btnCapturePhoto.isEnabled = true
                 Timber.e(error, "CameraCaptureActivity: capture failed")
-                showError(R.string.camera_capture_error_save_generic)
+                showError(R.string.camera_capture_error_save_generic, persistent = true)
             },
         )
     }

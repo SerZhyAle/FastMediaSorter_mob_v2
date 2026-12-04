@@ -23,7 +23,6 @@
     <string name="game_move_up">Ход вверх</string>
     <string name="game_new_game">Новая игра</string>
     <string name="game_next_level">Следующий уровень</string>
-    <string name="game_reset">Сбросить</string>
     <string name="game_restart_level">Начать уровень заново</string>
     <string name="game_score">Счёт: %1$d</string>
     <string name="game_settings_help_message">Включает локальную пошаговую головоломку. Игра остаётся выключенной, пока вы её не включите.</string>

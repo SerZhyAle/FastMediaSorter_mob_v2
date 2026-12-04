@@ -68,6 +68,8 @@ class MainProgramsMenuCoordinator(
         val confirmRemoveProgram: (Int, (AppSettings) -> AppSettings) -> Unit,
         // S0962 (VR Cinema, Pillar 1): tap handler - prompts for a resource, then opens the browser.
         val onVrCinemaSelected: () -> Unit,
+        // S5143: a program this menu actually opened, for the app-icon recents.
+        val onProgramLaunched: (routeKey: String) -> Unit,
     )
 
     /**
@@ -161,14 +163,29 @@ class MainProgramsMenuCoordinator(
     /** S0755: shared click routing for both the dropdown popup and the programs panel buttons. */
     fun handleMenuItem(itemId: Int): Boolean =
         handledByManager(itemId) ||
-            launchIntentFor(itemId)?.also { activity.startActivity(it) } != null ||
+            launchedByIntent(itemId) ||
             handledAsVrCinema(itemId)
+
+    private fun launchedByIntent(itemId: Int): Boolean {
+        val intent = launchIntentFor(itemId) ?: return false
+        activity.startActivity(intent)
+        reportLaunch(itemId)
+        return true
+    }
+
+    // Streams is the one manager that opens a program screen; the others act in this window and report nothing.
+    private fun handledAsStreams(itemId: Int): Boolean =
+        streamsMenuManager.handleMenuItem(itemId).also { if (it) reportLaunch(itemId) }
+
+    private fun reportLaunch(itemId: Int) {
+        launchedRouteKeyFor(itemId)?.let(hostActions.onProgramLaunched)
+    }
 
     /** The seven per-program managers, each of which acts inside this window rather than opening one. */
     private fun handledByManager(itemId: Int): Boolean =
         miniGameMenuManager.handleMenuItem(itemId) ||
             wearCompanionMenuManager.handleMenuItem(itemId) ||
-            streamsMenuManager.handleMenuItem(itemId) ||
+            handledAsStreams(itemId) ||
             quickCaptureMenuManager.handleMenuItem(itemId) ||
             linkDownloadMenuManager.handleMenuItem(itemId) ||
             screenRecordingMenuManager.handleMenuItem(itemId) ||
@@ -254,7 +271,12 @@ class MainProgramsMenuCoordinator(
                 com.sza.fastmediasorter.ui.tourist.TouristInfoActivity.createIntent(activity)
             else -> null
         }
-        return intent?.let { resolved -> { hostActions.launchInNewWindow(resolved) } }
+        return intent?.let { resolved ->
+            {
+                hostActions.launchInNewWindow(resolved)
+                reportLaunch(itemId)
+            }
+        }
     }
 
     /**
@@ -388,6 +410,14 @@ class MainProgramsMenuCoordinator(
         /** The route a menu item id belongs to, or null when the item is not a sub-program. */
         fun routeKeyForItemId(itemId: Int): String? =
             MENU_ITEM_IDS.entries.firstOrNull { it.value == itemId }?.key
+
+        /** S5143: like [routeKeyForItemId], plus the streams entry, which is a route but not a sub-program. */
+        fun launchedRouteKeyFor(itemId: Int): String? =
+            if (itemId == MainStreamsMenuManager.MENU_ITEM_STREAMS) {
+                InternalRouteCatalog.KEY_STREAMS
+            } else {
+                routeKeyForItemId(itemId)
+            }
 
         /**
          * The title and the off-switch a "Remove" tap on [itemId] acts on, or null when the item is not

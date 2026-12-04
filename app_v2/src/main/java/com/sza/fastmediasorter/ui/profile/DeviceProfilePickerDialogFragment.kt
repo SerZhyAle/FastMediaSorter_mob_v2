@@ -15,6 +15,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.databinding.DialogDeviceProfilePickerBinding
 import com.sza.fastmediasorter.domain.usecase.CountProfilePresetOverridesUseCase
+import com.sza.fastmediasorter.ui.common.DeviceProfileUi
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
 import com.sza.fastmediasorter.util.showBoundTo
 import dagger.hilt.android.AndroidEntryPoint
@@ -71,6 +72,7 @@ class DeviceProfilePickerDialogFragment : DialogFragment() {
             recommended = recommended,
             selected = currentType,
             onClick = ::onTileClicked,
+            showFullDescriptions = true,
         )
         // Info-rich horizontal tiles: fewer columns than the feature grid so the title and
         // description stay readable. Scale with the smallest width (orientation-independent).
@@ -122,6 +124,12 @@ class DeviceProfilePickerDialogFragment : DialogFragment() {
                 return@launch
             }
             MaterialAlertDialogBuilder(requireContext())
+                .setTitle(
+                    getString(
+                        R.string.settings_profile_confirm_title,
+                        getString(DeviceProfileUi.titleRes(type))
+                    )
+                )
                 .setMessage(
                     resources.getQuantityString(
                         R.plurals.settings_profile_warning_count,
@@ -129,7 +137,7 @@ class DeviceProfilePickerDialogFragment : DialogFragment() {
                         overrides
                     )
                 )
-                .setPositiveButton(R.string.profile_picker_select) { _, _ -> confirmSelection(type) }
+                .setPositiveButton(R.string.settings_profile_confirm_apply) { _, _ -> confirmSelection(type) }
                 .setNegativeButton(R.string.cancel, null)
                 .showBoundTo(this@DeviceProfilePickerDialogFragment)
         }

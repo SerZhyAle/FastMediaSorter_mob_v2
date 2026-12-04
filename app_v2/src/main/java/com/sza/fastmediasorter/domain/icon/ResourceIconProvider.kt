@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.icon
 
 import android.graphics.drawable.Drawable
+import androidx.annotation.DrawableRes
 import com.sza.fastmediasorter.domain.model.MediaResource
 
 /**
@@ -21,4 +22,11 @@ data class ResourceIcon(val drawable: Drawable, val key: String)
 interface ResourceIconProvider {
 
     fun iconFor(resource: MediaResource): ResourceIcon
+
+    /**
+     * S5038: the theme glyph alone, without the connection badge [iconFor] layers over it, for a caller that
+     * loads the drawable itself (the app-launch panel draws the same glyph as the desktop for a virtual resource).
+     */
+    @DrawableRes
+    fun themeIconResFor(resource: MediaResource): Int
 }

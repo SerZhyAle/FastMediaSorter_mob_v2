@@ -34,7 +34,7 @@ steps:
       shot_id: wear.tile-picker-carousel
       device_profile: watch
       screen_state: wear-system-add-tile-list
-      alt: The Wear OS Add tile list with the Fast Media Sorter & Organizer tiles Programs, Sections, Resource Tile, Stream Tile and Favorites Tile
+      alt: The Wear OS Add tile list with the Fast Media Sorter & Organizer tiles Programs, Resource Tile, Stream Tile and Favorites Tile
       caption: "The Fast Media Sorter & Organizer tiles in the Add tile list."
       title: "Screenshot: Adding a tile"
       desc: Round watch, system Add tile list scrolled to the Fast Media Sorter & Organizer entries.
@@ -126,6 +126,6 @@ next_recipes:
     description: Get the network resources a Resource tile can point at.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.11.30 13:45</sub>
 
 Add the Fast Media Sorter & Organizer [tiles](term:tile) to the watch's tile carousel, point a Resource or Stream tile at the place you want, and put the Last Resource, Favorites and Now Playing [complications](term:complication) on your watch face.

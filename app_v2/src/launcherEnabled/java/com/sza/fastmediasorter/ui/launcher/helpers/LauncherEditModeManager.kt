@@ -100,7 +100,12 @@ class LauncherEditModeManager(
         val slot = desktop.slotAt(desktop.lastPressX, desktop.lastPressY)?.let {
             // S2317: one derivation with the render path - the folded targets are read off the same cell
             // list the projection runs against, so the two directions cannot disagree about a fold.
-            LauncherGridGeometry.storedSlotFor(it, cells, viewModel.sections.collapsedTargetsFor(cells))
+            LauncherGridGeometry.storedSlotFor(
+                slot = it,
+                cells = cells,
+                collapsedSections = viewModel.sections.collapsedTargetsFor(cells),
+                columns = desktop.columns,
+            )
         }
         // Each gesture builds a fresh menu, so the popup's own replace-on-show guard never sees the
         // previous instance - closing it here is what keeps two modal windows off the desktop.

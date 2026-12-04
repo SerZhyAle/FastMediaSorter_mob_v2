@@ -142,6 +142,14 @@ class LocalMediaScanner @Inject constructor(
             }
         }
 
+    override suspend fun folderLastModified(path: String): Long? = withContext(Dispatchers.IO) {
+        when {
+            VirtualPathUtils.isVirtualPath(path) -> null
+            path.startsWith(SAF_URI_PREFIX) -> safScanner.folderLastModified(path)
+            else -> File(path).takeIf { it.isDirectory }?.lastModified()?.takeIf { it > 0L }
+        }
+    }
+
     /** List directory contents; returns files and folders (isDirectory=true for folders). */
     override suspend fun listDirectoryContents(
         path: String,
@@ -344,7 +352,6 @@ class LocalMediaScanner @Inject constructor(
         if (file.size > 0L || file.isDirectory || !File(file.path).isAbsolute) return file
         val length = File(file.path).takeIf { it.isFile }?.length() ?: 0L
         return if (length > 0L) {
-            Timber.d("S4727: unmeasured MediaStore row completed from disk: ${file.name}")
             file.copy(size = length)
         } else {
             file

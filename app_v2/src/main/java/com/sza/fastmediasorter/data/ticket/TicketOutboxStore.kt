@@ -11,6 +11,8 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketPacketCodec
 import com.sza.fastmediasorter.domain.model.ticket.TicketPacketFile
 import com.sza.fastmediasorter.domain.model.ticket.TicketPacketManifest
 import com.sza.fastmediasorter.domain.port.LocalDeviceIdentitySource
+import com.sza.fastmediasorter.domain.ticket.RestoredTicketDraft
+import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
 import com.sza.fastmediasorter.domain.ticket.TicketDraft
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.json.JSONArray
@@ -57,8 +59,7 @@ class TicketOutboxStore @Inject constructor(
             draft.attachments.forEach { attachment ->
                 val name = uniqueName(safeName(attachment.displayName), files.map { it.name })
                 files += writeEntry(folder, name, attachment.mimeType, attachment.role) {
-                    context.contentResolver.openInputStream(Uri.parse(attachment.uri))
-                        ?: throw IOException("cannot open ${attachment.displayName}")
+                    openAttachmentStream(attachment.uri, attachment.displayName)
                 }
             }
             val sender = identity.current()
@@ -102,6 +103,173 @@ class TicketOutboxStore @Inject constructor(
     fun delete(packetId: String) {
         if (TicketPacketManifest.isValidPacketId(packetId)) File(root, packetId).deleteRecursively()
     }
+
+    /**
+     * S5090: recover text, routing and attachment copies from an existing outbox folder.
+     * Attachments are copied into app cache so discarding the outbox row keeps the form runnable.
+     */
+    fun readDraft(packetId: String): RestoredTicketDraft? {
+        val folder = File(root, packetId)
+        val manifestFile = File(folder, TicketPacketManifest.MANIFEST_FILE_NAME)
+        if (!TicketPacketManifest.isValidPacketId(packetId) || !manifestFile.isFile) return null
+        return runCatching {
+            val manifestJson = JSONObject(manifestFile.readText(Charsets.UTF_8))
+            val stateJson = runCatching { JSONObject(File(folder, STATE_FILE).readText(Charsets.UTF_8)) }.getOrNull()
+            val textFile = File(folder, TicketPacketManifest.TEXT_FILE_NAME)
+            val text = when {
+                textFile.isFile -> textFile.readText(Charsets.UTF_8).trimEnd('\n', '\r')
+                manifestJson.isNull(KEY_TEXT) -> ""
+                else -> manifestJson.optString(KEY_TEXT)
+            }
+            val project = readOptionalProject(manifestJson)
+            val destination = stateJson?.let(::destinationOf) ?: TicketDestination.Drive
+            val attachments = restoreAttachments(folder, packetId, manifestJson.optJSONArray(KEY_FILES))
+            RestoredTicketDraft(packetId, text, project, destination, attachments)
+        }.onFailure { Timber.w(it, "Ticket outbox draft unreadable: $packetId") }.getOrNull()
+    }
+
+    /**
+     * S5090: clone a staged packet under a new packetId so the PC watcher treats it as a new arrival
+     * instead of skipping it against `failed/` or `done/`. Old files remain untouched until the new
+     * manifest is completely committed.
+     */
+    suspend fun restage(packetId: String): StagedTicketPacket {
+        val oldFolder = resolveValidPacketFolder(packetId)
+        val manifestJson = JSONObject(File(oldFolder, TicketPacketManifest.MANIFEST_FILE_NAME).readText(Charsets.UTF_8))
+        val oldState = JSONObject(File(oldFolder, STATE_FILE).readText(Charsets.UTF_8))
+        val oldEntry = entryOf(packetId, oldState)
+        val fileSpecs = readManifestFileSpecs(manifestJson)
+        verifyOldPayloadsPresent(oldFolder, fileSpecs)
+        val newPacketId = UUID.randomUUID().toString().replace("-", "")
+        val newFolder = File(root, newPacketId).apply { mkdirs() }
+        try {
+            val files = fileSpecs.map { spec ->
+                val source = File(oldFolder, spec.name)
+                writeEntry(newFolder, spec.name, spec.mimeType, spec.role) { source.inputStream() }
+            }
+            val sender = identity.current()
+            val newManifest = TicketPacketManifest(
+                packetId = newPacketId,
+                createdAtEpochMs = System.currentTimeMillis(),
+                senderDeviceName = sender.displayName,
+                senderDeviceId = sender.deviceId,
+                targetDeviceName = null,
+                files = files,
+                project = readOptionalProject(manifestJson),
+                projects = readOptionalProjects(manifestJson),
+                text = readOptionalText(manifestJson)
+            )
+            val newEntry = oldEntry.copy(
+                packetId = newPacketId,
+                createdAtEpochMs = newManifest.createdAtEpochMs,
+                state = TicketOutboxState.QUEUED,
+                tickets = emptyList(),
+                failure = null
+            )
+            writeState(newFolder, newEntry, files)
+            File(newFolder, TicketPacketManifest.MANIFEST_FILE_NAME)
+                .writeText(TicketPacketCodec.manifestToJson(newManifest), Charsets.UTF_8)
+            oldFolder.deleteRecursively()
+            return StagedTicketPacket(newFolder, newManifest, newEntry)
+        } catch (error: IOException) {
+            newFolder.deleteRecursively()
+            throw error
+        }
+    }
+
+    private fun resolveValidPacketFolder(packetId: String): File {
+        val oldFolder = File(root, packetId)
+        val valid = TicketPacketManifest.isValidPacketId(packetId) &&
+            File(oldFolder, TicketPacketManifest.MANIFEST_FILE_NAME).isFile &&
+            File(oldFolder, STATE_FILE).isFile
+        if (!valid) throw IOException("ticket packet is no longer on this device")
+        return oldFolder
+    }
+
+    private fun verifyOldPayloadsPresent(oldFolder: File, fileSpecs: List<RestageFileSpec>) {
+        fileSpecs.forEach { spec ->
+            if (!File(oldFolder, spec.name).isFile) {
+                throw IOException("staged file ${spec.name} is no longer on this device")
+            }
+        }
+    }
+
+    private fun openAttachmentStream(uriString: String, displayName: String): InputStream {
+        val uri = Uri.parse(uriString)
+        val stream = if (uri.scheme == FILE_SCHEME) {
+            uri.path?.let(::File)?.takeIf(File::isFile)?.inputStream()
+        } else {
+            context.contentResolver.openInputStream(uri)
+        }
+        return stream ?: throw IOException("cannot open $displayName")
+    }
+
+    private fun restoreAttachments(
+        folder: File,
+        packetId: String,
+        filesArray: JSONArray?
+    ): List<TicketAttachmentSource> {
+        if (filesArray == null || filesArray.length() == 0) return emptyList()
+        val restoreDir = File(File(context.cacheDir, RESTORED_CACHE_DIR), packetId).apply { mkdirs() }
+        return (0 until filesArray.length()).mapNotNull { index ->
+            restoreOneAttachment(folder, restoreDir, filesArray.optJSONObject(index))
+        }
+    }
+
+    private fun restoreOneAttachment(
+        folder: File,
+        restoreDir: File,
+        item: JSONObject?
+    ): TicketAttachmentSource? {
+        val name = item?.optString(KEY_NAME).orEmpty()
+        val roleWire = if (item == null || item.isNull(KEY_ROLE)) "" else item.optString(KEY_ROLE)
+        val isText = name == TicketPacketManifest.TEXT_FILE_NAME || roleWire == TicketAttachmentRole.TEXT.wire
+        val source = File(folder, name)
+        val missingOrText = item == null || isText
+        val unsafeOrAbsent = !TicketPacketManifest.isSafeFileName(name) || !source.isFile
+        if (missingOrText || unsafeOrAbsent) {
+            return null
+        }
+        val mimeType = item.optString(KEY_MIME_TYPE).ifBlank { DEFAULT_MIME }
+        val role = TicketAttachmentRole.entries.firstOrNull { it.wire == roleWire }
+            ?: TicketAttachmentRole.fromMimeType(mimeType, name)
+        val copied = File(restoreDir, name)
+        source.inputStream().use { input -> copied.outputStream().use { output -> input.copyTo(output) } }
+        return TicketAttachmentSource(Uri.fromFile(copied).toString(), name, mimeType, role)
+    }
+
+    private fun readManifestFileSpecs(manifestJson: JSONObject): List<RestageFileSpec> {
+        val array = manifestJson.optJSONArray(KEY_FILES) ?: JSONArray()
+        return (0 until array.length()).map { index ->
+            val item = array.getJSONObject(index)
+            val name = item.getString(KEY_NAME)
+            if (!TicketPacketManifest.isSafeFileName(name)) {
+                throw IOException("unsafe file name in packet: $name")
+            }
+            val mimeType = item.optString(KEY_MIME_TYPE).ifBlank { DEFAULT_MIME }
+            val roleWire = if (item.isNull(KEY_ROLE)) "" else item.optString(KEY_ROLE)
+            val role = TicketAttachmentRole.entries.firstOrNull { it.wire == roleWire }
+                ?: if (name == TicketPacketManifest.TEXT_FILE_NAME) {
+                    TicketAttachmentRole.TEXT
+                } else {
+                    TicketAttachmentRole.fromMimeType(mimeType, name)
+                }
+            RestageFileSpec(name, mimeType, role)
+        }
+    }
+
+    private fun readOptionalProject(manifestJson: JSONObject): String? =
+        if (manifestJson.isNull(KEY_PROJECT)) null else manifestJson.optString(KEY_PROJECT).ifBlank { null }
+
+    private fun readOptionalProjects(manifestJson: JSONObject): List<String> {
+        val array = manifestJson.optJSONArray(KEY_PROJECTS) ?: return emptyList()
+        return (0 until array.length()).mapNotNull { index -> array.optString(index).ifBlank { null } }
+    }
+
+    private fun readOptionalText(manifestJson: JSONObject): String? =
+        if (manifestJson.isNull(KEY_TEXT)) null else manifestJson.optString(KEY_TEXT).ifBlank { null }
+
+    private data class RestageFileSpec(val name: String, val mimeType: String, val role: TicketAttachmentRole)
 
     private fun read(folder: File): StagedTicketPacket? {
         if (!File(folder, TicketPacketManifest.MANIFEST_FILE_NAME).isFile) {
@@ -264,6 +432,13 @@ class TicketOutboxStore @Inject constructor(
         private const val KEY_DESTINATION = "destination"
         private const val DESTINATION_EXCHANGE_DIRECT = "exchange-direct"
         private const val KEY_ORIGIN = "origin"
+        private const val KEY_NAME = "name"
+        private const val KEY_MIME_TYPE = "mimeType"
+        private const val KEY_ROLE = "role"
+        private const val KEY_PROJECTS = "projects"
+        private const val KEY_TEXT = "text"
+        private const val FILE_SCHEME = "file"
+        private const val RESTORED_CACHE_DIR = "ticket_restored"
         private const val DEFAULT_MIME = "application/octet-stream"
         private const val TEXT_MIME = "text/markdown"
         private const val COPY_BUFFER_BYTES = 65_536

@@ -815,4 +815,13 @@ internal class FakeWearPreferencesRepository : WearPreferencesRepository {
     override suspend fun markSettingsSynced(atEpochMillis: Long) {
         lastSettingsSyncAtValue = atEpochMillis
     }
+
+    private var reportedAppVersionValue: String? = null
+
+    override val reportedAppVersion: Flow<String?>
+        get() = MutableStateFlow(reportedAppVersionValue)
+
+    override suspend fun markAppVersionReported(versionName: String) {
+        reportedAppVersionValue = versionName
+    }
 }

@@ -48,8 +48,8 @@ sealed interface ExchangeNotesListResult {
 sealed interface ExchangeNotesPutResult {
     data class Stored(val stored: NoteStored) : ExchangeNotesPutResult
 
-    /** `note-conflict` (item FJ): [current] is the record the server holds; nothing was stored. */
-    data class Conflict(val current: ReceivedNote) : ExchangeNotesPutResult
+    /** A missing [current] means the server no longer holds the note (items FJ and FX). */
+    data class Conflict(val current: ReceivedNote?) : ExchangeNotesPutResult
     data class Refused(val reason: String) : ExchangeNotesPutResult
 
     /** This entry has no device key, so no box can be sealed; nothing was sent. */
@@ -80,26 +80,35 @@ class ExchangeNotesSession internal constructor(
     private val recipients: List<E2eRecipient>,
 ) {
 
-    /** `notes_list` from [since], following `more` until the server has sent every record (item FI). */
+    /** `notes_list` from [since], exposing the records only after the last page (items FI and FW). */
     fun list(since: Long): ExchangeNotesListResult {
         val notes = mutableListOf<ReceivedNote>()
-        var cursor = since
+        var cursor = since.coerceAtLeast(0L)
+        var fullListing: Boolean? = null
         var page: NotesChanges
         do {
-            session.send(ExchangeNotesEnvelopes.listEnvelope(cursor))
+            session.send(ExchangeNotesEnvelopes.listEnvelope(cursor, full = fullListing == true))
             val answer = DeviceExchangeNotesClient.awaitAnswer(session, DeviceExchangeNotesClient.LIST_ANSWERS)
             page = when (answer?.type) {
                 ExchangeNotesEnvelopes.TYPE_NOTES_CHANGES -> ExchangeNotesEnvelopes.parseChanges(answer)
                 DeviceExchangeEnvelope.TYPE_REFUSED -> return ExchangeNotesListResult.Refused(reasonOf(answer))
                 else -> null
-            } ?: throw DeviceExchangeWireException("notes_list was not answered with notes_changes")
+            } ?: throw DeviceExchangeWireException("notes_list was not answered with a valid notes_changes")
+            cursor = nextPageCursor(page, cursor, fullListing)
+            fullListing = page.full
             notes += page.records.map { ReceivedNote(it, contentOf(it)) }
-            val last = page.records.lastOrNull()?.revision ?: cursor
-            // A page that does not advance the cursor would repeat forever; the next sync resumes from here.
-            val advanced = last > cursor
-            cursor = last
-        } while (page.more && advanced)
+        } while (page.more)
         return ExchangeNotesListResult.Listed(NotesListing(page.notesRevision, page.notesHorizon, page.full, notes))
+    }
+
+    private fun nextPageCursor(page: NotesChanges, cursor: Long, fullListing: Boolean?): Long {
+        // A purge can make the first full page start below the original cursor.
+        val lowerBound = if (fullListing == null && page.full) 0L else cursor
+        val first = page.records.firstOrNull()?.revision
+        val changedMode = fullListing != null && fullListing != page.full
+        val stalled = first?.let { it <= lowerBound } ?: page.more
+        if (changedMode || stalled) throw DeviceExchangeWireException("notes_changes did not continue the listing")
+        return page.records.lastOrNull()?.revision ?: lowerBound
     }
 
     /** `notes_put` of [payload] over [baseRevision]; a null [payload] deletes the note (items FI and FJ). */
@@ -120,13 +129,27 @@ class ExchangeNotesSession internal constructor(
         Timber.i("Exchange notes put: base=%d deleted=%b recipients=%d", baseRevision, payload == null, recipients.size)
         session.send(ExchangeNotesEnvelopes.putEnvelope(noteId, baseRevision, payload == null, box))
         val answer = DeviceExchangeNotesClient.awaitAnswer(session, DeviceExchangeNotesClient.PUT_ANSWERS)
-        val stored = answer?.let(ExchangeNotesEnvelopes::parseStored)
-        val conflict = answer?.let(ExchangeNotesEnvelopes::parseConflict)
-        return when {
-            stored != null -> ExchangeNotesPutResult.Stored(stored)
-            conflict != null -> ExchangeNotesPutResult.Conflict(ReceivedNote(conflict, contentOf(conflict)))
-            answer?.type == DeviceExchangeEnvelope.TYPE_REFUSED -> ExchangeNotesPutResult.Refused(reasonOf(answer))
-            else -> throw DeviceExchangeWireException("notes_put was not answered with notes_stored")
+        return when (answer?.type) {
+            ExchangeNotesEnvelopes.TYPE_NOTES_STORED ->
+                ExchangeNotesEnvelopes.parseStored(answer)?.let { ExchangeNotesPutResult.Stored(it) }
+            DeviceExchangeEnvelope.TYPE_REFUSED -> refusedPut(answer)
+            else -> null
+        } ?: throw DeviceExchangeWireException("notes_put was not answered with notes_stored")
+    }
+
+    private fun refusedPut(answer: DeviceExchangeEnvelope): ExchangeNotesPutResult {
+        val reason = reasonOf(answer)
+        return when (reason) {
+            DeviceExchangeEnvelope.REASON_CAPACITY -> ExchangeNotesPutResult.TooLarge
+            ExchangeNotesEnvelopes.REASON_NOTE_CONFLICT -> {
+                val current = ExchangeNotesEnvelopes.parseConflict(answer)
+                when {
+                    current != null -> ExchangeNotesPutResult.Conflict(ReceivedNote(current, contentOf(current)))
+                    !answer.members.has(ExchangeNotesEnvelopes.KEY_CURRENT) -> ExchangeNotesPutResult.Conflict(null)
+                    else -> ExchangeNotesPutResult.Refused(reason)
+                }
+            }
+            else -> ExchangeNotesPutResult.Refused(reason)
         }
     }
 

@@ -285,11 +285,20 @@ object LauncherSectionMembership {
      * A collapsed section running to the bottom of the desktop adds nothing, for the same reason it lifts
      * nothing in [renderRowFor]: it has no rows below it that a fold could have raised.
      */
-    fun storedRowFor(renderRow: Int, headerRows: List<Int>, collapsedHeaderRows: Set<Int>): Int {
+    fun storedRowFor(
+        renderRow: Int,
+        headerRows: List<Int>,
+        collapsedHeaderRows: Set<Int>,
+        lastSectionEndExclusive: Int? = null,
+    ): Int {
         var stored = renderRow.coerceAtLeast(0)
         for (headerRow in headerRows.filter { it in collapsedHeaderRows }) {
-            val end = sectionEndExclusive(headerRow, headerRows)
             val firstFolded = headerRow + 1
+            // S4973: when the last section on screen is folded, its hidden rows have no next header to
+            // bound them; callers that know the screen's bottom pass [lastSectionEndExclusive] so a press
+            // below the folded header lands past those hidden rows rather than splitting that section.
+            val end = sectionEndExclusive(headerRow, headerRows)
+                ?: lastSectionEndExclusive?.takeIf { it > firstFolded }
             // Each fold is undone in turn, so a lower section is compared against a row the sections
             // above it have already pushed back down - the same order [renderRowFor] accumulates in.
             if (end != null && stored >= firstFolded) stored += end - firstFolded

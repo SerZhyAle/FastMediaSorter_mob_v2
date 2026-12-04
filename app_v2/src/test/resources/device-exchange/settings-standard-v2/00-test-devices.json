@@ -1,0 +1,52 @@
+{
+  "contract": "DEVICE-EXCHANGE",
+  "section": "52",
+  "version": "1.28",
+  "note": "Test-only synthetic P-256 keys for rung 1 vector replay; never real device secrets.",
+  "devices": [
+    {
+      "name": "web-a",
+      "deviceId": "dev-web-a",
+      "product": "fms-web",
+      "privateKey": "a1553489c9905d34f4763b295f9a5855e89f041ed24393cdfee2d21ed63b1be1",
+      "e2eKey": {
+        "v": 1,
+        "kem": "BLsFOv1iiyddXnNtzpqF050HBwJsqT9BPUwH2i4psj6SBifrMrw9lWXBWVgKQJ6vW3Tzp3men1CEdAzsmi1Gsh0"
+      },
+      "checkCode": "9205 4404 4545"
+    },
+    {
+      "name": "web-b",
+      "deviceId": "dev-web-b",
+      "product": "fms-web",
+      "privateKey": "429034f539ea90b3bc7dbbe693c9ecadf28ea35cd3d2e787cab11f90b0685af7",
+      "e2eKey": {
+        "v": 1,
+        "kem": "BMS7GwNb3Dp2jGNoMwHJjqLB03AUIHHLgikorunnp9egS2EOPVYp8PcIcl8AXrhwX5EYeLQOz-YDUIbx1rB-89Y"
+      },
+      "checkCode": "3159 4250 0195"
+    },
+    {
+      "name": "web-new",
+      "deviceId": "dev-web-new",
+      "product": "fms-web",
+      "privateKey": "967c5d69ff0737223605913f05027d59be36139aa849e5706b90f53cd82f5362",
+      "e2eKey": {
+        "v": 1,
+        "kem": "BKN-rqE5vNttVoEmZ6rvyZjs62mNzmZYMTW_bUfkHnkUAWFYhxG3y2G7nDbfb2o4Ozj6C_8iy_6FgJrSzNzkxnU"
+      },
+      "checkCode": "9146 6304 8899"
+    },
+    {
+      "name": "web-tampered",
+      "deviceId": "dev-web-tampered",
+      "product": "fms-web",
+      "privateKey": "9376e3ca3f02c306ad1d2ab0fa40b9e1a8c71efe0a659773091c373a64be3be2",
+      "e2eKey": {
+        "v": 1,
+        "kem": "BHht7-upEd1iH6earc1c3VNnRDiFtYXxQc8ZEjFF9MCOCpgG7u-GXprXWs-q3Zsr0E6Jz6XkJ9pjLuVONfbXsy8"
+      },
+      "checkCode": "1894 5902 1234"
+    }
+  ]
+}

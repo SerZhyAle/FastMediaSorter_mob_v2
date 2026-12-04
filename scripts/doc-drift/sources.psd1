@@ -25,6 +25,7 @@
         @{ path = '.claude/agents/*.md';              kind = 'agent';     audited = $true }
         @{ path = 'AGENTS.md';                        kind = 'agentsmd';  audited = $true }
         @{ path = '.github/copilot-instructions.md';  kind = 'copilot';   audited = $true }
+        @{ path = 'dev/agent-rules/*.md';              kind = 'workflow';  audited = $true }
         @{ path = 'dev/AGENT_WORKFLOW.md';            kind = 'workflow';  audited = $true }
         @{ path = 'dev/PROJECT_OPERATIONS_INDEX.md';  kind = 'workflow';  audited = $true }
 

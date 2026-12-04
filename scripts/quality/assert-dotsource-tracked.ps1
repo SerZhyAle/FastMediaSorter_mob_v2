@@ -53,9 +53,11 @@
 .PARAMETER ChangedFiles
     Changed-file set. Narrows the CONSUMERS that are parsed, not the targets that are judged: a
     helper nobody dot-sources yet has no edge and can break nothing, and the ticket that does wire it
-    up necessarily edits a consumer, which is the closure that then refuses. Accepts a
-    comma-separated string, because `pwsh -File` binds `-a x,y` as ONE array element. Absent means
-    every discovered consumer is parsed.
+    up necessarily edits a consumer, which is the closure that then refuses. A named consumer under
+    an excluded tree is dropped exactly as the walk drops it (S0484: dev/ is gitignored whole, so a
+    consumer there cannot break a fresh clone). Accepts a comma-separated string, because
+    `pwsh -File` binds `-a x,y` as ONE array element. Absent means every discovered consumer is
+    parsed.
 
 .PARAMETER Gate
     Fail-closed: exit 1 when a judged target is not in the index. Without it the same condition is
@@ -126,10 +128,10 @@ $discoveryRoot = (Resolve-Path -LiteralPath $discoveryRoot).Path
 # describes the tree as it was - the 2026-09-06 measurement found two dot-sources to paths that no
 # longer exist in there, and neither is fixable or should be. Anything under a build/ segment is
 # generated output, and V1/v2_6/spec_v2 are the read-only legacy checkouts.
-# PLAN/ is gitignored as a whole (zero tracked files), so a consumer there and its target are equally
-# absent from a fresh clone: nothing can fail to parse that was ever delivered, and staging a PLAN
-# attachment would force-add a file into an ignored tree.
-$script:ExcludedFirstSegments = @('temp', 'PLAN', 'V1', 'v2_6', 'spec_v2', '.git', '.gradle', 'node_modules')
+# PLAN/, dev/, .claude/ and .agents/ are gitignored as a whole (zero tracked files), so a consumer
+# there and its target are equally absent from a fresh clone: nothing can fail to parse that was ever
+# delivered, and staging a PLAN or dev attachment would force-add a file into an ignored tree.
+$script:ExcludedFirstSegments = @('temp', 'PLAN', 'dev', 'V1', 'v2_6', 'spec_v2', '.git', '.gradle', 'node_modules', '.claude', '.agents')
 $script:ExcludedPrefixes = @('dev/archive/', 'PLAN/archive/')
 
 function Test-PathExcluded([string]$RelativeForward) {
@@ -235,6 +237,15 @@ function Get-CandidateScript {
     return $found
 }
 
+# A consumer named by -ChangedFiles gets the same verdict as one the walk reaches. A path outside the
+# discovery root has no tail to judge the exclusions by and is kept.
+function Test-NamedConsumerExcluded([string]$FullName) {
+    $full = $FullName -replace '\\', '/'
+    $rootPrefix = ($discoveryRoot -replace '\\', '/').TrimEnd('/') + '/'
+    if (-not $full.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+    return (Test-PathExcluded $full.Substring($rootPrefix.Length))
+}
+
 # -ChangedFiles narrows the CONSUMERS. Matched on the repository-relative tail so a caller may pass
 # either spelling; post-change.ps1 passes repository-relative paths.
 # De-duplicated by a lower-cased key, but the VALUE keeps the caller's own spelling, and the walk
@@ -264,7 +275,7 @@ try {
                     $rooted = if ([System.IO.Path]::IsPathRooted($_)) { $_ } else { Join-Path $discoveryRoot $_ }
                     if (Test-Path -LiteralPath $rooted -PathType Leaf) { Get-Item -LiteralPath $rooted }
                 } |
-                Where-Object { $_ -and $_.Extension -ieq '.ps1' }
+                Where-Object { $_ -and $_.Extension -ieq '.ps1' -and -not (Test-NamedConsumerExcluded $_.FullName) }
         )
     }
     else {

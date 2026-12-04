@@ -300,7 +300,6 @@ class BrowseManagerInitializer(
                 override fun updateToggleButton(iconResId: Int, descriptionResId: Int) {
                     binding.btnToggleView.setIconResource(iconResId)
                     binding.btnToggleView.contentDescription = activity.getString(descriptionResId)
-                    Timber.d("S4853: toggle description set to ${binding.btnToggleView.contentDescription}")
                 }
             }
         )

@@ -55,6 +55,7 @@ class DeliverableInventorySizeLabelTest {
             descriptors = descriptors,
             artworkManifest = artworkManifest,
             assetSize = assetSize,
+            translationModelStore = mockk(relaxed = true),
             appContext = mockk<Context>(relaxed = true)
         )
     }

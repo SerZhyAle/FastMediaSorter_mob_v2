@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.data.transfer.FileOperationStrategy
 import com.sza.fastmediasorter.data.transfer.adaptCloudProgress
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
+import com.sza.fastmediasorter.data.transfer.local.LocalSink
 import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -50,9 +51,12 @@ class CloudOperationStrategy @Inject constructor(
             val isDestCloud = supportsProtocol(destination)
 
             when {
-                isSourceCloud && !isDestCloud -> downloadCloudToLocal(source, destination, progressCallback)
-                !isSourceCloud && isDestCloud -> uploadLocalToCloud(source, destination, overwrite, progressCallback)
-                isSourceCloud && isDestCloud -> copyCloudToCloud(source, destination, overwrite, progressCallback)
+                isSourceCloud && !isDestCloud ->
+                    downloadCloudToLocal(source, destination, overwrite, progressCallback)
+                !isSourceCloud && isDestCloud ->
+                    uploadLocalToCloud(source, destination, overwrite, progressCallback)
+                isSourceCloud && isDestCloud ->
+                    copyCloudToCloud(source, destination, overwrite, progressCallback)
                 else -> Result.failure(IllegalArgumentException("At least one path must be cloud://"))
             }
         } catch (e: Exception) {
@@ -64,46 +68,19 @@ class CloudOperationStrategy @Inject constructor(
 
     override suspend fun moveFile(source: String, destination: String): Result<Unit> = withContext(Dispatchers.IO) {
         try {
+            if (source == destination) {
+                return@withContext Result.failure(IllegalArgumentException("Source and destination are the same"))
+            }
             val isSourceCloud = supportsProtocol(source)
             val isDestCloud = supportsProtocol(destination)
-
-            when {
-                isSourceCloud && isDestCloud -> {
-                    val src = parseCloudUri(source)
-                        ?: return@withContext Result.failure(Exception("Failed to parse cloud source: $source"))
-                    val dst = parseCloudUri(destination)
-                        ?: return@withContext Result.failure(Exception("Failed to parse cloud destination: $destination"))
-
-                    val client = getClientOrThrow(src.provider)
-
-                    if (src.provider == dst.provider) {
-                        val (dstParent, dstName) = splitParentAndName(dst)
-
-                        val moved = client.moveFile(src.idOrPath, dstParent)
-                        when (moved) {
-                            is CloudResult.Success -> {
-                                if (dstName != null && moved.data.name != dstName) {
-                                    client.renameFile(moved.data.id, dstName)
-                                }
-                                Result.success(Unit)
-                            }
-                            is CloudResult.Error -> Result.failure(Exception(moved.message, moved.cause))
-                        }
-                    } else {
-                        // Cross-provider move: copy then delete
-                        val copyResult = copyCloudToCloud(source, destination, overwrite = true, progressCallback = null)
-                        if (copyResult.isFailure) {
-                            return@withContext Result.failure(copyResult.exceptionOrNull() ?: Exception("Copy failed"))
-                        }
-                        deleteFile(source)
-                    }
-                }
-                else -> {
-                    // Cross-protocol move: copy + delete
-                    val copyResult = copyFile(source, destination, overwrite = true, progressCallback = null)
-                    if (copyResult.isFailure) {
-                        return@withContext Result.failure(copyResult.exceptionOrNull() ?: Exception("Copy failed"))
-                    }
+            if (isSourceCloud && isDestCloud) {
+                performCloudToCloudMove(source, destination)
+            } else {
+                // Cross-protocol move: copy without silent overwrite, then delete source
+                val copyResult = copyFile(source, destination, overwrite = false, progressCallback = null)
+                if (copyResult.isFailure) {
+                    Result.failure(copyResult.exceptionOrNull() ?: Exception("Copy failed"))
+                } else {
                     deleteFile(source)
                 }
             }
@@ -111,6 +88,45 @@ class CloudOperationStrategy @Inject constructor(
             e.rethrowIfCancellation()
             Timber.e(e, "CloudOperationStrategy: Move failed - $source -> $destination")
             Result.failure(e)
+        }
+    }
+
+    private suspend fun performCloudToCloudMove(source: String, destination: String): Result<Unit> {
+        val src = parseCloudUri(source)
+        val dst = parseCloudUri(destination)
+        return when {
+            src == null -> Result.failure(Exception("Failed to parse cloud source: $source"))
+            dst == null -> Result.failure(Exception("Failed to parse cloud destination: $destination"))
+            src.provider != dst.provider -> {
+                val copyResult = copyCloudToCloud(
+                    source = source,
+                    destination = destination,
+                    overwrite = false,
+                    progressCallback = null
+                )
+                if (copyResult.isFailure) {
+                    Result.failure(copyResult.exceptionOrNull() ?: Exception("Copy failed"))
+                } else {
+                    deleteFile(source)
+                }
+            }
+            isSameCloudLocation(src, dst) ->
+                Result.failure(IllegalArgumentException("Source and destination folder are identical"))
+            else -> performSameProviderMove(src, dst)
+        }
+    }
+
+    private suspend fun performSameProviderMove(src: CloudUriInfo, dst: CloudUriInfo): Result<Unit> {
+        val client = getClientOrThrow(src.provider)
+        val (dstParent, dstName) = splitParentAndName(dst)
+        return when (val moved = client.moveFile(src.idOrPath, dstParent)) {
+            is CloudResult.Success -> {
+                if (dstName != null && moved.data.name != dstName) {
+                    client.renameFile(moved.data.id, dstName)
+                }
+                Result.success(Unit)
+            }
+            is CloudResult.Error -> Result.failure(Exception(moved.message, moved.cause))
         }
     }
 
@@ -147,18 +163,12 @@ class CloudOperationStrategy @Inject constructor(
 
             val client = getClientOrThrow(info.provider)
 
-            // Try lightweight fileExists when we can infer (parent + name), otherwise fallback to metadata.
+            // A (parent, name) pair is asked by name; a single segment can only be asked by its address.
             val (parentId, name) = splitParentAndName(info)
             if (name != null) {
-                when (val existsResult = client.fileExists(name, parentId)) {
-                    is CloudResult.Success -> return@withContext Result.success(existsResult.data)
-                    is CloudResult.Error -> Timber.w("CloudOperationStrategy: fileExists failed, falling back to metadata: ${existsResult.message}")
-                }
-            }
-
-            when (client.getFileMetadata(info.idOrPath)) {
-                is CloudResult.Success -> Result.success(true)
-                is CloudResult.Error -> Result.success(false)
+                nameQueryResult(client.fileExists(name, parentId))
+            } else {
+                addressQueryResult(client.getFileMetadata(info.idOrPath))
             }
         } catch (e: Exception) {
             e.rethrowIfCancellation()
@@ -231,7 +241,12 @@ class CloudOperationStrategy @Inject constructor(
     override suspend fun readFile(path: String): Result<String> = withContext(Dispatchers.IO) {
         val tempFile = File.createTempFile("cloud_read", ".tmp", context.cacheDir)
         try {
-             val result = downloadCloudToLocal(path, tempFile.absolutePath, progressCallback = null)
+             val result = downloadCloudToLocal(
+                 cloudPath = path,
+                 localPath = tempFile.absolutePath,
+                 overwrite = true,
+                 progressCallback = null
+             )
              if (result.isSuccess) {
                  Result.success(tempFile.readText())
              } else {
@@ -291,47 +306,55 @@ class CloudOperationStrategy @Inject constructor(
     private suspend fun downloadCloudToLocal(
         cloudPath: String,
         localPath: String,
+        overwrite: Boolean,
         progressCallback: ByteProgressCallback?
     ): Result<String> {
         val info = parseCloudUri(cloudPath)
-            ?: return Result.failure(Exception("Failed to parse cloud path: $cloudPath"))
-
-        val client = getClientOrThrow(info.provider)
-        val progressScope = CoroutineScope(currentCoroutineContext())
-
-        // S0231: route writes through LocalDestinationWriter for scoped-storage awareness.
-        val category = destinationClassifier.classify(localPath)
-        val sink = destinationWriter.open(category, overwrite = true).getOrElse { error ->
+        val category = if (info != null) destinationClassifier.classify(localPath) else null
+        val sinkResult = category?.let { destinationWriter.open(it, overwrite = overwrite) }
+        val sink = sinkResult?.getOrNull()
+        return if (info == null) {
+            Result.failure(Exception("Failed to parse cloud path: $cloudPath"))
+        } else if (sink == null) {
+            val error = sinkResult?.exceptionOrNull() ?: Exception("Failed to open destination")
             Timber.e(error, "CloudOperationStrategy: writer.open failed for $localPath")
-            return Result.failure(error)
+            Result.failure(error)
+        } else {
+            val client = getClientOrThrow(info.provider)
+            val progressScope = CoroutineScope(currentCoroutineContext())
+            streamDownloadToSink(client, info.fileIdForDownload, localPath, sink, progressCallback, progressScope)
         }
+    }
 
-        return try {
-            val result = client.downloadFile(
-                fileId = info.fileIdForDownload,
-                outputStream = sink.outputStream,
-                // S0730: throttle via the shared adapter (100KB + AtomicLong CAS) instead of launching
-                // a raw coroutine per 64KB tick - GoogleDriveRestClient emits untrottled, so the old
-                // path spawned thousands of coroutines on a large transfer and flooded the progress bar.
-                progressCallback = adaptCloudProgress(progressCallback, progressScope)
+    private suspend fun streamDownloadToSink(
+        client: CloudStorageClient,
+        fileId: String,
+        localPath: String,
+        sink: LocalSink,
+        progressCallback: ByteProgressCallback?,
+        progressScope: CoroutineScope
+    ): Result<String> = try {
+        val result = client.downloadFile(
+            fileId = fileId,
+            outputStream = sink.outputStream,
+            progressCallback = adaptCloudProgress(progressCallback, progressScope)
+        )
+        when (result) {
+            is CloudResult.Success -> sink.commit().fold(
+                onSuccess = { Result.success(localPath) },
+                onFailure = { err -> Result.failure(err) }
             )
-            when (result) {
-                is CloudResult.Success -> sink.commit().fold(
-                    onSuccess = { Result.success(localPath) },
-                    onFailure = { err -> Result.failure(err) }
-                )
-                is CloudResult.Error -> {
-                    sink.abort()
-                    Result.failure(Exception(result.message, result.cause))
-                }
+            is CloudResult.Error -> {
+                sink.abort()
+                Result.failure(Exception(result.message, result.cause))
             }
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            sink.abort()
-            throw e
-        } catch (e: Throwable) {
-            sink.abort()
-            Result.failure(e)
         }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        sink.abort()
+        throw e
+    } catch (e: Throwable) {
+        sink.abort()
+        Result.failure(e)
     }
 
     private suspend fun uploadLocalToCloud(
@@ -353,12 +376,8 @@ class CloudOperationStrategy @Inject constructor(
         val targetName = fileName ?: localFile.name
 
         if (!overwrite) {
-            when (val existsResult = client.fileExists(targetName, parentId)) {
-                is CloudResult.Success -> if (existsResult.data) {
-                    return Result.failure(Exception("Destination file already exists: $cloudDestPath"))
-                }
-                is CloudResult.Error -> Timber.w("CloudOperationStrategy: fileExists failed: ${existsResult.message}")
-            }
+            cloudOverwriteRefusal(client.fileExists(targetName, parentId), cloudDestPath)
+                ?.let { return Result.failure(it) }
         }
 
         val mimeType = guessMimeType(targetName)
@@ -371,6 +390,7 @@ class CloudOperationStrategy @Inject constructor(
                     mimeType = mimeType,
                     parentFolderId = parentId.ifBlank { null },
                     fileSize = localFile.length(),
+                    overwrite = overwrite,
                     // S0730: throttle via the shared adapter (see downloadCloudToLocal) rather than a
                     // raw coroutine per progress tick.
                     progressCallback = adaptCloudProgress(progressCallback, progressScope)
@@ -391,6 +411,9 @@ class CloudOperationStrategy @Inject constructor(
         overwrite: Boolean,
         progressCallback: ByteProgressCallback?
     ): Result<String> {
+        if (source == destination) {
+            return Result.failure(IllegalArgumentException("Source and destination are the same"))
+        }
         val src = parseCloudUri(source)
             ?: return Result.failure(Exception("Failed to parse cloud source: $source"))
         val dst = parseCloudUri(destination)
@@ -399,14 +422,13 @@ class CloudOperationStrategy @Inject constructor(
         if (src.provider == dst.provider) {
             val client = getClientOrThrow(src.provider)
             val (dstParent, dstName) = splitParentAndName(dst)
+            if (isSameCloudLocation(src, dst)) {
+                return Result.failure(IllegalArgumentException("Source and destination folder are identical"))
+            }
 
             if (!overwrite && dstName != null) {
-                when (val existsResult = client.fileExists(dstName, dstParent)) {
-                    is CloudResult.Success -> if (existsResult.data) {
-                        return Result.failure(Exception("Destination file already exists: $destination"))
-                    }
-                    is CloudResult.Error -> Timber.w("CloudOperationStrategy: fileExists failed: ${existsResult.message}")
-                }
+                cloudOverwriteRefusal(client.fileExists(dstName, dstParent), destination)
+                    ?.let { return Result.failure(it) }
             }
 
             return when (val copied = client.copyFile(src.idOrPath, dstParent, dstName)) {
@@ -418,7 +440,12 @@ class CloudOperationStrategy @Inject constructor(
         // Cross-provider: download to temp, then upload.
         val tempFile = File.createTempFile("cloud_copy_", ".tmp", context.cacheDir)
         return try {
-            val downloadResult = downloadCloudToLocal(source, tempFile.absolutePath, progressCallback)
+            val downloadResult = downloadCloudToLocal(
+                cloudPath = source,
+                localPath = tempFile.absolutePath,
+                overwrite = true,
+                progressCallback = progressCallback
+            )
             if (downloadResult.isFailure) {
                 return downloadResult
             }
@@ -486,40 +513,6 @@ class CloudOperationStrategy @Inject constructor(
             Timber.e(e, "CloudOperationStrategy: Delete directory failed - $path")
             Result.failure(e)
         }
-    }
-    
-    private suspend fun collectCloudFiles(
-        client: CloudStorageClient,
-        folderId: String,
-        result: MutableList<Pair<String, String>>
-    ) {
-        for (file in listAllChildren(client, folderId)) {
-            if (file.isFolder) {
-                collectCloudFiles(client, file.id, result)
-            }
-            result.add(file.id to file.name)
-        }
-    }
-
-    /**
-     * S3939: every child of [folderId], across all pages. Providers page their listings (Google
-     * Drive at 100), so reading one page made a tree walk see a truncated folder; a failed page
-     * throws instead of ending the walk early, because a caller cannot tell a short list from a
-     * complete one.
-     */
-    private suspend fun listAllChildren(client: CloudStorageClient, folderId: String): List<CloudFile> {
-        val children = mutableListOf<CloudFile>()
-        var pageToken: String? = null
-        do {
-            when (val page = client.listFiles(folderId, pageToken)) {
-                is CloudResult.Success -> {
-                    children += page.data.first
-                    pageToken = page.data.second
-                }
-                is CloudResult.Error -> throw listingFailure(folderId, page.message)
-            }
-        } while (pageToken != null)
-        return children
     }
 
     override suspend fun renameDirectory(
@@ -589,7 +582,7 @@ class CloudOperationStrategy @Inject constructor(
                     CloudProvider.DROPBOX -> "cloud://dropbox/$fileId"
                     CloudProvider.ONEDRIVE -> "cloud://onedrive/$fileId"
                 }
-                copyFile(fullSourcePath, destFilePath, overwrite = true, progressCallback = null)
+                copyFile(fullSourcePath, destFilePath, overwrite = false, progressCallback = null)
                     .onSuccess { copiedCount++ }
                     .onFailure { if (firstFailure == null) firstFailure = it }
             }
@@ -602,23 +595,7 @@ class CloudOperationStrategy @Inject constructor(
             Result.failure(e)
         }
     }
-    
-    private suspend fun collectCloudFilesWithPath(
-        client: CloudStorageClient,
-        folderId: String,
-        currentPath: String,
-        result: MutableList<Triple<String, String, String>>
-    ) {
-        for (file in listAllChildren(client, folderId)) {
-            if (file.isFolder) {
-                val newPath = if (currentPath.isEmpty()) "${file.name}/" else "$currentPath${file.name}/"
-                collectCloudFilesWithPath(client, file.id, newPath, result)
-            } else {
-                result.add(Triple(file.id, file.name, currentPath))
-            }
-        }
-    }
-    
+
     override suspend fun isDirectory(path: String): Result<Boolean> = withContext(Dispatchers.IO) {
         try {
             if (!supportsProtocol(path)) {
@@ -682,4 +659,76 @@ class CloudOperationStrategy @Inject constructor(
             Result.failure(e)
         }
     }
+}
+
+/** S5196: a failed name query stays a failure; only the provider's own answer says "absent". */
+private fun nameQueryResult(query: CloudResult<Boolean>): Result<Boolean> = when (query) {
+    is CloudResult.Success -> Result.success(query.data)
+    is CloudResult.Error -> Result.failure(Exception(query.message, query.cause))
+}
+
+/** S5196: a metadata query confirms absence only when the provider answered "no such item". */
+private fun addressQueryResult(query: CloudResult<CloudFile>): Result<Boolean> = when (query) {
+    is CloudResult.Success -> Result.success(true)
+    is CloudResult.Error ->
+        if (query.isNotFound) Result.success(false) else Result.failure(Exception(query.message, query.cause))
+}
+
+/** S5196: why a cloud write without overwrite must not go ahead; null when the name is confirmed free. */
+private fun cloudOverwriteRefusal(query: CloudResult<Boolean>, destination: String): Throwable? = when (query) {
+    is CloudResult.Success ->
+        if (query.data) Exception("Destination file already exists: $destination") else null
+    is CloudResult.Error ->
+        IOException("Could not check whether $destination exists: ${query.message}", query.cause)
+}
+
+private fun isSameCloudLocation(src: CloudUriInfo, dst: CloudUriInfo): Boolean {
+    if (src.idOrPath == dst.idOrPath) return true
+    val (srcParent, srcName) = splitParentAndName(src)
+    val (dstParent, dstName) = splitParentAndName(dst)
+    return srcParent == dstParent && (dstName == null || dstName == srcName)
+}
+
+private suspend fun collectCloudFiles(
+    client: CloudStorageClient,
+    folderId: String,
+    result: MutableList<Pair<String, String>>
+) {
+    for (file in listAllChildren(client, folderId)) {
+        if (file.isFolder) {
+            collectCloudFiles(client, file.id, result)
+        }
+        result.add(file.id to file.name)
+    }
+}
+
+private suspend fun collectCloudFilesWithPath(
+    client: CloudStorageClient,
+    folderId: String,
+    currentPath: String,
+    result: MutableList<Triple<String, String, String>>
+) {
+    for (file in listAllChildren(client, folderId)) {
+        if (file.isFolder) {
+            val newPath = if (currentPath.isEmpty()) "${file.name}/" else "$currentPath${file.name}/"
+            collectCloudFilesWithPath(client, file.id, newPath, result)
+        } else {
+            result.add(Triple(file.id, file.name, currentPath))
+        }
+    }
+}
+
+private suspend fun listAllChildren(client: CloudStorageClient, folderId: String): List<CloudFile> {
+    val children = mutableListOf<CloudFile>()
+    var pageToken: String? = null
+    do {
+        when (val page = client.listFiles(folderId, pageToken)) {
+            is CloudResult.Success -> {
+                children += page.data.first
+                pageToken = page.data.second
+            }
+            is CloudResult.Error -> throw listingFailure(folderId, page.message)
+        }
+    } while (pageToken != null)
+    return children
 }

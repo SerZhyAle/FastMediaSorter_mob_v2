@@ -253,6 +253,16 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
     }
     private val pdfViewerManager: PdfViewerManager by pdfViewerManagerDelegate
 
+    private val documentSearch by lazy {
+        com.sza.fastmediasorter.ui.player.standalone.helpers.DocumentStandaloneSearchManager(
+            activity = this,
+            safeViews = safeViews,
+            pdfViewer = { pdfViewerManager },
+            epubViewer = { epubViewerManager },
+            currentFile = { viewModel.state.value.mediaFile },
+        )
+    }
+
     // S0953: last PDF touch-down point, recorded so a long-press can pre-select the word under it
     // (mirrors PlayerGestureSetupManager's in-app reference). Meaningful only while a PDF is shown.
     private var lastPdfDownX = 0f
@@ -267,14 +277,6 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
             callback = object : EpubViewerManager.EpubViewerCallback {
                 override fun showError(message: String) = showToastError(message)
                 override fun displayTranslatedText(text: String) { /* shown inline in the EPUB overlay */ }
-                override fun onEnterFullscreenMode() {
-                    binding.topCommandPanel.isVisible = false
-                    setDestinationPanelsSuppressed(true)
-                }
-                override fun onExitFullscreenMode() {
-                    binding.topCommandPanel.isVisible = true
-                    setDestinationPanelsSuppressed(false)
-                }
             },
             translationManager = translationManager
         )
@@ -395,6 +397,7 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
             onEpubNextPage = { epubViewerManager.showNextChapter() },
             onEpubPreviousPage = { epubViewerManager.showPreviousChapter() },
             onEpubHome = { epubViewerManager.showFirstChapter() },
+            onDocumentSearch = { documentSearch.openDocumentSearch(resolvedType) },
             onShowHelp = { com.sza.fastmediasorter.ui.player.helpers.PlayerHelpEntryManager.open(this) },
         ).also {
             it.viewerCommands = viewerCommands
@@ -528,8 +531,7 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
                     when {
                         resolvedType == MediaType.PDF && pdfViewerManager.isInFullscreenMode() ->
                             pdfViewerManager.exitFullscreenMode()
-                        resolvedType == MediaType.EPUB && epubViewerManager.isInFullscreenMode() ->
-                            epubViewerManager.exitFullscreenMode()
+                        documentSearch.closeIfOpen() -> Unit
                         else -> {
                             if (isTaskRoot) {
                                 val intent = Intent(
@@ -583,6 +585,7 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
             )
                 .forEach { popup.menu.findItem(it)?.isVisible = false }
             viewerCommands.populateMenu(popup.menu)
+            if (resolvedType == MediaType.PDF) documentSearch.addPdfMenuItems(popup.menu)
             popup.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     R.id.menu_file_grid,
@@ -595,7 +598,7 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
                         fileOperations.openInFms()
                         true
                     }
-                    else -> false
+                    else -> documentSearch.handleMenu(item.itemId)
                 }
             }
             popup.show()
@@ -618,7 +621,7 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
         safeViews.btnPdfZoomIn.setOnClickListener { pdfViewerManager.stepPdfZoom(zoomIn = true) }
         safeViews.btnPdfZoomOut.setOnClickListener { pdfViewerManager.stepPdfZoom(zoomIn = false) }
         binding.btnTranslatePdfCmd.setOnClickListener { pdfViewerManager.toggleTranslation() }
-        binding.btnSearchPdfCmd.setOnClickListener { pdfViewerManager.showThumbnailNavigation() }
+        documentSearch.setup()
         // S0393 wave-C: OCR current page + share current page to Google Lens (buttons already in layout;
         // visibility owned by the viewer manager per settings).
         binding.btnOcrPdfCmd.setOnClickListener { pdfViewerManager.extractTextFromCurrentPage() }
@@ -681,7 +684,6 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
         binding.btnEpubTextSettingsCmd.setOnClickListener { epubViewerManager.showReaderSettingsDialog() }
         // S0393 wave-C: EPUB OCR - extract chapter text to clipboard (manager doesn't surface this button).
         binding.btnOcrEpubCmd.setOnClickListener { epubViewerManager.extractTextFromCurrentChapter() }
-        binding.btnExitEpubFullscreen.setOnClickListener { epubViewerManager.exitFullscreenMode() }
         binding.btnTranslateEpubCmd.setOnClickListener { epubViewerManager.toggleTranslation() }
         binding.btnSearchEpubCmd.setOnClickListener { epubViewerManager.showCrossChapterSearch() }
     }
@@ -744,7 +746,10 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
             if (file.path != lastShownPath) {
                 // Release the previous viewer before paging to a neighbour of a different doc type
                 // (e.g. PDF -> EPUB) so the new one renders into a clean container.
-                if (lastShownPath != null) releaseActiveViewer()
+                if (lastShownPath != null) {
+                    releaseActiveViewer()
+                    documentSearch.closeIfOpen()
+                }
                 resolvedType = type
                 displayDocument(file, type)
                 destinationButtonsManager.populateDestinationButtons()

@@ -4,10 +4,19 @@
 # reusing the checked-in constants was never a decision, and after ADR-4 nothing writes them, so
 # that path would have shipped the sentinel.
 #
+# S4956: a distributed 'standard' bundle gets its R8 mapping retained under this build's wear
+# versionCode (scripts/release/retain-deobfuscation.ps1). This builder is what the watch release
+# campaign runs, so the retention sits here and not in a step of the campaign. -NoDistribute, a
+# noLegal build and an APK-only build retain nothing. A failed retention ends the run non-zero after
+# every copy is made, so the campaign stops before it publishes a bundle nobody could decode.
+#
 # Exit codes:
-#   0 - requested artifacts built and copied
-#   1 - artifact missing after a successful Gradle run, or an argument is unusable
-#   <gradle exit> - the Gradle build itself failed
+#   0 - requested artifacts built and copied, and a distributed standard bundle's mapping retained
+#   1 - the Gradle build failed, an artifact is missing after a successful run, an argument is unusable,
+#       or the retention failed (unreadable bundle, no mapping in it, or a different mapping already
+#       stored under this versionCode)
+#   2 - could not verify: Gradle ended with a code other than 0 or 1, or the retention archive is
+#       unreachable
 [CmdletBinding()]
 param(
     # Build the artifacts but publish none of them: no DOWNLOADS copy, no journal line, no Google
@@ -79,7 +88,9 @@ Write-Host "Building Wear OS release [$Flavor] [$($gradleTasks -join ', ')] - $v
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "`nBuild Failed! Exiting..." -ForegroundColor Red
-    exit $LASTEXITCODE
+    # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+    if ($LASTEXITCODE -eq 1) { exit 1 }
+    exit 2
 }
 
 Write-Host "`nBuild Successful!" -ForegroundColor Green
@@ -154,6 +165,20 @@ Write-Host "Build logged to journal" -ForegroundColor Gray
 }   # end if (-not $NoDistribute)
 
 }   # end if ($buildApk)
+
+# Last on purpose: a failure must not cost the copies above. Fed the DOWNLOADS file because that is
+# the exact bundle the release publishes.
+if ($buildAab -and -not $NoDistribute -and $Flavor -eq 'standard') {
+    $retainScript = Join-Path $projectRoot 'scripts\release\retain-deobfuscation.ps1'
+    Write-Host "`nRetaining the watch deobfuscation payload (versionCode=$VersionCode).." -ForegroundColor Yellow
+    & $retainScript -Variant wear -VersionCode $VersionCode -VersionName $VersionName -Bundle $aabDest
+    $retainExit = $LASTEXITCODE
+    if ($retainExit -ne 0) {
+        Write-Host "Error: mapping not retained (exit $retainExit). The artifacts are built and copied; publish nothing until this passes:" -ForegroundColor Red
+        Write-Host "  pwsh -NoProfile -File scripts/release/retain-deobfuscation.ps1 -Variant wear -VersionCode $VersionCode -VersionName $VersionName -Bundle $aabDest" -ForegroundColor Red
+        exit $retainExit
+    }
+}
 
 }
 finally {

@@ -208,7 +208,6 @@ class BrowseSortFilterManager(
 
         // The cache holds the unfiltered list, so clearing a filter restores every file.
         val cachedFiles = MediaFilesCacheManager.getCachedList(resource.id)
-        Timber.d("S4699: applyFilter cache=${cachedFiles?.size} loading=${isLoading()} filter=$filter")
         when {
             cachedFiles != null -> {
                 val filteredFiles = filterForDisplay(cachedFiles)

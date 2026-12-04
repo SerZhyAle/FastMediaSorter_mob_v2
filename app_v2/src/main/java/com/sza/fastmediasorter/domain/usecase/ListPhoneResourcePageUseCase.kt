@@ -165,19 +165,20 @@ class ListPhoneResourcePageUseCase @Inject constructor(
 
     private suspend fun listFlatItems(request: WearPhoneResourceRequest): WearPhoneResourcePage {
         val filter = request.mediaTypeFilter()
-        val exposed = runCatching { resourceRepository.getAllResourcesSync() }
+        val listed = runCatching { resourceRepository.getAllResourcesSync() }
             .getOrElse { error ->
                 error.rethrowIfCancellation()
                 Timber.w(error, "Phone resource roots unavailable for flat list")
                 return failure(request, WearPhoneResourceResponseStatus.PHONE_UNAVAILABLE)
             }
-            .filter { it.isExposedToWatch() }
+            .filter { it.isListedFor(request) }
 
         // The gap is answered before the walk, not after it: scanning every exposed resource to
         // produce an empty page would spend the watch's whole wait to learn what the resource
-        // configuration already said.
-        return typeGapOrNull(request, exposed, filter)
-            ?: scanFlatItems(request, exposed.filter { it.holdsAnyOf(filter) }, filter)
+        // configuration already said. S5146: a locked source holding the type means one is set up
+        // for it, so it is judged here and still never scanned.
+        return typeGapOrNull(request, listed, filter)
+            ?: scanFlatItems(request, listed.filter { it.isExposedToWatch() && it.holdsAnyOf(filter) }, filter)
     }
 
     // S1911: the scan is a plugin boundary - any host, protocol or provider failure must become one
@@ -248,16 +249,16 @@ class ListPhoneResourcePageUseCase @Inject constructor(
 
     private suspend fun listRoots(request: WearPhoneResourceRequest): WearPhoneResourcePage {
         val filter = request.mediaTypeFilter()
-        val exposed = runCatching { resourceRepository.getAllResourcesSync() }
+        val listed = runCatching { resourceRepository.getAllResourcesSync() }
             .getOrElse { error ->
                 error.rethrowIfCancellation()
                 Timber.w(error, "Phone resource roots unavailable")
                 return failure(request, WearPhoneResourceResponseStatus.PHONE_UNAVAILABLE)
             }
-            .filter { it.isExposedToWatch() }
+            .filter { it.isListedFor(request) }
 
-        return typeGapOrNull(request, exposed, filter)
-            ?: page(request, exposed.filter { it.holdsAnyOf(filter) }) { resource ->
+        return typeGapOrNull(request, listed, filter)
+            ?: page(request, listed.filter { it.holdsAnyOf(filter) }) { resource ->
                 resource.toRootItem()
             }
     }
@@ -461,17 +462,6 @@ class ListPhoneResourcePageUseCase @Inject constructor(
     ): WearPhoneResourcePage = WearPhoneResourcePage(requestId = request.requestId, status = status)
 
     /**
-     * A PIN-protected or unavailable resource stays invisible instead of returning ACCESS_DENIED per
-     * item: the watch has no way to satisfy the PIN, and naming a protected resource already tells
-     * the holder of the watch that it exists.
-     *
-     * S2911: the section lists exactly what the open channel delivers - phone-owned storage only.
-     * Every file a network resource (SMB, SFTP, FTP, CLOUD) contributes is a tile the open channel
-     * then refuses, because `OpenPhoneResourceChannelUseCase` deliberately does not relay network
-     * content: the watch reaches those hosts itself. Streams stay out for the same reason, plus
-     * they are not scannable.
-     */
-    /**
      * S1846: the media kinds one watch chip asks for, or null when it asks for everything.
      *
      * The strings are the watch route's vocabulary rather than a second enum: the value travels from the
@@ -513,15 +503,31 @@ class ListPhoneResourcePageUseCase @Inject constructor(
     private fun Set<MediaType>.narrowedBy(filter: Set<MediaType>?): Set<MediaType> =
         if (filter == null) this else intersect(filter)
 
-    private fun MediaResource.isExposedToWatch(): Boolean =
-        isAvailable &&
-            accessPin == null &&
-            (type == ResourceType.LOCAL || VirtualPathUtils.isVirtualPath(path))
+    /**
+     * S2911: the section covers exactly what the open channel delivers - phone-owned storage only.
+     * Every file a network resource (SMB, SFTP, FTP, CLOUD) contributes is a tile the open channel
+     * then refuses, because `OpenPhoneResourceChannelUseCase` deliberately does not relay network
+     * content: the watch reaches those hosts itself. Streams stay out for the same reason, plus
+     * they are not scannable. An unavailable resource stays out too.
+     */
+    private fun MediaResource.isOnPhoneStorage(): Boolean =
+        isAvailable && (type == ResourceType.LOCAL || VirtualPathUtils.isVirtualPath(path))
+
+    /** Whose content the watch may read. The watch has no way to satisfy a PIN, so a protected one is not. */
+    private fun MediaResource.isExposedToWatch(): Boolean = isOnPhoneStorage() && !isPinProtected
+
+    /**
+     * S5146 (SOURCE-PIN rule 4): who gets a row. A protected source is named, and drawn disabled, rather
+     * than dropped without a reason - but only to a watch that knows how to draw it that way.
+     */
+    private fun MediaResource.isListedFor(request: WearPhoneResourceRequest): Boolean =
+        isOnPhoneStorage() && (!isPinProtected || request.schemaVersion >= LOCKED_ROW_MIN_SCHEMA)
 
     private fun MediaResource.toRootItem(): WearPhoneResourceItem = WearPhoneResourceItem(
         token = PhoneResourceToken(id, "").serialize(),
         name = name,
-        isDirectory = true
+        isDirectory = true,
+        isPinProtected = isPinProtected.takeIf { it }
     )
 
     private fun MediaFile.isHidden(): Boolean = attributes?.hidden == true || name.startsWith(".")
@@ -574,6 +580,9 @@ class ListPhoneResourcePageUseCase @Inject constructor(
 
         /** S1860: how long one request may spend scanning, across every resource it touches. */
         private const val SCAN_BUDGET_MS = 4_000L
+
+        /** S5146: the first watch schema that draws [WearPhoneResourceItem.isPinProtected]. */
+        private const val LOCKED_ROW_MIN_SCHEMA = 8
     }
 }
 

@@ -16,6 +16,7 @@ import com.dropbox.core.v2.files.Metadata
 import com.dropbox.core.v2.files.SearchMatchV2
 import com.dropbox.core.v2.files.ThumbnailFormat
 import com.dropbox.core.v2.files.ThumbnailSize
+import com.dropbox.core.v2.files.UploadErrorException
 import com.dropbox.core.v2.files.WriteMode
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.handingOffCloseable
@@ -111,6 +112,7 @@ class DropboxClientImpl @Inject constructor(
         // Retry logic for transient errors
         private const val RETRY_MAX_ATTEMPTS = 3
         private const val RETRY_DELAY_MS = 2000L // 2 seconds between retries
+        private const val MAX_LIST_PAGES = 100
 
         // S0235: request the folder-browsing scopes explicitly instead of relying on whatever
         // the Dropbox App Console happens to grant by default for PKCE tokens.
@@ -139,6 +141,13 @@ class DropboxClientImpl @Inject constructor(
             // Ensure path starts with /
             return if (path.startsWith("/")) path else "/$path"
         }
+
+        // Dropbox addresses an item by a rooted path or by one of these tagged forms.
+        private val ADDRESS_PREFIXES = listOf("/", "id:", "rev:", "ns:")
+
+        /** S5196: a cloud path of one segment arrives without the leading slash Dropbox requires. */
+        private fun metadataAddress(fileId: String): String =
+            if (ADDRESS_PREFIXES.any { fileId.startsWith(it) }) fileId else "/$fileId"
     }
 
     // Save to both the legacy single-account key and the per-account key (keyed by accountEmail).
@@ -500,7 +509,11 @@ class DropboxClientImpl @Inject constructor(
 
                 val path = normalizeDropboxPath(folderId)
                 val result = withRetry("listFiles") {
-                    client.files().listFolder(path)
+                    if (!pageToken.isNullOrEmpty()) {
+                        client.files().listFolderContinue(pageToken)
+                    } else {
+                        client.files().listFolder(path)
+                    }
                 }
 
                 val cloudFiles = result.entries.map { metadata ->
@@ -527,17 +540,27 @@ class DropboxClientImpl @Inject constructor(
                 val client = dbxClient ?: return@withContext CloudResult.Error(dropboxReauthRequiredMessage())
 
                 val path = normalizeDropboxPath(parentFolderId)
-                val result = withRetry("listFolders") {
+                val allFolders = mutableListOf<CloudFile>()
+                var result = withRetry("listFolders") {
                     client.files().listFolder(path)
                 }
-
-                val folders = result.entries
+                var pageCount = 1
+                allFolders += result.entries
                     .filterIsInstance<FolderMetadata>()
-                    .map { metadata ->
-                        metadataToCloudFile(metadata, path)
+                    .map { metadata -> metadataToCloudFile(metadata, path) }
+                while (result.hasMore && pageCount < MAX_LIST_PAGES) {
+                    ensureActive()
+                    val cursor = result.cursor
+                    result = withRetry("listFoldersContinue") {
+                        client.files().listFolderContinue(cursor)
                     }
+                    allFolders += result.entries
+                        .filterIsInstance<FolderMetadata>()
+                        .map { metadata -> metadataToCloudFile(metadata, path) }
+                    pageCount++
+                }
 
-                CloudResult.Success(folders)
+                CloudResult.Success(allFolders)
             } catch (e: DbxException) {
                 Timber.e(e, "Failed to list folders in: $parentFolderId")
                 CloudResult.Error(buildUserFriendlyErrorMessage(e), e)
@@ -554,15 +577,20 @@ class DropboxClientImpl @Inject constructor(
             try {
                 val client = dbxClient ?: return@withContext CloudResult.Error(dropboxReauthRequiredMessage())
 
+                val address = metadataAddress(fileId)
                 val metadata = withRetry("getFileMetadata") {
-                    client.files().getMetadata(fileId)
+                    client.files().getMetadata(address)
                 }
-                val parentPath = fileId.substringBeforeLast('/', "")
+                val parentPath = address.substringBeforeLast('/', "")
 
                 CloudResult.Success(metadataToCloudFile(metadata, parentPath))
             } catch (e: GetMetadataErrorException) {
                 Timber.e(e, "File not found: $fileId")
-                CloudResult.Error(context.getString(R.string.error_reason_not_found), e)
+                CloudResult.Error(
+                    context.getString(R.string.error_reason_not_found),
+                    e,
+                    isNotFound = e.errorValue.isPath && e.errorValue.pathValue.isNotFound
+                )
             } catch (e: DbxException) {
                 Timber.e(e, "Failed to get file metadata: $fileId")
                 CloudResult.Error(context.getString(R.string.cloud_metadata_failed), e)
@@ -647,6 +675,24 @@ class DropboxClientImpl @Inject constructor(
         parentFolderId: String?,
         fileSize: Long,
         progressCallback: ((TransferProgress) -> Unit)?
+    ): CloudResult<CloudFile> = uploadFile(
+        inputStream = inputStream,
+        fileName = fileName,
+        mimeType = mimeType,
+        parentFolderId = parentFolderId,
+        fileSize = fileSize,
+        overwrite = false,
+        progressCallback = progressCallback
+    )
+
+    override suspend fun uploadFile(
+        inputStream: InputStream,
+        fileName: String,
+        mimeType: String,
+        parentFolderId: String?,
+        fileSize: Long,
+        overwrite: Boolean,
+        progressCallback: ((TransferProgress) -> Unit)?
     ): CloudResult<CloudFile> {
         return withContext(Dispatchers.IO) {
             try {
@@ -655,15 +701,27 @@ class DropboxClientImpl @Inject constructor(
 
                 val parentPath = normalizeDropboxPath(parentFolderId)
                 val filePath = if (parentPath.isEmpty()) "/$fileName" else "$parentPath/$fileName"
+                val writeMode = if (overwrite) WriteMode.OVERWRITE else WriteMode.ADD
+                Timber.d("S5091: dropbox upload overwrite=$overwrite path=$filePath")
 
                 // No withRetry: a failed attempt has already consumed part of the caller's stream,
-                // so a retry would OVERWRITE the target with the remainder and report success.
+                // so a retry would fail or corrupt the stream; non-overwriting uses WriteMode.ADD.
                 val metadata = client.files().uploadBuilder(filePath)
-                    .withMode(WriteMode.OVERWRITE)
+                    .withMode(writeMode)
+                    .withAutorename(false)
                     .uploadAndFinish(inputStream)
 
                 Timber.d("Successfully uploaded file: $filePath")
                 CloudResult.Success(metadataToCloudFile(metadata, parentPath))
+            } catch (e: UploadErrorException) {
+                val isConflict = e.errorValue?.isPath == true && e.errorValue.pathValue.reason.isConflict
+                if (isConflict) {
+                    Timber.w("Dropbox upload conflict (file exists): $fileName")
+                    CloudResult.Error(context.getString(R.string.error_reason_already_exists), e)
+                } else {
+                    Timber.e(e, "Failed to upload file: $fileName")
+                    CloudResult.Error(context.getString(R.string.cloud_upload_failed), e)
+                }
             } catch (e: DbxException) {
                 Timber.e(e, "Failed to upload file: $fileName")
                 CloudResult.Error(context.getString(R.string.cloud_upload_failed), e)

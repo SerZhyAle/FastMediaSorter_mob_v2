@@ -88,7 +88,7 @@ private fun heroDetail(metric: TouristMetricType, state: WearTouristState, isMet
             gpsAccuracyWord(it)
         }
         TouristMetricType.DECLINATION -> state.declinationDegrees?.let {
-            stringResource(R.string.wear_tourist_detail_declination, String.format(Locale.US, "%.1f", abs(it)))
+            stringResource(R.string.wear_tourist_detail_declination, formatDecimal(abs(it).toDouble(), 1))
         }
         TouristMetricType.MAGNETIC_FIELD -> state.magneticMicrotesla?.let {
             if (state.magneticInterference) {
@@ -103,7 +103,7 @@ private fun heroDetail(metric: TouristMetricType, state: WearTouristState, isMet
 @Composable
 private fun pressureTrendDetail(trend: WearPressureTrendResult?): String = when (trend) {
     is WearPressureTrendResult.Ready ->
-        "${pressureTrendWord(trend.trend)} ${String.format(Locale.US, "%+.1f", trend.deltaHpa)} " +
+        "${pressureTrendWord(trend.trend)} ${formatDecimal(trend.deltaHpa.toDouble(), 1, signed = true)} " +
             stringResource(R.string.wear_tourist_unit_hpa)
     WearPressureTrendResult.Accumulating, null -> stringResource(R.string.wear_tourist_status_accumulating)
 }

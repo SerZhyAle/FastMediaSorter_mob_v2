@@ -47,6 +47,9 @@ class LoadLauncherGadgetFilesUseCase @Inject constructor(
     sealed interface Result {
         /** The resource is gone, or a network resource has nothing cached yet. */
         data object Unavailable : Result
+
+        /** The resource is PIN-protected, and a desktop cell or widget has nobody to ask for the PIN. */
+        data object Locked : Result
         data class Files(val resourceName: String, val files: List<MediaFile>) : Result
     }
 
@@ -56,6 +59,7 @@ class LoadLauncherGadgetFilesUseCase @Inject constructor(
         sortMode: SortMode = SortMode.DATE_DESC,
     ): Result = withContext(Dispatchers.IO) {
         val resource = getResources.getById(resourceId) ?: return@withContext Result.Unavailable
+        if (resource.isPinProtected) return@withContext Result.Locked
         val files = cachedFiles(resourceId)
             ?: if (resource.type.isNetworkResource) null else localFiles(resource)
         val usable = files.orEmpty().filterNot { it.isDirectory }

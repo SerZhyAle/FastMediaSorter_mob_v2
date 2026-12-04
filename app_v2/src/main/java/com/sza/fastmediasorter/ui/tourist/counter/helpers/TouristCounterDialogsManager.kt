@@ -17,7 +17,7 @@ class TouristCounterDialogsManager(
 ) {
 
     fun confirmReset(startValue: Long, onConfirm: () -> Unit) {
-        MaterialAlertDialogBuilder(context)
+        MaterialAlertDialogBuilder(context, R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive)
             .setTitle(R.string.tourist_counter_reset_title)
             .setMessage(context.getString(R.string.tourist_counter_reset_message, startValue.toString()))
             .setPositiveButton(R.string.tourist_counter_reset) { _, _ -> onConfirm() }
@@ -26,8 +26,9 @@ class TouristCounterDialogsManager(
     }
 
     fun confirmClearHistory(onConfirm: () -> Unit) {
-        MaterialAlertDialogBuilder(context)
+        MaterialAlertDialogBuilder(context, R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive)
             .setTitle(R.string.tourist_counter_clear_history_title)
+            .setMessage(R.string.tourist_counter_clear_history_message)
             .setPositiveButton(R.string.tourist_counter_clear_history) { _, _ -> onConfirm() }
             .setNegativeButton(R.string.cancel, null)
             .showBoundToHost(context)

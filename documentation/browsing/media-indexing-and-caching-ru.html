@@ -9,7 +9,7 @@ layout: null
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Кэширование миниатюр и индексация - Fast Media Sorter</title>
-    <meta name="description" content="Почему миниатюры и списки папок загружаются быстро, как запоминается структура между открытиями, как список автоматически обновляется при изменении файлов на устройстве, почему огромные папки листаются плавно, и как ваши метки и статистика сохраняются при обновлении приложения.">
+    <meta name="description" content="Почему миниатюры и списки папок загружаются быстро, как запоминается структура между открытиями, как список автоматически обновляется при изменении файлов..">
     <link rel="canonical" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching-ru.html">
     <link rel="alternate" hreflang="en" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching.html">
     <link rel="alternate" hreflang="ru" href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching-ru.html">
@@ -18,14 +18,17 @@ layout: null
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching-ru.html">
     <meta property="og:title" content="Кэширование миниатюр и индексация - Fast Media Sorter">
-    <meta property="og:description" content="Почему миниатюры и списки папок загружаются быстро, как запоминается структура между открытиями, как список автоматически обновляется при изменении файлов на устройстве, почему огромные папки листаются плавно, и как ваши метки и статистика сохраняются при обновлении приложения.">
-    <meta property="og:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/apple-touch-icon.png">
+    <meta property="og:description" content="Почему миниатюры и списки папок загружаются быстро, как запоминается структура между открытиями, как список автоматически обновляется при изменении файлов..">
+    <meta property="og:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Fast Media Sorter">
     <meta property="og:locale" content="ru_RU">
     <meta property="og:site_name" content="Fast Media Sorter &amp; Organizer">
-    <meta name="twitter:card" content="summary">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Кэширование миниатюр и индексация - Fast Media Sorter">
-    <meta name="twitter:description" content="Почему миниатюры и списки папок загружаются быстро, как запоминается структура между открытиями, как список автоматически обновляется при изменении файлов на устройстве, почему огромные папки листаются плавно, и как ваши метки и статистика сохраняются при обновлении приложения.">
-    <meta name="twitter:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/apple-touch-icon.png">
+    <meta name="twitter:description" content="Почему миниатюры и списки папок загружаются быстро, как запоминается структура между открытиями, как список автоматически обновляется при изменении файлов..">
+    <meta name="twitter:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -54,76 +57,25 @@ layout: null
       ]
     },
     {
-      "@type": "HowTo",
+      "@type": "WebPage",
+      "@id": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching-ru.html",
+      "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching-ru.html",
       "name": "Кэширование миниатюр и индексация",
       "description": "Почему миниатюры и списки папок загружаются быстро, как запоминается структура между открытиями, как список автоматически обновляется при изменении файлов на устройстве, почему огромные папки листаются плавно, и как ваши метки и статистика сохраняются при обновлении приложения.",
       "inLanguage": "ru",
-      "image": "https://serzhyale.github.io/FastMediaSorter_mob_v2/apple-touch-icon.png",
-      "step": [
-        {
-          "@type": "HowToStep",
-          "position": 1,
-          "name": "Почему миниатюры появляются практически мгновенно",
-          "text": "Каждый тип источника - локальная папка, ресурс SMB, облачный аккаунт или библиотека PDF - загружает миниатюры через собственный оптимизированный модуль, поэтому сетевая папка не блокируется операциями локального хранилища. При быстрой прокрутке генерация миниатюр временно приостанавливается, чтобы листание списка оставалось идеально плавным, а в каталогах с экстремально большим числом файлов подгрузка превью автоматически дозируется. После плановой синхронизации сетевого ресурса фоновая служба тихо загружает миниатюры для новых закэшированных файлов по Wi-Fi, поэтому к моменту вашего следующего захода в папку почти всё уже готово к просмотру.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching-ru.html#fast-thumbnails"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 1,
-          "name": "Мгновенное повторное открытие папок",
-          "text": "Если для ресурса включено сохранение структуры, список файлов запоминается после первого сканирования, и повторный вход открывает папку сразу, без долгого перечитывания диска с нуля. Это особенно заметно на медленных сетевых дисках и в папках с тысячами объектов.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching-ru.html#instant-reopen"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 3,
-          "name": "Автоматическое обновление списка при изменении файлов",
-          "text": "Для локальных ресурсов приложение отслеживает изменения на диске. Когда в папке что-то меняется извне (стороннее приложение переименовало файл или добавило новый), список деликатно обновляется на лету, не требуя нажатия кнопки «Обновить». Отдельный системный наблюдатель следит за медиахранилищем устройства, поэтому только что сделанная камерой фотография сама появляется в соответствующем ресурсе.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching-ru.html#list-updates-itself"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 4,
-          "name": "Постраничная загрузка больших папок и плавная прокрутка",
-          "text": "Папка с сотнями и тысячами файлов считывается порциями (страницами), не создавая скачков нагрузки на оперативную память устройства. Чтение файлов с накопителя вынесено в отдельный фоновый поток и не конкурирует с отрисовкой интерфейса, исключая микрофризы при быстром скролле. Ресурс сопряжённого телефона на смарт-часах работает по такому же постраничному принципу: после первых 50 элементов кнопка Показать ещё запрашивает следующую порцию данных у телефона.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching-ru.html#large-folders"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 5,
-          "name": "Корректная обработка повреждённых и анимированных файлов",
-          "text": "Файлы нулевого размера (0 байт) определяются до попытки их декодирования: для них сразу выводится стандартный значок формата, предотвращая бессмысленные повторные попытки считывания при каждом скролле. Для анимированных файлов WebP и APNG в качестве миниатюр аккуратно используется их первый статичный кадр в списке файлов, в превью папок на рабочем столе и в свойствах файла.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching-ru.html#thumbnail-edge-cases"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 6,
-          "name": "Точные счётчики файлов и статистика папок",
-          "text": "Количество файлов, число подпапок и время последнего открытия или синхронизации ресурса надёжно фиксируются при каждом просмотре и не сбрасываются в ноль при выходе из папки. В облачных ресурсах аналогично сохраняется время последней синхронизации. Подробнее см. Обзор списка ресурсов.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching-ru.html#resource-stats"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 7,
-          "name": "Стабильность встроенных коллекций при перемещении файлов",
-          "text": "Коллекции вроде «Все изображения» или «Недавние медиа» формируются динамически на лету. Механизм их обновления оптимизирован так, что фоновое копирование или перемещение файлов больше не вызывает мерцания списка или временного обнуления экрана.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching-ru.html#synthetic-resources-stable"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 8,
-          "name": "Чёткая рамка фокуса клавиатуры при выделении строк",
-          "text": "При навигации с внешней клавиатуры, пульта ДУ или мыши вокруг активной строки рисуется рамка фокуса. Выделение строки чекбоксом и фокус ввода разделены визуально, благодаря чему всегда отчётливо видно, какая строка сейчас выбрана и на каком элементе находится активный фокус ввода. Подробнее: Навигация с клавиатуры, пульта и ТВ.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching-ru.html#focus-ring"
-        },
-        {
-          "@type": "HowToStep",
-          "position": 9,
-          "name": "Сохранение меток и настроек при обновлении приложения",
-          "text": "Метки скрытых файлов и режима «только чтение», параметры фоновых задач передачи и статусы завершённых операций полностью сохраняются при обновлении приложения, а устаревшие или нечитаемые записи прошлых версий корректно очищаются без сбоев.",
-          "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/browsing/media-indexing-and-caching-ru.html#stable-across-updates"
-        }
-      ]
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://serzhyale.github.io/FastMediaSorter_mob_v2/",
+        "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/",
+        "name": "Fast Media Sorter \u0026 Organizer"
+      },
+      "mainEntity": {
+        "@type": "TechArticle",
+        "headline": "Кэширование миниатюр и индексация",
+        "description": "Почему миниатюры и списки папок загружаются быстро, как запоминается структура между открытиями, как список автоматически обновляется при изменении файлов на устройстве, почему огромные папки листаются плавно, и как ваши метки и статистика сохраняются при обновлении приложения.",
+        "inLanguage": "ru",
+        "image": "https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png"
+      }
     }
   ]
 }
@@ -193,14 +145,14 @@ layout: null
                 <div class="doc-lang-picker">
                     <button class="doc-lang-btn" id="langBtn" aria-label="Select Language" title="Select Language">RU</button>
                     <div class="doc-lang-menu" id="langMenu">
-                        <a href="media-indexing-and-caching.html" class="doc-lang-item" data-lang="en"><span>English</span><span class="lang-code">en</span></a>
-                        <a href="" class="doc-lang-item active" data-lang="ru" aria-current="page"><span>Русский</span><span class="lang-code">ru</span></a>
-                        <a href="media-indexing-and-caching-uk.html" class="doc-lang-item" data-lang="uk"><span>Українська</span><span class="lang-code">uk</span></a>
+                        <a href="" class="doc-lang-item active" data-lang="ru" aria-current="page"><span>Русский</span><span class="lang-code">RU</span></a>
+                        <a href="media-indexing-and-caching.html" class="doc-lang-item" data-lang="en"><span>English</span><span class="lang-code">EN</span></a>
+                        <a href="media-indexing-and-caching-uk.html" class="doc-lang-item" data-lang="ua"><span>Українська</span><span class="lang-code">UA</span></a>
                     </div>
                 </div>
 
                 <a href="../../index-ru.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg><span>Тема</span></button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Переключить на светлую тему" title="Переключить на светлую тему"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 22c5.52 0 10-4.48 10-10S17.52 2 12 2 2 6.48 2 12s4.48 10 10 10zm1-17.93c3.94.49 7 3.85 7 7.93s-3.05 7.44-7 7.93V4.07z"/></svg></button>
             </nav>
         </div>
     </header>
@@ -659,6 +611,7 @@ layout: null
                 <a href="../design-system/index.html">Component System</a>
                 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2" target="_blank" rel="noopener">GitHub</a>
                 <a href="../../docs/SUPPORT-ru.html" data-footer-contact>Поддержка</a>
+                <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues" data-footer-contact>Сообщить о проблеме</a>
                 <a href="mailto:sza@ukr.net" data-footer-contact>sza@ukr.net</a>
                 <a href="https://sza.od.ua" data-footer-contact>sza.od.ua</a>
             </div>
@@ -670,10 +623,17 @@ layout: null
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? 'Переключить на тёмную тему' : 'Переключить на светлую тему';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

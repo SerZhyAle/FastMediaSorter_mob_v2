@@ -460,6 +460,50 @@ class LauncherGridGeometryTest {
         assertEquals(0, stored.col)
     }
 
+    @Test
+    fun `storedSlotFor below a folded last section maps past its hidden cells`() {
+        val cells = listOf(
+            ui(cell(row = 0, col = 0, kind = LauncherCellKind.SECTION, target = "top")),
+            ui(cell(row = 1, col = 0, target = "topItem")),
+            ui(cell(row = 2, col = 0, kind = LauncherCellKind.SECTION, target = "bottom")),
+            ui(cell(row = 3, col = 0, target = "hidden1")),
+            ui(cell(row = 5, col = 1, target = "hidden2")),
+        )
+
+        val stored = LauncherGridGeometry.storedSlotFor(
+            slot = LauncherGridGeometry.Slot(row = 3, col = 1),
+            cells = cells,
+            collapsedSections = setOf("bottom"),
+            columns = 4,
+        )
+
+        // Bottom section covers rows 2..5 (exclusive end = 6), so drawn row 3 lands at stored row 6.
+        assertEquals(6, stored.row)
+        assertEquals(1, stored.col)
+    }
+
+    @Test
+    fun `storedSlotFor respects live narrow column count for packed header lift`() {
+        val cells = listOf(
+            ui(cell(row = 0, col = 0, kind = LauncherCellKind.SECTION, target = "secA")),
+            ui(cell(row = 1, col = 0, kind = LauncherCellKind.SECTION, target = "secB")),
+            ui(cell(row = 2, col = 0, kind = LauncherCellKind.SECTION, target = "secC")),
+            ui(cell(row = 3, col = 0, kind = LauncherCellKind.SECTION, target = "secD")),
+            ui(cell(row = 3, col = 2, target = "shortcutD")),
+        )
+
+        // On 4 columns: secA+secB share row 0, secC sits on row 1 (lift 1), secD sits on drawn row 2.
+        val stored = LauncherGridGeometry.storedSlotFor(
+            slot = LauncherGridGeometry.Slot(row = 2, col = 2),
+            cells = cells,
+            collapsedSections = setOf("secA", "secB", "secC"),
+            columns = 4,
+        )
+
+        assertEquals(3, stored.row)
+        assertEquals(2, stored.col)
+    }
+
     // --- fixtures -----------------------------------------------------------------------------
 
     private fun cell(

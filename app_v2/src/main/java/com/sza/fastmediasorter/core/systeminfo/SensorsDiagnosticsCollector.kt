@@ -19,8 +19,9 @@ import javax.inject.Inject
 /**
  * Collects zero-permission physical sensor inventory and a bounded snapshot of environmental
  * sensors (ambient light, atmospheric pressure, magnetic field) for the System info `Sensors`
- * section. Permission-gated health and activity-recognition sensors (`TYPE_STEP_COUNTER`,
- * `TYPE_STEP_DETECTOR`, `TYPE_HEART_RATE`, etc.) are isolated in `NoLegalDiagnosticsCollectors`.
+ * section. Permission-gated health and activity-recognition sensors (`TYPE_STEP_DETECTOR`,
+ * `TYPE_HEART_RATE`, etc.) are isolated in `NoLegalDiagnosticsCollectors`; `TYPE_STEP_COUNTER` is
+ * named only by presence in the key-sensor summary.
  */
 class SensorsDiagnosticsCollector @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -69,6 +70,8 @@ class SensorsDiagnosticsCollector @Inject constructor(
             "Gravity" to Sensor.TYPE_GRAVITY,
             "Rotation vector" to Sensor.TYPE_ROTATION_VECTOR,
             "Hinge angle" to SENSOR_TYPE_HINGE_ANGLE,
+            // Presence only: getDefaultSensor neither samples the counter nor needs its runtime permission.
+            "Step counter" to Sensor.TYPE_STEP_COUNTER,
         )
         val present = checks.mapNotNull { (name, type) ->
             name.takeIf { runCatching { sm.getDefaultSensor(type) != null }.getOrDefault(false) }

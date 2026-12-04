@@ -4,11 +4,14 @@ import android.app.Activity
 import android.content.res.Resources
 import android.graphics.Color
 import android.graphics.Rect
+import android.os.Build
 import android.text.TextPaint
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
 import android.widget.TextView
+import androidx.annotation.AttrRes
 import androidx.annotation.DimenRes
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.ViewCompat
@@ -150,6 +153,41 @@ fun View.applySystemBarInsetPadding(
 }
 
 /**
+ * [applySystemBarInsetPadding] for a form whose bottom has to stay above the keyboard (S5056).
+ *
+ * Edge to edge, the window no longer resizes for the keyboard on API 30+ even with `adjustResize`, so
+ * system-bar padding alone leaves the bottom of the form under the keys and a tap there reaches a key.
+ * The bottom padding is the larger of the system-bar, cutout and keyboard insets: the keyboard already
+ * covers the navigation bar, so the two are never added. Below API 30 the platform still resizes the
+ * window itself, and counting the keyboard here as well would shrink the form twice.
+ */
+fun View.applySystemBarAndKeyboardInsetPadding() {
+    val base = systemBarInsetBasePadding()
+    val barTypes = WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+
+    fun apply(insets: WindowInsetsCompat) {
+        val bars = insets.getInsets(barTypes)
+        val keyboard = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+        } else {
+            0
+        }
+        updatePadding(
+            left = base.left + bars.left,
+            top = base.top + maxOf(bars.top, insets.getStatusBarHeightSafe(resources)),
+            right = base.right + bars.right,
+            bottom = base.bottom + maxOf(bars.bottom, keyboard),
+        )
+    }
+
+    ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+        apply(insets)
+        insets
+    }
+    ViewCompat.getRootWindowInsets(this)?.let(::apply) ?: ViewCompat.requestApplyInsets(this)
+}
+
+/**
  * Sets the status and navigation bar icon shade for a screen that does NOT draw behind the bars (S4703).
  *
  * Without edge-to-edge the bars' transparent theme color shows the window background through them, and
@@ -159,12 +197,44 @@ fun View.applySystemBarInsetPadding(
  * sit over app content and `enableEdgeToEdge()` already picks the shade.
  */
 fun Activity.matchSystemBarIconsToBackground() {
-    val background = MaterialColors.getColor(this, android.R.attr.colorBackground, Color.WHITE)
+    window.matchSystemBarIconsToBackground(android.R.attr.colorBackground)
+}
+
+/**
+ * Sets the status and navigation bar icon shade on a [Window] from its resolved [backgroundAttr] (S4703, S4962).
+ *
+ * Full-screen dialog windows (`windowIsFloating = false`) own a separate [Window] that does not inherit
+ * the host activity's `enableEdgeToEdge()` or `WindowInsetsController` appearance, leaving status bar
+ * icons white on light-theme surfaces unless the dialog window applies its own icon shade.
+ */
+fun Window.matchSystemBarIconsToBackground(
+    @AttrRes backgroundAttr: Int = android.R.attr.colorBackground,
+) {
+    val background = MaterialColors.getColor(context, backgroundAttr, Color.WHITE)
     val darkIcons = MaterialColors.isColorLight(background)
-    WindowCompat.getInsetsController(window, window.decorView).apply {
+    WindowCompat.getInsetsController(this, decorView).apply {
         isAppearanceLightStatusBars = darkIcons
         isAppearanceLightNavigationBars = darkIcons
     }
+}
+
+/**
+ * Sets the status bar icon shade from the header drawn behind the bar (S5025).
+ *
+ * `enableEdgeToEdge()` and the platform default follow the night mode, so a light lilac header in a dark
+ * theme got white icons and a dark blue one in a light theme got grey icons. Only the status bar is
+ * touched: the navigation bar sits over the screen body, whose shade [matchSystemBarIconsToBackground] owns.
+ */
+fun Window.matchStatusBarIconsToHeader(
+    @AttrRes headerAttr: Int = androidx.appcompat.R.attr.colorPrimary,
+) {
+    val header = MaterialColors.getColor(context, headerAttr, Color.WHITE)
+    val darkIcons = MaterialColors.isColorLight(header)
+    WindowCompat.getInsetsController(this, decorView).isAppearanceLightStatusBars = darkIcons
+}
+
+fun Activity.matchStatusBarIconsToHeader() {
+    window.matchStatusBarIconsToHeader()
 }
 
 /**
@@ -239,7 +309,10 @@ fun TextView.keepLongestWordOnOneLine(minTextSizePx: Float) {
     addOnLayoutChangeListener(fitter)
 }
 
-private data class LongestWordFitter(val minTextSizePx: Float) : View.OnLayoutChangeListener {
+private data class LongestWordFitter(
+    val minTextSizePx: Float,
+    val fitsHint: Boolean = false,
+) : View.OnLayoutChangeListener {
     override fun onLayoutChange(
         view: View,
         left: Int,
@@ -251,7 +324,14 @@ private data class LongestWordFitter(val minTextSizePx: Float) : View.OnLayoutCh
         oldRight: Int,
         oldBottom: Int,
     ) {
-        view.doOnPreDraw { (view as? TextView)?.shrinkLongestWordToWidth(minTextSizePx) }
+        view.doOnPreDraw {
+            val textView = view as? TextView ?: return@doOnPreDraw
+            if (fitsHint) {
+                textView.shrinkHintToWidth(minTextSizePx)
+            } else {
+                textView.shrinkLongestWordToWidth(minTextSizePx)
+            }
+        }
     }
 }
 
@@ -266,6 +346,37 @@ private fun TextView.shrinkLongestWordToWidth(minTextSizePx: Float) {
     }
     if (size < textSize) setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
 }
+
+/**
+ * Shrinks the hint until it fits the field on one line, never below [minTextSizePx] (S5045).
+ *
+ * A hint never wraps, so at a large system font scale a one-line field cuts it ("Search system paramet..")
+ * while the field width stays. The shrink re-checks on every layout and waits for pre-draw, for the reasons
+ * given at [keepLongestWordOnOneLine]; it only ever shrinks, and it shrinks the typed text with the hint
+ * because both share the field's text size. The listener compares by value, so a repeated call replaces
+ * the previous one instead of stacking.
+ */
+fun TextView.keepHintOnOneLine(minTextSizePx: Float) {
+    val fitter = LongestWordFitter(minTextSizePx, fitsHint = true)
+    removeOnLayoutChangeListener(fitter)
+    addOnLayoutChangeListener(fitter)
+}
+
+private fun TextView.shrinkHintToWidth(minTextSizePx: Float) {
+    val hintText = hint?.toString().orEmpty()
+    val available = width - totalPaddingLeft - totalPaddingRight
+    if (hintText.isEmpty() || available <= 0 || textSize <= minTextSizePx) return
+    val probe = TextPaint(paint)
+    var size = textSize
+    while (size > minTextSizePx && probe.measureText(hintText) > available) {
+        size = (size - 1f).coerceAtLeast(minTextSizePx)
+        probe.textSize = size
+    }
+    if (size < textSize) setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
+}
+
+/** Width in px of the widest run of [text] the line breaker cannot split, at this view's text size. */
+internal fun TextView.widestUnbreakableRunPx(text: CharSequence): Float = TextPaint(paint).widestUnbreakableRun(text)
 
 private fun TextPaint.widestUnbreakableRun(text: CharSequence): Float {
     val source = text.toString()

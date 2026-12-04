@@ -3,11 +3,11 @@
     S4256 - test suite for scripts/quality/assert-portal-pages.ps1.
 
 .DESCRIPTION
-    # Subject: scripts/docs/portal-sections.json
+    # Subject: scripts/docs/portal-sections.json, scripts/docs/lib/portal-fingerprint.ps1
 
     Each case builds a small portal in a temporary directory (two sections in three languages, one picture in
-    three languages, a manifest, and a stand-in renderer whose exit code the case chooses), breaks it the way a
-    writer could, and runs the gate. The negative cases assert that the gate refuses: a gate whose refusal was
+    three languages, a manifest, and a stand-in renderer whose exit code the case chooses; every translation
+    carries the fingerprint of its English page), breaks it the way a writer could, and runs the gate. The negative cases assert that the gate refuses: a gate whose refusal was
     never seen may be green forever.
 
 .EXAMPLE
@@ -27,6 +27,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $gate = Join-Path $RepoRoot 'scripts/quality/assert-portal-pages.ps1'
 if (-not (Test-Path -LiteralPath $gate)) { Write-Error "missing: $gate" -ErrorAction Continue; exit 2 }
+. (Join-Path $RepoRoot 'scripts/docs/lib/portal-fingerprint.ps1')
 
 $script:failures = 0
 function Assert-That([bool]$Condition, [string]$Name) {
@@ -34,8 +35,8 @@ function Assert-That([bool]$Condition, [string]$Name) {
     else { Write-Host "  FAIL $Name" -ForegroundColor Red; $script:failures++ }
 }
 
-function Invoke-Gate([string]$Root, [string]$Dimension = 'all') {
-    $output = & pwsh -NoProfile -File $gate -RepoRoot $Root -Dimension $Dimension 2>&1 | Out-String
+function Invoke-Gate([string]$Root, [string]$Dimension = 'all', [string[]]$Extra = @()) {
+    $output = & pwsh -NoProfile -File $gate -RepoRoot $Root -Dimension $Dimension @Extra 2>&1 | Out-String
     return [pscustomobject]@{ Exit = $LASTEXITCODE; Output = $output }
 }
 
@@ -59,10 +60,18 @@ function Write-Renderer([string]$Root, [int]$Code) {
 function New-Portal {
     $root = Join-Path ([IO.Path]::GetTempPath()) ("portal-pages-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
     $null = New-Item -ItemType Directory -Force $root
+    # English comes first: each translation records the fingerprint of the English body it was rebuilt from.
     foreach ($lang in 'en', 'ru', 'uk') {
         $suffix = if ($lang -eq 'en') { '' } else { "-$lang" }
-        Write-Text $root "docs/portal/index$suffix.md" "# Home`n`n![scheme](diagrams/three-ways-$lang.svg)`n`n![card](from-windows/quick-scheme-1.svg)`n"
-        Write-Text $root "docs/portal/windows-servers$suffix.md" "# Windows`n`n<img src=`"diagrams/three-ways-$lang.svg`" alt=`"x`">`n"
+        $bodies = [ordered]@{
+            'index'           = "# Home`n`n![scheme](diagrams/three-ways-$lang.svg)`n`n![card](from-windows/quick-scheme-1.svg)`n"
+            'windows-servers' = "# Windows`n`n<img src=`"diagrams/three-ways-$lang.svg`" alt=`"x`">`n"
+        }
+        foreach ($base in $bodies.Keys) {
+            $front = ''
+            if ($suffix) { $front = "---`nsource_sha256: $(Get-PortalBodyFingerprint -Path (Join-Path $root "docs/portal/$base.md"))`n---`n" }
+            Write-Text $root "docs/portal/$base$suffix.md" ($front + $bodies[$base])
+        }
         Write-Text $root "docs/portal/diagrams/three-ways-$lang.svg" "<svg/>`n"
     }
     Write-Text $root 'docs/portal/README.md' "# picture brief`n"
@@ -78,6 +87,14 @@ try {
     $site = New-Portal; $sites.Add($site)
     $r = Invoke-Gate $site
     Assert-That ($r.Exit -eq 0) 'the gate passes a complete portal, the README brief and a from-windows card left alone'
+
+    Write-Host 'case: a translation behind its English page'
+    $site = New-Portal; $sites.Add($site)
+    Add-Content -LiteralPath (Join-Path $site 'docs/portal/index.md') -Value 'A new sentence.'
+    $r = Invoke-Gate $site
+    Assert-That ($r.Exit -eq 3 -and $r.Output -match 'freshness: index-ru\.md') 'a stale translation is an advisory per change'
+    $r = Invoke-Gate $site 'freshness' @('-Strict')
+    Assert-That ($r.Exit -eq 1 -and $r.Output -match 'freshness: index-uk\.md') 'a stale translation is a finding at the release scope'
 
     Write-Host 'case: a page outside the manifest'
     $site = New-Portal; $sites.Add($site)

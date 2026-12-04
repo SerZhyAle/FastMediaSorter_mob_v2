@@ -510,6 +510,7 @@ class DeviceProfilePresetApplier @Inject constructor(
             // means saveLanguage, which restarts the activity stack - unacceptable mid-onboarding,
             // where a profile is applied. The field is registered non-presettable, so it lands in skip().
             "translationSourceLanguage" -> settings.copy(translationSourceLanguage = raw.trim())
+            "ocrLanguage" -> settings.copy(ocrLanguage = raw.trim())
             "translationTargetLanguage" -> settings.copy(translationTargetLanguage = raw.trim())
             "videoSnapshotFormat" -> settings.copy(videoSnapshotFormat = raw.trim())
 

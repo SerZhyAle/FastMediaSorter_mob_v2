@@ -9,6 +9,7 @@ import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
@@ -32,6 +33,8 @@ import com.sza.fastmediasorter.domain.delivery.ExtensionSection
 import com.sza.fastmediasorter.domain.delivery.ExtensionStatus
 import com.sza.fastmediasorter.ui.common.OverlayFocusTrap
 import com.sza.fastmediasorter.util.showBoundTo
+import com.sza.fastmediasorter.utils.collectOnLifecycle
+import com.sza.fastmediasorter.utils.matchStatusBarIconsToHeader
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -55,6 +58,10 @@ class ExtensionsManagerFragment : Fragment() {
 
     private var hiddenSiblings: List<View> = emptyList()
 
+    // The host window keeps its own shade (the Welcome wizard has page colours, not the Primary header),
+    // so the overlay puts back what it found.
+    private var hostLightStatusBars: Boolean? = null
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -71,6 +78,11 @@ class ExtensionsManagerFragment : Fragment() {
         hiddenSiblings = OverlayFocusTrap.hideSiblings(view)
 
         applyWindowInsets()
+        activity?.window?.let { window ->
+            val controller = WindowCompat.getInsetsController(window, window.decorView)
+            hostLightStatusBars = controller.isAppearanceLightStatusBars
+            window.matchStatusBarIconsToHeader()
+        }
 
         binding.btnBack.setOnClickListener {
             parentFragmentManager.popBackStack()
@@ -88,7 +100,7 @@ class ExtensionsManagerFragment : Fragment() {
         binding.recyclerExtensions.layoutManager = LinearLayoutManager(requireContext())
         binding.recyclerExtensions.adapter = adapter
 
-        adapter.submitList(buildRows(viewModel.extensions))
+        collectOnLifecycle(viewModel.extensions) { adapter.submitList(buildRows(it)) }
 
         // S2899: Ensure initial focus on TV / D-pad
         view.post {
@@ -175,7 +187,9 @@ class ExtensionsManagerFragment : Fragment() {
             R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive
         )
             .setTitle(R.string.ext_delete_confirm_title)
-            .setMessage(getString(R.string.ext_delete_confirm_message, getString(item.displayNameRes)))
+            .setMessage(
+                getString(R.string.ext_delete_confirm_message, item.displayName ?: getString(item.displayNameRes))
+            )
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.ocr_best_model_delete) { _, _ -> viewModel.uninstall(item) }
             .showBoundTo(this@ExtensionsManagerFragment)
@@ -197,6 +211,12 @@ class ExtensionsManagerFragment : Fragment() {
     override fun onDestroyView() {
         OverlayFocusTrap.restore(hiddenSiblings)
         hiddenSiblings = emptyList()
+        hostLightStatusBars?.let { light ->
+            activity?.window?.let { window ->
+                WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = light
+            }
+        }
+        hostLightStatusBars = null
         super.onDestroyView()
         _binding = null
     }
@@ -232,7 +252,7 @@ class ExtensionsAdapter(
 
         fun bind(item: ExtensionItem) {
             job?.cancel()
-            binding.tvTitle.setText(item.displayNameRes)
+            binding.tvTitle.text = item.displayName ?: binding.root.context.getString(item.displayNameRes)
             binding.tvDesc.setText(item.descriptionRes)
             binding.tvSize.text = binding.root.context.getString(R.string.ext_estimated_size, item.sizeLabel)
 

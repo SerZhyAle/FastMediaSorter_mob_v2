@@ -13,6 +13,7 @@
                               record, and the per-locale definition files
       - docs-crosslinks       (S2945) page and root landing links against the published site (S3705)
       - docs-screenshots      (S2977) every referenced image exists and carries alt text
+      - docs-screenshots-clean (S4993) changed documentation PNGs carry no debug-build marks
       - docs-search           (S2970) search index shape, sample queries, responsive stylesheet
       - docs-external-content (S3410) Markdown recipes, snippets and the HTML generated from them
       - docs-portal-ui-ux     (S3533) portal UI/UX, responsive styles, search client and link integrity
@@ -71,6 +72,8 @@ $runsPortalPages = Test-AnyChangedFile '^(docs/media-exchange-portal/|scripts/do
 $argvPortalPages = @('-NoProfile', '-File', (Join-Path $root "scripts/quality/assert-portal-pages.ps1"))
 $internalDocLinkFiles = @($changedFiles | ForEach-Object { "$_".Replace('\', '/') } | Where-Object { $_ -match '^(docs|dev)/.*\.md$' })
 $argvInternalDocLinks = @('-NoProfile', '-File', (Join-Path $root "scripts/quality/assert-internal-doc-links.ps1"), '-Quiet', '-Files', ($internalDocLinkFiles -join ','))
+$docsScreenshotPngFiles = @($changedFiles | ForEach-Object { "$_".Replace('\', '/') } | Where-Object { $_ -match '^documentation/assets/images/.*\.png$' })
+$argvDocsScreenshotsClean = @('-NoProfile', '-File', (Join-Path $root 'scripts/quality/assert-docs-screenshots-clean.ps1'), '-Gate', '-Quiet', '-Files', ($docsScreenshotPngFiles -join ','))
 
 # Started together so the children overlap; each Invoke-Gate below joins its own.
 if ($runsSiteAddresses) { Start-PooledGate @argvSiteAddresses }
@@ -81,6 +84,7 @@ if ($runsDocsHubShell) { Start-PooledGate @argvDocsHubShell }
 if ($runsReleasedAddresses) { Start-PooledGate @argvReleasedAddresses }
 if ($runsPortalPages) { Start-PooledGate @argvPortalPages }
 if ($runsDocsTermbase) { Start-PooledGate @argvDocsTermbase }
+if ($docsScreenshotPngFiles.Count -gt 0) { Start-PooledGate @argvDocsScreenshotsClean }
 if ($runsDocsCorpus) {
     Start-PooledGate @argvDocsCrosslinks
     Start-PooledGate @argvDocsScreenshots
@@ -146,8 +150,9 @@ else {
 }
 
 # S4256: fatal - DOC-EXTERNAL-QUALITY 0.11 items F, H and I; the writer of a portal page, variant or label knows its set.
+# Exit 3 (stale translations only, which the release rebuilds) is advisory; 1 and 2 stay fatal (S4894).
 if ($runsPortalPages) {
-    Invoke-Gate "portal-pages" { Invoke-GateChild @argvPortalPages }
+    Invoke-FixedInputGate "portal-pages" $argvPortalPages 'assert-portal-pages.ps1'
 }
 else {
     Skip-Step "portal-pages" "not applicable - no changed portal page, picture, label file, section manifest or scheme renderer"
@@ -159,6 +164,14 @@ if ($internalDocLinkFiles.Count -gt 0) {
 }
 else {
     Skip-Step "internal-doc-links" "not applicable - no changed Markdown file under docs/ or dev/"
+}
+
+# S4993: fatal - changed documentation/assets/images/*.png files must carry no debug-build marks.
+if ($docsScreenshotPngFiles.Count -gt 0) {
+    Invoke-Gate "docs-screenshots-clean" { Invoke-GateChild @argvDocsScreenshotsClean }
+}
+else {
+    Skip-Step "docs-screenshots-clean" "not applicable - no changed documentation/assets/images/*.png file"
 }
 
 # Each label is written out, never looped over: assert-gate-hints-sync.ps1 pairs a hint with a

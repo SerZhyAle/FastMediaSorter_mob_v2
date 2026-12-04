@@ -5,7 +5,6 @@ import android.util.AttributeSet
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
-import timber.log.Timber
 
 /**
  * Horizontal line holding a settings row caption and the fixed-size glyphs beside it - leading icon,
@@ -63,7 +62,6 @@ class SettingsTitleLine @JvmOverloads constructor(
         params.width = LayoutParams.WRAP_CONTENT
         if (natural > available) {
             params.width = available.coerceAtLeast(0)
-            Timber.d("S4711: SettingsTitleLine caps caption %d -> %d px", natural, params.width)
         }
     }
 

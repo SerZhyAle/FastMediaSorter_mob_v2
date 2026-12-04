@@ -3,6 +3,8 @@ package com.sza.fastmediasorter.data.cloud.helpers
 import com.sza.fastmediasorter.core.network.HttpTimeouts
 import com.sza.fastmediasorter.core.network.applyTimeouts
 import com.sza.fastmediasorter.data.cloud.TransferProgress
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
 import org.json.JSONObject
 import timber.log.Timber
@@ -23,7 +25,7 @@ internal object GoogleDriveMultipartUploader {
 
     private const val COPY_BUFFER_BYTES = 65536
 
-    fun upload(
+    suspend fun upload(
         driveUploadBase: String,
         token: String,
         target: DriveUploadTarget,
@@ -69,6 +71,7 @@ internal object GoogleDriveMultipartUploader {
             var bytesRead: Int
             var totalBytes = 0L
             while (inputStream.read(buffer).also { bytesRead = it } != -1) {
+                currentCoroutineContext().ensureActive()
                 outputStream.write(buffer, 0, bytesRead)
                 totalBytes += bytesRead
                 progressCallback?.invoke(TransferProgress(totalBytes, fileSize))

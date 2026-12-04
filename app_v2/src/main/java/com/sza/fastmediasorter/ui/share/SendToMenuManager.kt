@@ -102,7 +102,6 @@ class SendToMenuManager @Inject constructor(
      * host that has no content view left to anchor on.
      */
     private fun showNoReceiversHint(activity: FragmentActivity) {
-        Timber.d("S4885: send-to menu had no receivers, hint shown")
         val message = activity.getString(
             R.string.share_to_none_enabled,
             activity.getString(R.string.settings_tab_operations),

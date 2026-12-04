@@ -271,4 +271,5 @@
     <string name="sysinfo_field_audio_sample_rate">معدل أخذ العينات الأصلي / المخزن المؤقت</string>
     <string name="sysinfo_field_bench_cpu_single">CPU أحادي الخيط</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU متعدد الخيوط</string>
+    <string name="welcome_skip">تخطّي</string>
 </resources>

@@ -37,14 +37,18 @@ class SettingsKeyboardNavigationManager(
     )
 
     /** Returns true if the event was consumed. */
-    fun handleKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (event == null) return false
-        if (callback.isTextEditorFocused()) {
-            if (keyCode == KeyEvent.KEYCODE_ESCAPE) return callback.clearFocusedTextEditor()
-            return false
-        }
-        if (shortcutHandler.handleKeyEvent(keyCode, event)) return true
-        return false
+    fun handleKeyDown(keyCode: Int, event: KeyEvent?): Boolean = when {
+        event == null -> false
+        callback.isTextEditorFocused() -> keyCode == KeyEvent.KEYCODE_ESCAPE && cancelFromEditor()
+        else -> shortcutHandler.handleKeyEvent(keyCode, event)
+    }
+
+    // The search field holds focus whenever its overlay is open, so clearing focus first would make
+    // cancel cost two presses.
+    private fun cancelFromEditor(): Boolean {
+        if (!callback.isSearchVisible()) return callback.clearFocusedTextEditor()
+        callback.closeSearchOverlay()
+        return true
     }
 
     private fun dispatchAction(action: InputAction): Boolean = when (action) {

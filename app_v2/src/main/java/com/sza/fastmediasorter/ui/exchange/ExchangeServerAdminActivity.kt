@@ -19,6 +19,7 @@ import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.ExchangeAdminPolicy
 import com.sza.fastmediasorter.domain.model.ExchangeAdminSharedInvitation
 import com.sza.fastmediasorter.domain.model.ExchangeAdminStatus
+import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
 import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeAdminInvitationManager
 import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeAdminRow
 import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeAdminRowAdapter
@@ -215,6 +216,7 @@ class ExchangeServerAdminActivity : BaseActivity<ActivityExchangeServerAdminBind
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_help_action, menu)
+        HelpToolbarEntryManager.tintHelpAction(binding.toolbar, menu)
         return true
     }
 

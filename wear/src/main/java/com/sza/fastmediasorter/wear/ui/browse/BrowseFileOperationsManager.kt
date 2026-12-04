@@ -143,10 +143,13 @@ class BrowseFileOperationsManager @Inject constructor(
     /** S3383: whether [file] is a FileDO container, answered by the one place that decides it. */
     fun isContainer(file: WearMediaFile): Boolean = fdSec.isContainer(file.name)
 
-    /** Long press opens selection mode on the pressed file. */
+    /**
+     * Long press starts selection on [file] or keeps the active multi-selection while ensuring
+     * [file] is included, so reopening the action menu after tapping more rows never drops them.
+     */
     fun enterSelection(file: WearMediaFile) {
         if (capabilityPolicy.operationsFor(file, isNetworkSource()).isEmpty()) return
-        _selectedFileIds.value = setOf(file.id)
+        _selectedFileIds.update { current -> current + file.id }
     }
 
     fun toggleSelection(file: WearMediaFile) {

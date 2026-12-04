@@ -18,6 +18,8 @@ import timber.log.Timber
  */
 object AdapterFileInfoFormatter {
 
+    private const val ZERO_WIDTH_SPACE = '​'
+
     // S2795: this object is not in the injection graph, so it resolves the seam the way the project's
     // other out-of-graph surfaces do. The application-scoped singletons behind it are safe to hold; the
     // system itself is read per call, which is what makes a switched setting show on the next bind.
@@ -37,6 +39,23 @@ object AdapterFileInfoFormatter {
         val entryPoint = seam(context)
         return entryPoint.quantityFormatter()
             .format(Quantity.DateTime(millis), entryPoint.unitSystemProvider().value)
+    }
+
+    /**
+     * A file name with line-break opportunities after `_`, `-` and every `.` but the last, so a name with no
+     * space breaks at a separator instead of one character before the extension ("..133936.jp" / "g").
+     * The last dot is skipped to keep the extension attached to the final chunk.
+     */
+    fun buildWrappableFileName(name: String): String {
+        val lastDot = name.lastIndexOf('.')
+        val out = StringBuilder(name.length)
+        name.forEachIndexed { index, ch ->
+            out.append(ch)
+            val isSeparator = ch == '_' || ch == '-' || (ch == '.' && index != lastDot)
+            val hasNext = index < name.lastIndex
+            if (isSeparator && hasNext && !name[index + 1].isWhitespace()) out.append(ZERO_WIDTH_SPACE)
+        }
+        return out.toString()
     }
 
     /** "Artist - Title" for the top line in audio-only mode. Falls back to filename if metadata absent. */
@@ -72,7 +91,6 @@ object AdapterFileInfoFormatter {
     fun buildFileInfo(context: Context, file: MediaFile): String {
         if (file.isDirectory) {
             val count = file.childCount ?: 0
-            Timber.d("S4769: folder row info count=$count")
             return if (count == 0) {
                 context.getString(R.string.empty_folder)
             } else {

@@ -1,10 +1,10 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import android.content.Context
-import com.sza.fastmediasorter.data.network.SmbFileOperationHandler
-import com.sza.fastmediasorter.data.network.SftpFileOperationHandler
-import com.sza.fastmediasorter.data.network.FtpFileOperationHandler
 import com.sza.fastmediasorter.core.util.PathUtils
+import com.sza.fastmediasorter.data.network.FtpFileOperationHandler
+import com.sza.fastmediasorter.data.network.SftpFileOperationHandler
+import com.sza.fastmediasorter.data.network.SmbFileOperationHandler
 import com.sza.fastmediasorter.domain.stats.EditKind
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
@@ -18,7 +18,7 @@ import javax.inject.Inject
 /**
  * Use case for editing network images (SMB/S/FTP)
  * Downloads image to temp folder, applies transformation, uploads back
- * 
+ *
  * Supports:
  * - Rotate (via RotateImageUseCase)
  * - Flip (via FlipImageUseCase)
@@ -59,15 +59,18 @@ class NetworkImageEditUseCase @Inject constructor(
      * @param networkPath full network path (smb://, sftp://, ftp://)
      * @param operation edit operation (rotate or flip)
      * @param progressCallback callback for progress updates (optional)
+     * @param copyName name for the result beside the original; null replaces the original
      * @return Result with success/failure
      */
     suspend fun execute(
         networkPath: String,
         operation: EditOperation,
-        progressCallback: ((EditProgress) -> Unit)? = null
+        progressCallback: ((EditProgress) -> Unit)? = null,
+        copyName: String? = null,
     ): Result<Unit> = withContext(Dispatchers.IO) {
         var tempFile: File? = null
-        
+        var copyFile: File? = null
+
         try {
             // Validate network path
             if (!isNetworkPath(networkPath)) {
@@ -77,71 +80,72 @@ class NetworkImageEditUseCase @Inject constructor(
             }
 
             Timber.d("NetworkImageEdit: Starting edit for $networkPath")
-            
+
             // Step 1: Download to temp folder
             progressCallback?.invoke(EditProgress.Downloading)
             tempFile = downloadToTemp(networkPath)
-            
+
             if (tempFile == null || !tempFile.exists()) {
                 return@withContext Result.failure(
                     Exception("Failed to download network image to temp")
                 )
             }
-            
+
             Timber.d("NetworkImageEdit: Downloaded to ${tempFile.absolutePath}")
             progressCallback?.invoke(EditProgress.Downloaded(tempFile.absolutePath))
-            
+
             // Step 2: Apply transformation.
             // S0482: suppress the leaf use-case's metric here - the edit only counts once the
             // upload lands below, otherwise a failed upload would over-count a save that never happened.
             progressCallback?.invoke(EditProgress.Editing)
+            copyFile = if (copyName != null) File(tempFile.parentFile, copyName) else null
+            val copyPath = copyFile?.absolutePath
             val editResult = when (operation) {
                 is EditOperation.Rotate -> {
-                    rotateImageUseCase.execute(tempFile.absolutePath, operation.angle, recordStats = false)
+                    rotateImageUseCase.execute(tempFile.absolutePath, operation.angle, false, copyPath)
                 }
                 is EditOperation.Flip -> {
-                    flipImageUseCase.execute(tempFile.absolutePath, operation.direction, recordStats = false)
+                    flipImageUseCase.execute(tempFile.absolutePath, operation.direction, false, copyPath)
                 }
                 is EditOperation.Filter -> {
-                    applyImageFilterUseCase.execute(tempFile.absolutePath, operation.filterType, recordStats = false)
+                    applyImageFilterUseCase.execute(tempFile.absolutePath, operation.filterType, false, copyPath)
                 }
                 is EditOperation.Adjust -> {
-                    adjustImageUseCase.execute(tempFile.absolutePath, operation.adjustments, recordStats = false)
+                    adjustImageUseCase.execute(tempFile.absolutePath, operation.adjustments, false, copyPath)
                 }
             }
-            
+
             if (editResult.isFailure) {
                 return@withContext Result.failure(
                     editResult.exceptionOrNull() ?: Exception("Edit operation failed")
                 )
             }
-            
+
             Timber.d("NetworkImageEdit: Edit operation completed")
-            
+
             // Step 3: Upload back to network location
             progressCallback?.invoke(EditProgress.Uploading)
-            val uploadSuccess = uploadFromTemp(tempFile, networkPath)
-            
+            val uploadSuccess = uploadFromTemp(copyFile ?: tempFile, networkPath, overwrite = copyFile == null)
+
             if (!uploadSuccess) {
                 return@withContext Result.failure(
                     Exception("Failed to upload edited image back to network")
                 )
             }
-            
+
             Timber.i("NetworkImageEdit: Successfully edited and uploaded $networkPath")
             // S0482: the remote save landed - count exactly one image edit.
             statsSink.record(StatsEvent.Edit(EditKind.IMAGE_EDIT))
             progressCallback?.invoke(EditProgress.Completed)
 
             Result.success(Unit)
-            
         } catch (e: Exception) {
             Timber.e(e, "NetworkImageEdit: Failed to edit $networkPath")
             progressCallback?.invoke(EditProgress.Error(e.message ?: "Unknown error", e))
             Result.failure(e)
         } finally {
             // Step 4: Cleanup temp file
-            tempFile?.let { file ->
+            listOfNotNull(tempFile, copyFile).forEach { file ->
                 if (file.exists()) {
                     try {
                         file.delete()
@@ -152,38 +156,6 @@ class NetworkImageEditUseCase @Inject constructor(
                 }
             }
         }
-    }
-    
-    /**
-     * Rotate network image by specified angle
-     * Convenience method that wraps execute() with Rotate operation
-     */
-    suspend fun rotateImage(networkPath: String, angle: Float): Result<Unit> {
-        return execute(networkPath, EditOperation.Rotate(angle))
-    }
-    
-    /**
-     * Flip network image in specified direction
-     * Convenience method that wraps execute() with Flip operation
-     */
-    suspend fun flipImage(networkPath: String, direction: FlipImageUseCase.FlipDirection): Result<Unit> {
-        return execute(networkPath, EditOperation.Flip(direction))
-    }
-    
-    /**
-     * Apply filter to network image
-     * Convenience method that wraps execute() with Filter operation
-     */
-    suspend fun applyFilter(networkPath: String, filterType: ApplyImageFilterUseCase.FilterType): Result<Unit> {
-        return execute(networkPath, EditOperation.Filter(filterType))
-    }
-    
-    /**
-     * Apply adjustments to network image
-     * Convenience method that wraps execute() with Adjust operation
-     */
-    suspend fun applyAdjustments(networkPath: String, adjustments: AdjustImageUseCase.Adjustments): Result<Unit> {
-        return execute(networkPath, EditOperation.Adjust(adjustments))
     }
 
     // S1028: cloud excluded - this use case handles only SMB/SFTP/FTP downloads/uploads.
@@ -196,11 +168,11 @@ class NetworkImageEditUseCase @Inject constructor(
         if (!tempDir.exists()) {
             tempDir.mkdirs()
         }
-        
+
         // Use original filename (handlers will create file with this name in tempDir)
         val fileName = networkPath.substringAfterLast('/')
         val tempFile = File(tempDir, fileName)
-        
+
         return try {
             when {
                 networkPath.startsWith("smb://") -> {
@@ -209,13 +181,13 @@ class NetworkImageEditUseCase @Inject constructor(
                         override fun getAbsolutePath(): String = networkPath
                         override fun getPath(): String = networkPath
                     }
-                    
+
                     val copyOperation = FileOperation.Copy(
                         sources = listOf(sourceFile),
                         destination = tempDir,
                         overwrite = true
                     )
-                    
+
                     when (smbFileOperationHandler.executeCopy(copyOperation)) {
                         is FileOperationResult.Success -> tempFile
                         else -> {
@@ -230,13 +202,13 @@ class NetworkImageEditUseCase @Inject constructor(
                         override fun getAbsolutePath(): String = networkPath
                         override fun getPath(): String = networkPath
                     }
-                    
+
                     val copyOperation = FileOperation.Copy(
                         sources = listOf(sourceFile),
                         destination = tempDir,
                         overwrite = true
                     )
-                    
+
                     when (sftpFileOperationHandler.executeCopy(copyOperation)) {
                         is FileOperationResult.Success -> tempFile
                         else -> {
@@ -251,13 +223,13 @@ class NetworkImageEditUseCase @Inject constructor(
                         override fun getAbsolutePath(): String = networkPath
                         override fun getPath(): String = networkPath
                     }
-                    
+
                     val copyOperation = FileOperation.Copy(
                         sources = listOf(sourceFile),
                         destination = tempDir,
                         overwrite = true
                     )
-                    
+
                     when (ftpFileOperationHandler.executeCopy(copyOperation)) {
                         is FileOperationResult.Success -> tempFile
                         else -> {
@@ -277,7 +249,7 @@ class NetworkImageEditUseCase @Inject constructor(
         }
     }
 
-    private suspend fun uploadFromTemp(tempFile: File, networkPath: String): Boolean {
+    private suspend fun uploadFromTemp(tempFile: File, networkPath: String, overwrite: Boolean): Boolean {
         return try {
             // Extract destination directory from network path
             val networkDir = networkPath.substringBeforeLast('/')
@@ -285,58 +257,21 @@ class NetworkImageEditUseCase @Inject constructor(
                 override fun getAbsolutePath(): String = networkDir
                 override fun getPath(): String = networkDir
             }
-            
-            when {
-                networkPath.startsWith("smb://") -> {
-                    val copyOperation = FileOperation.Copy(
-                        sources = listOf(tempFile),
-                        destination = destinationFolder,
-                        overwrite = true
-                    )
-                    
-                    when (smbFileOperationHandler.executeCopy(copyOperation)) {
-                        is FileOperationResult.Success -> true
-                        else -> {
-                            Timber.e("SMB upload failed for $networkPath")
-                            false
-                        }
-                    }
-                }
-                networkPath.startsWith("sftp://") -> {
-                    val copyOperation = FileOperation.Copy(
-                        sources = listOf(tempFile),
-                        destination = destinationFolder,
-                        overwrite = true
-                    )
-                    
-                    when (sftpFileOperationHandler.executeCopy(copyOperation)) {
-                        is FileOperationResult.Success -> true
-                        else -> {
-                            Timber.e("SFTP upload failed for $networkPath")
-                            false
-                        }
-                    }
-                }
-                networkPath.startsWith("ftp://") -> {
-                    val copyOperation = FileOperation.Copy(
-                        sources = listOf(tempFile),
-                        destination = destinationFolder,
-                        overwrite = true
-                    )
-                    
-                    when (ftpFileOperationHandler.executeCopy(copyOperation)) {
-                        is FileOperationResult.Success -> true
-                        else -> {
-                            Timber.e("FTP upload failed for $networkPath")
-                            false
-                        }
-                    }
-                }
-                else -> {
-                    Timber.e("Unsupported network protocol: $networkPath")
-                    false
-                }
+            val copyOperation = FileOperation.Copy(
+                sources = listOf(tempFile),
+                destination = destinationFolder,
+                overwrite = overwrite
+            )
+            val result = when {
+                networkPath.startsWith("smb://") -> smbFileOperationHandler.executeCopy(copyOperation)
+                networkPath.startsWith("sftp://") -> sftpFileOperationHandler.executeCopy(copyOperation)
+                networkPath.startsWith("ftp://") -> ftpFileOperationHandler.executeCopy(copyOperation)
+                else -> null
             }
+            // A taken copy name is reported as a success with one skipped file.
+            val uploaded = result is FileOperationResult.Success && result.skippedCount == 0
+            if (!uploaded) Timber.e("Upload of the edited image failed for $networkPath")
+            uploaded
         } catch (e: Exception) {
             Timber.e(e, "Failed to upload edited image: $networkPath")
             false

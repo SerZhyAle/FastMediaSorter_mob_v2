@@ -43,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -90,6 +89,8 @@ import com.sza.fastmediasorter.wear.ui.common.wearBoundedViewportInset
 import com.sza.fastmediasorter.wear.ui.common.wearChoiceRows
 import com.sza.fastmediasorter.wear.ui.common.wearChordInset
 import com.sza.fastmediasorter.wear.ui.common.wearFlowChoiceRows
+import com.sza.fastmediasorter.wear.ui.common.wearListContentPadding
+import com.sza.fastmediasorter.wear.ui.common.wearListRowWidth
 import com.sza.fastmediasorter.wear.ui.common.wearMaxSquareSide
 import com.sza.fastmediasorter.wear.ui.common.wearScreenInsets
 import com.sza.fastmediasorter.wear.ui.navigation.WearRoutes
@@ -379,7 +380,7 @@ private fun StreamsMainContent(
     actions: StreamsActions
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val columns = GridColumnFit.columnsFor(uiState.viewMode, maxWidth.value.toInt())
+        val columns = GridColumnFit.columnsFor(uiState.viewMode, wearListRowWidth(maxWidth).value.toInt())
         val screenInsets = wearScreenInsets()
         val stillArriving = uiState.isLoading && uiState.displayChannels.isEmpty()
         WearListSnapToTop(state = listState, active = !uiState.showsStateBlock && !stillArriving)
@@ -428,12 +429,7 @@ private fun StreamsMainContent(
                     .padding(bottom = wearBoundedViewportInset()),
                 state = listState,
                 // S1945: start rule is owned by WearListColumn (S2466).
-                contentPadding = PaddingValues(
-                    start = screenInsets.calculateLeftPadding(LayoutDirection.Ltr),
-                    top = toolbarBandHeight,
-                    end = screenInsets.calculateRightPadding(LayoutDirection.Ltr),
-                    bottom = screenInsets.calculateBottomPadding() + GridColumnFit.DEFAULT_MIN_TARGET_DP.dp
-                )
+                contentPadding = wearListContentPadding(top = toolbarBandHeight)
             ) {
                 streamsListCounter(uiState = uiState)
 

@@ -128,4 +128,5 @@ internal object WearPreferenceKeys {
     val PHONE_INSTALL_OFFER_DISMISSED = booleanPreferencesKey("wear_phone_install_offer_dismissed")
     val SETTING_TIMESTAMPS = stringPreferencesKey("wear_setting_timestamps")
     val LAST_SETTINGS_SYNC = longPreferencesKey("wear_settings_last_sync")
+    val REPORTED_APP_VERSION = stringPreferencesKey("wear_reported_app_version")
 }

@@ -3,11 +3,13 @@ layout: doc
 title: "Cine en Casa y Streaming VR - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-home-cinema-es.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="es" dir="ltr" markdown="1">
 
-# 🍿 Cine en Casa y Streaming VR
+<a id="-cine-en-casa-y-streaming-vr"></a>
+
+# Cine en Casa y Streaming VR
 
 > **Nivel:** Principiante &bull; **Tiempo:** ~15 minutos &bull; **Edición:** Standard, Legacy, VR, noLegal (Lite no tiene fuentes de red, Photos no tiene video)
 

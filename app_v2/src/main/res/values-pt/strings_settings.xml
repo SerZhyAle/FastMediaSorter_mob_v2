@@ -227,7 +227,6 @@
     <string name="setting_camera_photos_destination_title">Destino das fotos da câmera</string>
     <string name="setting_camera_photos_destination_default_camera">Padrão: pasta da câmera do aparelho</string>
     <string name="setting_video_recording_destination_title">Destino das gravações de vídeo</string>
-    <string name="setting_video_recording_destination_default_movies">Padrão: se a fonte atual estiver indisponível, a pasta Movies do aparelho</string>
     <string name="setting_select_destination">Escolher fonte..</string>
     <string name="settings_default_player_btn_images">Visualizador de imagens padrão</string>
     <string name="settings_default_player_btn_audio">Tocador de áudio padrão</string>
@@ -302,4 +301,7 @@
     <string name="drive_channel_send_waiting_any">Aguardando um dos seus dispositivos receber pelo Google Drive.</string>
     <string name="drive_channel_consent_required">O Google Drive ainda não deu a este app uma pasta própria. Permita para enviar e receber arquivos entre seus dispositivos. Nada foi excluído.</string>
     <string name="drive_channel_consent_allow">Permitir</string>
+    <string name="settings_profile_confirm_title">Mudar para o perfil \"%1$s\"?</string>
+    <string name="settings_profile_confirm_apply">Mudar</string>
+    <string name="setting_video_recording_destination_default_camera">Padrão: se o recurso atual estiver indisponível, a pasta da câmera do dispositivo</string>
 </resources>

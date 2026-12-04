@@ -41,6 +41,8 @@ class LocalStagingRegistry @Inject constructor() {
         val intendedName: String,
         val location: Location,
         val kind: StagedKind,
+        // Name under which this session last uploaded the file; only that copy may be replaced.
+        val uploadedName: String? = null,
     )
 
     private val registry = ConcurrentHashMap<String, StagedEntry>()
@@ -52,8 +54,9 @@ class LocalStagingRegistry @Inject constructor() {
         intendedName: String,
         kind: StagedKind,
         location: Location = Location.NETWORK_STAGED,
+        uploadedName: String? = null,
     ) {
-        val entry = StagedEntry(file, targetResourceId, targetParentPath, intendedName, location, kind)
+        val entry = StagedEntry(file, targetResourceId, targetParentPath, intendedName, location, kind, uploadedName)
         registry[file.absolutePath] = entry
     }
 

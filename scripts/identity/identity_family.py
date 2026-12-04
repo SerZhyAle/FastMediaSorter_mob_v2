@@ -88,6 +88,14 @@ class Family:
     def mono(self, full=False):
         return self.read_text('masters/mark-mono-full.svg' if full else 'masters/mark-mono.svg')
 
+    def product_mono_full(self):
+        """The mono form of the full drawing plus the Android signifier (rules 17 and 22, section 12 item 4).
+
+        The family master is shared by every member and so carries no signifier. Below 48 px the mark is arrows-only,
+        which is why the small mono form has no such composition.
+        """
+        return insert(self.mono(full=True), self.read_text('signifiers/android.svg'))
+
 
 def insert(base_svg, over_svg):
     """Append the drawable elements of over_svg (its third line on) to base_svg before </svg>."""

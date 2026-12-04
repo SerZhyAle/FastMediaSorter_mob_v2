@@ -90,7 +90,6 @@ class ImportStreamBroadcastUseCase @Inject constructor(
     private class Kept(val result: ImportResult, val rowId: String?)
 
     private suspend fun keepRow(dto: BroadcastDescriptorDto, password: String?): Kept {
-        Timber.d("S4675: import seals the endpoint list before saving")
         // S4160: the whole list is kept, so a broadcast reachable through an exchange server plays outside the
         // broadcaster's LAN; a descriptor with no explicit list leaves the column null and plays its url.
         val endpoints = BroadcastEndpointCodec.encode(dto.endpoints)

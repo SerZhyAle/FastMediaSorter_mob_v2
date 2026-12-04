@@ -22,6 +22,8 @@ object LauncherGridGeometry {
     const val MIN_COLUMNS = 3
     const val MAX_COLUMNS = 12
 
+    private const val STANDARD_DENSITY_FACTOR = 1f
+
     private const val NOMINAL_SHORTCUT_CELL_SIZE_DP = 88f
     private const val MIN_SHORTCUT_CELL_SIZE_DP = 0f
     private const val MIN_SHORTCUT_SCALE = 0.55f
@@ -68,6 +70,13 @@ object LauncherGridGeometry {
         if (cellDp <= 0f) return MIN_COLUMNS
         return (availableWidthDp / cellDp).toInt().coerceIn(MIN_COLUMNS, MAX_COLUMNS)
     }
+
+    /**
+     * S5193: whether a cell's edit controls take the compact floor of docs/ui/PHONE_SIZE_PROFILE.md. Past
+     * the standard factor a cell drops below 96 dp, where a 48 dp remove badge and a 48 dp resize handle
+     * no longer stack in one column.
+     */
+    fun usesCompactEditTargets(densityFactor: Float): Boolean = densityFactor > STANDARD_DENSITY_FACTOR
 
     /** The square edge of one grid cell. Every cell rect derives from this (see [boundsFor]). */
     fun cellSizePx(availableWidthPx: Int, columns: Int): Int =
@@ -501,6 +510,7 @@ object LauncherGridGeometry {
                 renderRow = unpackedRenderRow,
                 headerRows = headerRows,
                 collapsedHeaderRows = collapsedHeaderRows,
+                lastSectionEndExclusive = rowsFor(stored),
             ),
         )
     }

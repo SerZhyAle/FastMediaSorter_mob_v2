@@ -1,5 +1,5 @@
 # Run-Tests.ps1 (S1070) - regression suite for scripts/quality/assert-exit-contract.ps1.
-# Subject: scripts/quality/lib/test-count-contract.ps1
+# Subject: scripts/quality/lib/test-count-contract.ps1, scripts/quality/lib/runner-wrapper-contract.ps1
 #
 # The gate finds sites where a bare Write-Error under $ErrorActionPreference = 'Stop' raises a
 # terminating error, so the `exit N` written after it never runs and the process reports 1 instead.
@@ -502,6 +502,96 @@ Write-Host "assert-sample-noparam: FAIL"
 exit 0
 '@
     Assert-That 'I5 check without change-set parameter passes' ((Invoke-Gate $iNoParam) -eq 0) 'expected 0'
+
+    # --- N: rules J and K (S4923, CHECK-VERDICT 2.13 and 2.15) - a wrapper maps the tool's outcomes
+    # and a test-runner wrapper reports its skips. A -Path probe gates with empty baselines. ---
+    Write-Host 'N: a native tool code handed on unmapped, and a test runner whose skips nobody reads, are refused' -ForegroundColor Yellow
+    $kDirect = New-Fixture 'wrap-k-direct.ps1' @'
+& "$PSScriptRoot/gradlew.bat" ':app_v2:assembleDebug'
+exit $LASTEXITCODE
+'@
+    Assert-That 'N1 rule K refuses a forwarded gradle code' ((Invoke-Gate $kDirect) -eq 1) 'expected 1'
+    $kHeld = New-Fixture 'wrap-k-held.ps1' @'
+& adb devices
+$code = $LASTEXITCODE
+Write-Host 'done'
+exit $code
+'@
+    Assert-That 'N2 rule K refuses a code held in a variable' ((Invoke-Gate $kHeld) -eq 1) 'expected 1'
+    $kBranch = New-Fixture 'wrap-k-branch.ps1' @'
+& python build.py
+exit $(if ($LASTEXITCODE -ne 0) { $LASTEXITCODE } else { 0 })
+'@
+    Assert-That 'N3 rule K refuses a branch that hands the code on' ((Invoke-Gate $kBranch) -eq 1) 'expected 1'
+    $kProperty = New-Fixture 'wrap-k-property.ps1' @'
+$result = Invoke-ProcessWithTimeout -FilePath $gradlew -TimeoutSeconds 60
+exit $result.ExitCode
+'@
+    Assert-That 'N4 rule K refuses a process result .ExitCode' ((Invoke-Gate $kProperty) -eq 1) 'expected 1'
+    $kMapped = New-Fixture 'wrap-k-mapped.ps1' @'
+& "$PSScriptRoot/gradlew.bat" ':app_v2:assembleDebug'
+if ($LASTEXITCODE -ne 0) {
+    Write-Host 'wrap-k-mapped: FAIL'
+    exit 1
+}
+exit 0
+'@
+    Assert-That 'N5 rule K spares a mapping to constants' ((Invoke-Gate $kMapped) -eq 0) 'expected 0'
+    $kScript = New-Fixture 'wrap-k-script.ps1' @'
+& adb devices
+& (Join-Path $PSScriptRoot 'child.ps1')
+exit $LASTEXITCODE
+'@
+    Assert-That 'N6 rule K spares the code of a .ps1 child' ((Invoke-Gate $kScript) -eq 0) 'expected 0'
+    $kComment = New-Fixture 'wrap-k-comment.ps1' @'
+& adb devices
+# never: exit $LASTEXITCODE
+exit 0
+'@
+    Assert-That 'N7 rule K spares a comment' ((Invoke-Gate $kComment) -eq 0) 'expected 0'
+
+    $jBlind = New-Fixture 'wrap-j-blind.ps1' @'
+& "$PSScriptRoot/gradlew.bat" ':app_v2:testStandardDebugUnitTest'
+if ($LASTEXITCODE -ne 0) { Write-Host 'wrap-j-blind: FAIL'; exit 1 }
+Write-Host 'wrap-j-blind: PASS'
+exit 0
+'@
+    Assert-That 'N8 rule J refuses a Gradle test wrapper that reads no skip counter' ((Invoke-Gate $jBlind) -eq 1) 'expected 1'
+    $jCounted = New-Fixture 'wrap-j-counted.ps1' @'
+& "$PSScriptRoot/gradlew.bat" ':app_v2:testStandardDebugUnitTest'
+$outcome = Get-JUnitSuiteOutcome -ResultsDir $PSScriptRoot
+Write-Host "wrap-j-counted: PASS (run=$($outcome.Run) skipped=$($outcome.Skipped))"
+exit 0
+'@
+    Assert-That 'N9 rule J accepts a wrapper that reads and prints the count' ((Invoke-Gate $jCounted) -eq 0) 'expected 0'
+    $jMute = New-Fixture 'wrap-j-mute.ps1' @'
+Invoke-Pester -Path $PSScriptRoot -PassThru | ForEach-Object { $_.SkippedCount }
+# prints skipped=0
+exit 0
+'@
+    Assert-That 'N10 rule J refuses a count that only a comment prints' ((Invoke-Gate $jMute) -eq 1) 'expected 1'
+    $jBuild = New-Fixture 'wrap-j-build.ps1' @'
+& "$PSScriptRoot/gradlew.bat" ':app_v2:assembleDebug'
+exit 0
+'@
+    Assert-That 'N11 rule J spares a Gradle call that runs no test task' ((Invoke-Gate $jBuild) -eq 0) 'expected 0'
+
+    . (Join-Path $repoRoot 'scripts/quality/lib/runner-wrapper-contract.ps1')
+    $kFound = @(Get-UnmappedExitForward -Files @($kDirect) -RepoRoot $sandbox)
+    $kExact = Get-TestCountResidue -Writers $kFound -Baseline @('# header', $kFound[0].Key)
+    Assert-That 'N12 a listed finding is accepted residue' ($kExact.New.Count -eq 0 -and $kExact.Stale.Count -eq 0) 'expected clean residue'
+    $kCured = Get-TestCountResidue -Writers @(Get-UnmappedExitForward -Files @($kMapped) -RepoRoot $sandbox) -Baseline @($kFound[0].Key)
+    Assert-That 'N13 a cured wrapper makes its baseline line stale' ($kCured.Stale.Count -eq 1) 'expected stale entry'
+    $jFound = @(Get-SkipBlindRunnerWrapper -Files @($jBlind) -RepoRoot $sandbox)
+    $jCured = Get-TestCountResidue -Writers @(Get-SkipBlindRunnerWrapper -Files @($jCounted) -RepoRoot $sandbox) -Baseline @($jFound[0].Key)
+    Assert-That 'N14 a cured runner wrapper makes its baseline line stale' ($jCured.Stale.Count -eq 1) 'expected stale entry'
+    $kTwice = New-Fixture 'wrap-k-twice.ps1' @'
+& adb devices
+if ($args) { exit $LASTEXITCODE }
+exit $LASTEXITCODE
+'@
+    $twiceKeys = @(Get-UnmappedExitForward -Files @($kTwice) -RepoRoot $sandbox | ForEach-Object Key)
+    Assert-That 'N15 a second identical site cannot hide behind one baseline line' ($twiceKeys.Count -eq 2 -and $twiceKeys[0] -ne $twiceKeys[1]) "got $($twiceKeys -join ' ; ')"
 
     Write-Host 'H: the repository scripts/ tree has no unreachable exit site' -ForegroundColor Yellow
     $liveVerdict = & $pwshExe -NoProfile -File $gate -Gate -Quiet 2>&1

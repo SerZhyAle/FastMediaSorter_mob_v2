@@ -71,6 +71,7 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_camera_ocr_translate.svg" alt="ic_camera_ocr_translate" width="24" height="24"> | Take a photo and OCR-translate |
 | <img src="icons/svg/ic_send_plane.svg" alt="ic_send_plane" width="24" height="24"> | Take a photo and send to.. |
 | <img src="icons/svg/ic_wifi_tethering.svg" alt="ic_wifi_tethering" width="24" height="24"> | Hotspot |
+| <img src="icons/svg/ic_send_plane.svg" alt="ic_send_plane" width="24" height="24"> | File a ticket |
 | <img src="icons/svg/ic_tourist.svg" alt="ic_tourist" width="24" height="24"> | Tourist |
 | <img src="icons/svg/ic_lock.svg" alt="ic_lock" width="24" height="24"> | VPN |
 | <img src="icons/svg/ic_watch_listen.svg" alt="ic_watch_listen" width="24" height="24"> | Listen to the watch |
@@ -138,6 +139,7 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_ocr.svg" alt="ic_ocr" width="24" height="24"> | Only OCR (no translation) |
 | <img src="icons/svg/ic_camera_ocr_translate.svg" alt="ic_camera_ocr_translate" width="24" height="24"> | Camera OCR translation |
 | <img src="icons/svg/ic_edit.svg" alt="ic_edit" width="24" height="24"> | Open captured photo for editing |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Camera photos destination |
 | <img src="icons/svg/ic_camera_capture.svg" alt="ic_camera_capture" width="24" height="24"> | Enable photo capture |
 | <img src="icons/svg/ic_cast.svg" alt="ic_cast" width="24" height="24"> | Play casts at once |
 | <img src="icons/svg/ic_density_small.svg" alt="ic_density_small" width="24" height="24"> | Compact elements |
@@ -177,10 +179,15 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_language.svg" alt="ic_language" width="24" height="24"> | Language/Язык/Мова |
 | <img src="icons/svg/ic_blur_on.svg" alt="ic_blur_on" width="24" height="24"> | Halo around the bars |
 | <img src="icons/svg/ic_blur_on.svg" alt="ic_blur_on" width="24" height="24"> | Grow the halo on a new photo |
+| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Download incoming links |
+| <img src="icons/svg/ic_play.svg" alt="ic_play" width="24" height="24"> | Open downloaded file in player |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Download destination resource |
 | <img src="icons/svg/ic_hd.svg" alt="ic_hd" width="24" height="24"> | Load images at full resolution |
 | <img src="icons/svg/ic_rename.svg" alt="ic_rename" width="24" height="24"> | Ask for filename |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Microphone recordings destination |
 | <img src="icons/svg/ic_microphone.svg" alt="ic_microphone" width="24" height="24"> | Enable microphone recording |
 | <img src="icons/svg/ic_mirror.svg" alt="ic_mirror" width="24" height="24"> | Mirror |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Background music resource |
 | <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | OCR Font Family |
 | <img src="icons/svg/ic_text_increase.svg" alt="ic_text_increase" width="24" height="24"> | OCR Font Size |
 | <img src="icons/svg/ic_history.svg" alt="ic_history" width="24" height="24"> | Statistics |
@@ -191,6 +198,7 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_developer_options.svg" alt="ic_developer_options" width="24" height="24"> | Show FPS over player |
 | <img src="icons/svg/ic_exchange_mono.svg" alt="ic_exchange_mono" width="24" height="24"> | Listen to commands from my other devices |
 | <img src="icons/svg/ic_save.svg" alt="ic_save" width="24" height="24"> | Save downloaded media data locally |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Screen recordings destination |
 | <img src="icons/svg/ic_display.svg" alt="ic_display" width="24" height="24"> | Screen video recording |
 | <img src="icons/svg/ic_search.svg" alt="ic_search" width="24" height="24"> | Search audio covers online |
 | <img src="icons/svg/ic_wifi.svg" alt="ic_wifi" width="24" height="24"> | Search only on Wi-Fi |
@@ -204,6 +212,7 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_audio.svg" alt="ic_audio" width="24" height="24"> | Play music during slideshow |
 | <img src="icons/svg/ic_density_small.svg" alt="ic_density_small" width="24" height="24"> | Compact player buttons |
 | <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Ultra-smart stream buffering |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Resource for saving frames |
 | <img src="icons/svg/ic_resource_cloud.svg" alt="ic_resource_cloud" width="24" height="24"> | In cloud resources |
 | <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | Computer on the internet (S)FTP |
 | <img src="icons/svg/ic_resource_smb.svg" alt="ic_resource_smb" width="24" height="24"> | Local network (Ethernet) SMB |
@@ -218,6 +227,7 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_video.svg" alt="ic_video" width="24" height="24"> | Enable video recording |
 | <img src="icons/svg/ic_play.svg" alt="ic_play" width="24" height="24"> | Open recorded video in player |
 | <img src="icons/svg/ic_copy.svg" alt="ic_copy" width="24" height="24"> | Save video frames to clipboard |
+| <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Video recordings destination |
 | <img src="icons/svg/ic_graphic_eq.svg" alt="ic_graphic_eq" width="24" height="24"> | Visualize audio streams as music |
 | <img src="icons/svg/ic_camera_capture.svg" alt="ic_camera_capture" width="24" height="24"> | Let my watch see my camera |
 | <img src="icons/svg/ic_water_flashlight.svg" alt="ic_water_flashlight" width="24" height="24"> | Water flashlight |

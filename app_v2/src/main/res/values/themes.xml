@@ -348,6 +348,11 @@
         <item name="android:textSize">@dimen/welcome_player_type_button_text_size</item>
     </style>
 
+    <!-- NavButton = the wizard's route buttons (Skip and its neighbours), sized per smallest-width bucket. -->
+    <style name="TextAppearance.FastMediaSorter.Welcome.NavButton" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textSize">@dimen/welcome_button_text_size</item>
+    </style>
+
     <!-- S0536: canonical on/off switch look. Parent-only (Material3 default) - the app theme binds this
          via materialSwitchStyle so any bare MaterialSwitch matches the one inside SettingsToggleRow. -->
     <style name="Widget.FastMediaSorter.Switch" parent="Widget.Material3.CompoundButton.MaterialSwitch" />
@@ -389,6 +394,15 @@
         <item name="textAllCaps">false</item>
     </style>
 
+    <!-- Standalone reset / wipe action on a settings surface: the destructive role with settings metrics,
+         so it never reads as the neutral outlined buttons around it. -->
+    <style name="Widget.FastMediaSorter.SettingsButton.Destructive" parent="Widget.FastMediaSorter.Button.Destructive">
+        <item name="android:textSize">@dimen/toggler_title_text_size</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="textAllCaps">false</item>
+    </style>
+
     <style name="Widget.FastMediaSorter.SettingsButton.Text" parent="Widget.FastMediaSorter.Button.Text">
         <item name="android:textSize">@dimen/toggler_title_text_size</item>
         <item name="android:textStyle">normal</item>
@@ -408,6 +422,15 @@
         <item name="android:textStyle">normal</item>
         <item name="android:letterSpacing">0</item>
         <item name="textAllCaps">false</item>
+    </style>
+
+    <!-- S5188: an icon action declared directly in a settings layout: a 48dp target around a 24dp glyph. -->
+    <style name="Widget.FastMediaSorter.SettingsIconTarget" parent="">
+        <item name="android:layout_width">@dimen/touch_target_min_height</item>
+        <item name="android:layout_height">@dimen/touch_target_min_height</item>
+        <item name="android:padding">@dimen/settings_help_target_inset</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
     </style>
 
     <!-- Unified Material3 button taxonomy: one named style per semantic role, so the same role looks identical everywhere.
@@ -507,6 +530,14 @@
         <item name="android:scaleType">centerInside</item>
         <item name="android:padding">@dimen/player_button_padding</item>
         <item name="tint">@color/selector_player_button_tint</item>
+    </style>
+
+    <!-- S5063: the icon-only destructive role (delete) inside a player or viewer panel. The tint turns
+         white on focus, the reverse of its neighbours, so the stroke foreground is what marks D-pad
+         focus unambiguously. -->
+    <style name="Widget.FastMediaSorter.Button.Icon.Overlay.Destructive">
+        <item name="tint">@color/selector_player_button_destructive_tint</item>
+        <item name="android:foreground">@drawable/focus_button_background</item>
     </style>
 
     <!-- S3241: the list/grid item family of docs/ui/PHONE_UI_COMPONENT_PATTERNS.md section 2.2.
@@ -651,6 +682,19 @@
         <item name="android:minHeight">@dimen/dialog_cancel_button_min_height</item>
     </style>
 
+    <!-- S5023: builder-bar variants of the confirm slots. Material's alert-dialog actions layout inflates each
+         button with style="?attr/buttonBar*ButtonStyle" and no margin of its own; the gap of a stock dialog is
+         the layout_marginStart of TextButton.Dialog, which the pair styles replace. The margin sits here and not
+         on the role styles, because custom layouts apply those and set their own start margin per tag. The
+         button-bar spacer is invisible (weight 1) in the Material3 overlay, so no margin is needed on cancel. -->
+    <style name="Widget.FastMediaSorter.Button.DialogConfirm.InBar" parent="Widget.FastMediaSorter.Button.DialogConfirm">
+        <item name="android:layout_marginStart">@dimen/dialog_action_button_gap</item>
+    </style>
+
+    <style name="Widget.FastMediaSorter.Button.DialogDestructive.InBar" parent="Widget.FastMediaSorter.Button.DialogDestructive">
+        <item name="android:layout_marginStart">@dimen/dialog_action_button_gap</item>
+    </style>
+
     <!-- S4835: Material widens the side background insets from 10dp to 24dp on screens at least 480dp
          tall, so the same dialog card was 28dp narrower in portrait. That is enough to push the wide
          confirm and the cancel button past the bar width, and the stacked bar puts confirm on top, so
@@ -666,7 +710,7 @@
          positive slot per-call (Phase 03). -->
     <style name="ThemeOverlay.FastMediaSorter.MaterialAlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="alertDialogStyle">@style/MaterialAlertDialog.FastMediaSorter</item>
-        <item name="buttonBarPositiveButtonStyle">@style/Widget.FastMediaSorter.Button.DialogConfirm</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.FastMediaSorter.Button.DialogConfirm.InBar</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.FastMediaSorter.Button.DialogCancel</item>
         <item name="buttonBarNeutralButtonStyle">@style/Widget.FastMediaSorter.Button.DialogCancel</item>
     </style>
@@ -679,9 +723,16 @@
         <!-- S4051: marks the dialog destructive so Cancel, not the red confirm, holds the default focus. -->
         <item name="dialogDestructive">true</item>
         <item name="alertDialogStyle">@style/MaterialAlertDialog.FastMediaSorter</item>
-        <item name="buttonBarPositiveButtonStyle">@style/Widget.FastMediaSorter.Button.DialogDestructive</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.FastMediaSorter.Button.DialogDestructive.InBar</item>
         <item name="buttonBarNegativeButtonStyle">@style/Widget.FastMediaSorter.Button.DialogCancel</item>
         <item name="buttonBarNeutralButtonStyle">@style/Widget.FastMediaSorter.Button.DialogCancel</item>
+    </style>
+
+    <!-- S5124: the three-way unsaved-changes question - green Save, red Discard, and Cancel holds the
+         default focus through the inherited dialogDestructive marker. -->
+    <style name="ThemeOverlay.FastMediaSorter.MaterialAlertDialog.UnsavedChanges" parent="ThemeOverlay.FastMediaSorter.MaterialAlertDialog.Destructive">
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.FastMediaSorter.Button.DialogConfirm.InBar</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.FastMediaSorter.Button.DialogDestructive.InBar</item>
     </style>
 
     <!-- S2252: full-screen dialog overlay that removes floating and background borders while keeping system bars visible. -->
@@ -705,6 +756,9 @@
     </style>
 
     <style name="ThemeOverlay.FastMediaSorter.Toolbar.Primary" parent="ThemeOverlay.Material3.ActionBar">
+        <!-- Keep vector menu icons (e.g. ic_help_outline) high-contrast on primary bars;
+             ThemeOverlay.FastMediaSorter.Toolbar.Popup restores colorOnSurface inside popups. -->
+        <item name="colorControlNormal">?attr/colorOnPrimary</item>
         <item name="actionMenuTextColor">?attr/colorOnPrimary</item>
         <item name="android:textColorPrimary">?attr/colorOnPrimary</item>
         <item name="actionBarItemBackground">@drawable/toolbar_action_item_focus_selector</item>
@@ -737,6 +791,7 @@
     </style>
 
     <style name="Widget.FastMediaSorter.Toolbar.Primary">
+        <item name="materialThemeOverlay">@style/ThemeOverlay.FastMediaSorter.Toolbar.Primary</item>
         <item name="android:background">?attr/colorPrimary</item>
         <item name="navigationIconTint">?attr/colorOnPrimary</item>
         <item name="titleTextColor">?attr/colorOnPrimary</item>

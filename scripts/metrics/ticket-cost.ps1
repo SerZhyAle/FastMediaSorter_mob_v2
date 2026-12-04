@@ -13,7 +13,9 @@
                    temp/<Id>/context-map.md. Silent on success: post-change.ps1 calls it at every
                    ticket closure, and printing would add to the very context it measures.
     -Verb Map      Prints temp/<Id>/context-map.md; a file line whose content changed since the
-                   record ends in "(changed)".
+                   record ends in "(changed)". No map recorded yet prints "no context map yet"
+                   and exits 0 (S4919) - a first entry into a ticket is the normal empty state;
+                   add -Strict to make a missing map exit 3.
     -Verb Summary  Ranks tickets by chars read but never edited, reads before the first edit and
                    the longest failure streak of one command; totals per runtime; average input
                    tokens of a first versus a repeat entry into a ticket.
@@ -21,11 +23,16 @@
     Runtime resolution reads CLAUDE_CODE_SESSION_ID before FMS_AGENT_RUNTIME. The order is
     measured: a Claude Code session carried FMS_AGENT_RUNTIME=Codex on 2026-09-15.
 
+    S4927: the extractor runs under a wall-clock cap (-TimeoutSeconds, default 120) and is killed
+    with its tree when the cap fires; a Map call with no recorded map answers before any python is
+    looked up, so the first entry into a ticket never waits on the interpreter.
+
     Exit codes:
-      0 - Record wrote a row, Map printed the map, Summary printed.
+      0 - Record wrote a row, Map printed the map or its no-context-map-yet notice, Summary printed.
       1 - the extractor failed.
-      2 - bad invocation, or python not found.
-      3 - Map: no context map recorded for the ticket.
+      2 - bad invocation, python not found, the extractor hit the -TimeoutSeconds cap, or it ended
+          with an undocumented code.
+      3 - Map with -Strict: no context map recorded for the ticket.
 
 .EXAMPLE
     pwsh -NoProfile -File scripts/metrics/ticket-cost.ps1 -Verb Map -Id S3147
@@ -35,11 +42,13 @@
 param(
     [Parameter(Mandatory)][ValidateSet('Record', 'Map', 'Summary')][string]$Verb,
     [string]$Id,
+    [switch]$Strict,
     [string]$Transcript,
     [string]$Since,
     [string]$Until,
     [int]$Top = 10,
-    [switch]$Json
+    [switch]$Json,
+    [int]$TimeoutSeconds = 120
 )
 
 $ErrorActionPreference = 'Stop'
@@ -50,6 +59,18 @@ $ledger = Join-Path $repoRoot 'temp/agent-cost/ticket-cost.jsonl'
 if ($Verb -ne 'Summary' -and $Id -notmatch '^S\d{4}$') {
     Write-Host "ticket-cost: -Verb $Verb needs -Id Sxxxx, got '$Id'." -ForegroundColor Red
     exit 2
+}
+if ($TimeoutSeconds -lt 1) {
+    Write-Host "ticket-cost: -TimeoutSeconds must be 1 or more, got $TimeoutSeconds." -ForegroundColor Red
+    exit 2
+}
+
+$mapPath = Join-Path $repoRoot "temp/$Id/context-map.md"
+if ($Verb -eq 'Map' -and -not (Test-Path -LiteralPath $mapPath)) {
+    # Same text and codes as cmd_map in ticket_cost.py (S4919).
+    Write-Output 'ticket-cost: no context map yet'
+    if ($Strict) { exit 3 }
+    exit 0
 }
 
 # S3342: `python3` is gone from the candidates and the helper drops WindowsApps aliases - both
@@ -75,8 +96,8 @@ switch ($Verb) {
         if ($Transcript) { $pyArgs += @('--transcript', $Transcript) }
     }
     'Map' {
-        $pyArgs = @($extractor, 'map', '--map', (Join-Path $repoRoot "temp/$Id/context-map.md"),
-            '--repo-root', $repoRoot)
+        $pyArgs = @($extractor, 'map', '--map', $mapPath, '--repo-root', $repoRoot)
+        if ($Strict) { $pyArgs += '--strict' }
     }
     'Summary' {
         $pyArgs = @($extractor, 'summary', '--ledger', $ledger, '--top', "$Top")
@@ -86,5 +107,19 @@ switch ($Verb) {
     }
 }
 
-& $pythonPath @pyArgs
-exit $LASTEXITCODE
+. (Join-Path $PSScriptRoot '../utils/process-timeout.ps1')
+# Start-Process joins ArgumentList with spaces and does not quote, so a spaced path is quoted here.
+$quotedArgs = @($pyArgs | ForEach-Object { if ("$_" -match '\s') { '"' + $_ + '"' } else { "$_" } })
+$run = Invoke-ProcessWithTimeout -FilePath $pythonPath -ArgumentList $quotedArgs -TimeoutSeconds $TimeoutSeconds
+if ($run.Output) { Write-Output $run.Output.TrimEnd() }
+if ($run.TimedOut) {
+    Write-Host "ticket-cost: ticket_cost.py killed at the $TimeoutSeconds s cap." -ForegroundColor Red
+    exit 2
+}
+$pyExit = $run.ExitCode
+if ($pyExit -eq 0) { exit 0 }
+Write-Host "ticket-cost: ticket_cost.py exited $pyExit." -ForegroundColor Red
+# CHECK-VERDICT 2.15: the extractor's documented codes, each on purpose; anything else is no verdict.
+if ($pyExit -eq 1) { exit 1 }
+if ($pyExit -eq 3) { exit 3 }
+exit 2

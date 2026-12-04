@@ -5,11 +5,12 @@ import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.capability.RemoteSourceAvailabilityGate
 import com.sza.fastmediasorter.core.di.IoDispatcher
+import com.sza.fastmediasorter.core.security.SourcePinProofs
 import com.sza.fastmediasorter.core.ui.BaseViewModel
 import com.sza.fastmediasorter.core.ui.UiState
-import com.sza.fastmediasorter.data.capture.SaveResult
 import com.sza.fastmediasorter.data.local.LocalMediaScanner
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
+import com.sza.fastmediasorter.domain.model.CapturedMediaSave
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceShareFormat
@@ -125,8 +126,12 @@ sealed class MainEvent {
         val resource: com.sza.fastmediasorter.domain.model.MediaResource,
         val forSlideshow: Boolean = false
     ) : MainEvent()
-    data class NavigateToBrowse(val resourceId: Long, val skipAvailabilityCheck: Boolean = false) : MainEvent()
-    data class NavigateToPlayerSlideshow(val resourceId: Long) : MainEvent()
+    data class NavigateToBrowse(
+        val resourceId: Long,
+        val skipAvailabilityCheck: Boolean = false,
+        val pinProof: String? = null,
+    ) : MainEvent()
+    data class NavigateToPlayerSlideshow(val resourceId: Long, val pinProof: String? = null) : MainEvent()
     data class NavigateToPlayerRandomMusic(val resourceId: Long) : MainEvent()
     data class NavigateToEditResource(val resourceId: Long) : MainEvent()
     data class NavigateToAddResource(val preselectedTab: ResourceTab) : MainEvent()
@@ -219,8 +224,8 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch { unpinStreamSourceUseCase(id) }
     }
 
-    /** S0523/S0563: persist a freshly captured photo/video into the device's public folders. */
-    suspend fun saveCapturedMedia(captured: File, isVideo: Boolean): SaveResult =
+    /** S0523/S0563: persist a freshly captured photo/video where the user chose for that capture kind. */
+    suspend fun saveCapturedMedia(captured: File, isVideo: Boolean): CapturedMediaSave =
         saveCapturedMediaUseCase(captured, isVideo)
 
     /**
@@ -640,10 +645,11 @@ class MainViewModel @Inject constructor(
 
     /** Called after password verification to proceed with navigation. */
     fun proceedAfterPasswordCheck(resourceId: Long, slideshowMode: Boolean) {
+        val pinProof = SourcePinProofs.issue(resourceId)
         if (slideshowMode) {
-            sendEvent(MainEvent.NavigateToPlayerSlideshow(resourceId))
+            sendEvent(MainEvent.NavigateToPlayerSlideshow(resourceId, pinProof))
         } else {
-            sendEvent(MainEvent.NavigateToBrowse(resourceId, skipAvailabilityCheck = true))
+            sendEvent(MainEvent.NavigateToBrowse(resourceId, skipAvailabilityCheck = true, pinProof = pinProof))
         }
     }
 

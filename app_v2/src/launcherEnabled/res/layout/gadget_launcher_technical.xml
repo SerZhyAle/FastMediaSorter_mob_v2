@@ -31,7 +31,9 @@
             tools:src="@drawable/ic_wifi" />
 
         <!-- S4476: the column keeps the value whole and leaves out the caption and the fill bar when a
-             short tile has no room for them, instead of squeezing the value into the caption. -->
+             short tile has no room for them, instead of squeezing the value into the caption.
+             S5011: four caption lines because the storage tile prints two logical lines and the second
+             (the card) wraps in a three-column tile; the column cuts the count back in a shorter tile. -->
         <com.sza.fastmediasorter.ui.launcher.gadget.GadgetValueColumn
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -60,7 +62,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:maxLines="2"
+                android:maxLines="4"
                 android:textColor="?attr/launcherDesktopTextSecondary"
                 android:textSize="11sp"
                 app:otv_outlineWidth="@dimen/launcher_cell_outline_width"

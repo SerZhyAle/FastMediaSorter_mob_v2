@@ -1,12 +1,12 @@
 ---
 source_sha256: 568b0d8a6d480ce426e54b529599ffd151232d0d6a632ba47616cbd245b4b958
 layout: doc
-title: "Аккаунты, приглашения и пароли"
+title: "Media Exchange Server: Аккаунты, приглашения и пароли"
 description: "Как создаётся аккаунт на сервере обмена по приглашению, что вводить при первом подключении, как отдать папку гостю или ссылкой с паролем, и как сменить пароль, выйти из аккаунта или поступить с потерянным устройством."
 category: "Обмен медиа"
 permalink: /docs/media-exchange-portal/exchange-accounts-ru.html
 ---
-<sub class="doc-stamp">26.11.23 11:23</sub>
+<sub class="doc-stamp">26.11.26 11:06</sub>
 
 # Аккаунты, приглашения и пароли
 

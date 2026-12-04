@@ -13,10 +13,9 @@
 
     Exit codes:
       0 - build and verification succeeded (and install succeeded if requested)
-      1 - verification failed, artifact missing, or invalid parameters
-      2 - build lock wait timed out
+      1 - Gradle or adb failed, verification failed, artifact missing, or invalid parameters
+      2 - build lock wait timed out, or Gradle or adb ended with a code other than 0 or 1
       3 - JVM / toolchain start failure
-      <gradle/adb exit> - Gradle or adb execution failed
 
 .PARAMETER Install
     Install the built debug APK to a connected watch or emulator via adb.
@@ -56,7 +55,9 @@ if (-not $NoBuild) {
         if ($LASTEXITCODE -ne 0) {
             $gradleExit = $LASTEXITCODE
             Write-Host "`nError: watch face debug build failed (gradle exit $gradleExit)." -ForegroundColor Red
-            exit $gradleExit
+            # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+            if ($gradleExit -eq 1) { exit 1 }
+            exit 2
         }
     }
     finally {
@@ -211,12 +212,16 @@ if ($Install) {
     if (-not $?) {
         $adbExit = if ($LASTEXITCODE) { $LASTEXITCODE } else { 1 }
         Write-Host "Error: adb install failed on $targetSerial (exit $adbExit)." -ForegroundColor Red
-        exit $adbExit
+        # CHECK-VERDICT 2.15: adb 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+        if ($adbExit -eq 1) { exit 1 }
+        exit 2
     }
     if ($LASTEXITCODE -ne 0) {
         $adbExit = $LASTEXITCODE
         Write-Host "Error: adb install failed on $targetSerial (exit $adbExit)." -ForegroundColor Red
-        exit $adbExit
+        # CHECK-VERDICT 2.15: adb 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+        if ($adbExit -eq 1) { exit 1 }
+        exit 2
     }
     Write-Host "Installed debug watch face successfully on $targetSerial." -ForegroundColor Green
     Write-Host "Note: If re-installing after package-id changes, remove old dev face from watch before reinstall so slot bindings refresh." -ForegroundColor DarkGray

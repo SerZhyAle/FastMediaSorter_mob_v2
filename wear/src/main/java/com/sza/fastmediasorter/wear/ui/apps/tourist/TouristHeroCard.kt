@@ -138,10 +138,10 @@ private fun HeroSpeedView(state: WearTouristState, isMetric: Boolean) {
     val rawSpeed = state.speedKmh
     val (speedVal, unit) = if (rawSpeed != null) {
         if (isMetric) {
-            Pair(String.format(Locale.US, "%.1f", rawSpeed), stringResource(R.string.wear_tourist_unit_kmh))
+            Pair(formatDecimal(rawSpeed.toDouble(), 1), stringResource(R.string.wear_tourist_unit_kmh))
         } else {
             Pair(
-                String.format(Locale.US, "%.1f", WearUnitScale.kmhToMph(rawSpeed.toDouble())),
+                formatDecimal(WearUnitScale.kmhToMph(rawSpeed.toDouble()), 1),
                 stringResource(R.string.wear_tourist_unit_mph),
             )
         }
@@ -170,7 +170,7 @@ private fun HeroSpeedView(state: WearTouristState, isMetric: Boolean) {
         WearUnitScale.kmhToMph(state.maxSpeedKmh.toDouble())
     }
     Text(
-        text = "Max: ${String.format(Locale.US, "%.1f", maxVal)} $unit",
+        text = stringResource(R.string.wear_tourist_detail_max_speed, formatDecimal(maxVal, 1), unit),
         style = MaterialTheme.typography.caption3,
         color = MaterialTheme.colors.onSurfaceVariant,
     )
@@ -223,7 +223,7 @@ private fun HeroCompassView(state: WearTouristState) {
     )
     val azimuth = state.azimuthDegrees
     val heading = azimuth?.toInt()?.toString() ?: "--"
-    val cardinal = state.cardinalDirection ?: ""
+    val cardinal = state.cardinalDirection?.let { cardinalPointLabel(it) }.orEmpty()
     CompassNeedle(azimuthDegrees = azimuth ?: 0f)
     Text(
         text = "$heading° $cardinal",
@@ -284,7 +284,7 @@ private fun HeroBodyTemperatureView(state: WearTouristState) {
         color = WearAppTheme.colors.touristAccent,
     )
     Text(
-        text = state.bodyTemperatureCelsius?.let { String.format(Locale.US, "%.1f", it) } ?: "--",
+        text = state.bodyTemperatureCelsius?.let { formatDecimal(it.toDouble(), 1) } ?: "--",
         style = MaterialTheme.typography.display2,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colors.onSurface,
@@ -390,7 +390,7 @@ private fun HeroTripDistanceView(state: WearTouristState, isMetric: Boolean) {
         val kilometres = WearUnitScale.metresToKilometres(distMeters)
         if (kilometres >= 1.0) {
             Pair(
-                String.format(Locale.US, "%.2f", kilometres),
+                formatDecimal(kilometres, 2),
                 stringResource(R.string.wear_tourist_unit_km),
             )
         } else {
@@ -399,7 +399,7 @@ private fun HeroTripDistanceView(state: WearTouristState, isMetric: Boolean) {
     } else {
         val miles = WearUnitScale.metresToMiles(distMeters)
         if (miles >= 1.0) {
-            Pair(String.format(Locale.US, "%.2f", miles), stringResource(R.string.wear_tourist_unit_miles))
+            Pair(formatDecimal(miles, 2), stringResource(R.string.wear_tourist_unit_miles))
         } else {
             Pair(
                 WearUnitScale.metresToFeet(distMeters).toInt().toString(),

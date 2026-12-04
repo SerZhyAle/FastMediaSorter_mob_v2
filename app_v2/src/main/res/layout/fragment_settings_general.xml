@@ -327,7 +327,7 @@
 
                         </com.google.android.material.textfield.TextInputLayout>
 
-                        <ImageButton android:id="@+id/iconHelpGridSize" android:layout_width="@dimen/settings_help_icon_size" android:layout_height="@dimen/settings_help_icon_size" android:layout_marginStart="@dimen/settings_help_icon_margin" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/cd_help_grid_size" android:src="@drawable/ic_help_outline" app:tint="@color/text_color_secondary" />
+                        <ImageButton android:id="@+id/iconHelpGridSize" style="@style/Widget.FastMediaSorter.SettingsIconTarget" android:contentDescription="@string/cd_help_grid_size" android:src="@drawable/ic_help_outline" app:tint="@color/text_color_secondary" />
 
                         <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
                             android:id="@+id/rowDefaultGridMode"
@@ -889,7 +889,7 @@
 
                         </com.google.android.material.textfield.TextInputLayout>
 
-                        <ImageButton android:id="@+id/iconHelpDefaultCredentials" android:layout_width="@dimen/settings_help_icon_size" android:layout_height="@dimen/settings_help_icon_size" android:layout_marginStart="@dimen/settings_help_icon_margin" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/cd_help_default_credentials" android:src="@drawable/ic_help_outline" app:layout_constraintBottom_toBottomOf="@+id/tilDefaultPassword" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toEndOf="@+id/tilDefaultPassword" app:layout_constraintTop_toTopOf="@+id/tilDefaultPassword" app:layout_constraintVertical_bias="0.5" app:tint="@color/text_color_secondary" />
+                        <ImageButton android:id="@+id/iconHelpDefaultCredentials" style="@style/Widget.FastMediaSorter.SettingsIconTarget" android:contentDescription="@string/cd_help_default_credentials" android:src="@drawable/ic_help_outline" app:layout_constraintBottom_toBottomOf="@+id/tilDefaultPassword" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toEndOf="@+id/tilDefaultPassword" app:layout_constraintTop_toTopOf="@+id/tilDefaultPassword" app:layout_constraintVertical_bias="0.5" app:tint="@color/text_color_secondary" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -942,7 +942,7 @@
 
                         <com.google.android.material.button.MaterialButton android:id="@+id/btnImportSettings" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/import_settings" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_import" />
 
-                        <ImageButton android:id="@+id/btnHelpExportImport" android:layout_width="@dimen/settings_help_icon_size" android:layout_height="@dimen/settings_help_icon_size" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/export_import_file_info" android:src="@drawable/ic_help_outline" android:tooltipText="@string/export_import_file_info" app:tint="@color/text_color_secondary" />
+                        <ImageButton android:id="@+id/btnHelpExportImport" style="@style/Widget.FastMediaSorter.SettingsIconTarget" android:contentDescription="@string/export_import_file_info" android:src="@drawable/ic_help_outline" android:tooltipText="@string/export_import_file_info" app:tint="@color/text_color_secondary" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -955,7 +955,7 @@
 
                         <com.google.android.material.button.MaterialButton android:id="@+id/btnRestore" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/restore_from_google_drive" app:icon="@drawable/ic_cloud_download" app:iconGravity="start" />
 
-                        <ImageButton android:id="@+id/iconHelpBackupInfo" android:layout_width="@dimen/settings_help_icon_size" android:layout_height="@dimen/settings_help_icon_size" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/cd_help_backup_info" android:src="@drawable/ic_help_outline" app:tint="@color/text_color_secondary" />
+                        <ImageButton android:id="@+id/iconHelpBackupInfo" style="@style/Widget.FastMediaSorter.SettingsIconTarget" android:contentDescription="@string/cd_help_backup_info" android:src="@drawable/ic_help_outline" app:tint="@color/text_color_secondary" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -1056,7 +1056,7 @@
                     <!-- Reset All Settings - destructive action, placed at the very end of the Backup & Export section. -->
                     <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="@dimen/margin_small" android:layout_marginBottom="@dimen/margin_small" android:background="?attr/colorOutlineVariant" />
 
-                    <com.google.android.material.button.MaterialButton android:id="@+id/btnResetSettings" style="@style/Widget.FastMediaSorter.SettingsButton.OutlinedIcon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/reset_settings_to_defaults" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnResetSettings" style="@style/Widget.FastMediaSorter.SettingsButton.Destructive" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:text="@string/reset_settings_to_defaults" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
 
                 </LinearLayout>
             </LinearLayout>
@@ -1109,7 +1109,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:layout_marginStart="@dimen/dialog_field_spacing"
-                            app:sdr_fieldMaxWidth="@dimen/settings_dropdown_compact_width"
+                            app:sdr_valueAsText="true"
                             app:sdr_title="@string/pref_prefetch_cache_title"
                             app:sdr_showHelp="true"
                             app:sdr_helpTitle="@string/pref_prefetch_cache_help_title"
@@ -1174,7 +1174,7 @@
 
                     </LinearLayout>
 
-                    <!-- X.11: Thumbnail Preload Toggle (SMB-reset button shares the row, pinned to the right of the toggle) -->
+                    <!-- X.11: Thumbnail Preload Toggle -->
                     <LinearLayout android:id="@+id/layoutThumbnailPreload" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/settings_item_margin_bottom" android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
 
                         <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
@@ -1185,8 +1185,6 @@
                             android:layout_weight="1"
                             app:str_title="@string/thumbnail_preload_title"
                             app:str_subtitle="@string/thumbnail_preload_summary" />
-
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetSmbConnections" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="@dimen/margin_small" android:text="@string/reset_smb_connections" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_restore_defaults" />
 
                     </LinearLayout>
 
@@ -1206,17 +1204,24 @@
                     <!-- Cache Management Container -->
                     <!-- S0567: cache-size field migrated to SettingsInputRow (numeric). Sibling buttons +
                          readout re-anchored to the new row id so the action row still lays out beside it. -->
+                    <!-- S4966: a Flow places the row; the open start-to-end chain had no end bound and pushed
+                         "Clear Cache" and the size readout past the screen edge. Overflow now wraps to a new line. -->
                     <androidx.constraintlayout.widget.ConstraintLayout android:id="@+id/containerCache" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/settings_item_margin_bottom">
 
-                        <com.sza.fastmediasorter.ui.common.widget.SettingsInputRow android:id="@+id/actvCacheSizeLimit" app:sir_icon="@drawable/ic_storage" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="@dimen/settings_switch_margin_end" app:sir_title="@string/cache_size_limit" app:sir_inputType="2" app:layout_constraintStart_toStartOf="parent" app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintWidth_max="@dimen/fragment_settings_general_tilCacheSizeLimit_layout_constraintWidth_max" app:layout_constraintHorizontal_bias="0" />
+                        <androidx.constraintlayout.helper.widget.Flow android:id="@+id/flowCache" android:layout_width="0dp" android:layout_height="wrap_content" app:flow_wrapMode="chain" app:flow_horizontalStyle="packed" app:flow_horizontalBias="0" app:flow_verticalBias="0" app:flow_verticalAlign="center" app:flow_horizontalGap="@dimen/margin_small" app:flow_verticalGap="@dimen/margin_tiny" app:constraint_referenced_ids="actvCacheSizeLimit,btnAutoCalculateCache,btnClearCache,tvCacheSize" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent" />
 
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnAutoCalculateCache" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="@dimen/fragment_settings_general_btnAutoCalculateCache_minWidth" android:layout_marginEnd="@dimen/margin_small" android:text="@string/auto_calculate_cache" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_schedule" app:layout_constraintStart_toEndOf="@+id/actvCacheSizeLimit" app:layout_constraintTop_toTopOf="@+id/actvCacheSizeLimit" app:layout_constraintBottom_toBottomOf="@+id/actvCacheSizeLimit" />
+                        <com.sza.fastmediasorter.ui.common.widget.SettingsInputRow android:id="@+id/actvCacheSizeLimit" app:sir_icon="@drawable/ic_storage" android:layout_width="wrap_content" android:layout_height="wrap_content" app:sir_title="@string/cache_size_limit" app:sir_inputType="2" app:layout_constraintWidth_max="@dimen/fragment_settings_general_tilCacheSizeLimit_layout_constraintWidth_max" />
 
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnClearCache" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="@dimen/margin_small" android:layout_marginEnd="@dimen/settings_switch_margin_end" android:text="@string/clear_cache" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_delete" app:layout_constraintStart_toEndOf="@+id/btnAutoCalculateCache" app:layout_constraintTop_toTopOf="@+id/actvCacheSizeLimit" app:layout_constraintBottom_toBottomOf="@+id/actvCacheSizeLimit" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnAutoCalculateCache" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="@dimen/fragment_settings_general_btnAutoCalculateCache_minWidth" android:text="@string/auto_calculate_cache" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_schedule" />
 
-                        <TextView android:id="@+id/tvCacheSize" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="@dimen/margin_small" android:text="@string/cache_size_calculating" android:textSize="@dimen/toggler_title_text_size" android:textColor="@color/text_color_secondary" app:layout_constraintStart_toEndOf="@+id/btnClearCache" app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent" />
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnClearCache" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/clear_cache" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_delete" />
+
+                        <TextView android:id="@+id/tvCacheSize" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/cache_size_calculating" android:textSize="@dimen/toggler_title_text_size" android:textColor="@color/text_color_secondary" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
+
+                    <!-- S5031: the SMB reset stands on its own row; inside the preload toggle's row it read as part of that toggle. -->
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnResetSmbConnections" style="@style/Widget.FastMediaSorter.SettingsButton.Destructive" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/settings_item_margin_bottom" android:text="@string/reset_smb_connections" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_restore_defaults" />
 
                     <!-- S0499: opt-in local usage statistics, relocated here from the Interface section
                          (toggle + dashboard button belong with data/background work, not UI). Placed at
@@ -1231,15 +1236,15 @@
                             app:str_title="@string/settings_statistics_collection_title"
                             app:str_subtitle="@string/settings_statistics_collection_summary" />
 
-                        <!-- S0499: dashboard entry. Visibility stays bound to the toggle above in
-                             GeneralSettingsViewSetupHelper (GONE while off).
+                        <!-- S0499: dashboard entry. Always visible, independent of the toggle above:
+                             session count and active time are always-on baseline facts the dashboard
+                             must show even with detailed collection off (USAGE-STATISTICS rule 2).
                              S0567: unified to SettingsSelectionRow (leading history icon + chevron). -->
                         <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                             android:id="@+id/rowOpenStatistics"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="@dimen/margin_small"
-                            android:visibility="gone"
                             app:ssr_icon="@drawable/ic_history"
                             app:ssr_title="@string/settings_statistics_open"
                             app:ssr_navMode="true" />
@@ -1251,7 +1256,7 @@
         </com.google.android.material.card.MaterialCardView>
 
         <!-- Reset General Section button (moved out of the System collapsible group; sits between System and Debug sections). -->
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetGeneralSection" style="@style/Widget.FastMediaSorter.SettingsButton.OutlinedIcon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:layout_marginTop="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:text="@string/reset_general_section" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetGeneralSection" style="@style/Widget.FastMediaSorter.SettingsButton.Text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:layout_marginTop="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:text="@string/reset_general_section" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
 
         <!-- DEBUG SECTION -->
         <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="@dimen/margin_small" app:cardCornerRadius="@dimen/card_corner_radius" app:cardElevation="2dp" app:contentPadding="0dp">
@@ -1408,8 +1413,79 @@
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 
+                    <!-- S4948: description, running version and the one author credit (ABOUT-PAGE rules 2-4), above the
+                         documentation and licence links. The address is plain text, so it reads without a browser. -->
+                    <LinearLayout
+                        android:id="@+id/containerAboutCredit"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:layout_marginTop="@dimen/margin_tiny">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/about_app_description"
+                            android:textSize="@dimen/text_size_small" />
+
+                        <TextView
+                            android:id="@+id/tvAboutVersion"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="@dimen/text_size_small" />
+
+                        <TextView
+                            android:id="@+id/tvAboutAuthor"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="@dimen/margin_tiny"
+                            android:textSize="@dimen/text_size_small" />
+
+                        <TextView
+                            android:id="@+id/tvAboutAuthorSite"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:minHeight="@dimen/touch_target_min_height"
+                            android:gravity="center_vertical"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:textColor="?android:attr/textColorLink"
+                            android:textSize="@dimen/text_size_small" />
+
+                        <!-- S4949: the watch version and the watch face, each line a link (ABOUT-PAGE rule 7). -->
+                        <TextView
+                            android:id="@+id/tvAboutWatchApp"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:minHeight="@dimen/touch_target_min_height"
+                            android:gravity="center_vertical"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:text="@string/about_watch_app_mention"
+                            android:textColor="?android:attr/textColorLink"
+                            android:textSize="@dimen/text_size_small" />
+
+                        <TextView
+                            android:id="@+id/tvAboutWatchFace"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:minHeight="@dimen/touch_target_min_height"
+                            android:gravity="center_vertical"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:text="@string/wear_watchface_description"
+                            android:textColor="?android:attr/textColorLink"
+                            android:textSize="@dimen/text_size_small" />
+
+                    </LinearLayout>
+
                     <!-- Documentation Links - wraps to multiple lines on narrow screens -->
                     <androidx.constraintlayout.widget.ConstraintLayout android:id="@+id/containerDocLinks" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/margin_tiny">
+
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnProductSite" style="@style/Widget.FastMediaSorter.SettingsButton.TextIcon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/about_official_site" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_open_in_browse" app:iconSize="@dimen/settings_icon_size" />
 
                         <com.google.android.material.button.MaterialButton android:id="@+id/btnUserGuide" style="@style/Widget.FastMediaSorter.SettingsButton.TextIcon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/user_guide" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_help_outline" app:iconSize="@dimen/settings_icon_size" />
 
@@ -1427,7 +1503,7 @@
                         <com.google.android.material.button.MaterialButton android:id="@+id/btnOpenWelcome" style="@style/Widget.FastMediaSorter.SettingsButton.TextIcon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/open_welcome_tutorial" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_image" app:iconSize="@dimen/settings_icon_size" />
 
                         <!-- Flow distributes buttons across lines based on available width -->
-                        <androidx.constraintlayout.helper.widget.Flow android:id="@+id/flowDocLinks" android:layout_width="0dp" android:layout_height="wrap_content" app:flow_wrapMode="chain" app:flow_horizontalStyle="packed" app:flow_horizontalBias="0" app:flow_horizontalGap="0dp" app:flow_verticalGap="0dp" app:constraint_referenced_ids="btnUserGuide,btnHowToGuides,btnMediaExchangePortal,btnCompanionPublishGuide,btnPrivacyPolicy,btnOpenSourceLicenses,btnOpenWelcome" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent" />
+                        <androidx.constraintlayout.helper.widget.Flow android:id="@+id/flowDocLinks" android:layout_width="0dp" android:layout_height="wrap_content" app:flow_wrapMode="chain" app:flow_horizontalStyle="packed" app:flow_horizontalBias="0" app:flow_horizontalGap="0dp" app:flow_verticalGap="0dp" app:constraint_referenced_ids="btnProductSite,btnUserGuide,btnHowToGuides,btnMediaExchangePortal,btnCompanionPublishGuide,btnPrivacyPolicy,btnOpenSourceLicenses,btnOpenWelcome" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent" />
 
                     </androidx.constraintlayout.widget.ConstraintLayout>
 

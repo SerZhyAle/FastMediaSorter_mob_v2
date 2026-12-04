@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.transfer.FileOperationErrorHandler
 import com.sza.fastmediasorter.domain.usecase.GetDestinationFreeSpaceUseCase
+import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.util.directoryLandingPath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -34,7 +35,8 @@ class UnifiedFileOperationHandler @Inject constructor(
 ) {
 
     /**
-     * Copies [sourceFile] into [destResource] under its own name.
+     * Copies [sourceFile] into [destResource] under its own name, never replacing a file already there
+     * (CAPTURE-OUTPUT rule 5); a caller that must get the file in takes the name from [findFreeName].
      *
      * @return Result with the destination path or error
      */
@@ -58,12 +60,33 @@ class UnifiedFileOperationHandler @Inject constructor(
             requireSourceEnabled(sourceFile.path)
             requireSourceEnabled(destResource.path)
             val destPath = generateDestinationPath(destResource.path, sourceFile.name)
-            directoryTreeTransferManager.copyFile(sourceFile.path, destPath).map { destPath }
+            directoryTreeTransferManager.copyFile(sourceFile.path, destPath, overwrite = false).map { destPath }
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             val errorMsg = errorHandler.handleError(e, "copy", sourceFile.path, destResource.path)
             Timber.e(e, "Copy failed: $errorMsg")
             Result.failure(Exception(errorMsg, e))
+        }
+    }
+
+    /**
+     * CAPTURE-OUTPUT rules 5 and 6: the name [fileName] can take in [folderPath], asked of that folder
+     * before anything is written. A folder that cannot answer is a failure, never a free name.
+     */
+    suspend fun findFreeName(folderPath: String, fileName: String): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val strategy = getStrategy(folderPath)
+            var probes = 0
+            val freeName = CaptureFileNamer.nextFreeName(fileName) { candidate ->
+                // A backend that answers "exists" to everything must not keep the capture waiting forever.
+                check(++probes <= MAX_NAME_PROBES) { "No free name for $fileName in $folderPath" }
+                strategy.exists(generateDestinationPath(folderPath, candidate)).getOrThrow()
+            }
+            Result.success(freeName)
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            Timber.w(e, "Free name lookup failed in %s", folderPath)
+            Result.failure(e)
         }
     }
 
@@ -345,6 +368,10 @@ class UnifiedFileOperationHandler @Inject constructor(
     }
 
     private fun getProtocolKey(path: String): String = transferProtocolKeyFor(path)
+
+    private companion object {
+        const val MAX_NAME_PROBES = 100
+    }
 }
 
 /**

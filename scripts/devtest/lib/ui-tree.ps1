@@ -56,6 +56,46 @@ function Add-UiNodes {
     }
 }
 
+# Turn the JSON of `android layout --full` (Android CLI, S4901) into the uiautomator XML shape the
+# parsers above read, so a tree taken by the CLI feeds every tree verb unchanged. The CLI omits a
+# whitespace-only text that uiautomator keeps as ' ', which is the one difference measured against a
+# back-to-back uiautomator dump of the same screen (84 of 84 labelled nodes, identical bounds).
+function Add-AndroidCliLayoutNode {
+    param([System.Xml.XmlDocument]$Doc, [System.Xml.XmlElement]$Parent, $Node)
+    $el = $Doc.CreateElement('node')
+    $interactions = @($Node.interactions)
+    $attrs = [ordered]@{
+        'text'         = "$($Node.text)"
+        'resource-id'  = "$($Node.'resource-id')"
+        'class'        = "$($Node.class)"
+        'content-desc' = "$($Node.'content-desc')"
+        'clickable'    = ($interactions -contains 'CLICKABLE').ToString().ToLowerInvariant()
+        'long-clickable' = ($interactions -contains 'LONG_CLICKABLE').ToString().ToLowerInvariant()
+        'focusable'    = ($interactions -contains 'FOCUSABLE').ToString().ToLowerInvariant()
+        'scrollable'   = ($interactions -contains 'SCROLLABLE').ToString().ToLowerInvariant()
+        'bounds'       = "$($Node.bounds)"
+    }
+    foreach ($k in $attrs.Keys) { $el.SetAttribute($k, $attrs[$k]) }
+    $Parent.AppendChild($el) | Out-Null
+    foreach ($child in @($Node.children)) {
+        if ($null -ne $child) { Add-AndroidCliLayoutNode $Doc $el $child }
+    }
+}
+
+function ConvertFrom-AndroidCliLayout {
+    param([Parameter(Mandatory)][string]$Json)
+    $roots = @($Json | ConvertFrom-Json)
+    $doc = New-Object System.Xml.XmlDocument
+    $doc.AppendChild($doc.CreateXmlDeclaration('1.0', 'UTF-8', 'yes')) | Out-Null
+    $hierarchy = $doc.CreateElement('hierarchy')
+    $hierarchy.SetAttribute('rotation', '0')
+    $doc.AppendChild($hierarchy) | Out-Null
+    foreach ($root in $roots) {
+        if ($null -ne $root) { Add-AndroidCliLayoutNode $doc $hierarchy $root }
+    }
+    return $doc.OuterXml
+}
+
 function Get-UiNodes {
     param($Tree)
     $acc = New-Object System.Collections.Generic.List[object]

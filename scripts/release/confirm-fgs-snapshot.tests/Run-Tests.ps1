@@ -122,6 +122,30 @@ try {
         if ($r.Code -ne 2) { return "expected 2, got $($r.Code): $($r.Out)" }
     }
 
+    Assert-Case 'R9 the required-features snapshot is promoted even with no FGS snapshot; a confirmed one wins' {
+        $dir = Join-Path $archive '261030700'
+        New-Fixture 'archive/261030700/required-features.pending.txt' 'first' | Out-Null
+        $r = Invoke-Script $script @('-VersionCode', '261030700', '-ArchiveRoot', $archive)
+        if ($r.Code -ne 1) { return "expected the FGS verdict 1, got $($r.Code): $($r.Out)" }
+        if (Test-Path (Join-Path $dir 'required-features.pending.txt')) { return 'the pending file is still there' }
+        New-Fixture 'archive/261030700/required-features.pending.txt' 'second' | Out-Null
+        Invoke-Script $script @('-VersionCode', '261030700', '-ArchiveRoot', $archive) | Out-Null
+        if ([System.IO.File]::ReadAllText((Join-Path $dir 'required-features.txt')) -cne 'first') { return 'the confirmed snapshot was not kept' }
+        if (Test-Path (Join-Path $dir 'required-features.pending.txt')) { return 'the second pending file is still there' }
+    }
+
+    Assert-Case 'R10 -Artifact confirms that watch snapshot alone; none exits 1' {
+        $dir = Join-Path $archive '261030807'
+        New-Fixture 'archive/261030807/required-features.wear.pending.txt' 'wear' | Out-Null
+        New-Fixture 'archive/261030807/required-features.watchface.pending.txt' 'face' | Out-Null
+        $r = Invoke-Script $script @('-VersionCode', '261030807', '-Artifact', 'wear', '-ArchiveRoot', $archive)
+        if ($r.Code -ne 0) { return "expected 0, got $($r.Code): $($r.Out)" }
+        if ([System.IO.File]::ReadAllText((Join-Path $dir 'required-features.wear.txt')) -cne 'wear') { return 'the wear snapshot was not promoted' }
+        if (-not (Test-Path (Join-Path $dir 'required-features.watchface.pending.txt'))) { return 'the face snapshot was confirmed by the watch commit' }
+        $r = Invoke-Script $script @('-VersionCode', '261030907', '-Artifact', 'watchface', '-ArchiveRoot', $archive)
+        if ($r.Code -ne 1) { return "expected 1, got $($r.Code): $($r.Out)" }
+    }
+
     Assert-Case 'R8 retention writes only a pending snapshot; confirm promotes it; a re-retain keeps the confirmed one' {
         $roundArchive = Join-Path $root 'round-archive'
         $mapping = New-Fixture 'round/mapping.txt' "com.example.A -> a:`n"

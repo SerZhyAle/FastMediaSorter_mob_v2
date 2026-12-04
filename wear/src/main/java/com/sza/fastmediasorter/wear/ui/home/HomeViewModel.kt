@@ -135,7 +135,8 @@ class HomeViewModel @Inject constructor(
     )
 
     val uiState: StateFlow<HomeUiState> = combine(
-        resolveLastUsedResource(),
+        // S4942: the menu must not wait for the channel catalog to be read, only the channel shortcuts do.
+        resolveLastUsedResource.observeProgressively(),
         preferencesRepository.streamsSectionEnabled,
         preferencesRepository.viewMode,
         preferencesRepository.lastUsedApp,

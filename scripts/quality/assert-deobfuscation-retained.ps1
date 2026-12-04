@@ -16,6 +16,12 @@
     /skill-release itself creates, and the working tree carries no record of what
     was published.
 
+    A watch release published between phone releases creates no tag, so -Watch
+    judges it instead (S4956): the release judged is the completed one on Google
+    Play's wear:production track, read by scripts/release/read-play-tracks.ps1,
+    and only its 'wear' payload under that versionCode is verified. That is the
+    previous watch release when /spec-prerelease-wear runs the gate.
+
     The check itself is delegated to scripts/release/fetch-deobfuscation.ps1
     -Verify, which reads the stored mapping back through the archive and
     recomputes its SHA-256. Presence is deliberately not accepted as proof: a
@@ -28,7 +34,9 @@
       1 - the judged release is not retained, or a stored payload failed
           verification.
       2 - cannot verify: the archive root is unreachable, no release tag could be
-          resolved, or a tag's version string could not be parsed.
+          resolved, or a tag's version string could not be parsed; under -Watch,
+          the track state could not be read, it holds no completed wear:production
+          release, or -VersionName was passed with it.
 
 .PARAMETER ArchiveRoot
     Root of the retention archive. Must match what retain-deobfuscation.ps1 wrote.
@@ -44,12 +52,32 @@
 
 .PARAMETER Json
     Emit the verdict as JSON for machine consumption.
+
+.PARAMETER Watch
+    Judge the published watch release instead of the newest tag. Needs the Play
+    credential unless -WearVersionCode or -TracksFile is given.
+
+.PARAMETER WearVersionCode
+    With -Watch: judge this wear versionCode instead of the live one.
+
+.PARAMETER TracksFile
+    With -Watch: a saved `read-play-tracks.ps1 -Json` output used in place of the
+    live read. Lets the suite run offline.
+
+.EXAMPLE
+    pwsh -NoProfile -File scripts/quality/assert-deobfuscation-retained.ps1
+
+.EXAMPLE
+    pwsh -NoProfile -File scripts/quality/assert-deobfuscation-retained.ps1 -Watch
 #>
 
 [CmdletBinding()]
 param(
     [string] $ArchiveRoot,
     [string] $VersionName,
+    [switch] $Watch,
+    [int] $WearVersionCode,
+    [string] $TracksFile,
     [switch] $Quiet,
     [switch] $Json,
     [switch] $Help
@@ -142,6 +170,79 @@ function ConvertTo-VersionCode {
     $parsed = 0
     if (-not [int]::TryParse($digits, [ref]$parsed)) { return $null }
     return $parsed
+}
+
+# ----------------------------------------------------------------------
+# S4956: the watch path. A watch-only release has no tag, so the store is what
+# names the published one, and its versionCode is the archive key itself - nothing
+# is derived from a versionName here.
+# ----------------------------------------------------------------------
+if ($Watch) {
+    if ($VersionName) {
+        Exit-Gate -Message '-Watch selects the release by its wear versionCode; it takes no -VersionName.' -Code 2
+    }
+    # Before the store read: without an archive there is nothing to compare its answer with.
+    if (-not (Test-Path -LiteralPath $ArchiveRoot)) {
+        Exit-Gate -Message "archive root not found: $ArchiveRoot - retention cannot be confirmed or denied." -Code 2
+    }
+
+    $watchName = ''
+    if ($WearVersionCode -le 0) {
+        if ($TracksFile) {
+            if (-not (Test-Path -LiteralPath $TracksFile -PathType Leaf)) {
+                Exit-Gate -Message "track state file not found: $TracksFile" -Code 2
+            }
+            $rawTracks = Get-Content -LiteralPath $TracksFile -Raw
+        }
+        else {
+            $rawTracks = & (Join-Path $repoRoot 'scripts\release\read-play-tracks.ps1') -Json
+            if ($LASTEXITCODE -ne 0) {
+                Exit-Gate -Message "read-play-tracks.ps1 exited $LASTEXITCODE - the published watch release is unknown." -Code 2
+            }
+        }
+        try {
+            $published = (@($rawTracks) -join [Environment]::NewLine | ConvertFrom-Json).wear_production
+        }
+        catch {
+            Exit-Gate -Message "track state is not JSON ($($_.Exception.Message))." -Code 2
+        }
+        # Not a pass: the track has carried a release since 2026-08, so an empty answer is a
+        # state nobody can judge rather than a release with nothing to retain.
+        if (-not $published -or -not $published.version_code) {
+            Exit-Gate -Message 'wear:production holds no completed release in the track state - cannot tell which watch release to judge.' -Code 2
+        }
+        $WearVersionCode = [int]$published.version_code
+        $watchName = "$($published.version_name)".Trim()
+    }
+
+    $label = if ($watchName) { "watch release $watchName (code $WearVersionCode)" } else { "watch release code $WearVersionCode" }
+    $result = [ordered]@{ verdict = 'ok'; versionName = $watchName; versionCode = $WearVersionCode; variants = @('wear') }
+
+    if ($WearVersionCode -lt $RetentionBaselineVersionCode) {
+        $result.verdict = 'pre-baseline'
+        if ($Json) { $result | ConvertTo-Json -Depth 4 }
+        else { Write-Host "assert-deobfuscation-retained: PASS - $label predates the retention baseline ($RetentionBaselineVersionCode)." -ForegroundColor Yellow }
+        exit 0
+    }
+
+    & $fetchScript -Verify -VersionCode $WearVersionCode -Variant wear -ArchiveRoot $ArchiveRoot 2>&1 |
+        ForEach-Object { if (-not $Quiet) { Write-Host "  $_" } }
+
+    if ($LASTEXITCODE -ne 0) {
+        if ($Json) {
+            $result.verdict = 'not-retained'
+            $result | ConvertTo-Json -Depth 4
+        }
+        $nameArg = if ($watchName) { " -VersionName $watchName" } else { '' }
+        Write-Host ''
+        Write-Host 'To repair, re-run retention against the bundle that was published:' -ForegroundColor Yellow
+        Write-Host "  pwsh -NoProfile -File scripts/release/retain-deobfuscation.ps1 -Variant wear -VersionCode $WearVersionCode$nameArg -Bundle <path-to-published-wear.aab>" -ForegroundColor Yellow
+        Exit-Gate -Message "FAIL - $label is not retained for: wear." -Code 1
+    }
+
+    if ($Json) { $result | ConvertTo-Json -Depth 4 }
+    else { Write-Host "assert-deobfuscation-retained: PASS - $label retained and verified for: wear." -ForegroundColor Green }
+    exit 0
 }
 
 # ----------------------------------------------------------------------
@@ -241,11 +342,11 @@ foreach ($dir in @(Get-ChildItem -LiteralPath $ArchiveRoot -Directory -ErrorActi
 }
 
 # A watch-only release publishes no phone artifact at all, so the mandatory
-# 'standard' seed above would report it as unretained when nothing is wrong. Only
-# a diagnostic -VersionName run can reach one: /skill-release-wear creates no
-# release/v* tag (checked 2026-09-08 - the tag list holds none of the watch-only
-# versions), so the tag-driven path this gate runs on keeps 'standard' mandatory
-# unconditionally. The relaxation needs every payload found to be a watch payload:
+# 'standard' seed above would report it as unretained when nothing is wrong. On
+# this path only a diagnostic -VersionName run can reach one (-Watch returned
+# above): /skill-release-wear creates no release/v* tag (checked 2026-09-08 - the
+# tag list holds none of the watch-only versions), so the tag-driven path keeps
+# 'standard' mandatory unconditionally. The relaxation needs every payload found to be a watch payload:
 # a phone release that lost its standard directory while keeping lite or vr still
 # fails.
 $foundStandard = $targets | Where-Object { $_.Variant -eq 'standard' -and $_.VersionCode -ne $versionCode }

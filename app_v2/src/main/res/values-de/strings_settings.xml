@@ -226,7 +226,6 @@
     <string name="setting_camera_photos_destination_title">Ziel für Kamerafotos</string>
     <string name="setting_camera_photos_destination_default_camera">Standard: Kameraordner des Geräts</string>
     <string name="setting_video_recording_destination_title">Ziel für Videoaufnahmen</string>
-    <string name="setting_video_recording_destination_default_movies">Standard: Wenn die aktuelle Quelle nicht verfügbar ist, der Movies-Ordner des Geräts</string>
     <string name="setting_select_destination">Quelle wählen..</string>
     <string name="settings_default_player_btn_images">Standard-Bildanzeige</string>
     <string name="settings_default_player_btn_audio">Standard-Audioplayer</string>
@@ -301,4 +300,7 @@
     <string name="drive_channel_send_waiting_any">Warte darauf, dass eines deiner Geräte es über Google Drive empfängt.</string>
     <string name="drive_channel_consent_required">Google Drive hat dieser App noch keinen eigenen Ordner zugewiesen. Erlaube es, Dateien zwischen deinen Geräten zu senden und zu empfangen. Es wurde nichts gelöscht.</string>
     <string name="drive_channel_consent_allow">Erlauben</string>
+    <string name="settings_profile_confirm_title">Zum Profil \"%1$s\" wechseln?</string>
+    <string name="settings_profile_confirm_apply">Wechseln</string>
+    <string name="setting_video_recording_destination_default_camera">Standard: Ist die aktuelle Ressource nicht verfügbar, der Kameraordner des Geräts</string>
 </resources>

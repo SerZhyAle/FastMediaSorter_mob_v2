@@ -32,6 +32,26 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
+    <!-- S5121: explicit Skip / later route beside help in the top-end corner. -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnSkip"
+        style="@style/Widget.FastMediaSorter.Button.Text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="@dimen/margin_small"
+        android:minHeight="@dimen/welcome_button_min_height"
+        android:text="@string/welcome_skip"
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.Welcome.NavButton"
+        android:textColor="?attr/colorOnSurface"
+        android:focusable="true"
+        android:clickable="true"
+        android:foreground="@drawable/focus_button_background"
+        android:nextFocusRight="@id/btnWelcomeHelp"
+        android:nextFocusDown="@id/viewPager"
+        app:layout_constraintTop_toTopOf="@id/btnWelcomeHelp"
+        app:layout_constraintBottom_toBottomOf="@id/btnWelcomeHelp"
+        app:layout_constraintEnd_toStartOf="@id/btnWelcomeHelp" />
+
     <!-- S4288: top-end help action, declared after the pager so it draws above the page. No control holds this
          corner; WelcomeActivity.applyWindowInsets moves it clear of the status bar and side cutouts. -->
     <com.google.android.material.button.MaterialButton
@@ -43,6 +63,7 @@
         android:focusable="true"
         android:clickable="true"
         android:foreground="@drawable/focus_button_background"
+        android:nextFocusLeft="@id/btnSkip"
         android:nextFocusDown="@id/viewPager"
         app:icon="@drawable/ic_help_outline"
         app:iconTint="?attr/colorOnSurface"

@@ -34,7 +34,8 @@
     1 - bad arguments / no flow matched the selection
     2 - Maestro CLI not found
     3 - one or more flows failed (step / assertion)
-    4 - execution error (no device / runtime error - a flow never completed)
+    4 - execution error (no device / runtime error - a flow never completed), or -Suite all was
+        started while the release-scope gates run on this host, so NOTHING was run (S5223)
     5 - the 'wear' suite was aimed at a device that does not report a watch, so NOTHING was run
         (S2548). Both modules publish under one applicationId, so a watch flow pointed at a phone
         launches the phone app, passes its opening steps and returns a verdict about the wrong
@@ -147,6 +148,7 @@ $LogDir      = Join-Path $ProjectRoot 'temp/scratch/maestro'
 # Header markers, run order, shard partition and attempt records - the pure half of this runner,
 # kept apart so a hermetic suite can pin it without a device (S4249).
 . (Join-Path $MaestroDir 'lib/flow-selection.ps1')
+. (Join-Path $ProjectRoot 'scripts/devtest/lib/host-load-guard.ps1')
 
 # Probed once in the preflight; reported in both output modes so -Json callers see it too (S1673).
 $script:LauncherMode = 'unknown'
@@ -179,14 +181,15 @@ function Exit-Suite {
     } else {
         $verdict = if ($Pass) { 'PASS' } else { 'FAIL' }
         $color   = if ($Pass) { 'Green' } else { 'Red' }
-        # A skipped flow is neither passed nor failed, so it is named on its own rather than folded
+        # A skipped flow is neither passed nor failed, so it is counted on its own rather than folded
         # into either count - a summary reading "23/25 passed" with no third number is how a
-        # precondition that never held reads as coverage that did (S2720).
-        $skipNote = if ($Skipped -gt 0) { ", $Skipped skipped" } else { '' }
+        # precondition that never held reads as coverage that did (S2720). CHECK-VERDICT 0.14 item A:
+        # run = executed flows (passed and failed), skipped = selected flows that did not execute.
+        $counts = 'run={0} skipped={1} failed={2} exit={3}' -f ($Total - $Skipped), $Skipped, $Failed, $Code
         # S4413 criterion 5: the CLI start is the largest share of a flow, so the suite names it.
-        if ($null -ne $script:MedianStartSeconds) { $skipNote += (", median start {0} s" -f $script:MedianStartSeconds) }
-        if ($Reason) { Write-Host "SUITE $verdict ($Code) - $Reason$skipNote" -ForegroundColor $color }
-        else { Write-Host ("SUITE {0} - {1}/{2} flows passed{3}" -f $verdict, ($Total - $Failed - $Skipped), $Total, $skipNote) -ForegroundColor $color }
+        if ($null -ne $script:MedianStartSeconds) { $counts += (' median-start-s={0}' -f $script:MedianStartSeconds) }
+        if ($Reason) { $counts += ", $Reason" }
+        Write-Host "maestro-suite: $verdict ($counts)" -ForegroundColor $color
     }
     exit $Code
 }
@@ -640,6 +643,14 @@ if ($ListFlows) {
     foreach ($f in $listed) { Write-Host (Get-RelativeFlowPath $f) }
     Write-Host ("selection '{0}' shard {2}/{3}: {1} flow(s)" -f $Suite, $listed.Count, $ShardIndex, $ShardCount)
     exit $(if ($listed.Count -gt 0) { 0 } else { 1 })
+}
+
+# S5223: the whole suite is the sweep's device walk, and beside the release-scope gates it judges
+# the host - seven cold-start ANRs in one walk. A narrower selection stays the operator's call.
+$gates = if ($Suite -eq 'all') { Get-LiveHostLoadMarker -Role 'release-gates' } else { $null }
+if ($gates) {
+    Exit-Suite -Code 4 -Pass $false -Total 0 -Failed 0 -Flows @() `
+        -Reason "the release-scope gates are running on this host (pid $($gates.pid)) - no flow was run; let them finish"
 }
 
 $maestro = Find-Maestro

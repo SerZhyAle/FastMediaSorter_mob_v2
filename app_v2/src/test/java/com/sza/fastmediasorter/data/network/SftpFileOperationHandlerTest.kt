@@ -40,7 +40,9 @@ class SftpFileOperationHandlerTest {
     private val context = mockk<Context>(relaxed = true).also {
         every { it.contentResolver } returns contentResolver
     }
-    private val credentialsRepository = mockk<NetworkCredentialsRepository>()
+    private val credentialsRepository =
+        mockk<NetworkCredentialsRepository> { coEvery { getByResourcePath(any()) } returns null }
+
     // S1006: resolver echoes the requested endpoint so SFTP file ops keep their single-host behaviour.
     private val endpointResolver = mockk<SftpEndpointResolver>().also {
         coEvery { it.resolve(any(), any()) } answers { HostPort(firstArg(), secondArg()) }

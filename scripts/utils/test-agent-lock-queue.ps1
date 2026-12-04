@@ -30,12 +30,12 @@
 
 .NOTES
     Exit codes:
-      0 - every assertion that ran passed; the sandbox is deleted. S2421: a case whose behaviour
-          the resolved harness does not carry yet prints SKIP and is counted in the summary line,
-          so 0 means "nothing observed was wrong", never "everything was observed".
+      0 - every assertion ran and passed; the sandbox is deleted.
       1 - at least one assertion failed; the sandbox is kept for inspection and its path is printed.
       2 - the sandbox could not be prepared, or its isolation could not be confirmed (some paths.*
-          entry resolved outside the sandbox), so nothing was checked.
+          entry resolved outside the sandbox), so nothing was checked; or no assertion failed but a
+          case whose behaviour the resolved harness does not carry yet was skipped (S2421), which
+          ends COULD NOT VERIFY (run=N skipped=M, only <groups>) per CHECK-VERDICT 0.14 item A.5.
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -147,7 +147,9 @@ function Write-Skipped {
         the harness it resolves can legitimately be older than the fix a case was written for -
         between a canon edit and the owner's deploy, every consumer would otherwise go red over
         work no session running it can do. A skip states which behaviour went unobserved and names
-        the ticket, so it can never be read as a pass; the run's exit code is unaffected.
+        the ticket, so it can never be read as a pass. The skipped cases are the queue mechanism
+        this suite exists to inspect, so a run with a skip ends COULD NOT VERIFY / exit 2, never a
+        red FAIL and never a PASS (CHECK-VERDICT rule 13 and 0.14 item A.5, S4894).
     #>
     param([Parameter(Mandatory)][string]$Label, [Parameter(Mandatory)][string]$Reason)
     $script:skips++
@@ -886,8 +888,11 @@ if ($failures -eq 0) {
     # S2421: the skip count rides in the green line rather than a separate one, because the summary
     # is the part that gets quoted - a run that observed three fewer behaviours must not be
     # quotable as if it had observed them all.
-    $skipNote = if ($skips -gt 0) { ' - see the SKIP lines above.' } else { '.' }
-    Write-Host "test-agent-lock-queue: PASS (run=$passes skipped=$skips)$skipNote Sandbox removed." -ForegroundColor Green
+    if ($skips -gt 0) {
+        Write-Host "test-agent-lock-queue: COULD NOT VERIFY (run=$passes skipped=$skips, only the groups the resolved harness carries - see the SKIP lines above). Sandbox removed." -ForegroundColor Yellow
+        exit 2
+    }
+    Write-Host "test-agent-lock-queue: PASS (run=$passes skipped=0). Sandbox removed." -ForegroundColor Green
     exit 0
 }
 

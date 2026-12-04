@@ -14,7 +14,8 @@ import javax.inject.Inject
  *
  * Credential values are written in plaintext by owner decision (strategic ADR-3); the UI warns the
  * user before producing or importing a file. A bundled-asset SSH key is not portable, so key-auth
- * resources are filtered out by the caller before reaching this serializer.
+ * resources are filtered out by the caller before reaching this serializer, and so are PIN-protected
+ * sources (S5117, contract SOURCE-PIN rule 3): a PIN is never written here.
  */
 class ResourceShareSerializer @Inject constructor() {
 
@@ -55,7 +56,8 @@ class ResourceShareSerializer @Inject constructor() {
         serializer.attribute(null, "showHiddenFiles", resource.showHiddenFiles.toString())
         serializer.attribute(null, "rememberTheFileList", resource.rememberFileList.toString())
         serializer.attribute(null, "addToDestinations", resource.isDestination.toString())
-        resource.accessPin?.let { serializer.attribute(null, "pin", it) }
+        // The caller skips protected sources; the mark stays so a slipped one would import locked, not open.
+        if (resource.isPinProtected) serializer.attribute(null, ResourceShareFormat.ATTR_PIN_REQUIRED, "true")
         resource.hostKeyFingerprint?.let { serializer.attribute(null, "hostKeyFingerprint", it) }
         if (credential != null && resource.type.isNetworkResource) {
             serializer.attribute(null, "username", credential.username)

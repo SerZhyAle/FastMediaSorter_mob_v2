@@ -73,6 +73,10 @@ class PrefetchPolicyManager @Inject constructor(
         return plan
     }
 
+    /** In-memory speed-test result for [resourceKey]; empty after a cold start until a new test runs. */
+    fun lastMeasuredSpeedMbps(resourceKey: String): Double? =
+        ConnectionThrottleManager.getLastSpeedMbps(resourceKey)
+
     /**
      * Convenience variant for callers that don't yet know the user multiplier and
      * want a default plan (used before settings have loaded).

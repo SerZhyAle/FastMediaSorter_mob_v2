@@ -12,8 +12,8 @@ import java.io.File
  * lands in its own public folder, and only a folder that cannot be created falls back to Downloads.
  *
  * Default folder per kind:
- * - camera photos: DCIM/Camera;
- * - camera and screen video recordings: Movies;
+ * - camera photos and camera videos: DCIM/Camera;
+ * - screen video recordings: Movies;
  * - voice recordings (every dictaphone entry point): Recordings on API 31+, Music below;
  * - video frames: Pictures/Frames;
  * - recognized text and translations: Documents.
@@ -28,33 +28,24 @@ import java.io.File
  */
 object CaptureDestinationPolicy {
 
+    /** The camera folder as shown to the user. */
+    const val CAMERA_FOLDER_LABEL = "DCIM/Camera"
+
+    /** The downloads folder as shown to the user. */
+    const val DOWNLOADS_FOLDER_LABEL = "Download"
+
     private const val CAMERA_SUBFOLDER = "Camera"
     private const val FRAMES_SUBFOLDER = "Frames"
 
-    /** Voice recording: the selected usable folder, else the recordings folder. */
-    fun resolveMicDestination(selectedResource: MediaResource?): File =
-        usableTargetDirectory(selectedResource) ?: recordingsDirectory()
-
-    /** Camera photo: the selected usable folder, else DCIM/Camera. */
+    /** Camera photo or video: the selected usable folder, else DCIM/Camera. */
     fun resolveCameraDestination(selectedResource: MediaResource?): File =
         usableTargetDirectory(selectedResource) ?: orDownloads(
             File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM), CAMERA_SUBFOLDER)
         )
 
-    /** Camera video recording: the selected usable folder, else Movies. */
-    fun resolveVideoDestination(selectedResource: MediaResource?): File =
-        usableTargetDirectory(selectedResource) ?: publicMoviesDirectory()
-
     /** S0774 screen video recording: the selected usable folder, else Movies. */
     fun resolveScreenRecordingDestination(selectedResource: MediaResource?): File =
         usableTargetDirectory(selectedResource) ?: orDownloads(publicMoviesDirectory())
-
-    /**
-     * S0523 quick voice note from the main overflow menu: the same recordings folder as every other
-     * dictaphone entry point. No resource parameter - the quick-capture entry never targets a sorting
-     * resource.
-     */
-    fun resolveQuickVoiceDestination(): File = recordingsDirectory()
 
     /** Video frame: the selected usable folder, else Pictures/Frames. */
     fun resolveFrameDestination(selectedResource: MediaResource?): File =
@@ -81,20 +72,18 @@ object CaptureDestinationPolicy {
         return File(resource!!.path).takeIf(::existsOrCreated)
     }
 
-    private fun recordingsDirectory(): File {
+    /**
+     * The platform's recordings folder of rule 9 with no creation fallback, for a writer that walks on
+     * to Download itself and has to report that redirect.
+     */
+    fun defaultRecordingsDirectory(): File =
         // DIRECTORY_RECORDINGS exists only on API 31+; on older devices the dictaphone artifact goes
         // to the public Music folder, which also classifies as AUDIO.
-        val preferred = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_RECORDINGS)
         } else {
             publicMusicDirectory()
         }
-        return when {
-            existsOrCreated(preferred) -> preferred
-            existsOrCreated(publicMusicDirectory()) -> publicMusicDirectory()
-            else -> downloadsDirectory()
-        }
-    }
 
     private fun orDownloads(dir: File): File = if (existsOrCreated(dir)) dir else downloadsDirectory()
 

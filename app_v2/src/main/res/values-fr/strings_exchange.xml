@@ -238,7 +238,6 @@
     <string name="exchange_failure_details">Détails</string>
     <string name="exchange_failure_details_code">Code : %1$s</string>
     <string name="exchange_failure_send_log">Envoyer le journal</string>
-    <string name="exchange_failure_log_none">Il n\'y a pas encore de journal à envoyer.</string>
     <string name="exchange_failure_certificate_changed">Ce serveur ne ressemble pas à celui auquel vous vous étiez connecté auparavant.</string>
     <string name="exchange_failure_clipboard_empty">Le presse-papiers du serveur est vide.</string>
     <string name="exchange_failure_refused">Le serveur a refusé cela.</string>
@@ -395,4 +394,5 @@
     <string name="remote_control_log_verb_broadcast_start">lancer la diffusion</string>
     <string name="remote_control_log_verb_unknown">commande inconnue</string>
     <string name="remote_control_outcome_refused">refusé</string>
+    <string name="exchange_failure_settings_not_addressed">Cet appareil a été ajouté après l\'enregistrement des paramètres standard, il ne peut donc pas les ouvrir. Enregistrez à nouveau les paramètres standard depuis un appareil qui les possède déjà.</string>
 </resources>

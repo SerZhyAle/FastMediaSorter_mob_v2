@@ -27,7 +27,7 @@ Como é preciso ver um arquivo antes de decidir sobre ele, os visualizadores e p
 • Editor de texto - detecção automática de codificação, renderização de Markdown, destaque de sintaxe.
 • Apresentação de slides - música de fundo, intervalo por item, vídeo até o fim, transições configuráveis.
 • Câmera integrada - lentes, zoom e tamanhos de foto conforme o aparelho, fotografando direto na pasta escolhida.
-• TV e rádio ao vivo - milhares de canais de internet com busca, filtros por tema, favoritos fixados, arte das estações e o que toca agora.
+• Rádio e TV online - um catálogo de canais públicos abertos, mais seus próprios links, com busca, filtros por tema, favoritos fixados, arte das estações e o que toca agora.
 
 Para cada tela e cada forma de entrada:
 

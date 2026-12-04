@@ -55,4 +55,13 @@
         <item name="android:minHeight">0dp</item>
     </style>
 
+    <!-- S4976: one of the ten preview slots of a category tile, sharing its row equally with the others. -->
+    <style name="LauncherCategoryTilePreviewIcon">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:padding">1dp</item>
+        <item name="android:scaleType">fitCenter</item>
+    </style>
+
 </resources>

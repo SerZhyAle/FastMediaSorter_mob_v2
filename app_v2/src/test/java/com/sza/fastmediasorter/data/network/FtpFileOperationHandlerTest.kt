@@ -1,6 +1,9 @@
 package com.sza.fastmediasorter.data.network
 
 import android.content.Context
+import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
+import com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry
+import com.sza.fastmediasorter.data.local.staging.StagingDirectoryProvider
 import com.sza.fastmediasorter.data.remote.ftp.FtpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
@@ -8,10 +11,8 @@ import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
-import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
-import com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry
-import com.sza.fastmediasorter.data.local.staging.StagingDirectoryProvider
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -28,7 +29,9 @@ import java.io.File
 class FtpFileOperationHandlerTest {
 
     private val ftpClient = mockk<FtpClient>(relaxed = true)
-    private val credentialsRepository = mockk<NetworkCredentialsRepository>()
+    private val credentialsRepository = mockk<NetworkCredentialsRepository> {
+        coEvery { getByResourcePath(any()) } returns null
+    }
 
     private fun handler(): FtpFileOperationHandler = FtpFileOperationHandler(
         context = mockk<Context>(relaxed = true),
@@ -74,6 +77,17 @@ class FtpFileOperationHandlerTest {
         val op = FileOperation.Rename(File("ftp://host:21/dir/old.txt"), "new.txt")
         val result = handler().executeRename(op)
         assertTrue((result as FileOperationResult.Failure).error.contains("already exists"))
+    }
+
+    @Test
+    fun `executeRename refuses when the existence query fails`() = runTest {
+        coEvery { credentialsRepository.getByTypeServerAndPort(any(), any(), any()) } returns credentials()
+        coEvery { ftpClient.existsWithNewConnection(any(), any(), any(), any(), any()) } returns
+            Result.failure(RuntimeException("425 no data connection"))
+        val op = FileOperation.Rename(File("ftp://host:21/dir/old.txt"), "new.txt")
+        val result = handler().executeRename(op)
+        assertTrue((result as FileOperationResult.Failure).error.contains("425"))
+        coVerify(exactly = 0) { ftpClient.renameFileWithNewConnection(any(), any(), any(), any(), any(), any()) }
     }
 
     @Test

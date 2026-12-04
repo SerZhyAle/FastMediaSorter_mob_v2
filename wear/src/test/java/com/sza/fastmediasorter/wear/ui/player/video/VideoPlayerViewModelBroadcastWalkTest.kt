@@ -20,6 +20,7 @@ import com.sza.fastmediasorter.wear.domain.model.WearBroadcastRoute
 import com.sza.fastmediasorter.wear.domain.model.WearMediaFile
 import com.sza.fastmediasorter.wear.domain.model.WearNetworkChannel
 import com.sza.fastmediasorter.wear.domain.model.WearNetworkChannelKind
+import com.sza.fastmediasorter.wear.domain.playback.WearAfterEndAnswer
 import com.sza.fastmediasorter.wear.domain.repository.PlaybackSetManager
 import com.sza.fastmediasorter.wear.domain.repository.SelectedMediaManager
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
@@ -49,6 +50,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -100,6 +102,7 @@ class VideoPlayerViewModelBroadcastWalkTest {
     }
     private val context: Context = mockk(relaxed = true) {
         every { getString(R.string.wear_state_error) } returns ERROR_TEXT
+        every { getString(R.string.wear_stream_ended) } returns ENDED_TEXT
     }
 
     @Before
@@ -149,6 +152,51 @@ class VideoPlayerViewModelBroadcastWalkTest {
         advanceUntilIdle()
 
         assertEquals(ERROR_TEXT, viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `an exhausted walk after play asks once and returns to the broadcast`() = runTest(dispatcher) {
+        coEvery { walk(lanRoute, false) } returns null
+        coEvery { walk.afterEnd(record) } returns WearAfterEndAnswer.ALIVE
+        coEvery { walk(lanRoute, true) } returns WearBroadcastPlayback.Playable(RELAY_URL, "Cam", true, relayRoute)
+        val viewModel = obtain(ViewModelStore())
+        advanceUntilIdle()
+
+        listener.captured.onPlaybackStateChanged(Player.STATE_READY)
+        listener.captured.onPlayerError(networkError())
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { walk.afterEnd(record) }
+        coVerify(exactly = 1) { walk(lanRoute, true) }
+        verify { Uri.parse(RELAY_URL) }
+        assertNull(viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `an exhausted walk whose one reconnect is refused shows the ended text`() = runTest(dispatcher) {
+        coEvery { walk(lanRoute, false) } returns null
+        coEvery { walk.afterEnd(record) } returns WearAfterEndAnswer.ENDED
+        val viewModel = obtain(ViewModelStore())
+        advanceUntilIdle()
+
+        listener.captured.onPlaybackStateChanged(Player.STATE_READY)
+        listener.captured.onPlayerError(networkError())
+        advanceUntilIdle()
+
+        assertEquals(ENDED_TEXT, viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun `a direct stream that ends cleanly shows the ended text`() = runTest(dispatcher) {
+        val viewModel = obtain(ViewModelStore())
+        advanceUntilIdle()
+
+        listener.captured.onPlaybackStateChanged(Player.STATE_ENDED)
+        advanceUntilIdle()
+
+        assertEquals(ENDED_TEXT, viewModel.uiState.value.error)
+        assertFalse(viewModel.uiState.value.isPlaying)
+        coVerify(exactly = 0) { walk(any(), any()) }
     }
 
     @Test
@@ -257,5 +305,6 @@ class VideoPlayerViewModelBroadcastWalkTest {
         const val LAN_URL = "http://10.0.0.2:8080/"
         const val RELAY_URL = "http://127.0.0.1:4000/v2/b/b1/stream"
         const val ERROR_TEXT = "failed"
+        const val ENDED_TEXT = "ended"
     }
 }

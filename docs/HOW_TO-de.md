@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "📖 Anleitungen"
+title: "Anleitungen"
+description: "Schritt-für-Schritt-Anleitungen für alltägliche Aufgaben in Fast Media Sorter & Organizer: zuerst Alltagsszenarien, dann Rezepte für einzelne Funktionen."
 permalink: /docs/HOW_TO-de.html
 ---
-<sub class="doc-stamp">26.10.21 16:00</sub>
+<sub class="doc-stamp">26.12.03 05:59</sub>
 
 <div lang="de" dir="ltr" markdown="1">
 
-# 📖 Anleitungen
+<a id="-anleitungen"></a>
+
+# Anleitungen
 
 Schritt-für-Schritt-Anleitungen für häufige Aufgaben.
 
@@ -1309,7 +1312,7 @@ Fast Media Sorter & Organizer läuft auf jeder Android-TV-Box oder Set-Top-Box (
 **Tipps:**
 
 - Tippen Sie an eine beliebige Stelle im Sucher, um dort zu fokussieren und die Belichtung festzulegen - ein kleiner Ring markiert die Stelle.
-- Die Rand-Geste **Videoaufnahme starten** öffnet die Kamera bereits im Videomodus und beginnt die Aufnahme, sobald die Vorschau bereit ist - schnell, aber genau diese Verknüpfung speichert im `Movies`-Ordner Ihres Geräts statt in der durchsuchten Ressource.
+- Die Rand-Geste **Videoaufnahme starten** öffnet die Kamera bereits im Videomodus und beginnt die Aufnahme, sobald die Vorschau bereit ist - schnell, aber genau diese Verknüpfung speichert im `DCIM/Camera`-Ordner Ihres Geräts statt in der durchsuchten Ressource.
 - Aktivieren Sie **Fotos geotaggen** neben den Kameraeinstellungen, um den GPS-Standort in jedes aufgenommene JPEG einzubetten - standardmäßig ausgeschaltet, bis Sie es aktivieren. **Dateiinfo** zeigt dann das Aufnahmedatum und den EXIF-GPS-Punkt des Fotos als antippbaren Link, der in Ihrer Karten-App oder im Browser öffnet.
 
 **Wo Sie die Kameraeinstellungen finden:** Einstellungen → Verwaltung → Fotografie.

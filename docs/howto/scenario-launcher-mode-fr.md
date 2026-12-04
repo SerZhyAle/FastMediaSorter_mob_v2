@@ -3,11 +3,13 @@ layout: doc
 title: "Utiliser l'application comme écran d'accueil - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-launcher-mode-fr.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="fr" dir="ltr" markdown="1">
 
-# 🖥️ Utiliser l'application comme écran d'accueil
+<a id="️-utiliser-lapplication-comme-écran-daccueil"></a>
+
+# Utiliser l'application comme écran d'accueil
 
 > **Niveau :** Débutant &bull; **Édition :** Standard / noLegal
 

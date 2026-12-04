@@ -12,6 +12,8 @@
     status file, absent marker, absent State line, unknown state, a rejected declaration while the rollback
     switch is on or absent) and two cases pinning the silent directions - a permission the build does not
     declare owes Google Play nothing, and a State line outside the contacts block is not read.
+    The R cases pin the rationale-keys dimension (S5081): a runtime permission claimed as never asked is
+    refused, a watch key resolves in the wear strings, and a vendor install-time permission stays legal.
 
     The fixture holds the minimum the gate reads: docs/SECURITY_POSTURE.md, the strings file, one manifest,
     the declaration source, the status file and, per case, gradle.properties.
@@ -47,7 +49,8 @@ $postureHead = @'
 | --- | --- | --- | --- | --- | --- |
 | `android.permission.INTERNET` | `app_v2/src/main` | all | network | `-` | no |
 '@
-$contactsRow = '| `android.permission.READ_CONTACTS` | `app_v2/src/main` | standard | pinned contact | `-` | no |'
+$contactsRow = '| `android.permission.READ_CONTACTS` | `app_v2/src/main` | standard | pinned contact | `perm_rationale_test` | yes |'
+$phoneStrings = '<resources><string name="perm_rationale_test">Why</string></resources>'
 
 function Write-Fixture {
     param(
@@ -68,7 +71,7 @@ function Write-Fixture {
 
     $posture = if ($ContactsDeclared) { "$postureHead`n$contactsRow`n" } else { "$postureHead`n" }
     Set-Content -LiteralPath (Join-Path $root 'docs\SECURITY_POSTURE.md') -Value $posture -Encoding UTF8
-    Set-Content -LiteralPath (Join-Path $root 'app_v2\src\main\res\values\strings.xml') -Value '<resources/>' -Encoding UTF8
+    Set-Content -LiteralPath (Join-Path $root 'app_v2\src\main\res\values\strings.xml') -Value $phoneStrings -Encoding UTF8
 
     $contactsNode = if ($ContactsDeclared) {
         '<uses-permission android:name="android.permission.READ_CONTACTS" />'
@@ -154,7 +157,7 @@ function Write-DeclarationFixture {
         $node = "<uses-permission android:name=`"android.permission.$($Check.Permission)`" />"
         $manifest = (Get-Content -LiteralPath $manifestPath -Raw).Replace('</manifest>', "$node`n</manifest>")
         Set-Content -LiteralPath $manifestPath -Value $manifest -Encoding UTF8
-        Add-Content -LiteralPath $posturePath -Value "| ``android.permission.$($Check.Permission)`` | main | all | test | ``-`` | no |" -Encoding UTF8
+        Add-Content -LiteralPath $posturePath -Value "| ``android.permission.$($Check.Permission)`` | main | all | test | ``perm_rationale_test`` | yes |" -Encoding UTF8
     }
     if ($WithDocument) { Set-Content -LiteralPath (Join-Path $root $Check.File) -Value '# Declaration' -Encoding UTF8 }
     $statusPath = Join-Path $root 'docs/PLAY_PUBLISHING_STATE.md'
@@ -253,6 +256,56 @@ try {
 
     Assert-Case 'C17 a State line after the next HTML comment is not read as the contacts state' {
         Write-Fixture -State 'filed' -Trailer "<!-- another:block -->`n**State:** bogus"
+        Test-Passes -Expect 'state=filed'
+    }
+
+    function Add-PermissionRow {
+        param([string] $Permission, [string] $Key, [string] $Shown, [string] $WearStrings)
+        $manifestPath = Join-Path $root 'app_v2/src/main/AndroidManifest.xml'
+        $manifest = (Get-Content -LiteralPath $manifestPath -Raw).Replace('</manifest>', "<uses-permission android:name=`"$Permission`" />`n</manifest>")
+        Set-Content -LiteralPath $manifestPath -Value $manifest -Encoding UTF8
+        Add-Content -LiteralPath (Join-Path $root 'docs/SECURITY_POSTURE.md') -Value "| ``$Permission`` | main | all | test | ``$Key`` | $Shown |" -Encoding UTF8
+        if ($WearStrings) {
+            New-Item -ItemType Directory -Path (Join-Path $root 'wear/src/main/res/values') -Force | Out-Null
+            Set-Content -LiteralPath (Join-Path $root 'wear/src/main/res/values/strings.xml') -Value $WearStrings -Encoding UTF8
+        }
+    }
+
+    function Test-RefusesRuntime {
+        param([string] $Expect)
+        $run = Invoke-Gate
+        if ($run.Code -ne 1) { return "expected exit 1, got $($run.Code): $($run.Text.Trim())" }
+        if ($run.Text -notmatch [regex]::Escape($Expect)) { return "refusal does not carry '$Expect': $($run.Text.Trim())" }
+        return $null
+    }
+
+    Assert-Case 'R1 a runtime permission written as never asked is refused' {
+        Write-Fixture -State 'filed'
+        Add-PermissionRow -Permission 'android.permission.BODY_SENSORS' -Key '-' -Shown 'no'
+        Test-RefusesRuntime -Expect 'android.permission.BODY_SENSORS is a runtime permission'
+    }
+
+    Assert-Case 'R2 a Health permission written as never asked is refused' {
+        Write-Fixture -State 'filed'
+        Add-PermissionRow -Permission 'android.permission.health.READ_HEART_RATE' -Key '-' -Shown 'no'
+        Test-RefusesRuntime -Expect 'android.permission.health.READ_HEART_RATE is a runtime permission'
+    }
+
+    Assert-Case 'R3 a watch rationale key resolves in the wear strings' {
+        Write-Fixture -State 'filed'
+        Add-PermissionRow -Permission 'android.permission.BODY_SENSORS' -Key 'wear_onboarding_heart_rate_reason' -Shown 'yes, on the watch onboarding step' -WearStrings '<resources><string name="wear_onboarding_heart_rate_reason">Pulse</string></resources>'
+        Test-Passes -Expect 'state=filed'
+    }
+
+    Assert-Case 'R4 a watch rationale key absent from the wear strings is refused' {
+        Write-Fixture -State 'filed'
+        Add-PermissionRow -Permission 'android.permission.BODY_SENSORS' -Key 'wear_onboarding_heart_rate_reason' -Shown 'yes' -WearStrings '<resources/>'
+        Test-RefusesRuntime -Expect 'wear/src/main/res/values/strings.xml'
+    }
+
+    Assert-Case 'R5 a vendor permission granted at install may stay never asked' {
+        Write-Fixture -State 'filed'
+        Add-PermissionRow -Permission 'com.oculus.permission.HAND_TRACKING' -Key '-' -Shown 'no'
         Test-Passes -Expect 'state=filed'
     }
 

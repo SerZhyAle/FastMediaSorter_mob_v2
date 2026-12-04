@@ -275,6 +275,15 @@ fun StandardWearAlertDialog(
 - `content` is the slot for progress indicators, result rows and extra action chips; it stands between the message and the actions.
 - `icon` and a separate `onCancel` are deliberately not part of the contract: no call site needs either, and with them the parameter list crosses detekt's `LongParameterList` threshold.
 
+#### Standalone destructive action
+A lone action whose tap deletes or zeroes data carries the destructive role on the watch exactly as on the phone (`Widget.FastMediaSorter.Button.Destructive`, red filled): `wearDestructiveChipColors()` in `wear/ui/common/WearDestructiveChipColors.kt` is the one source of the error-on-onError pair.
+
+- A menu entry sets `WearAction.destructive = true`; `WearActionButton` then draws it with that pair. The file-operation entries of `fileOperationActions` and `WearFileActionsDialog` do so for the `DELETE` kind, which covers the browse menu, the long-press menu and the three players' overflow menu.
+- A chip outside an action menu passes `wearDestructiveChipColors()` as its `colors`; the Tourist "Reset trip" and "Reset steps" chips are the example.
+- `StandardWearAlertDialog(isDestructive = true)` calls the same function, so a dialog confirm and a standalone action cannot drift apart.
+- A destructive entry keeps the last position of its menu (`FileActionsDialog` records why): on a round glass the outer rows are the easiest to mis-tap.
+- Not destructive: anything that only leaves a screen, switches a mode or cycles a value. A reset that zeroes a live counter is.
+
 ### 2.4 Player Transport and Command Controls
 
 - **Touch Targets:** Fixed `48.dp` minimum touch target on all clickable media transport buttons (`PlayerCommandButton.kt`).

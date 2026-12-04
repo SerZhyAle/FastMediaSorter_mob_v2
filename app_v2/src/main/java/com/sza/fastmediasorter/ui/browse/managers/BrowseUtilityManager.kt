@@ -7,7 +7,6 @@ import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.main.helpers.mediaTypeLabelRes
 import com.sza.fastmediasorter.util.LimitedStorageReach
 import com.sza.fastmediasorter.util.VirtualPathUtils
-import timber.log.Timber
 
 /**
  * Utility functions for BrowseActivity UI string formatting.
@@ -93,7 +92,6 @@ class BrowseUtilityManager(
     }
 
     private fun reachableTypesLabel(): String {
-        Timber.d("S4838: info line names reachable types instead of all files")
         return LimitedStorageReach.TYPES_REACHABLE_WITHOUT_ALL_FILES
             .sortedBy { it.ordinal }
             .mapNotNull { mediaTypeLabelRes(it) }

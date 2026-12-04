@@ -13,6 +13,8 @@
     The decisive cases are the ones the rule exists for: an ungated record on a row only one flag
     owns is refused, the same record with a gate is not, a set that several flags share is check 8's
     and is refused against its own baseline (S4633), and a baselined id passes while a new one does not.
+    The verdict line is held too (S5212): an audit run with a finding never ends PASS, a refusal by
+    validate.ps1 is printed rather than silenced, and its exit 2 stays "could not verify".
 
     Exit codes (CLAUDE.md Rule 7):
       0  every case passed
@@ -139,7 +141,7 @@ $matrixText = @(
 ) -join "`n"
 
 function New-Tree {
-    param([string[]]$Ledger, [string[]]$Baseline = @('# header'), [string[]]$SharedBaseline = @('# header'), [switch]$WithoutBaseline, [switch]$WithoutSharedBaseline)
+    param([string[]]$Ledger, [string[]]$Baseline = @('# header'), [string[]]$SharedBaseline = @('# header'), [switch]$WithoutBaseline, [switch]$WithoutSharedBaseline, [string]$Validator = 'exit 0')
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ("s2937-sync-" + [guid]::NewGuid().ToString('N'))
     $fixtures.Add($root)
     foreach ($rel in 'scripts/quality/assert-allfeatures-sync.ps1', 'scripts/quality/lib/allfeatures-ungated-reach.ps1', 'scripts/quality/lib/flavor-matrix.ps1', 'scripts/quality/lib/baseline-set-writer.ps1') {
@@ -150,7 +152,7 @@ function New-Tree {
     # Collaborators the rule does not exercise are stubs: the lock library is only called by
     # -UpdateBaseline, and validate.ps1 is the canon schema judge, not this repository's.
     Write-Utf8 $root 'scripts/utils/code-lock-scope.ps1' '# stub'
-    Write-Utf8 $root 'scripts/all_features/validate.ps1' 'exit 0'
+    Write-Utf8 $root 'scripts/all_features/validate.ps1' $Validator
     Write-Utf8 $root 'docs/FLAVOR_MATRIX.md' $matrixText
     Write-Utf8 $root 'docs/ALL_FEATURES.schema.json' '{"properties":{"area":{"enum":["Browse"]}}}'
     Write-Utf8 $root 'docs/ALL_FEATURES.jsonl' (($Ledger -join "`n") + "`n")
@@ -169,9 +171,11 @@ function New-Tree {
 }
 
 function Invoke-Script {
-    param([string]$Name, [string]$Root, [int]$ExpectedExit, [string]$ExpectedText = '', [string]$ForbiddenText = '')
+    param([string]$Name, [string]$Root, [int]$ExpectedExit, [string]$ExpectedText = '', [string]$ForbiddenText = '', [switch]$Audit)
     $script = Join-Path $Root 'scripts/quality/assert-allfeatures-sync.ps1'
-    $out = & $pwshExe -NoProfile -File $script -Gate 2>&1 | Out-String
+    $argv = @('-NoProfile', '-File', $script)
+    if (-not $Audit) { $argv += '-Gate' }
+    $out = & $pwshExe @argv 2>&1 | Out-String
     $code = $LASTEXITCODE
     $textOk = (-not $ExpectedText) -or $out.Contains($ExpectedText)
     $forbiddenOk = (-not $ForbiddenText) -or (-not $out.Contains($ForbiddenText))
@@ -200,6 +204,14 @@ try {
     Invoke-Script 'script: a baselined id does not excuse a different record' (New-Tree -Ledger @($ungatedOnRow) -Baseline @('# header', 'x.other')) 1 'x.ungated'
     Invoke-Script 'script: a stale baseline row is advisory, not a failure' (New-Tree -Ledger @($gatedOnRow) -Baseline @('# header', 'x.ungated')) 0 'no longer offend'
     Invoke-Script 'script: a missing baseline file is could-not-verify, never a pass' (New-Tree -Ledger @($fullRecord) -WithoutBaseline) 2 'COULD NOT VERIFY'
+    Invoke-Script 'S5212 audit: a finding ends ADVISORY and never PASS' (New-Tree -Ledger @($twinRecord)) 0 'assert-allfeatures-sync: ADVISORY (ungated shared-row reach (1 record(s)))' 'assert-allfeatures-sync: PASS' -Audit
+    Invoke-Script 'S5212 audit: a clean ledger still ends PASS' (New-Tree -Ledger @($fullRecord)) 0 'assert-allfeatures-sync: PASS' 'ADVISORY' -Audit
+    # Silent under -Gate, as the canon validator is on a schema error.
+    $refusingValidator = 'param([switch]$Gate) if (-not $Gate) { Write-Host ''stub: L1 schema error'' }; exit 1'
+    Invoke-Script 'S5212: a validator refusal is printed and named' (New-Tree -Ledger @($fullRecord) -Validator $refusingValidator) 1 'stub: L1 schema error'
+    Invoke-Script 'S5212 audit: a validator refusal ends ADVISORY' (New-Tree -Ledger @($fullRecord) -Validator $refusingValidator) 0 'assert-allfeatures-sync: ADVISORY (inventory validation)' 'assert-allfeatures-sync: PASS' -Audit
+    Invoke-Script 'S5212: a validator success stays quiet' (New-Tree -Ledger @($fullRecord) -Validator 'Write-Host ''stub: all good''; exit 0') 0 'assert-allfeatures-sync: PASS' 'stub: all good'
+    Invoke-Script 'S5212: a validator that cannot run is could-not-verify' (New-Tree -Ledger @($fullRecord) -Validator 'exit 2') 2 'COULD NOT VERIFY (validate.ps1 could not run)'
 }
 finally {
     foreach ($f in $fixtures) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Recurse -Force -ErrorAction SilentlyContinue } }

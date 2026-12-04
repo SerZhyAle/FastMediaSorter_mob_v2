@@ -2,7 +2,10 @@ package com.sza.fastmediasorter.utils
 
 import timber.log.Timber
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.CharBuffer
 import java.nio.charset.Charset
+import java.nio.charset.CodingErrorAction
 
 /**
  * Detects character encoding of text files.
@@ -35,27 +38,27 @@ object CharsetDetector {
         "US-ASCII" to Charsets.US_ASCII,
     )
 
+    /** @property recognized false when no mark or heuristic matched and [charset] is only the fallback. */
+    data class Detection(val charset: Charset, val recognized: Boolean)
+
     /**
      * Detect charset of a file.
-     * Returns detected charset (never null - UTF-8 for an empty file, otherwise ISO-8859-1 when no heuristic matches).
+     * Returns detected charset (never null - UTF-8 for an empty file, ISO-8859-1 when no heuristic matches).
      */
-    fun detect(file: File): Charset {
+    fun detect(file: File): Charset = detectDetailed(file).charset
+
+    fun detectDetailed(file: File): Detection {
         val probeSize = minOf(PROBE_SIZE.toLong(), file.length()).toInt()
-        if (probeSize <= 0) return Charsets.UTF_8
+        if (probeSize <= 0) return Detection(Charsets.UTF_8, recognized = true)
 
         val probe = ByteArray(probeSize)
         file.inputStream().use { it.read(probe) }
 
-        // 1. BOM check - most reliable indicator
-        detectFromBom(probe)?.let { charset ->
-            Timber.d("CharsetDetector: BOM detected → ${charset.name()}")
-            return charset
-        }
-
-        // 2. Heuristic analysis
-        val detected = detectByHeuristic(probe)
-        Timber.d("CharsetDetector: heuristic → ${detected.name()}")
-        return detected
+        // BOM check first - the most reliable indicator
+        val marked = detectFromBom(probe)
+        val charset = marked ?: detectByHeuristic(probe, truncated = file.length() > probeSize)
+        Timber.d("CharsetDetector: ${charset.name()}, bom=${marked != null}")
+        return Detection(charset, recognized = marked != null || charset != Charsets.ISO_8859_1)
     }
 
     /**
@@ -85,19 +88,20 @@ object CharsetDetector {
      * Heuristic charset detection by analyzing byte patterns.
      * Checks for valid UTF-8 sequences, then tries Windows-1251 patterns.
      */
-    fun detectByHeuristic(bytes: ByteArray): Charset {
-        // Check if it's valid UTF-8
-        if (isValidUtf8(bytes)) {
-            return Charsets.UTF_8
-        }
-
-        // Check for Windows-1251 (Cyrillic) patterns
-        if (looksLikeWindows1251(bytes)) {
-            return Charset.forName("Windows-1251")
-        }
-
+    fun detectByHeuristic(bytes: ByteArray, truncated: Boolean = false): Charset = when {
+        // Valid UTF-8, pure ASCII included
+        isValidUtf8(bytes) || (truncated && isValidUtf8Prefix(bytes)) -> Charsets.UTF_8
+        looksLikeWindows1251(bytes) -> Charset.forName("Windows-1251")
         // Fallback to ISO-8859-1 (accepts any byte sequence)
-        return Charsets.ISO_8859_1
+        else -> Charsets.ISO_8859_1
+    }
+
+    /** A probe shorter than its file may end inside a character; that tail is not a malformed sequence. */
+    private fun isValidUtf8Prefix(bytes: ByteArray): Boolean {
+        val decoder = Charsets.UTF_8.newDecoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+        return !decoder.decode(ByteBuffer.wrap(bytes), CharBuffer.allocate(bytes.size), false).isError
     }
 
     /**

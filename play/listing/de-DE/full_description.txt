@@ -27,7 +27,7 @@ Weil man eine Datei sehen muss, bevor man über sie entscheidet, sind Betrachter
 • Texteditor - automatische Zeichensatzerkennung, Markdown-Darstellung, Syntaxhervorhebung.
 • Diashow - Hintergrundmusik, Intervall pro Objekt, Video bis zum Ende, einstellbare Übergänge.
 • Eingebaute Kamera - Objektive, Zoom und Fotogrößen passend zum Gerät, direkt in den gewählten Ordner.
-• Live-TV und Radio - Tausende Internetsender mit Suche, Themenfiltern, angehefteten Favoriten, Senderbildern und Titelanzeige.
+• Radio- und TV-Streams - ein Katalog frei empfangbarer öffentlicher Sender, dazu eigene Stream-Links, mit Suche, Themenfiltern, angehefteten Favoriten, Senderbildern und Titelanzeige.
 
 Für jeden Bildschirm und jede Eingabe:
 

@@ -3,11 +3,13 @@ layout: doc
 title: "Lettore musicale per auto (autoradio Android) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-car-music-it.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="it" dir="ltr" markdown="1">
 
-# 🚗 Lettore musicale per auto (autoradio Android)
+<a id="-lettore-musicale-per-auto-autoradio-android"></a>
+
+# Lettore musicale per auto (autoradio Android)
 
 > **Livello:** Principiante &bull; **Durata:** ~10 minuti &bull; **Edizione:** Standard, Legacy, VR, noLegal (Lite riproduce audio locale ma non ha riproduzione in background né Stream; Photos non ha audio)
 

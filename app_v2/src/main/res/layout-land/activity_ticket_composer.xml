@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S4914: the phone ticket composer in landscape, full screen: the form and the outbox side by side,
+     the action pair pinned under both. Every view id must mirror layout/activity_ticket_composer.xml
+     (one ViewBinding). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/ticketComposerRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
+        <com.sza.fastmediasorter.ui.common.widget.StandardToolbar
+            android:id="@+id/ticketToolbar"
+            style="@style/Widget.FastMediaSorter.Toolbar.Flat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:navigationContentDescription="@string/back"
+            app:navigationIcon="@drawable/ic_arrow_back"
+            app:stbTitleIcon="@drawable/ic_send_plane"
+            app:title="@string/ticket_inbox_row_title" />
+
+        <!-- Over the toolbar's free end: StandardToolbar has no help slot of its own. -->
+        <include
+            android:id="@+id/ticketHelp"
+            layout="@layout/view_dialog_help_button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical|end" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="@dimen/padding_normal"
+                android:paddingTop="@dimen/padding_normal">
+
+                <include
+                    android:id="@+id/composer"
+                    layout="@layout/include_ticket_composer_form" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingEnd="@dimen/padding_normal"
+                android:paddingTop="@dimen/padding_normal">
+
+                <include
+                    android:id="@+id/outbox"
+                    layout="@layout/include_ticket_outbox" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/ticketActions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/padding_normal"
+        android:paddingVertical="@dimen/margin_small">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTicketClose"
+            style="@style/Widget.FastMediaSorter.Button.DialogCancel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/margin_small"
+            android:nextFocusRight="@+id/btnTicketSend"
+            android:text="@string/close" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTicketSend"
+            style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:nextFocusLeft="@+id/btnTicketClose"
+            android:text="@string/ticket_inbox_send" />
+    </LinearLayout>
+</LinearLayout>

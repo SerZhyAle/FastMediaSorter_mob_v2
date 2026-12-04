@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.09.23 01:46</sub>
+<sub class="doc-stamp">26.12.03 03:45</sub>
 
 # Feedback and usage signals - how this app hears from users and what it counts
 
@@ -27,7 +27,7 @@ no call site holds a URL or an address of its own.
 | Help | the locale-aware how-to page on the docs site | the user opening help from settings, a dialog or an error surface |
 | Report a problem | an `ACTION_SENDTO` mail intent, subject pre-filled with the product name and version | the user choosing it |
 | Leave feedback | the Play listing (`market://`, with a web fallback when the Play app is absent) | the user choosing it |
-| Crash report | an `ACTION_SEND` mail intent, optionally carrying the log archive | the user answering the crash prompt |
+| Crash report | the log review screen, then an `ACTION_SEND` mail intent carrying the log archive, falling back to the share chooser and then to a file the user saves (S5133) | the user answering the crash prompt, the error dialog, the exchange failure panel, the watch-report notice or "Share debug logs" |
 
 Every one of the four is an intent handed to an app the user picks, and the send is confirmed in that app. Nothing
 here transmits on the product's own initiative.
@@ -68,7 +68,7 @@ toggle, because a first-run moment cannot be reconstructed after the fact:
 
 First write wins for the three install facts; later launches never overwrite them.
 
-### 3.2 The detailed half, behind consent
+### 3.2 The detailed half, on by default
 
 `data/local/preferences/StatsAggregateDataStore.kt`, fed by `data/stats/StatsSinkImpl.kt`, which holds the
 `enableStatistics` setting as a cached flag and **returns immediately when collection is off** - a disabled sink
@@ -82,8 +82,9 @@ All values are all-time totals; there are no period buckets.
 
 ### 3.3 The boundary itself
 
-- **Withdrawal deletes.** Turning collection off calls `StatisticsRepository.wipeDetailed()`, which erases the
-  detailed store and leaves the basis standing.
+- **Withdrawal deletes.** Collection is on by default. Switching it off on any path - the General settings switch
+  (after a confirmation), the Welcome wizard, or a settings restore that ends with collection off - stops recording
+  and erases the detailed store through `StatisticsRepository.wipeDetailed()`; the basis stands.
 - **The screen exists only while collection is on.** The settings row that opens `StatisticsActivity` is bound to
   `enableStatistics` and disappears with it, so the screen is never offered over data that is not being kept.
 - **No identifier links two runs.** Nothing in either store is a user, device, install or session id; the basis
@@ -92,7 +93,7 @@ All values are all-time totals; there are no period buckets.
   offers two actions: mail it to the author, or export it through a chooser. Both are `ACTION_SEND` intents the user
   confirms in their own app. The report carries the app version, flavor, device model and OS version as technical
   context (`BuildStatisticsReportUseCase`) and no identifier.
-- **There is no reset button** - an owner decision from the original ticket; withdrawal of consent is the only
+- **There is no reset button** - an owner decision from the original ticket; switching collection off is the only
   erasure path, and it is the one that matters.
 
 ---

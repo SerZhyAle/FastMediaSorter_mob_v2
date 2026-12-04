@@ -190,8 +190,8 @@
           "details": "While you view media files, the device does not sleep or dim during playback or viewing."
         },
         "link-autodownload": {
-          "summary": "Downloads a file from a link shared to the app.",
-          "details": "When you share an http(s) link to Fast Media Sorter & Organizer, the linked file is fetched into the resource you choose. Another option opens it in the built-in player right after a successful download; otherwise you get a short message."
+          "summary": "Offers to download a file from a link shared to the app.",
+          "details": "When you share an http(s) link to Fast Media Sorter & Organizer, the app shows the link and where the file will be saved, and downloads it only after you confirm. A link you type into Download by link starts at once. Another option opens it in the built-in player right after a successful download; otherwise you get a short message."
         },
         "home-widget": {
           "summary": "Lets you place an app widget on the Android home screen.",
@@ -358,8 +358,8 @@
           "details": "Пока вы смотрите медиафайлы, устройство не засыпает и не тускнеет ни при воспроизведении, ни при просмотре."
         },
         "link-autodownload": {
-          "summary": "Скачивает файл по ссылке, присланной в приложение.",
-          "details": "Когда вы делитесь с Fast Media Sorter & Organizer ссылкой http(s), файл по ссылке загружается в выбранный ресурс. Дополнительный параметр сразу открывает его во встроенном плеере после успешной загрузки; иначе вы увидите короткое сообщение."
+          "summary": "Предлагает скачать файл по ссылке, присланной в приложение.",
+          "details": "Когда вы делитесь с Fast Media Sorter & Organizer ссылкой http(s), приложение показывает ссылку и место сохранения и скачивает файл только после вашего подтверждения. Ссылка, набранная в пункте загрузки по ссылке, скачивается сразу. Дополнительный параметр сразу открывает его во встроенном плеере после успешной загрузки; иначе вы увидите короткое сообщение."
         },
         "home-widget": {
           "summary": "Позволяет поместить виджет приложения на домашний экран Android.",
@@ -526,8 +526,8 @@
           "details": "Поки ви переглядаєте медіафайли, пристрій не засинає й не тьмяніє ні під час відтворення, ні під час перегляду."
         },
         "link-autodownload": {
-          "summary": "Завантажує файл за посиланням, надісланим у застосунок.",
-          "details": "Коли ви ділитеся з Fast Media Sorter & Organizer посиланням http(s), файл за посиланням завантажується у вибраний ресурс. Додатковий параметр одразу відкриває його у вбудованому плеєрі після успішного завантаження; інакше ви побачите коротке повідомлення."
+          "summary": "Пропонує завантажити файл за посиланням, надісланим у застосунок.",
+          "details": "Коли ви ділитеся з Fast Media Sorter & Organizer посиланням http(s), застосунок показує посилання й місце збереження та завантажує файл лише після вашого підтвердження. Посилання, набране в пункті завантаження за посиланням, завантажується одразу. Додатковий параметр одразу відкриває його у вбудованому плеєрі після успішного завантаження; інакше ви побачите коротке повідомлення."
         },
         "home-widget": {
           "summary": "Дає змогу розмістити віджет застосунку на домашньому екрані Android.",

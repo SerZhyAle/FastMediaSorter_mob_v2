@@ -66,6 +66,7 @@ internal class PdfTranslationCoordinator(
         }
         val sourceLang = TranslationManager.languageCodeToMLKit(settings.translationSourceLanguage)
         val targetLang = TranslationManager.languageCodeToMLKit(settings.translationTargetLanguage)
+        val ocrLang = TranslationManager.languageCodeToMLKit(settings.effectiveOcrLanguage())
         val originalBitmap = getCurrentPageBitmap() ?: return
         // For <1500px on either axis, keep original resolution for OCR accuracy; else half it.
         val shouldScale = originalBitmap.width >= 1500 && originalBitmap.height >= 1500
@@ -74,7 +75,7 @@ internal class PdfTranslationCoordinator(
         } else {
             originalBitmap
         }
-        val result = translationManager.recognizeAndTranslate(ocrBitmap, sourceLang, targetLang)
+        val result = translationManager.recognizeAndTranslate(ocrBitmap, sourceLang, targetLang, ocrLang)
         if (shouldScale) ocrBitmap.recycle()
         // Cache regardless of the page now on screen - the result is keyed by the page OCR ran on.
         if (result != null) {
@@ -101,6 +102,7 @@ internal class PdfTranslationCoordinator(
         }
         val sourceLang = TranslationManager.languageCodeToMLKit(settings.translationSourceLanguage)
         val targetLang = TranslationManager.languageCodeToMLKit(settings.translationTargetLanguage)
+        val ocrLang = TranslationManager.languageCodeToMLKit(settings.effectiveOcrLanguage())
         val originalBitmap = getCurrentPageBitmap() ?: return
         val shouldScale = originalBitmap.width >= 1500 && originalBitmap.height >= 1500
         val ocrBitmapWidth: Int
@@ -120,7 +122,8 @@ internal class PdfTranslationCoordinator(
             ocrBitmapHeight = originalBitmap.height
             originalBitmap
         }
-        val translatedBlocks = translationManager.recognizeAndTranslateBlocks(ocrBitmap, sourceLang, targetLang)
+        val translatedBlocks =
+            translationManager.recognizeAndTranslateBlocks(ocrBitmap, sourceLang, targetLang, ocrLang)
         if (shouldScale) ocrBitmap.recycle()
         if (!translatedBlocks.isNullOrEmpty()) {
             TranslationCacheManager.putLensTranslation(filePath, pageIndex, translatedBlocks)

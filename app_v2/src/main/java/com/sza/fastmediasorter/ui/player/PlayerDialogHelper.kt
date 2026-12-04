@@ -1,10 +1,12 @@
 package com.sza.fastmediasorter.ui.player
 
 import android.app.Dialog
+import android.content.Context
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.UnifiedFileCache
 import com.sza.fastmediasorter.data.network.SmbClient
@@ -27,12 +29,32 @@ import com.sza.fastmediasorter.domain.usecase.RotateImageUseCase
 import com.sza.fastmediasorter.domain.usecase.SaveGifFirstFrameUseCase
 import com.sza.fastmediasorter.ui.dialog.FileOperationDestinationDialog
 import com.sza.fastmediasorter.ui.dialog.RenameDialog
+import com.sza.fastmediasorter.ui.player.helpers.TextViewerManager
 import dagger.Lazy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.File
 import kotlin.LazyThreadSafetyMode
+
+/**
+ * Charset picker that re-reads the current file. The in-app player and both standalone text hosts
+ * show it, so a file refused as binary can be re-read from any of them.
+ */
+internal fun buildEncodingPickerDialogBuilder(
+    context: Context,
+    manager: TextViewerManager
+): MaterialAlertDialogBuilder {
+    val charsets = manager.getSupportedCharsets()
+    val currentCharset = manager.getCurrentCharsetName()
+    val labels = charsets.map { (name, charset) ->
+        if (charset.name() == currentCharset) "✓ $name" else name
+    }.toTypedArray()
+    return MaterialAlertDialogBuilder(context)
+        .setTitle(R.string.select_encoding)
+        .setItems(labels) { _, which -> manager.reopenWithEncoding(charsets[which].second) }
+        .setNegativeButton(R.string.cancel, null)
+}
 
 /**
  * Helper class for managing dialog displays in PlayerActivity.
@@ -158,6 +180,7 @@ class PlayerDialogHelper(
      */
     interface DialogCallback {
         fun onImageEditComplete()
+        fun onImageCopySaved(savedPath: String)
         fun onGifEditComplete()
         fun onBeforeRenameDialog(oldPath: String)
         fun onRenameRequested(oldPath: String, newName: String)
@@ -406,7 +429,8 @@ class PlayerDialogHelper(
             adjustImageUseCase = adjustImageUseCase,
             onEditComplete = {
                 dialogCallback.onImageEditComplete()
-            }
+            },
+            onCopySaved = dialogCallback::onImageCopySaved
         )
         safeShow(dialog)
     }
@@ -478,20 +502,7 @@ class PlayerDialogHelper(
 
     fun showEncodingDialog() {
         val manager = textViewerManagerProvider?.invoke() ?: return
-        val charsets = manager.getSupportedCharsets()
-        val currentCharset = manager.getCurrentCharsetName()
-        val labels = charsets.map { (name, charset) ->
-            if (charset.name() == currentCharset) "✓ $name" else name
-        }.toTypedArray()
-        safeShow(
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.select_encoding)
-                .setItems(labels) { _, which ->
-                    manager.reopenWithEncoding(charsets[which].second)
-                }
-                .setNegativeButton(R.string.cancel, null)
-                .create()
-        )
+        safeShow(buildEncodingPickerDialogBuilder(activity, manager).create())
     }
 
     fun showReaderSettingsDialog() {

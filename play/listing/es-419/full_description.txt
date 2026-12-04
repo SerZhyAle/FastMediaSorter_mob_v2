@@ -27,7 +27,7 @@ Como hay que ver un archivo antes de decidir sobre él, los visores y reproducto
 • Editor de texto - detección automática de codificación, render de Markdown, resaltado de sintaxis.
 • Presentación - música de fondo, intervalo por elemento, video hasta el final, transiciones configurables.
 • Cámara integrada - lentes, zoom y tamaños de foto según el equipo, disparando directo a la carpeta que elijas.
-• TV y radio en vivo - miles de canales de internet con búsqueda, filtros por tema, favoritos fijados, arte de las emisoras y qué suena ahora.
+• Radio y TV por internet - un catálogo de canales públicos de libre acceso, más tus propios enlaces, con búsqueda, filtros por tema, favoritos fijados, arte de las emisoras y qué suena ahora.
 
 Para cada pantalla y cada forma de control:
 

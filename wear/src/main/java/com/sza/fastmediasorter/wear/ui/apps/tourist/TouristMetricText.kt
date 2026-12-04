@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.core.util.WearUnitScale
 import com.sza.fastmediasorter.wear.domain.model.WearTouristWeatherPayload
 import com.sza.fastmediasorter.wear.domain.tourist.TouristMetricType
+import com.sza.fastmediasorter.wear.domain.tourist.WearCardinalPoint
 import com.sza.fastmediasorter.wear.domain.tourist.WearGpsAccuracyGrade
 import com.sza.fastmediasorter.wear.domain.tourist.WearPressureTrend
 import com.sza.fastmediasorter.wear.domain.tourist.WearTouristState
@@ -111,8 +112,9 @@ fun touristMetricValue(metric: TouristMetricType, state: WearTouristState, isMet
         TouristMetricType.GPS_ACCURACY -> formatGpsAccuracyText(state.gpsAccuracyMeters, isMetric, state)
         TouristMetricType.COURSE -> state.courseDegrees?.let { "${it.toInt()}°" }
             ?: stringResource(R.string.wear_tourist_status_course_undetermined)
-        TouristMetricType.DECLINATION -> state.declinationDegrees?.let { String.format(Locale.US, "%+.1f°", it) }
-            ?: stringResource(gpsMissingTextRes(state))
+        TouristMetricType.DECLINATION -> state.declinationDegrees?.let {
+            "${formatDecimal(it.toDouble(), 1, signed = true)}°"
+        } ?: stringResource(gpsMissingTextRes(state))
         TouristMetricType.LEVEL -> formatLevelText(state.pitchDegrees, state.rollDegrees)
         TouristMetricType.LIGHT -> state.lightLux?.let {
             "${String.format(Locale.US, "%.0f", it)} ${stringResource(R.string.wear_tourist_unit_lux)}"
@@ -193,7 +195,7 @@ private fun formatPressureText(hpa: Float?, isMetric: Boolean): String {
         "${String.format(Locale.US, "%.0f", hpa)} ${stringResource(R.string.wear_tourist_unit_hpa)}"
     } else {
         val inHg = WearUnitScale.hpaToInHg(hpa.toDouble())
-        "${String.format(Locale.US, "%.2f", inHg)} ${stringResource(R.string.wear_tourist_unit_inhg)}"
+        "${formatDecimal(inHg, 2)} ${stringResource(R.string.wear_tourist_unit_inhg)}"
     }
 }
 
@@ -244,7 +246,7 @@ private fun formatMagneticText(microtesla: Float?, interference: Boolean): Strin
 @Composable
 private fun formatTemperatureText(celsius: Float?): String {
     return if (celsius != null) {
-        "${String.format(Locale.US, "%.1f", celsius)} ${stringResource(R.string.wear_tourist_unit_celsius)}"
+        "${formatDecimal(celsius.toDouble(), 1)} ${stringResource(R.string.wear_tourist_unit_celsius)}"
     } else {
         "--"
     }
@@ -259,15 +261,39 @@ private fun formatSpeedText(rawSpeed: Float?, isMetric: Boolean): String {
         } else {
             stringResource(R.string.wear_tourist_unit_mph)
         }
-        "${String.format(Locale.US, "%.1f", v)} $u"
+        "${formatDecimal(v, 1)} $u"
     } else {
         "--"
     }
 }
 
-private fun formatCompassText(azimuth: Float?, cardinal: String?): String {
-    return if (azimuth != null) "${azimuth.toInt()}° ${cardinal ?: ""}" else "--"
+@Composable
+private fun formatCompassText(azimuth: Float?, cardinal: WearCardinalPoint?): String {
+    return if (azimuth != null) "${azimuth.toInt()}° ${cardinal?.let { cardinalPointLabel(it) }.orEmpty()}" else "--"
 }
+
+/** The eight compass points are spelt per language: "NW" under a Russian label read as untranslated (S5035). */
+@Composable
+fun cardinalPointLabel(point: WearCardinalPoint): String = stringResource(
+    when (point) {
+        WearCardinalPoint.N -> R.string.wear_tourist_cardinal_n
+        WearCardinalPoint.NE -> R.string.wear_tourist_cardinal_ne
+        WearCardinalPoint.E -> R.string.wear_tourist_cardinal_e
+        WearCardinalPoint.SE -> R.string.wear_tourist_cardinal_se
+        WearCardinalPoint.S -> R.string.wear_tourist_cardinal_s
+        WearCardinalPoint.SW -> R.string.wear_tourist_cardinal_sw
+        WearCardinalPoint.W -> R.string.wear_tourist_cardinal_w
+        WearCardinalPoint.NW -> R.string.wear_tourist_cardinal_nw
+    }
+)
+
+/**
+ * A fractional reading in the interface locale, so Russian reads "4,3" and not "4.3" (S5035). Whole
+ * numbers, clock times and coordinates keep `Locale.US` at their call sites: a comma decimal next to the
+ * comma between latitude and longitude would be ambiguous, and map notation uses the point.
+ */
+fun formatDecimal(value: Double, decimals: Int, signed: Boolean = false): String =
+    String.format(Locale.getDefault(), if (signed) "%+.${decimals}f" else "%.${decimals}f", value)
 
 @Composable
 private fun formatCoordinatesText(lat: Double?, lon: Double?, state: WearTouristState): String {
@@ -289,14 +315,14 @@ private fun formatDistanceText(distMeters: Double, isMetric: Boolean): String {
     return if (isMetric) {
         val kilometres = WearUnitScale.metresToKilometres(distMeters)
         if (kilometres >= 1.0) {
-            "${String.format(Locale.US, "%.2f", kilometres)} ${stringResource(R.string.wear_tourist_unit_km)}"
+            "${formatDecimal(kilometres, 2)} ${stringResource(R.string.wear_tourist_unit_km)}"
         } else {
             "${distMeters.toInt()} ${stringResource(R.string.wear_tourist_unit_meters)}"
         }
     } else {
         val miles = WearUnitScale.metresToMiles(distMeters)
         if (miles >= 1.0) {
-            "${String.format(Locale.US, "%.2f", miles)} ${stringResource(R.string.wear_tourist_unit_miles)}"
+            "${formatDecimal(miles, 2)} ${stringResource(R.string.wear_tourist_unit_miles)}"
         } else {
             val feet = WearUnitScale.metresToFeet(distMeters).toInt()
             "$feet ${stringResource(R.string.wear_tourist_unit_feet)}"
@@ -329,7 +355,7 @@ private fun formatWeatherText(
         TouristMetricType.WIND -> formatWindText(weather, isMetric)
         TouristMetricType.FEELS_LIKE -> weather.apparentTemperatureCelsius?.let { formatAirTemperature(it, isMetric) }
         TouristMetricType.HUMIDITY -> weather.humidityPercent?.let { "$it $percent" }
-        TouristMetricType.UV_INDEX -> weather.uvIndex?.let { String.format(Locale.US, "%.1f", it) }
+        TouristMetricType.UV_INDEX -> weather.uvIndex?.let { formatDecimal(it.toDouble(), 1) }
         TouristMetricType.PRECIPITATION_PROBABILITY -> weather.precipitationProbabilityPercent?.let { "$it $percent" }
         TouristMetricType.CLOUD_COVER -> weather.cloudCoverPercent?.let { "$it $percent" }
         TouristMetricType.VISIBILITY -> weather.visibilityMetres?.let { formatVisibilityText(it, isMetric) }
@@ -366,9 +392,9 @@ private fun formatAirTemperature(celsius: Double, isMetric: Boolean): String = i
 
 @Composable
 private fun formatVisibilityText(metres: Double, isMetric: Boolean): String = if (isMetric) {
-    "${String.format(Locale.US, "%.1f", WearUnitScale.metresToKilometres(metres))} " +
+    "${formatDecimal(WearUnitScale.metresToKilometres(metres), 1)} " +
         stringResource(R.string.wear_tourist_unit_km)
 } else {
-    "${String.format(Locale.US, "%.1f", WearUnitScale.metresToMiles(metres))} " +
+    "${formatDecimal(WearUnitScale.metresToMiles(metres), 1)} " +
         stringResource(R.string.wear_tourist_unit_miles)
 }

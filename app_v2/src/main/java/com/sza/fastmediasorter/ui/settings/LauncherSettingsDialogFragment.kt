@@ -42,6 +42,7 @@ import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.utils.getEnumByName
+import com.sza.fastmediasorter.utils.matchSystemBarIconsToBackground
 import com.sza.fastmediasorter.utils.putEnumName
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -150,8 +151,8 @@ class LauncherSettingsDialogFragment : DialogFragment() {
         // Additive on top of the layout's padding_normal: fitsSystemWindows on the root replaced that padding
         // with the bare inset, which left the content flush against the side edge.
         binding.root.applySystemBarInsetPadding()
-        Timber.d("S4781: launcher settings root inset padding applied")
         binding.btnClose.setOnClickListener { dismiss() }
+        binding.btnBack.setOnClickListener { dismiss() }
         desktopSwipeSettingsManager = LauncherDesktopSwipeSettingsManager(
             host = this,
             binding = binding,
@@ -594,10 +595,14 @@ class LauncherSettingsDialogFragment : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        dialog?.window?.setLayout(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT,
-        )
+        dialog?.window?.apply {
+            setLayout(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            )
+            // Full-screen dialog windows do not inherit the host activity's system-bar icon shade (S4962).
+            matchSystemBarIconsToBackground(com.google.android.material.R.attr.colorSurface)
+        }
         // Settings panel: every control applies immediately, so there is no positive action - a no-op
         // confirm keeps Esc-dismiss and focus traversal without a false Enter-confirm.
         DialogKeyboardDelegate.applyToDialogFragment(dialog, onConfirm = {})

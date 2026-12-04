@@ -180,7 +180,6 @@ class BrowseFolderPickerHandler(
         } finally {
             if (changed.get()) {
                 val movedFromResourceId = op.resource.id.takeIf { op.operationType == FileOperationType.MOVE }
-                Timber.d("S4854: picked transfer finished; refreshing affected resource counts")
                 refreshCounts(uri, destinationPath, movedFromResourceId)
             }
         }

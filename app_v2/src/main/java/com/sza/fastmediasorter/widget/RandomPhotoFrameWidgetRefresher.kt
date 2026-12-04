@@ -3,11 +3,10 @@ package com.sza.fastmediasorter.widget
 import android.content.Context
 import android.net.Uri
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
-import com.sza.fastmediasorter.data.repository.CachedFileListRepository
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.repository.ThumbnailCacheRepository
+import com.sza.fastmediasorter.domain.usecase.launcher.LoadLauncherGadgetFilesUseCase
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -19,7 +18,7 @@ import java.io.File
 object RandomPhotoFrameWidgetRefresher {
     fun refresh(context: Context, appWidgetId: Int): RandomPhotoFrameSnapshotStore.Snapshot {
         // RemoteViews providers need a synchronous snapshot at render time; keep the blocking scope
-        // tightly limited to cache/Room reads only.
+        // tightly limited to cache/Room reads and, for a local resource with cold caches, one scan.
         return runBlocking(Dispatchers.IO) {
             val current = RandomPhotoFrameSnapshotStore.read(context, appWidgetId)
             if (!current.isConfigured) {
@@ -27,11 +26,16 @@ object RandomPhotoFrameWidgetRefresher {
             }
 
             val deps = entryPoint(context)
-            val files = MediaFilesCacheManager.getCachedList(current.resourceId)
-                ?: deps.cachedFileListRepository().getCachedFiles(current.resourceId)
-
-            val imageCandidates = files
-                .orEmpty()
+            val loaded = deps.loadLauncherGadgetFiles()(current.resourceId, Int.MAX_VALUE)
+            if (loaded is LoadLauncherGadgetFilesUseCase.Result.Locked) {
+                return@runBlocking writeFallback(
+                    context = context,
+                    appWidgetId = appWidgetId,
+                    current = current,
+                    fallbackMessage = context.getString(R.string.source_pin_locked)
+                )
+            }
+            val imageCandidates = (loaded as? LoadLauncherGadgetFilesUseCase.Result.Files)?.files.orEmpty()
                 .filter { file -> file.type == MediaType.IMAGE && !file.isDirectory }
 
             if (imageCandidates.isEmpty()) {
@@ -139,6 +143,6 @@ object RandomPhotoFrameWidgetRefresher {
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface RandomPhotoFrameWidgetRefreshEntryPoint {
-    fun cachedFileListRepository(): CachedFileListRepository
     fun thumbnailCacheRepository(): ThumbnailCacheRepository
+    fun loadLauncherGadgetFiles(): LoadLauncherGadgetFilesUseCase
 }

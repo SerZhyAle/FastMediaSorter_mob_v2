@@ -1,0 +1,8 @@
+{
+  "url": "https://github.com/google/watchface/releases/download/release/wff-validator.jar",
+  "sha256": "6ef308dbc306a9187b5b1f4997a662eb57e26ac3650cebbf2ab583cd38bb609e",
+  "validatorVersion": "1.7.0",
+  "sourceCommit": "18d3844de1729f0c5128f59cfa359b0e34b66612",
+  "license": "Apache-2.0",
+  "readOn": "2026-11-29"
+}

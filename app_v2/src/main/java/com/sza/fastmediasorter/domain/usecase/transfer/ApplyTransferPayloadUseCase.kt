@@ -11,6 +11,7 @@ import com.sza.fastmediasorter.domain.model.transfer.TransferDataKind
 import com.sza.fastmediasorter.domain.model.transfer.TransferReport
 import com.sza.fastmediasorter.domain.usecase.ApplyBackupPayloadUseCase
 import com.sza.fastmediasorter.domain.usecase.BackupPayload
+import com.sza.fastmediasorter.domain.usecase.BackupPayloadReader
 import com.sza.fastmediasorter.domain.usecase.streams.ImportPinnedStreamsUseCase
 import javax.inject.Inject
 
@@ -42,6 +43,10 @@ class ApplyTransferPayloadUseCase @Inject constructor(
         }.onFailure { it.rethrowIfCancellation() }
 
     private suspend fun applySettings(bytes: ByteArray): TransferReport {
+        runCatching {
+            BackupPayloadReader.requireSize(bytes.size.toLong())
+            BackupPayloadReader.checkStructure(bytes.decodeToString())
+        }.onFailure { throw IncompatibleTransferFile(TransferDataKind.SETTINGS, it) }
         val payload = parse(bytes, BackupPayload::class.java, TransferDataKind.SETTINGS)
         // BackupPayload carries no `kind` discriminator, and Gson fills every absent field with its
         // default, so a file of another kind would deserialize into an all-null payload and apply as

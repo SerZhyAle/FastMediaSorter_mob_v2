@@ -22,7 +22,13 @@
              R.jar for the variant under check is held open by another process - a hung Gradle test
              worker outliving the build that spawned it - so no resource task could run and nothing
              was proven about the code. Reported before the run where the handle is already held,
-             and substituted for Gradle's own exit code where the handle is taken mid-run.
+             and substituted for Gradle's own result where the handle is taken mid-run. Also (S4934):
+             gradle ended with a code other than 0 or 1; the run threw; or a test mode wrote no
+             report, executed no test, wrote an unreadable report, or skipped a test the -Tests
+             filter selected.
+             The last stdout line is `check-standard-fast: <verdict> (..)`; the test modes put
+             `run=N skipped=M` in it and name every skipped test above it. A -Tests unit run adds
+             --rerun, so the selected tests always execute.
     Exit 4 - QUEUED, not failed: nothing was built and nothing is wrong (S2612). A short-hold-class
              check found its build domain busy and refused rather than blocking past the caller's
              120 s foreground timeout, which would have killed it with no verdict at all. The place
@@ -118,6 +124,7 @@ $ErrorActionPreference = "Stop"
 if (-not (Test-GradleModuleName -Name $Module)) {
     $knownModules = (Get-GradleModuleNames) -join ', '
     Write-Error "check-standard-fast: -Module '$Module' is not a registered Gradle module - known modules are $knownModules. Add a row in scripts/utils/gradle-modules.ps1 if the build declares it." -ErrorAction Continue
+    Write-Host 'check-standard-fast: COULD NOT VERIFY (refused before gradle - see the error above)'
     exit 2
 }
 
@@ -132,10 +139,12 @@ $declaredFlavors = @(Get-GradleModuleFlavors -Name $Module)
 if ($PSBoundParameters.ContainsKey('Flavor') -and $Flavor) {
     if ($declaredFlavors.Count -eq 0) {
         Write-Error "check-standard-fast: -Flavor '$Flavor' was passed to '$Module', which declares no product flavors - omit -Flavor for this module." -ErrorAction Continue
+        Write-Host 'check-standard-fast: COULD NOT VERIFY (refused before gradle - see the error above)'
         exit 2
     }
     if ($declaredFlavors -notcontains $Flavor) {
         Write-Error "check-standard-fast: -Flavor '$Flavor' does not exist in the '$Module' module - it declares $($declaredFlavors -join ', ')." -ErrorAction Continue
+        Write-Host 'check-standard-fast: COULD NOT VERIFY (refused before gradle - see the error above)'
         exit 2
     }
 }
@@ -152,16 +161,19 @@ $declaredBuildTypes = @(Get-GradleModuleBuildTypes -Name $Module)
 if ($PSBoundParameters.ContainsKey('BuildType') -and $BuildType) {
     if ($declaredBuildTypes.Count -eq 0) {
         Write-Error "check-standard-fast: -BuildType '$BuildType' was passed to '$Module', which declares no build types at all - it has no Android plugin, so no variant task exists for it." -ErrorAction Continue
+        Write-Host 'check-standard-fast: COULD NOT VERIFY (refused before gradle - see the error above)'
         exit 2
     }
     if ($declaredBuildTypes -notcontains $BuildType) {
         Write-Error "check-standard-fast: -BuildType '$BuildType' does not exist in the '$Module' module - it declares $($declaredBuildTypes -join ', ')." -ErrorAction Continue
+        Write-Host 'check-standard-fast: COULD NOT VERIFY (refused before gradle - see the error above)'
         exit 2
     }
 }
 else {
     if ($declaredBuildTypes.Count -eq 0) {
         Write-Error "check-standard-fast: '$Module' declares no build types - it has no Android plugin, so there is no task for this check to run." -ErrorAction Continue
+        Write-Host 'check-standard-fast: COULD NOT VERIFY (refused before gradle - see the error above)'
         exit 2
     }
     $BuildType = Get-GradleModuleDefaultBuildType -Name $Module
@@ -172,6 +184,7 @@ else {
 # the build disabled.
 if ($BuildType -eq 'Benchmark' -and $Flavor -ne 'Standard') {
     Write-Error "check-standard-fast: -BuildType Benchmark is enabled only for -Flavor Standard in '$Module' (app_v2/build.gradle.kts disables non-standard benchmark variants) - got -Flavor $Flavor." -ErrorAction Continue
+    Write-Host 'check-standard-fast: COULD NOT VERIFY (refused before gradle - see the error above)'
     exit 2
 }
 
@@ -181,10 +194,12 @@ if ($BuildType -eq 'Benchmark' -and $Flavor -ne 'Standard') {
 # packaging belongs to the release worktree; this script only ever compiles a release variant.
 if ($BuildType -eq 'Release' -and $Mode -eq 'Assemble') {
     Write-Error "check-standard-fast: -BuildType Release is refused with -Mode Assemble - use the release worktree (.\a.ps1 r / nl / vr) to package." -ErrorAction Continue
+    Write-Host 'check-standard-fast: COULD NOT VERIFY (refused before gradle - see the error above)'
     exit 2
 }
 if ($AlsoAssemble -and ($Mode -ne 'Unit' -or $BuildType -ne 'Debug')) {
     Write-Error "check-standard-fast: -AlsoAssemble packages a debug APK beside a unit run, so it needs -Mode Unit and a debug build type - got -Mode $Mode -BuildType $BuildType. Use -Mode Assemble for the APK alone." -ErrorAction Continue
+    Write-Host 'check-standard-fast: COULD NOT VERIFY (refused before gradle - see the error above)'
     exit 2
 }
 
@@ -214,6 +229,7 @@ if ($Mode -eq 'ConnectedAndroidTest') {
     if ($readyRaw) { $ready = ($readyRaw | Out-String).Trim() | ConvertFrom-Json }
     if (-not $ready) {
         Write-Error "check-standard-fast: the device probe produced no answer, so the target device is unknown - nothing was run. Re-run scripts/devtest/device-ready.ps1 by hand to see why." -ErrorAction Continue
+        Write-Host 'check-standard-fast: COULD NOT VERIFY (refused before gradle - see the error above)'
         exit 2
     }
     if (-not $ready.ready) {
@@ -222,12 +238,14 @@ if ($Mode -eq 'ConnectedAndroidTest') {
         $attached = @($ready.devices | ForEach-Object { if ($_.id) { $_.id } else { "$_" } }) -join ', '
         $detail = if ($attached) { " Attached: $attached." } else { '' }
         Write-Error "check-standard-fast: -Mode ConnectedAndroidTest needs exactly one target device, and the probe answered '$($ready.state)' - $($ready.reason).$detail Pass -DeviceId <serial> (or export ANDROID_SERIAL) to name it." -ErrorAction Continue
+        Write-Host 'check-standard-fast: COULD NOT VERIFY (refused before gradle - see the error above)'
         exit 2
     }
     $targetDevice = [string]$ready.selectedDevice
 }
 elseif ($PSBoundParameters.ContainsKey('DeviceId') -and $DeviceId) {
     Write-Error "check-standard-fast: -DeviceId is accepted only with -Mode ConnectedAndroidTest - every other mode compiles or runs on this host and reaches no device, so naming one here would claim a targeting this run does not do." -ErrorAction Continue
+    Write-Host 'check-standard-fast: COULD NOT VERIFY (refused before gradle - see the error above)'
     exit 2
 }
 
@@ -320,6 +338,8 @@ if ($queueVerdict.ShouldRefuse) {
 }
 
 Enter-BuildLockOrExit -Reason $lockReason -Domain $buildDomains
+# CHECK-VERDICT 2.5 and 2.11: every path below sets this, and the finally prints it as the last line.
+$script:verdictLine = $null
 try {
 
 # Write log header immediately after lock acquisition
@@ -384,6 +404,7 @@ if ($Mode -ne 'Code') {
         Write-BuildOutputHolderDiagnosis -Module $Module -LockedPaths $heldJars -LogPath $tempLogPath
         # Exit 2, not 1, for S1463's reason below: nothing was proven about the code either way.
         # Inside the try, so the finally releases the build domain exactly as any other outcome does.
+        $script:verdictLine = 'check-standard-fast: COULD NOT VERIFY (build output held by another process)'
         exit 2
     }
 }
@@ -498,6 +519,9 @@ elseif ($Tests) {
         $null = $gradleArgs.Add("--tests")
         $null = $gradleArgs.Add($pattern)
     }
+    # S4934: an up-to-date test task runs nothing and writes no report, which the verdict below reads
+    # as "could not verify". A filtered run is a request to execute these tests, so it always does.
+    $null = $gradleArgs.Add("--rerun")
 }
 
 if ($AlsoAssemble) {
@@ -632,6 +656,7 @@ if ($Mode -eq "Unit" -and -not $Tests) {
     if ($gateExit -eq 1 -and -not $run.WorkerDeath) {
         Write-Host "`nFast check failed - the unit run did not cover the whole suite." -ForegroundColor Red
         [System.IO.File]::AppendAllLines($tempLogPath, [string[]]@("Fast check failed - unit run truncated."))
+        $script:verdictLine = 'check-standard-fast: FAIL (unit run truncated)'
         exit 1
     }
     # Exit 2 is "could not check" (no reports yet). Say so, but let a real Gradle failure below own
@@ -650,6 +675,7 @@ if ($run.WorkerDeath) {
     "load (concurrent Gradle daemons or emulators). Re-run on a quiet host; see PLAN/S1463."
     [System.IO.File]::AppendAllLines($tempLogPath, [string[]]@($msg))
     Write-Error $msg -ErrorAction Continue
+    $script:verdictLine = 'check-standard-fast: COULD NOT VERIFY (test worker died)'
     exit 2
 }
 
@@ -667,6 +693,7 @@ if ($gradleExit -ne 0) {
                     Where-Object { Test-BuildOutputLocked -Path $_ })
             if ($stillHeld.Count -gt 0) {
                 Write-BuildOutputHolderDiagnosis -Module $Module -LockedPaths $stillHeld -LogPath $tempLogPath
+                $script:verdictLine = 'check-standard-fast: COULD NOT VERIFY (build output held by another process)'
                 exit 2
             }
         }
@@ -700,34 +727,17 @@ if ($gradleExit -ne 0) {
             & $bfdScript -LogPath $tempLogPath
         }
     }
-    exit $gradleExit
-}
-
-# CHECK-VERDICT 0.13: a test verdict line that reports counts uses `run=N skipped=M` (run = executed,
-# skipped = not passed). Counted only from XML this run wrote: an up-to-date test task rewrites none, and
-# counting the previous run's reports would put another run's numbers on this run's green line (S1920).
-$passLine = "Fast check passed."
-if ($Mode -eq 'Unit' -and $script:unitTaskDir) {
-    $unitReports = @(Get-FilteredTestReportFile -ProjectRoot $projectRoot -Module $Module `
-            -TaskDir $script:unitTaskDir -Since $script:gradleStartedAt)
-    if ($unitReports.Count -gt 0) {
-        $unitTotal = 0
-        $unitSkipped = 0
-        foreach ($report in $unitReports) {
-            [xml]$suiteXml = [System.IO.File]::ReadAllText($report.FullName)
-            $unitTotal += [int]$suiteXml.testsuite.tests
-            $unitSkipped += [int]$suiteXml.testsuite.skipped
-        }
-        $passLine = "Fast check passed. run=$($unitTotal - $unitSkipped) skipped=$unitSkipped"
+    # CHECK-VERDICT 2.15: gradle 1 = the build or a test failed; any other non-zero code is a run that
+    # ended without a verdict (killed, JVM crash).
+    if ($gradleExit -eq 1) {
+        $script:verdictLine = 'check-standard-fast: FAIL (gradle reported a failed build)'
+        Write-Host "check-standard-fast: gradle reported a failed build." -ForegroundColor Red
+        exit 1
     }
-    else {
-        Write-Host "No test report written by this run (test task up to date) - no counts to print." -ForegroundColor DarkYellow
-    }
+    $script:verdictLine = "check-standard-fast: COULD NOT VERIFY (gradle exit $gradleExit)"
+    Write-Host "check-standard-fast: gradle ended without a verdict (exit $gradleExit)." -ForegroundColor Red
+    exit 2
 }
-Write-Host "`n$passLine" -ForegroundColor Green
-[System.IO.File]::AppendAllLines($tempLogPath, [string[]]@($passLine))
-
-
 
 # S1920: name the directory Gradle actually wrote to. A --tests run may report into a directory of its
 # own (`<task>-filtered`) while the plain one keeps whatever the last FULL run left there, so a reader
@@ -758,6 +768,61 @@ if ($Tests -and $Mode -eq "Unit" -and $script:unitTaskDir) {
     }
 }
 
+# CHECK-VERDICT 0.13 and rule 13: a test mode reads its counters and puts them on the verdict line.
+# Counted only from XML this run wrote, so a previous run's numbers never reach this line (S1920).
+# The tests a --tests filter selects are the declared input: one of them skipped is exit 2. A skip in a
+# whole-suite run is named above the verdict and stays 0.
+$verdictScope = "$variantLabel, $Mode"
+$verdictExit = 0
+if ($Mode -in @('Unit', 'ConnectedAndroidTest')) {
+    $testReports = if ($Mode -eq 'Unit' -and -not $Tests) {
+        # The whole-suite run wiped this directory before gradle started (S2465), so every report in
+        # it is this run's, including one the build cache restored with its original write time.
+        @(Get-ChildItem -LiteralPath (Join-Path $projectRoot "$Module\build\test-results\$($script:unitTaskDir)") `
+                -Filter 'TEST-*.xml' -File -ErrorAction SilentlyContinue)
+    }
+    elseif ($Mode -eq 'Unit') {
+        @(Get-FilteredTestReportFile -ProjectRoot $projectRoot -Module $Module `
+                -TaskDir $script:unitTaskDir -Since $script:gradleStartedAt)
+    }
+    else {
+        @(Get-ChildItem -LiteralPath (Join-Path $projectRoot "$Module\build\outputs\androidTest-results\connected") `
+                -Filter 'TEST-*.xml' -File -Recurse -ErrorAction SilentlyContinue |
+                Where-Object { $_.LastWriteTime -ge $script:gradleStartedAt })
+    }
+    $counts = Get-JUnitRunCount -ReportPath @($testReports | ForEach-Object { $_.FullName })
+    foreach ($name in $counts.SkippedNames) { Write-Host "skipped: $name" -ForegroundColor DarkYellow }
+    $countText = "run=$($counts.Run) skipped=$($counts.Skipped)"
+    if ($counts.Unreadable.Count -gt 0) {
+        $verdictExit = 2
+        $verdictScope = "$countText, $($counts.Unreadable.Count) unreadable report(s), $verdictScope"
+    }
+    elseif ($counts.Run -lt 1) {
+        $verdictExit = 2
+        $verdictScope = "$countText, this run executed no test, $verdictScope"
+    }
+    elseif ($Tests -and $counts.Skipped -gt 0) {
+        $verdictExit = 2
+        $verdictScope = "$countText, the --tests selection holds skipped tests, $verdictScope"
+    }
+    else {
+        $verdictScope = "$countText, $verdictScope"
+    }
+}
+$verdictWord = if ($verdictExit -eq 0) { 'PASS' } else { 'COULD NOT VERIFY' }
+$script:verdictLine = "check-standard-fast: $verdictWord ($verdictScope)"
+[System.IO.File]::AppendAllLines($tempLogPath, [string[]]@($script:verdictLine))
+if ($verdictExit -ne 0) {
+    Write-Host "check-standard-fast: the test run proved less than it was asked to - see the counts." -ForegroundColor Yellow
+    exit 2
+}
+
+}
+catch {
+    # Anything thrown here means the check could not run to a verdict (CHECK-VERDICT 2.5).
+    Write-Host "check-standard-fast: $($_.Exception.Message)" -ForegroundColor Red
+    $script:verdictLine = 'check-standard-fast: COULD NOT VERIFY (the run ended on an error - see above)'
+    exit 2
 }
 finally {
     if ($script:androidSerialPinned) { $env:ANDROID_SERIAL = $previousAndroidSerial }
@@ -784,4 +849,6 @@ finally {
     # Release exactly the domain taken above - a bare Build here would free the other module's
     # domain, which this run never held and a sibling may be building in right now.
     Exit-AgentLock -Name 'Build' -Domains $buildDomains
+
+    if ($script:verdictLine) { Write-Host $script:verdictLine }
 }

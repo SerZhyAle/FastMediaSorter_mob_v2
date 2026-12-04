@@ -241,6 +241,40 @@ try {
         $unknownTier = @($json.outcomes | Where-Object { $_.Model -eq 'opus' -and $_.Tier -eq '?' })
         if ($unknownTier.Count -ne 1 -or $unknownTier[0].Runs -ne 1) { return 'a ticket missing from the catalog did not land under tier ?' }
     }
+
+    Assert-Case 'T11 the build queue p90 counts only short Build.Phone waits and never folds a refusal in' {
+        $root = New-FixtureRoot
+        $script:roots += $root
+        $logs = @(
+            @{ Name = 'check_fast_app_v2_Code_20260601_100000.log'; Header = 'Date: 2026-06-01 10:00:00'; Domain = 'Build.Phone' },
+            @{ Name = 'check_fast_app_v2_Code_20260601_101000.log'; Header = 'Date: 2026-06-01 10:10:02'; Domain = 'Build.Phone' },
+            @{ Name = 'check_fast_app_v2_Resources_20260601_102000.log'; Header = 'Date: 2026-06-01 10:21:30'; Domain = 'Build.Phone' },
+            @{ Name = 'check_fast_app_v2_Unit_20260601_103000.log'; Header = 'Date: 2026-06-01 10:45:00'; Domain = 'Build.Phone' },
+            @{ Name = 'check_fast_wear_Code_20260601_104000.log'; Header = 'Date: 2026-06-01 10:50:00'; Domain = 'Build.Wear' },
+            @{ Name = 'check_fast_app_v2_Code_20260601_105000.log'; Header = 'Queued: 2026-06-01 10:50:00'; Domain = 'Build.Phone' }
+        )
+        foreach ($log in $logs) {
+            Set-Content -LiteralPath (Join-Path $root "temp/$($log.Name)") -Encoding UTF8 -Value @(
+                '=== Fast Check Log ===', $log.Header, "Build Domains: $($log.Domain)"
+            )
+        }
+        $result = Invoke-Summary @('-Root', $root, '-Since', '2026-05-01', '-Until', '2026-07-01', '-Json')
+        if ($result.ExitCode -ne 0) { return "expected exit 0, got $($result.ExitCode): $($result.Text)" }
+        $json = $result.Text | ConvertFrom-Json
+        if ($json.queueRuns -ne 3) { return "expected 3 short Build.Phone checks, got $($json.queueRuns)" }
+        if ($json.queueWaitP90 -ne 90) { return "expected a 90 s p90, got $($json.queueWaitP90)" }
+        if ($json.queueRefused -ne 1) { return "expected 1 refusal counted apart, got $($json.queueRefused)" }
+    }
+
+    Assert-Case 'T12 a window with no fast check leaves the queue p90 empty and the -Json object parsable' {
+        $root = New-FixtureRoot
+        $script:roots += $root
+        $result = Invoke-Summary @('-Root', $root, '-Since', '2030-01-01', '-Json')
+        if ($result.ExitCode -ne 0) { return "expected exit 0, got $($result.ExitCode)" }
+        $json = $result.Text | ConvertFrom-Json
+        if ($null -ne $json.queueWaitP90) { return "expected no p90, got $($json.queueWaitP90)" }
+        if ($json.queueRuns -ne 0) { return "expected 0 short checks, got $($json.queueRuns)" }
+    }
 }
 finally {
     foreach ($root in $roots) {

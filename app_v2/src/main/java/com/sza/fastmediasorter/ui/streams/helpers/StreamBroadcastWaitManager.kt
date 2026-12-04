@@ -59,6 +59,10 @@ class StreamBroadcastWaitManager(
                 dismiss()
                 Toast.makeText(activity, R.string.stream_broadcast_link_expired, Toast.LENGTH_LONG).show()
             }
+            BroadcastStartState.Ended -> {
+                dismiss()
+                Toast.makeText(activity, R.string.stream_broadcast_ended, Toast.LENGTH_LONG).show()
+            }
         }
     }
 

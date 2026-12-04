@@ -218,6 +218,10 @@
 -keep,allowobfuscation,allowshrinking class retrofit2.Response
 -keep,allowobfuscation,allowshrinking class kotlin.coroutines.Continuation
 
+# jsoup (1.24.1+ Re2jRegex optionally delegates to com.google.re2j.*, which is not bundled on Android)
+-dontwarn com.google.re2j.Matcher
+-dontwarn com.google.re2j.Pattern
+
 # Remove verbose/debug logging in release (v, d only).
 # WARNING: Do NOT add w() or e() here - -assumenosideeffects removes the call
 # entirely from bytecode, which would suppress error/warning reporting
@@ -366,6 +370,12 @@
     <fields>;
 }
 -keepclassmembernames enum com.sza.fastmediasorter.domain.model.BroadcastLinkPasswordMode {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.SettingsRestoreMode {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.domain.model.launcher.AppCategoryColor {
     <fields>;
 }
 -keepclassmembernames enum com.sza.fastmediasorter.domain.model.DisplayMode {

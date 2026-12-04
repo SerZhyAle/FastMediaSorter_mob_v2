@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
 import android.content.Context
+import com.sza.fastmediasorter.domain.ocr.OcrLanguageCatalog
+import com.sza.fastmediasorter.domain.ocr.OcrModelTier
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,7 +30,8 @@ class TesseractModelManagerTest {
     @Test
     fun `main thread uses retained validation and rejects changed stamp without hashing`() {
         model.parentFile?.mkdirs()
-        RandomAccessFile(model, "rw").use { it.setLength(10_000_000L) }
+        val pinnedSize = checkNotNull(OcrLanguageCatalog.artifact("ukr", OcrModelTier.BEST)).sizeBytes
+        RandomAccessFile(model, "rw").use { it.setLength(pinnedSize) }
         val stamp = "${model.length()}_${model.lastModified()}"
         prefs.edit().putString("validated_model_ukr", stamp).commit()
 

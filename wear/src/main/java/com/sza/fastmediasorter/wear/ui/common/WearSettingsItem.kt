@@ -12,8 +12,12 @@ import androidx.compose.runtime.Composable
  * [content] is told whether it ended up sharing its row, because an item marked narrow can still be
  * handed the whole width by the odd-group rule, and the narrow and full-width forms of a control are
  * different shapes rather than one shape at two sizes - see [StandardWearToggleChip].
+ *
+ * [keys] are the item's stable identities for viewport memory (S5163): resource entry names, never a
+ * position or a localized text. A list that remembers no viewport leaves them empty.
  */
 data class WearSettingsItem(
     val fullWidth: Boolean = false,
+    val keys: List<String> = emptyList(),
     val content: @Composable (narrow: Boolean) -> Unit
 )

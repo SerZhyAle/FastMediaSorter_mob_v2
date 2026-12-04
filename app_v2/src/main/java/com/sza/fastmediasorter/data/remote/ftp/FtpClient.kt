@@ -275,6 +275,10 @@ class FtpClient @Inject constructor(
     suspend fun createDirectory(remotePath: String): Result<Unit> =
         withTrackedConnectedOperation { connectedOps.createDirectory(remotePath) }
 
+    /** S5196: success(false) is a confirmed absence; a query the server did not answer is a failure. */
+    suspend fun fileExists(remotePath: String): Result<Boolean> =
+        withTrackedConnectedOperation { connectedOps.fileExists(remotePath) }
+
     suspend fun directoryExists(remotePath: String): Result<Boolean> =
         withTrackedConnectedOperation { connectedOps.directoryExists(remotePath) }
 

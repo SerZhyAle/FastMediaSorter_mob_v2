@@ -5,7 +5,7 @@ import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.data.repository.M3uPlaylistParser
 import com.sza.fastmediasorter.data.repository.M3uPlaylistParser.ParsedStreamEntry
 import com.sza.fastmediasorter.data.repository.StreamSourceRepository
-import com.sza.fastmediasorter.data.util.StreamUrlNormalizer
+import com.sza.fastmediasorter.data.util.PlaylistDuplicateKey
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +61,7 @@ class ImportStreamPlaylistUseCase @Inject constructor(
         }
         val entries = acceptedEntries(parsed)
         val skipped = parsed.size - entries.size
+        Timber.d("S4905: playlist import parsed=%d unique=%d", parsed.size, entries.size)
 
         if (entries.isEmpty()) return@withContext ImportResult.Empty
 
@@ -68,7 +69,7 @@ class ImportStreamPlaylistUseCase @Inject constructor(
         val sources = entries.map { entry ->
             StreamSourceEntity(
                 id = UUID.randomUUID().toString(),
-                url = StreamUrlNormalizer.normalize(entry.url),
+                url = entry.url,
                 title = entry.title,
                 mediaKind = classifier.classify(entry.url),
                 sourceOrigin = "IMPORTED",
@@ -85,13 +86,12 @@ class ImportStreamPlaylistUseCase @Inject constructor(
     /**
      * STREAM-BANK 2.4 SB-A8 / SB-A11: the parser takes any non-comment line for a URL, so a line with an
      * unlaunchable scheme or no host is dropped here, and two spellings of one stream collapse to the
-     * first. USER-PLAYLIST rule 4 keys a channel by its normalized address, so the row stores that
-     * spelling; [StreamUrlNormalizer] folds only scheme, host and default port, never the path, which is
-     * often case-sensitive. Stored rows are never touched, the repository's insert-ignore keeps them.
+     * first. USER-PLAYLIST section 11 compares them by [PlaylistDuplicateKey] and keeps the address as
+     * the file supplied it. Stored rows are never touched, the repository's insert-ignore keeps them.
      */
     private fun acceptedEntries(parsed: List<ParsedStreamEntry>): List<ParsedStreamEntry> {
         val valid = parsed.filter { classifier.isSupportedScheme(it.url) && hasHost(it.url) }
-        val unique = valid.distinctBy { StreamUrlNormalizer.normalize(it.url) }
+        val unique = valid.distinctBy { PlaylistDuplicateKey.of(it.url) }
         val dropped = parsed.size - unique.size
         if (dropped > 0) {
             Timber.i(

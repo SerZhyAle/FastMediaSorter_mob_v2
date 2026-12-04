@@ -94,6 +94,17 @@ class ResolveBroadcastPlaybackUseCaseTest {
     }
 
     @Test
+    fun waitingRowWhoseRelayAnswersGone_hasEndedAndForgetsTheWait() = runTest {
+        pending.rows["row"] = FUTURE_MS
+        val endpoints = BroadcastEndpointCodec.encode(listOf(relay(PIN)))
+
+        val playback = waitingUseCase(HTTP_GONE)(RELAY_URL, endpoints, streamId = "row")
+
+        assertEquals(Playback.Ended, playback)
+        assertEquals(emptyMap<String, Long>(), pending.rows)
+    }
+
+    @Test
     fun waitingRowPastItsExpiry_expiresAndForgetsTheWait() = runTest {
         pending.rows["row"] = PAST_MS
         val endpoints = BroadcastEndpointCodec.encode(listOf(relay(PIN)))

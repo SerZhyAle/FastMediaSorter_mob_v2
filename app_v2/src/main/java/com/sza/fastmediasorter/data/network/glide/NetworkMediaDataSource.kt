@@ -292,7 +292,8 @@ class NetworkMediaDataSource(
         val credentials = if (credentialsId != null) {
             credentialsRepository.getByCredentialId(credentialsId)
         } else {
-            credentialsRepository.getByTypeServerAndPort("SMB", server, port)
+            credentialsRepository.getByResourcePath(path)
+                ?: credentialsRepository.getByTypeServerAndPort("SMB", server, port)
         } ?: throw IOException("No credentials found for SMB")
 
         val shareAndPath = pathParts.split("/", limit = 2)
@@ -348,7 +349,8 @@ class NetworkMediaDataSource(
         val credentials = if (credentialsId != null) {
             credentialsRepository.getByCredentialId(credentialsId)
         } else {
-            credentialsRepository.getByTypeServerAndPort("SFTP", server, port)
+            credentialsRepository.getByResourcePath(path)
+                ?: credentialsRepository.getByTypeServerAndPort("SFTP", server, port)
         } ?: throw IOException("No credentials found for SFTP")
 
         val connectionInfo = SftpClient.SftpConnectionInfo(
@@ -399,7 +401,8 @@ class NetworkMediaDataSource(
         val credentials = if (credentialsId != null) {
             credentialsRepository.getByCredentialId(credentialsId)
         } else {
-            credentialsRepository.getByTypeServerAndPort("FTP", server, port)
+            credentialsRepository.getByResourcePath(path)
+                ?: credentialsRepository.getByTypeServerAndPort("FTP", server, port)
         } ?: throw IOException("No credentials found for FTP")
 
         val connectionInfo = FtpExoPlayerPool.FtpConnectionInfo(

@@ -2,13 +2,11 @@ package com.sza.fastmediasorter.domain.usecase
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Matrix
-import androidx.exifinterface.media.ExifInterface
 import com.sza.fastmediasorter.domain.stats.EditKind
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
-import com.sza.fastmediasorter.util.InPlaceFileReplacer
+import com.sza.fastmediasorter.util.image.ImageFileEditor
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +17,7 @@ import javax.inject.Inject
 
 /**
  * Use case for rotating images by specified angle
- * Preserves EXIF metadata and adjusts orientation tag
+ * Keeps the metadata; the pixels are saved upright (see ImageFileEditor)
  */
 class RotateImageUseCase @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -33,93 +31,23 @@ class RotateImageUseCase @Inject constructor(
      * @param angle rotation angle in degrees (90, 180, -90)
      * @param recordStats S0482: record one IMAGE_EDIT metric on success. Disabled by
      *   NetworkImageEditUseCase, which counts once after the upload lands to avoid double-counting.
+     * @param outputPath where to write the result; null replaces [imagePath].
      * @return Result with success/failure
      */
-    suspend fun execute(imagePath: String, angle: Float, recordStats: Boolean = true): Result<Unit> = withContext(
-        Dispatchers.IO
-    ) {
+    suspend fun execute(
+        imagePath: String,
+        angle: Float,
+        recordStats: Boolean = true,
+        outputPath: String? = null,
+    ): Result<Unit> = withContext(Dispatchers.IO) {
         try {
             val file = File(imagePath)
-            if (!file.exists() || !file.canWrite()) {
-                return@withContext Result.failure(Exception("File not found or not writable: $imagePath"))
+            ImageFileEditor.edit(file, outputPath?.let(::File) ?: file, "rotate") { upright ->
+                val matrix = Matrix().apply { postRotate(angle) }
+                Bitmap.createBitmap(upright, 0, 0, upright.width, upright.height, matrix, true)
             }
-
-            // Read original bitmap
-            val options = BitmapFactory.Options().apply {
-                inJustDecodeBounds = false
-                inPreferredConfig = Bitmap.Config.ARGB_8888
-            }
-            val originalBitmap = BitmapFactory.decodeFile(imagePath, options)
-                ?: return@withContext Result.failure(Exception("Failed to decode image"))
-
-            val matrix = Matrix().apply {
-                postRotate(angle)
-            }
-
-            val rotatedBitmap = Bitmap.createBitmap(
-                originalBitmap,
-                0,
-                0,
-                originalBitmap.width,
-                originalBitmap.height,
-                matrix,
-                true
-            )
-
-            // Read EXIF data before overwriting
-            val exif = try {
-                ExifInterface(imagePath)
-            } catch (e: Exception) {
-                Timber.w(e, "Failed to read EXIF from $imagePath")
-                null
-            }
-
-            try {
-                InPlaceFileReplacer.replaceWithBitmap(file, rotatedBitmap, "rotate")
-            } finally {
-                if (rotatedBitmap !== originalBitmap) rotatedBitmap.recycle()
-                originalBitmap.recycle()
-            }
-
-            // Preserve EXIF metadata and update orientation
-            exif?.let {
-                try {
-                    val newExif = ExifInterface(imagePath)
-
-                    // Copy all EXIF attributes
-                    val attributes = listOf(
-                        ExifInterface.TAG_DATETIME,
-                        ExifInterface.TAG_DATETIME_ORIGINAL,
-                        ExifInterface.TAG_DATETIME_DIGITIZED,
-                        ExifInterface.TAG_MAKE,
-                        ExifInterface.TAG_MODEL,
-                        ExifInterface.TAG_SOFTWARE,
-                        ExifInterface.TAG_GPS_LATITUDE,
-                        ExifInterface.TAG_GPS_LATITUDE_REF,
-                        ExifInterface.TAG_GPS_LONGITUDE,
-                        ExifInterface.TAG_GPS_LONGITUDE_REF,
-                        ExifInterface.TAG_GPS_ALTITUDE,
-                        ExifInterface.TAG_GPS_ALTITUDE_REF
-                    )
-
-                    attributes.forEach { tag ->
-                        it.getAttribute(tag)?.let { value ->
-                            newExif.setAttribute(tag, value)
-                        }
-                    }
-
-                    // Reset orientation to normal since we physically rotated the image
-                    newExif.setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL.toString())
-
-                    newExif.saveAttributes()
-                    Timber.d("EXIF metadata preserved for $imagePath")
-                } catch (e: Exception) {
-                    Timber.w(e, "Failed to preserve EXIF for $imagePath")
-                }
-            }
-
             Timber.d("Successfully rotated image by $angle degrees: $imagePath")
-            MediaStoreNotifier.notifyFile(context, imagePath, "modification")
+            MediaStoreNotifier.notifyFile(context, outputPath ?: imagePath, "modification")
             if (recordStats) statsSink.record(StatsEvent.Edit(EditKind.IMAGE_EDIT))
             Result.success(Unit)
         } catch (e: OutOfMemoryError) {

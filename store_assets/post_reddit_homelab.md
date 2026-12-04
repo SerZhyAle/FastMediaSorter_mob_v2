@@ -1,4 +1,6 @@
-<sub class="doc-stamp">26.08.07 18:57</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
+
+Historical record. The current texts live in PLAN/S1268_search-engine-registration-and-free-promotion/ (S1268 step E0).
 
 PLATFORM: Reddit - r/homelab
 URL: https://www.reddit.com/r/homelab/

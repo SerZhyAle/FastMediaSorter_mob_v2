@@ -554,7 +554,8 @@ class SftpMediaScanner @Inject constructor(
             } else {
                 // Fallback to old behavior for backward compatibility; a Drive-announced address (S4110)
                 // has no row of its own, so the requested address's row stands in for it.
-                credentialsRepository.getByTypeServerAndPort("SFTP", host, port)
+                credentialsRepository.getByResourcePath(path)
+                    ?: credentialsRepository.getByTypeServerAndPort("SFTP", host, port)
                     ?: credentialsRepository.getByTypeServerAndPort("SFTP", rawHost, rawPort)
             }
 

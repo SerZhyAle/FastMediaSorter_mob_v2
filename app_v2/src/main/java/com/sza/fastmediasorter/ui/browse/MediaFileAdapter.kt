@@ -572,7 +572,6 @@ class MediaFileAdapter(
         }
 
         init {
-            Timber.d("S4631: list row action targets compact=$useCompactElements")
             val getFile: () -> MediaFile? = ::getItemByPosition
             binding.ivThumbnail.bindFileTypeClick(getFile)
             binding.root.bindFileTypeClick(getFile)
@@ -785,7 +784,8 @@ class MediaFileAdapter(
                 // The compact row's 24dp thumbnail is smaller than the checkbox, which would hide the type badge.
                 applyCheckboxPlacement(
                     anchor = thumbnailFrame ?: ivThumbnail,
-                    leftOfIcon = (this@MediaFileAdapter.disableThumbnails || useCompactElements) && !audioOnlyFile
+                    leftOfIcon = (this@MediaFileAdapter.disableThumbnails || useCompactElements) && !audioOnlyFile,
+                    centerInRow = audioOnlyFile
                 )
 
                 // In audio-only mode: top line = Artist - Title, bottom = filename + size + duration
@@ -793,9 +793,13 @@ class MediaFileAdapter(
                 val displayFile = resolveAudioMetadata(file)
                 if (audioOnlyFile) {
                     tvFileName.text = AdapterFileInfoFormatter.buildAudioDisplayName(displayFile)
+                    tvFileName.contentDescription = null
                     tvFileInfo.text = AdapterFileInfoFormatter.buildAudioDetailLine(itemView.context, displayFile)
                 } else {
-                    tvFileName.text = file.name
+                    tvFileName.text = AdapterFileInfoFormatter.buildWrappableFileName(file.name)
+                    // The break hints are invisible characters: the plain name stays what a screen reader and a
+                    // text-matching test tool see.
+                    tvFileName.contentDescription = file.name
                     tvFileInfo.text = AdapterFileInfoFormatter.buildFileInfo(itemView.context, file)
                 }
 
@@ -891,25 +895,36 @@ class MediaFileAdapter(
          * the badge frame in flavors that wrap it). Thumbnail mode overlays the checkbox on the
          * icon's bottom-left corner; no-thumbnail mode shrinks the icon to ~32dp where the overlay
          * would hide it, so the checkbox is pinned flush to the icon's left and the icon shifts
-         * right to make room (S0419).
+         * right to make room (S0419). Audio-only mode hides the icon completely, so the checkbox
+         * is centered vertically on the row at parent start.
          */
-        private fun applyCheckboxPlacement(anchor: View, leftOfIcon: Boolean) {
-            Timber.d("S4826: list checkbox placement leftOfIcon=$leftOfIcon compact=$useCompactElements")
+        private fun applyCheckboxPlacement(anchor: View, leftOfIcon: Boolean, centerInRow: Boolean) {
             val cbLp = binding.cbSelect.layoutParams as? ConstraintLayout.LayoutParams ?: return
             val anchorLp = anchor.layoutParams as? ConstraintLayout.LayoutParams ?: return
             val unset = ConstraintLayout.LayoutParams.UNSET
-            if (leftOfIcon) {
-                cbLp.startToStart = ConstraintLayout.LayoutParams.PARENT_ID
-                cbLp.topToTop = anchor.id
-                cbLp.bottomToBottom = anchor.id
-                anchorLp.startToStart = unset
-                anchorLp.startToEnd = binding.cbSelect.id
-            } else {
-                cbLp.startToStart = anchor.id
-                cbLp.topToTop = unset
-                cbLp.bottomToBottom = anchor.id
-                anchorLp.startToStart = ConstraintLayout.LayoutParams.PARENT_ID
-                anchorLp.startToEnd = unset
+            val parent = ConstraintLayout.LayoutParams.PARENT_ID
+            when {
+                leftOfIcon -> {
+                    cbLp.startToStart = parent
+                    cbLp.topToTop = anchor.id
+                    cbLp.bottomToBottom = anchor.id
+                    anchorLp.startToStart = unset
+                    anchorLp.startToEnd = binding.cbSelect.id
+                }
+                centerInRow -> {
+                    cbLp.startToStart = parent
+                    cbLp.topToTop = parent
+                    cbLp.bottomToBottom = parent
+                    anchorLp.startToStart = parent
+                    anchorLp.startToEnd = unset
+                }
+                else -> {
+                    cbLp.startToStart = anchor.id
+                    cbLp.topToTop = unset
+                    cbLp.bottomToBottom = anchor.id
+                    anchorLp.startToStart = parent
+                    anchorLp.startToEnd = unset
+                }
             }
             binding.cbSelect.layoutParams = cbLp
             anchor.layoutParams = anchorLp

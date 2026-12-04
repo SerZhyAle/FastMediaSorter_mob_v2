@@ -3,11 +3,13 @@ layout: doc
 title: "टैबलेट पर डिजिटल फोटो फ्रेम - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-photo-frame-hi.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="hi" dir="ltr" markdown="1">
 
-# 🖼️ टैबलेट पर डिजिटल फोटो फ्रेम
+<a id="️-टैबलेट-पर-डिजिटल-फोटो-फ्रेम"></a>
+
+# टैबलेट पर डिजिटल फोटो फ्रेम
 
 > **लेवल:** शुरुआती &bull; **समय:** ~15 मिनट &bull; **एडिशन:** Standard, Photos, Legacy, VR, noLegal (NAS/क्लाउड फ़ोटो के लिए) या कोई भी एडिशन (लोकल फ़ोटो के लिए)
 

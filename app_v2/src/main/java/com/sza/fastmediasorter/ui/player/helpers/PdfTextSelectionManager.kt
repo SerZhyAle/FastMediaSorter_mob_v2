@@ -309,7 +309,7 @@ class PdfTextSelectionManager(
         return withContext(Dispatchers.IO) {
             try {
                 val settings = settingsRepository.getSettings().first()
-                val lang = TranslationManager.languageCodeToMLKit(settings.translationSourceLanguage)
+                val lang = TranslationManager.languageCodeToMLKit(settings.effectiveOcrLanguage())
                 translationManager.extractTextOnly(bitmap, lang) ?: ""
             } catch (e: Exception) {
                 e.errorUnlessCancellation("PdfTextSelectionManager: OCR text extraction failed")

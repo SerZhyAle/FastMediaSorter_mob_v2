@@ -64,6 +64,7 @@ class GoogleDriveHttpClient @Inject constructor(
                 
                 val responseCode = connection.responseCode
                 val serverDateMs = connection.getHeaderFieldDate("Date", 0L).takeIf { it > 0L }
+                val retryAfterSeconds = connection.getHeaderField("Retry-After")?.trim()?.toLongOrNull()
 
                 if (responseCode in 200..299) {
                     val data = if (method == "DELETE") {
@@ -76,7 +77,8 @@ class GoogleDriveHttpClient @Inject constructor(
                         data = data,
                         errorMessage = null,
                         httpCode = responseCode,
-                        serverDateMs = serverDateMs
+                        serverDateMs = serverDateMs,
+                        retryAfterSeconds = retryAfterSeconds
                     )
                 } else {
                     val error = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP $responseCode"
@@ -85,12 +87,13 @@ class GoogleDriveHttpClient @Inject constructor(
                         data = null,
                         errorMessage = error,
                         httpCode = responseCode,
-                        serverDateMs = serverDateMs
+                        serverDateMs = serverDateMs,
+                        retryAfterSeconds = retryAfterSeconds
                     )
                 }
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
-                Timber.e(e, "Request failed: $method $url")
+                Timber.e(e, "Request failed: $method ${redactUrlForLog(url)}")
                 ApiResponse(isSuccess = false, data = null, errorMessage = e.message, httpCode = null)
             } finally {
                 connection?.disconnect()
@@ -135,7 +138,7 @@ class GoogleDriveHttpClient @Inject constructor(
                     )
                 
                     val url = URL("$driveApiBase/files/$fileId?alt=media")
-                    Timber.d("GoogleDriveHttpClient.getFileInputStream: Request URL: $url")
+                    Timber.d("GoogleDriveHttpClient.getFileInputStream: Request URL: ${redactUrlForLog(url)}")
                 
                     val connection = url.openConnection() as HttpURLConnection
                     openedConnection = connection
@@ -223,6 +226,8 @@ class GoogleDriveHttpClient @Inject constructor(
         }
     }
 
+    private fun redactUrlForLog(url: URL): String = "${url.protocol}://${url.host}${url.path}"
+
     /**
      * API response wrapper with HTTP code for 401 detection
      */
@@ -233,7 +238,8 @@ class GoogleDriveHttpClient @Inject constructor(
         val errorMessage: String?,
         val httpCode: Int? = null,
         /** The response Date header - Drives clock, which S4231 judges packet expiry against. */
-        val serverDateMs: Long? = null
+        val serverDateMs: Long? = null,
+        val retryAfterSeconds: Long? = null
     )
 
     /**

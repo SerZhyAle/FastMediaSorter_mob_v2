@@ -63,10 +63,12 @@ class GoogleDriveRestClient @Inject constructor(
         private const val GOOGLE_REVOKE_URL = "https://oauth2.googleapis.com/revoke"
         private const val MIME_TYPE_FOLDER = "application/vnd.google-apps.folder"
         private const val PAGE_SIZE = 100
+        private const val MAX_LIST_PAGES = 100
         // 401-retry constants used by the streaming-input path; auth coordinator owns the same
         // values for its own retry loop.
         private const val TOKEN_MAX_RETRY_ATTEMPTS = 3
         private const val TOKEN_RETRY_DELAY_MS = 2000L
+        private const val REVOKE_TIMEOUT_MS = 10_000
     }
 
     /** Try to restore client from stored credentials Attempts silent sign-in first, then falls back to stored credentials */
@@ -127,8 +129,6 @@ class GoogleDriveRestClient @Inject constructor(
     /** Fresh Drive access token sourced from the active Google Drive auth backend. */
     private suspend fun currentAccessToken(): String? = auth.fetchAccessToken()
 
-    private suspend fun ensureTokenFresh() = auth.ensureTokenFresh(R.string.google_web_client_id)
-
     override suspend fun initialize(credentialsJson: String): Boolean =
         auth.initializeFromStored(credentialsJson, R.string.google_web_client_id)
 
@@ -143,12 +143,8 @@ class GoogleDriveRestClient @Inject constructor(
                 if (response.isSuccess) {
                     CloudResult.Success(true)
                 } else {
-                    CloudResult.Error(
-                        context.getString(
-                            R.string.google_drive_connection_test_failed,
-                            response.errorMessage ?: context.getString(R.string.error_reason_unknown)
-                        )
-                    )
+                    val reason = classifyHttpError(context, response.httpCode)
+                    CloudResult.Error(context.getString(R.string.google_drive_connection_test_failed, reason))
                 }
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
@@ -171,7 +167,7 @@ class GoogleDriveRestClient @Inject constructor(
         return withContext(Dispatchers.IO) {
             try {
                 // Proactively refresh token if old
-                ensureTokenFresh()
+                auth.ensureTokenFresh(R.string.google_web_client_id)
 
                 val token = currentAccessToken() ?: return@withContext CloudResult.Error(googleDriveReauthRequiredMessage())
 
@@ -201,7 +197,7 @@ class GoogleDriveRestClient @Inject constructor(
                 if (response.isSuccess && response.data != null) {
                     val json = JSONObject(response.data)
                     val files = json.getJSONArray("files")
-                    val cloudFiles = parseItems(files, folderId ?: "root")
+                    val cloudFiles = GoogleDriveRestClientUtils.parseItems(files, folderId ?: "root")
 
                     val nextToken: String? = json.optString("nextPageToken").takeIf { it.isNotEmpty() }
 
@@ -230,23 +226,32 @@ class GoogleDriveRestClient @Inject constructor(
 
                 val query = "$parentQuery and mimeType = '$MIME_TYPE_FOLDER' and trashed = false"
                 val encodedQuery = URLEncoder.encode(query, "UTF-8")
-                val fields = URLEncoder.encode("files(id, name, mimeType, modifiedTime)", "UTF-8")
+                val fields = URLEncoder.encode("nextPageToken, files(id, name, mimeType, modifiedTime)", "UTF-8")
 
-                val urlString = "$DRIVE_API_BASE/files?q=$encodedQuery&pageSize=$PAGE_SIZE&fields=$fields&orderBy=name"
-
-                val url = URL(urlString)
-                val response = makeAuthenticatedRequest(url, "GET", token)
-
-                if (response.isSuccess && response.data != null) {
+                val allFolders = mutableListOf<CloudFile>()
+                var nextPageToken: String? = null
+                var pageCount = 0
+                do {
+                    ensureActive()
+                    val urlString = buildString {
+                        append("$DRIVE_API_BASE/files?q=$encodedQuery&pageSize=$PAGE_SIZE&fields=$fields&orderBy=name")
+                        if (!nextPageToken.isNullOrEmpty()) {
+                            append("&pageToken=${URLEncoder.encode(nextPageToken, "UTF-8")}")
+                        }
+                    }
+                    val response = makeAuthenticatedRequest(URL(urlString), "GET", token)
+                    if (!response.isSuccess || response.data == null) {
+                        return@withContext CloudResult.Error(context.getString(R.string.cloud_list_folders_failed))
+                    }
                     val json = JSONObject(response.data)
                     val files = json.getJSONArray("files")
-                    val folders = parseItems(files, parentFolderId ?: "root")
+                    allFolders += GoogleDriveRestClientUtils.parseItems(files, parentFolderId ?: "root")
                         .filter { it.isFolder }
+                    nextPageToken = json.optString("nextPageToken").takeIf { it.isNotEmpty() }
+                    pageCount++
+                } while (nextPageToken != null && pageCount < MAX_LIST_PAGES)
 
-                    CloudResult.Success(folders)
-                } else {
-                    CloudResult.Error(context.getString(R.string.cloud_list_folders_failed))
-                }
+                CloudResult.Success(allFolders)
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
                 Timber.e(e, "Failed to list folders")
@@ -279,9 +284,12 @@ class GoogleDriveRestClient @Inject constructor(
                     } else {
                         "root"
                     }
-                    CloudResult.Success(parseItem(json, parentId))
+                    CloudResult.Success(GoogleDriveRestClientUtils.parseItem(json, parentId))
                 } else {
-                    CloudResult.Error(context.getString(R.string.cloud_metadata_failed))
+                    CloudResult.Error(
+                        context.getString(R.string.cloud_metadata_failed),
+                        isNotFound = response.httpCode == HTTP_CODE_NOT_FOUND
+                    )
                 }
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
@@ -406,8 +414,14 @@ class GoogleDriveRestClient @Inject constructor(
                     return@withContext CloudResult.Error(context.getString(R.string.error_reason_not_found))
                 }
 
-                // Get file size first
+                // Get metadata first so virtual Workspace docs are refused instead of downloaded as blobs.
                 val metadataResult = getFileMetadata(actualFileId)
+                if (metadataResult is CloudResult.Success &&
+                    GoogleDriveRestClientUtils.isVirtualWorkspaceDocument(metadataResult.data.mimeType)
+                ) {
+                    Timber.w("Refusing binary download of virtual Google Workspace document: $actualFileId")
+                    return@withContext CloudResult.Error(context.getString(R.string.error_network_unsupported))
+                }
                 val size = if (metadataResult is CloudResult.Success) {
                     metadataResult.data.size
                 } else {
@@ -475,10 +489,37 @@ class GoogleDriveRestClient @Inject constructor(
         parentFolderId: String?,
         fileSize: Long,
         progressCallback: ((TransferProgress) -> Unit)?
+    ): CloudResult<CloudFile> = uploadFile(
+        inputStream = inputStream,
+        fileName = fileName,
+        mimeType = mimeType,
+        parentFolderId = parentFolderId,
+        fileSize = fileSize,
+        overwrite = false,
+        progressCallback = progressCallback
+    )
+
+    override suspend fun uploadFile(
+        inputStream: InputStream,
+        fileName: String,
+        mimeType: String,
+        parentFolderId: String?,
+        fileSize: Long,
+        overwrite: Boolean,
+        progressCallback: ((TransferProgress) -> Unit)?
     ): CloudResult<CloudFile> = withContext(Dispatchers.IO) {
         try {
             val token = currentAccessToken() ?: return@withContext CloudResult.Error(googleDriveReauthRequiredMessage())
             val resolvedParentId = resolveFolderId(parentFolderId)
+            if (!overwrite) {
+                when (val existsResult = fileExists(fileName, resolvedParentId ?: "root")) {
+                    // S5196: an unanswered check refuses too - Drive would store a second file of that name.
+                    is CloudResult.Error -> return@withContext existsResult
+                    is CloudResult.Success -> if (existsResult.data) {
+                        return@withContext CloudResult.Error(context.getString(R.string.error_reason_already_exists))
+                    }
+                }
+            }
             val target = com.sza.fastmediasorter.data.cloud.helpers.DriveUploadTarget(
                 fileName = fileName,
                 mimeType = mimeType,
@@ -490,7 +531,7 @@ class GoogleDriveRestClient @Inject constructor(
             ) ?: return@withContext CloudResult.Error(context.getString(R.string.cloud_upload_failed))
             val parents = json.optJSONArray("parents")
             val parentId = if (parents != null && parents.length() > 0) parents.getString(0) else "root"
-            CloudResult.Success(parseItem(json, parentId))
+            CloudResult.Success(GoogleDriveRestClientUtils.parseItem(json, parentId))
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             Timber.e(e, "Failed to upload file")
@@ -527,7 +568,7 @@ class GoogleDriveRestClient @Inject constructor(
                     } else {
                         "root"
                     }
-                    CloudResult.Success(parseItem(json, parentId))
+                    CloudResult.Success(GoogleDriveRestClientUtils.parseItem(json, parentId))
                 } else {
                     CloudResult.Error(context.getString(R.string.cloud_create_folder_failed))
                 }
@@ -539,7 +580,13 @@ class GoogleDriveRestClient @Inject constructor(
         }
     }
 
-    override suspend fun deleteFile(fileId: String): CloudResult<Boolean> {
+    override suspend fun deleteFile(fileId: String): CloudResult<Boolean> =
+        deleteFileInternal(fileId, permanent = false)
+
+    override suspend fun deleteFilePermanently(fileId: String): CloudResult<Boolean> =
+        deleteFileInternal(fileId, permanent = true)
+
+    private suspend fun deleteFileInternal(fileId: String, permanent: Boolean): CloudResult<Boolean> {
         return withContext(Dispatchers.IO) {
             try {
                 val token = currentAccessToken() ?: return@withContext CloudResult.Error(googleDriveReauthRequiredMessage())
@@ -551,12 +598,21 @@ class GoogleDriveRestClient @Inject constructor(
                 }
 
                 val url = URL("$DRIVE_API_BASE/files/$actualFileId")
-                val response = makeAuthenticatedRequest(url, "DELETE", token)
+                Timber.d("S5091: drive delete permanent=$permanent id=$actualFileId")
+                val response = if (permanent) {
+                    makeAuthenticatedRequest(url, "DELETE", token)
+                } else {
+                    // CLOUD-SOURCES 0.1 rule 4: default delete moves to recoverable Drive Trash.
+                    val trashBody = JSONObject().put("trashed", true).toString()
+                    makeAuthenticatedRequest(url, "PATCH", token, trashBody)
+                }
 
                 if (response.isSuccess) {
                     CloudResult.Success(true)
                 } else {
-                    CloudResult.Error(context.getString(R.string.error_delete_failed))
+                    val msg = mappedDriveError(context, response.httpCode)
+                        ?: context.getString(R.string.error_delete_failed)
+                    CloudResult.Error(msg)
                 }
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
@@ -592,9 +648,11 @@ class GoogleDriveRestClient @Inject constructor(
                     } else {
                         "root"
                     }
-                    CloudResult.Success(parseItem(json, parentId))
+                    CloudResult.Success(GoogleDriveRestClientUtils.parseItem(json, parentId))
                 } else {
-                    CloudResult.Error(context.getString(R.string.rename_failed_generic))
+                    val msg = mappedDriveError(context, response.httpCode)
+                        ?: context.getString(R.string.rename_failed_generic)
+                    CloudResult.Error(msg)
                 }
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
@@ -636,9 +694,11 @@ class GoogleDriveRestClient @Inject constructor(
 
                 if (response.isSuccess && response.data != null) {
                     val json = JSONObject(response.data)
-                    CloudResult.Success(parseItem(json, newParentId))
+                    CloudResult.Success(GoogleDriveRestClientUtils.parseItem(json, newParentId))
                 } else {
-                    CloudResult.Error(context.getString(R.string.error_move_failed))
+                    val msg = mappedDriveError(context, response.httpCode)
+                        ?: context.getString(R.string.error_move_failed)
+                    CloudResult.Error(msg)
                 }
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
@@ -672,9 +732,11 @@ class GoogleDriveRestClient @Inject constructor(
 
                 if (response.isSuccess && response.data != null) {
                     val json = JSONObject(response.data)
-                    CloudResult.Success(parseItem(json, newParentId))
+                    CloudResult.Success(GoogleDriveRestClientUtils.parseItem(json, newParentId))
                 } else {
-                    CloudResult.Error(context.getString(R.string.error_copy_failed))
+                    val msg = mappedDriveError(context, response.httpCode)
+                        ?: context.getString(R.string.error_copy_failed)
+                    CloudResult.Error(msg)
                 }
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
@@ -691,7 +753,9 @@ class GoogleDriveRestClient @Inject constructor(
 
                 // Escape backslash and single quote per Drive API query language spec
                 val escapedFileName = fileName.replace("\\", "\\\\").replace("'", "\\'")
-                val query = "name = '$escapedFileName' and '$parentId' in parents and trashed = false"
+                // A parent named by nothing is the root, as in resolveFileIdFromName.
+                val escapedParent = parentId.ifBlank { "root" }.replace("\\", "\\\\").replace("'", "\\'")
+                val query = "name = '$escapedFileName' and '$escapedParent' in parents and trashed = false"
                 val encodedQuery = URLEncoder.encode(query, "UTF-8")
                 val fields = URLEncoder.encode("files(id)", "UTF-8")
 
@@ -700,12 +764,14 @@ class GoogleDriveRestClient @Inject constructor(
                 val url = URL(urlString)
                 val response = makeAuthenticatedRequest(url, "GET", token)
 
-                if (response.isSuccess && response.data != null) {
-                    val json = JSONObject(response.data)
-                    val files = json.getJSONArray("files")
-                    CloudResult.Success(files.length() > 0)
-                } else {
-                    CloudResult.Error(context.getString(R.string.cloud_check_failed))
+                when {
+                    response.isSuccess && response.data != null -> {
+                        val files = JSONObject(response.data).getJSONArray("files")
+                        CloudResult.Success(files.length() > 0)
+                    }
+                    // Drive answers 404 for a parent it does not have, so nothing exists inside it.
+                    response.httpCode == HTTP_CODE_NOT_FOUND -> CloudResult.Success(false)
+                    else -> CloudResult.Error(context.getString(R.string.cloud_check_failed))
                 }
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
@@ -737,7 +803,7 @@ class GoogleDriveRestClient @Inject constructor(
                 if (response.isSuccess && response.data != null) {
                     val json = JSONObject(response.data)
                     val files = json.getJSONArray("files")
-                    val cloudFiles = parseItems(files, "search")
+                    val cloudFiles = GoogleDriveRestClientUtils.parseItems(files, "search")
                     CloudResult.Success(cloudFiles)
                 } else {
                     CloudResult.Error(context.getString(R.string.cloud_search_failed))
@@ -782,7 +848,10 @@ class GoogleDriveRestClient @Inject constructor(
                     val json = JSONObject(response.data)
                     val files = json.getJSONArray("files")
                     if (files.length() > 0) {
-                        val folder = parseItem(files.getJSONObject(0), parentFolderId ?: "root")
+                        val folder = GoogleDriveRestClientUtils.parseItem(
+                            files.getJSONObject(0),
+                            parentFolderId ?: "root"
+                        )
                         CloudResult.Success(folder)
                     } else {
                         CloudResult.Success(null) // Not found
@@ -819,7 +888,8 @@ class GoogleDriveRestClient @Inject constructor(
             fileName = fileName,
             mimeType = mimeType,
             parentFolderId = parentFolderId,
-            fileSize = content.size.toLong()
+            fileSize = content.size.toLong(),
+            overwrite = true
         )
         if (uploaded is CloudResult.Success && previousId != null && previousId != uploaded.data.id) {
             deleteFile(previousId)
@@ -956,13 +1026,17 @@ class GoogleDriveRestClient @Inject constructor(
         if (tokenToRevoke != null) {
             withContext(Dispatchers.IO) {
                 try {
-                    val url = URL("$GOOGLE_REVOKE_URL?token=$tokenToRevoke")
+                    val url = URL(GOOGLE_REVOKE_URL)
                     val conn = url.openConnection() as HttpURLConnection
                     conn.requestMethod = "POST"
-                    conn.connectTimeout = 10_000
-                    conn.readTimeout = 10_000
+                    conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+                    conn.connectTimeout = REVOKE_TIMEOUT_MS
+                    conn.readTimeout = REVOKE_TIMEOUT_MS
+                    conn.doOutput = true
                     val code = try {
-                        conn.connect()
+                        conn.outputStream.bufferedWriter().use { writer ->
+                            writer.write("token=${URLEncoder.encode(tokenToRevoke, "UTF-8")}")
+                        }
                         conn.responseCode
                     } finally {
                         conn.disconnect()
@@ -1065,10 +1139,36 @@ class GoogleDriveRestClient @Inject constructor(
         retryCount: Int = 0
     ): GoogleDriveHttpClient.ApiResponse =
         auth.makeAuthenticatedRequest(url, method, token, R.string.google_web_client_id, body, retryCount)
+}
 
-    private fun parseItems(items: JSONArray, parentPath: String): List<CloudFile> =
-        GoogleDriveRestClientUtils.parseItems(items, parentPath)
+private const val HTTP_CODE_UNAUTHORIZED = 401
+private const val HTTP_CODE_FORBIDDEN = 403
+private const val HTTP_CODE_NOT_FOUND = 404
+private const val HTTP_CODE_CONFLICT = 409
+private const val HTTP_CODE_TOO_MANY_REQUESTS = 429
+private const val HTTP_CODE_INSUFFICIENT_STORAGE = 507
+private const val HTTP_CODE_SERVER_MIN = 500
+private const val HTTP_CODE_SERVER_MAX = 599
 
-    private fun parseItem(item: JSONObject, parentPath: String): CloudFile =
-        GoogleDriveRestClientUtils.parseItem(item, parentPath)
+private fun mappedDriveError(context: Context, httpCode: Int?): String? = when (httpCode) {
+    HTTP_CODE_UNAUTHORIZED,
+    HTTP_CODE_FORBIDDEN,
+    HTTP_CODE_NOT_FOUND,
+    HTTP_CODE_CONFLICT,
+    HTTP_CODE_TOO_MANY_REQUESTS,
+    HTTP_CODE_INSUFFICIENT_STORAGE -> classifyHttpError(context, httpCode)
+    else -> null
+}
+
+private fun classifyHttpError(context: Context, httpCode: Int?): String = when {
+    httpCode == HTTP_CODE_UNAUTHORIZED ->
+        context.getString(R.string.cloud_auth_required, context.getString(R.string.google_drive))
+    httpCode == HTTP_CODE_FORBIDDEN -> context.getString(R.string.error_reason_permission)
+    httpCode == HTTP_CODE_NOT_FOUND -> context.getString(R.string.error_reason_not_found)
+    httpCode == HTTP_CODE_CONFLICT -> context.getString(R.string.error_reason_already_exists)
+    httpCode == HTTP_CODE_TOO_MANY_REQUESTS -> context.getString(R.string.error_reason_timeout)
+    httpCode == HTTP_CODE_INSUFFICIENT_STORAGE -> context.getString(R.string.error_reason_disk_space)
+    httpCode != null && httpCode in HTTP_CODE_SERVER_MIN..HTTP_CODE_SERVER_MAX ->
+        context.getString(R.string.error_reason_network)
+    else -> context.getString(R.string.error_reason_unknown)
 }

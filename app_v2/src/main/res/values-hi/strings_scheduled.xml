@@ -137,4 +137,5 @@
     <string name="scheduled_op_reason_fill_no_free_space">सिस्टम के लिए रखे गए हिस्से के ऊपर कोई खाली जगह नहीं</string>
     <string name="scheduled_op_reason_fill_write_failed">लिखना एक त्रुटि के साथ रुक गया; अस्थायी फ़ाइलें हटा दी गईं</string>
     <string name="scheduled_op_reason_fill_cleanup_pending">अस्थायी फ़ाइलें बची हैं। स्टोरेज कनेक्ट करें, स्टोरेज फ़िलर खोलें और शेष फ़ाइलें हटाएँ पर टैप करें</string>
+    <string name="scheduled_op_schedule_summary">%1$s बजे · हर %2$s</string>
 </resources>

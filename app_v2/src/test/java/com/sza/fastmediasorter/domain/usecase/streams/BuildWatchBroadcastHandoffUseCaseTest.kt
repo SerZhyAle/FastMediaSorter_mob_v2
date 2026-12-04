@@ -16,6 +16,7 @@ import com.sza.fastmediasorter.testing.fakes.FakeBroadcastSecretBox
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -33,7 +34,14 @@ class BuildWatchBroadcastHandoffUseCaseTest {
     private val announcer: ExchangeBroadcastAnnouncer = mockk()
     private val registry: BroadcastCredentialRegistry = mockk()
     private val pendingStore: BroadcastPendingStore = mockk()
-    private val useCase = BuildWatchBroadcastHandoffUseCase(passwordStore, announcer, registry, pendingStore, Gson())
+    private val useCase = BuildWatchBroadcastHandoffUseCase(
+        passwordStore,
+        announcer,
+        registry,
+        pendingStore,
+        Gson(),
+        Dispatchers.Unconfined,
+    )
 
     private val lan = BroadcastEndpointDto(url = "http://192.168.1.20:8080/live", transport = "HTTP")
     private val relay = BroadcastEndpointDto(url = "https://relay.example/v2/b/b42/stream", transport = "RELAY")

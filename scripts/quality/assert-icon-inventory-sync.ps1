@@ -18,9 +18,11 @@
            assetFormat=raster && public   -> docs/icons/svg/<drawable>.png MUST exist
            assetFormat=framework          -> NO svg may exist (android.R.drawable.*
                                              has no local asset)
+         and every glyph the in-app help pages draw (scripts/docs/lib/help-glyphs.ps1)
+         MUST have its svg.
       3. Orphan assets (pure PS) - every docs/icons/svg/*.svg MUST map back to a
-         vector && public inventory drawable, so a stale svg left after an icon was
-         removed or made private is caught.
+         vector && public inventory drawable or a help page glyph, so a stale svg
+         left after an icon was removed or made private is caught.
       4. Legend freshness (pure PS) - re-render the trilingual legend to a temp dir
          via render-icon-legend.ps1 -OutDir <temp> and byte-diff each committed
          docs/ICON_LEGEND*.md. Any drift fails with a "re-run the renderer" hint.
@@ -57,7 +59,10 @@
     Exit codes:
       0 - every enforced check passed, or the inventory was regenerated.
       1 - a check failed.
-      2 - regeneration could not run (gradle returned non-zero).
+      2 - regeneration could not run (gradle returned non-zero); or (S4934, CHECK-VERDICT rule 13)
+          a -RegenerateInventory or -IncludeExportTest run ended green while
+          IconInventoryExportTest wrote no fresh report, executed nothing or was skipped. Both
+          branches put `run=N skipped=M` on the verdict line.
       4 - Code.Scripts is held by another session: nothing was written, the place in
           the queue is held, wait for the turn in the background and rerun.
 #>
@@ -73,6 +78,8 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $RepoRoot "scripts/utils/agent-lock.ps1")
 . (Join-Path $RepoRoot "scripts/utils/code-lock-scope.ps1")
 . (Join-Path $RepoRoot "scripts/utils/process-timeout.ps1")
+. (Join-Path $RepoRoot "scripts/builders/gradle-run-verdict.ps1")
+. (Join-Path $PSScriptRoot "../docs/lib/help-glyphs.ps1")
 
 $invPath = Join-Path $RepoRoot 'docs/icons/icon-inventory.json'
 $svgDir  = Join-Path $RepoRoot 'docs/icons/svg'
@@ -201,14 +208,15 @@ if ($missingSettings.Count -gt 0 -or $staleSettings.Count -gt 0) {
 
 # Distinct drawable buckets. A drawable is reused across many entries (e.g. one
 # feature per surface), so dedup to distinct names before comparing against assets.
-$expectedSvg = @(@($inventory | Where-Object { $_.assetFormat -eq 'vector' -and $_.public }) | ForEach-Object { $_.drawable } | Sort-Object -Unique)
+$helpGlyphs = @(Get-HelpGlyphDrawables -RepoRoot $RepoRoot)
+$expectedSvg = @(@(@($inventory | Where-Object { $_.assetFormat -eq 'vector' -and $_.public }) | ForEach-Object { $_.drawable }) + $helpGlyphs | Sort-Object -Unique)
 $expectedPng = @(@($inventory | Where-Object { $_.assetFormat -eq 'raster' -and $_.public }) | ForEach-Object { $_.drawable } | Sort-Object -Unique)
 $frameworkSet = @(@($inventory | Where-Object { $_.assetFormat -eq 'framework' }) | ForEach-Object { $_.drawable } | Sort-Object -Unique)
 
 # --- Check 2: asset coverage --------------------------------------------------
 foreach ($d in $expectedSvg) {
     if (-not (Test-Path (Join-Path $svgDir "$d.svg"))) {
-        Add-Fail 'asset-coverage' "vector&&public icon '$d' has no docs/icons/svg/$d.svg - run: pwsh -NoProfile -File scripts/docs/export-icon-svgs.ps1"
+        Add-Fail 'asset-coverage' "public inventory icon or help glyph '$d' has no docs/icons/svg/$d.svg - run: pwsh -NoProfile -File scripts/docs/export-icon-svgs.ps1, then scripts/docs/help/generate-help-pages.ps1"
     }
 }
 foreach ($d in $expectedPng) {
@@ -226,7 +234,7 @@ foreach ($d in $frameworkSet) {
 $onDiskSvg = @(Get-ChildItem -LiteralPath $svgDir -Filter '*.svg' -File -ErrorAction SilentlyContinue | ForEach-Object { $_.BaseName })
 foreach ($s in $onDiskSvg) {
     if ($s -notin $expectedSvg) {
-        Add-Fail 'orphan-asset' "docs/icons/svg/$s.svg has no vector&&public inventory drawable (stale) - re-run: pwsh -NoProfile -File scripts/docs/export-icon-svgs.ps1"
+        Add-Fail 'orphan-asset' "docs/icons/svg/$s.svg has no vector&&public inventory drawable and no help page draws it (stale) - re-run: pwsh -NoProfile -File scripts/docs/export-icon-svgs.ps1"
     }
 }
 
@@ -316,6 +324,17 @@ if ($parityReadable) {
     }
 }
 
+# CHECK-VERDICT rule 13: counts of the export test, read only from a report the run that started at
+# $Since wrote. The filtered run's report directory is not fixed (S1946), so both are looked at.
+function Get-ExportTestCount([datetime] $Since) {
+    $reports = @(foreach ($dir in 'testStandardDebugUnitTest-filtered', 'testStandardDebugUnitTest') {
+            Get-ChildItem -Path (Join-Path $RepoRoot "app_v2/build/test-results/$dir") -Filter '*IconInventoryExportTest.xml' -File -ErrorAction SilentlyContinue |
+                Where-Object { $_.LastWriteTime -ge $Since }
+        })
+    return Get-JUnitRunCount -ReportPath @($reports | ForEach-Object { $_.FullName })
+}
+$exportCounts = ''
+
 # --- Check 6: inventory-vs-source freshness (opt-in, JVM) ----------------------
 $gradleScript = if ($IsWindows -ne $false) { 'gradlew.bat' } else { 'gradlew' }
 $gradlew = Join-Path $RepoRoot $gradleScript
@@ -332,8 +351,10 @@ if ($RegenerateInventory) {
         # walk out of the script holding Build.Phone.
         $codeScope = Enter-CodeLockOrExit -Path @($invPath) `
             -Reason "assert-icon-inventory-sync.ps1 -RegenerateInventory (rewrites docs/icons/icon-inventory.json)"
+        $runStart = Get-Date
+        # --rerun: an up-to-date task would run no test and leave the inventory unwritten (S4934).
         $run = Invoke-ProcessWithTimeout -FilePath $gradlew -WorkingDirectory $RepoRoot `
-            -ArgumentList @(':app_v2:testStandardDebugUnitTest', '--tests', '*IconInventoryExportTest', '-Dicon.inventory.generate=true') `
+            -ArgumentList @(':app_v2:testStandardDebugUnitTest', '--tests', '*IconInventoryExportTest', '--rerun', '-Dicon.inventory.generate=true') `
             -TimeoutSeconds $TimeoutSeconds
         $genExit = if ($run.TimedOut) { 2 } else { $run.ExitCode }
         $timedOut = $run.TimedOut
@@ -353,7 +374,14 @@ if ($RegenerateInventory) {
         Write-Host 'assert-icon-inventory-sync: COULD NOT VERIFY (see the error above)'
         exit 2
     }
+    $counts = Get-ExportTestCount -Since $runStart
+    $countText = "run=$($counts.Run) skipped=$($counts.Skipped)"
+    if ($counts.Run -lt 1 -or $counts.Skipped -gt 0) {
+        Write-Host "assert-icon-inventory-sync: COULD NOT VERIFY ($countText - IconInventoryExportTest did not run, so nothing was regenerated)" -ForegroundColor Yellow
+        exit 2
+    }
     Write-Host 'icon-inventory-sync: docs/icons/icon-inventory.json regenerated - review and commit it.' -ForegroundColor Green
+    Write-Host "assert-icon-inventory-sync: PASS (inventory regenerated, $countText)" -ForegroundColor Green
     exit 0
 }
 
@@ -361,8 +389,9 @@ if ($IncludeExportTest) {
     Enter-BuildLockOrExit -Reason "assert-icon-inventory-sync.ps1 (IconInventoryExportTest)" -Domain Build.Phone
     Push-Location $RepoRoot
     try {
+        $runStart = Get-Date
         $run = Invoke-ProcessWithTimeout -FilePath $gradlew -WorkingDirectory $RepoRoot `
-            -ArgumentList @(':app_v2:testStandardDebugUnitTest', '--tests', '*IconInventoryExportTest') `
+            -ArgumentList @(':app_v2:testStandardDebugUnitTest', '--tests', '*IconInventoryExportTest', '--rerun') `
             -TimeoutSeconds $TimeoutSeconds
         $testExit = if ($run.TimedOut) { 2 } else { $run.ExitCode }
         $timedOut = $run.TimedOut
@@ -373,6 +402,15 @@ if ($IncludeExportTest) {
     }
     elseif ($testExit -ne 0) {
         Add-Fail 'inventory-fresh' 'committed docs/icons/icon-inventory.json differs from the live app registries - run: pwsh -NoProfile -File scripts/quality/assert-icon-inventory-sync.ps1 -RegenerateInventory'
+    }
+    if (-not $timedOut) {
+        $counts = Get-ExportTestCount -Since $runStart
+        $exportCounts = " Export test run=$($counts.Run) skipped=$($counts.Skipped)."
+        # A green task over a test that did not run proves nothing; a red one is already a finding.
+        if ($testExit -eq 0 -and ($counts.Run -lt 1 -or $counts.Skipped -gt 0) -and $failures.Count -eq 0) {
+            Write-Host "assert-icon-inventory-sync: COULD NOT VERIFY (run=$($counts.Run) skipped=$($counts.Skipped) - IconInventoryExportTest did not run)" -ForegroundColor Yellow
+            exit 2
+        }
     }
 }
 else {
@@ -386,5 +424,5 @@ if ($failures.Count -gt 0) {
     exit 1
 }
 
-Write-Host "assert-icon-inventory-sync: PASS - $($expectedSvg.Count) vector svg(s) present, no orphans, legend fresh, locales in parity." -ForegroundColor Green
+Write-Host "assert-icon-inventory-sync: PASS - $($expectedSvg.Count) vector svg(s) present, no orphans, legend fresh, locales in parity.$exportCounts" -ForegroundColor Green
 exit 0

@@ -34,6 +34,10 @@
   verify"); independent lanes run on. Each child is given its device explicitly: nothing relies on
   single-device auto-detect.
 
+  S5223: outside -SetupOnly the run refuses to start while the release-scope gates are running on this
+  host, and marks itself as a device walk so the gates refuse to start beside it
+  (lib/host-load-guard.ps1). Setup may overlap the gates; the walk may not.
+
   Step 2's UI checklist (.claude/reference/spec-prerelease.md "UI checklist") cannot run inside this
   script: run -SetupOnly, apply it on each shard device through the Maestro MCP server, then run
   again with -SkipSetup and the same -DeviceIds.
@@ -44,8 +48,9 @@
     1 - content failure: a flow failed (runner/merge 3 - an advisory flow included; whether it
         blocks is the verdict's decision, step 4), a migration test failed (fam 1) or a self-test
         failed (1)
-    2 - could not verify: bad device roles, a setup stage failed, a runner or merge could not judge
-        (runner 1/2/4/5, merge 2/4), the migration or self-test could not run, or a branch never ran
+    2 - could not verify: bad device roles, the release-scope gates are running on this host, a setup
+        stage failed, a runner or merge could not judge (runner 1/2/4/5, merge 2/4), the migration or
+        self-test could not run, or a branch never ran
 
 .PARAMETER DeviceIds
   Shard emulator serials, one shard per id (comma-separated string accepted).
@@ -97,6 +102,7 @@ $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 . (Join-Path $PSScriptRoot 'lib/device-half-plan.ps1')
 . (Join-Path $PSScriptRoot 'lib/device-half-lanes.ps1')
+. (Join-Path $PSScriptRoot 'lib/host-load-guard.ps1')
 
 if (-not $OutDir) { $OutDir = Join-Path $RepoRoot 'temp/S0484' }
 if (-not $Stamp) { $Stamp = (Get-Date).ToString('yyyyMMdd_HHmmss') }
@@ -156,6 +162,7 @@ $summary = [ordered]@{
 
 function Complete-Half {
     param([int]$Code, [string]$Reason)
+    Clear-HostLoadMarker -Role 'device-walk'
     Write-StageTimings -Stages @($stages) -Path $timingsPath | Out-Null
     $summary.exitCode = $Code
     if ($Reason) { $summary['reason'] = $Reason }
@@ -177,6 +184,14 @@ try {
 if ($SetupOnly -and $SkipSetup) { Complete-Half -Code 2 -Reason '-SetupOnly and -SkipSetup exclude each other' }
 $summary.shards = @($roles.Shards | ForEach-Object { [ordered]@{ index = $_.Index; device = $_.DeviceId } })
 Write-Info ("ROLES shards: {0} | self-test: {1}" -f (($roles.Shards | ForEach-Object { "$($_.Index)=$($_.DeviceId)" }) -join ' '), $roles.SelfTestDeviceId) 'Cyan'
+if (-not $SetupOnly) {
+    # S5223: the walk is marked before the gates are looked for, so two starts cannot both pass.
+    Set-HostLoadMarker -Role 'device-walk' | Out-Null
+    $gates = Get-LiveHostLoadMarker -Role 'release-gates'
+    if ($gates) {
+        Complete-Half -Code 2 -Reason "the release-scope gates are running on this host (pid $($gates.pid)); let them finish, then start the device walk"
+    }
+}
 
 # ---------- 2. the lanes ----------
 # One call, so independent work overlaps instead of waiting at stage boundaries:

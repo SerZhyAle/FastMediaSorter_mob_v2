@@ -91,6 +91,16 @@ class ExchangeMessageTableConformanceTest {
     }
 
     @Test
+    fun `the sealed settings disclosure of item HB is held word for word in the three authored languages`() {
+        val block = headingBlock(contractFile(SETTINGS_STANDARD_SEALED).readLines(Charsets.UTF_8), "HB")
+        val texts = block.mapNotNull { DISCLOSURE_TEXT.find(it)?.destructured }
+            .associate { (language, text) -> language to text }
+        assertEquals(DISCLOSURE_LANGUAGES, texts.keys.toList())
+        val actual = locales.map { resources(it, STRINGS)["exchange_standard_settings_disclosure_sealed"] }
+        assertEquals(DISCLOSURE_LANGUAGES.map { texts.getValue(it) }, actual)
+    }
+
+    @Test
     fun `every administration reply code is held word for word and the codes match the enum`() {
         val lines = contractFile(REMOTE_ADMIN).readLines(Charsets.UTF_8)
         val start = lines.indexOfFirst { it.startsWith(REPLY_CODES_HEADING) }
@@ -171,8 +181,9 @@ class ExchangeMessageTableConformanceTest {
     }
 
     // An amendment file opens each item with a level-2 heading, `## EP [NEW] - ..`; the block runs to the next one.
+    // The sealed-settings amendment of 1.28 writes `## Item HB - ..`, the earlier ones `## EP [NEW] - ..`.
     private fun headingBlock(lines: List<String>, letter: String): List<String> {
-        val start = lines.indexOfFirst { it.startsWith("## $letter ") }
+        val start = lines.indexOfFirst { it.startsWith("## $letter ") || it.startsWith("## Item $letter ") }
         check(start >= 0) { "item $letter is not in the amendment" }
         val next = (start + 1 until lines.size).firstOrNull { lines[it].startsWith("## ") }
         return lines.subList(start, next ?: lines.size)
@@ -213,8 +224,8 @@ class ExchangeMessageTableConformanceTest {
         return lines.subList(start, next ?: lines.size)
     }
 
-    private fun resources(directory: String): Map<String, String> {
-        val file = File("src/main/res/$directory/strings_exchange.xml")
+    private fun resources(directory: String, fileName: String = STRINGS_EXCHANGE): Map<String, String> {
+        val file = File("src/main/res/$directory/$fileName")
         assertTrue("missing ${file.path}", file.isFile)
         val document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
         val nodes = document.getElementsByTagName("string")
@@ -241,10 +252,16 @@ class ExchangeMessageTableConformanceTest {
         const val README = "device-exchange/README.md"
         const val SETTINGS_STANDARD = "device-exchange/SETTINGS-STANDARD-2026-11-12.md"
         const val RECOMMENDATIONS_1112 = "device-exchange/RECOMMENDATIONS-2026-11-12.md"
+        const val SETTINGS_STANDARD_SEALED = "device-exchange/SETTINGS-STANDARD-SEALED-2026-12-02.md"
+        const val STRINGS = "strings.xml"
+        const val STRINGS_EXCHANGE = "strings_exchange.xml"
         val PLACED_ROWS = listOf(
             SETTINGS_STANDARD to listOf("EP"),
             RECOMMENDATIONS_1112 to listOf("EU", "EV", "FB"),
+            SETTINGS_STANDARD_SEALED to listOf("HB"),
         )
+        val DISCLOSURE_TEXT = Regex("""^\s*- \*\*(English|Русский|Українська):\*\* (.+)$""")
+        val DISCLOSURE_LANGUAGES = listOf("English", "Русский", "Українська")
         const val REMOTE_ADMIN = "device-exchange/REMOTE-ADMIN.md"
         const val REPLY_CODES_HEADING = "## administration-reply-codes"
         val NOT_IN_README = setOf(ExchangeMessage.Kind.PRODUCT, ExchangeMessage.Kind.BINDING)

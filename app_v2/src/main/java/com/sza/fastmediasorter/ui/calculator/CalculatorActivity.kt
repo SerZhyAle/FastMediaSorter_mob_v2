@@ -15,15 +15,21 @@ import com.sza.fastmediasorter.databinding.ActivityCalculatorBinding
 import com.sza.fastmediasorter.ui.calculator.helpers.CalculatorHistoryScaleManager
 import com.sza.fastmediasorter.ui.calculator.helpers.CalculatorInputManager
 import com.sza.fastmediasorter.ui.calculator.helpers.CalculatorSettings
+import com.sza.fastmediasorter.ui.common.export.ToolTextExportManager
+import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import timber.log.Timber
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class CalculatorActivity :
     BaseActivity<ActivityCalculatorBinding>(),
     CalculatorSettingsDialogFragment.Callbacks {
+
+    @Inject
+    lateinit var toolTextExport: ToolTextExportManager
 
     private lateinit var inputManager: CalculatorInputManager
 
@@ -56,6 +62,7 @@ class CalculatorActivity :
     // S4328: the "?" help action rides the support action bar; BaseActivity routes its click.
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_help_action, menu)
+        HelpToolbarEntryManager.tintHelpAction(binding.toolbar, menu)
         return true
     }
 
@@ -79,7 +86,7 @@ class CalculatorActivity :
             finishWithResult()
             true
         }
-        inputManager = CalculatorInputManager(binding, this, ::showCalculatorSettings).also {
+        inputManager = CalculatorInputManager(binding, this, ::showCalculatorSettings, ::exportHistory).also {
             it.bind()
             // A restored calculation outranks the intent's initial input: the intent is re-delivered on every
             // recreate, so applying it again would wipe what the user was in the middle of typing.
@@ -114,6 +121,10 @@ class CalculatorActivity :
         if (enabled && ::inputManager.isInitialized) {
             inputManager.render()
         }
+    }
+
+    private fun exportHistory(history: String) {
+        toolTextExport.export(history, EXPORT_LABEL, R.string.calculator_history_save_failed)
     }
 
     private fun showCalculatorSettings() {
@@ -161,6 +172,7 @@ class CalculatorActivity :
     }
 
     companion object {
+        private const val EXPORT_LABEL = "calculator"
         private const val EXTRA_FROM_WIDGET = "extra_from_widget"
         private const val EXTRA_INITIAL_INPUT = "extra_initial_input"
         private const val EXTRA_RETURN_RESULT = "extra_return_result"

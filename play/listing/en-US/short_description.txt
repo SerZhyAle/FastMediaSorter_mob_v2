@@ -1,1 +1,1 @@
-Android device shell: home screen, media player, live TV, full file manager
+Home screen launcher, media player, radio and TV streams, full file manager

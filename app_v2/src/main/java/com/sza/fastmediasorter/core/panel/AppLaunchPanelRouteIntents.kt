@@ -22,6 +22,7 @@ import com.sza.fastmediasorter.ui.notes.NotesActivity
 import com.sza.fastmediasorter.ui.player.standalone.PhotoVideoStandaloneActivity
 import com.sza.fastmediasorter.ui.scheduledops.ScheduledOperationsActivity
 import com.sza.fastmediasorter.ui.settings.SettingsActivity
+import com.sza.fastmediasorter.ui.settings.ticket.TicketComposerActivity
 import com.sza.fastmediasorter.ui.sos.SosActivity
 import com.sza.fastmediasorter.ui.stopwatch.StopwatchActivity
 import com.sza.fastmediasorter.ui.streams.StreamsActivity
@@ -93,9 +94,7 @@ object AppLaunchPanelRouteIntents {
         SystemInfoActivity.createIntent(context).withPanelFlags()
 
     fun systemInfoSettings(context: Context): Intent =
-        Intent(context, SettingsActivity::class.java)
-            .putExtra(SettingsActivity.EXTRA_INITIAL_TAB, SettingsActivity.TAB_OPERATIONS)
-            .withPanelFlags()
+        SettingsActivity.openProgramsSectionIntent(context).withPanelFlags()
 
     // S2922: Tourist dashboard subprogram.
     fun touristInfo(context: Context): Intent =
@@ -123,6 +122,9 @@ object AppLaunchPanelRouteIntents {
         Intent(context, SettingsActivity::class.java)
             .putExtra(SettingsActivity.EXTRA_INITIAL_TAB, SettingsActivity.TAB_OPERATIONS)
             .withPanelFlags()
+
+    fun ticketComposer(context: Context): Intent =
+        TicketComposerActivity.createIntent(context).withPanelFlags()
 
     // S1883: the same host window the settings button and the programs entry open, so all four
     // surfaces are one behaviour rather than several that resemble each other.

@@ -73,7 +73,7 @@ class LocalizeFdSecContainerUseCaseTest {
     @Test
     fun `a cloud download found under the provider's own name is still used`() = runTest {
         val target = File(folder.root, "source")
-        coEvery { cloud.downloadToPublic(any(), any(), any(), any()) } answers {
+        coEvery { cloud.downloadToPublic(any(), any(), any(), progressCallback = any()) } answers {
             File(secondArg<String>(), "holiday.fd-sec").writeBytes(ByteArray(CONTAINER_BYTES))
             true
         }

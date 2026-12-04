@@ -14,6 +14,7 @@ import com.sza.fastmediasorter.domain.model.StreamingCacheCleanupMode
 import com.sza.fastmediasorter.domain.repository.StreamingCacheRepository
 import com.sza.fastmediasorter.ui.common.dialog.AppDialog
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
+import com.sza.fastmediasorter.ui.settings.SettingsOptionLabels
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.util.showBoundTo
 import kotlinx.coroutines.launch
@@ -67,11 +68,8 @@ class GeneralSettingsPrefetchHelper(
         }
     }
 
-    private fun prefetchCacheLabel(m: PrefetchCacheMultiplier): String = when (m) {
-        PrefetchCacheMultiplier.LESS -> fragment.getString(R.string.pref_prefetch_cache_less)
-        PrefetchCacheMultiplier.AUTO -> fragment.getString(R.string.pref_prefetch_cache_auto)
-        PrefetchCacheMultiplier.MORE -> fragment.getString(R.string.pref_prefetch_cache_more)
-    }
+    private fun prefetchCacheLabel(m: PrefetchCacheMultiplier): String =
+        fragment.getString(SettingsOptionLabels.prefetchCacheLabel(m))
 
     // ── Cleanup mode dropdown ─────────────────────────────────────────────────
 
@@ -87,15 +85,12 @@ class GeneralSettingsPrefetchHelper(
         }
     }
 
-    private fun cleanupModeLabel(m: StreamingCacheCleanupMode): String = when (m) {
-        StreamingCacheCleanupMode.ASK -> fragment.getString(R.string.pref_streaming_cleanup_ask)
-        StreamingCacheCleanupMode.AUTO_DELETE -> fragment.getString(R.string.pref_streaming_cleanup_auto_delete)
-        StreamingCacheCleanupMode.AUTO_KEEP -> fragment.getString(R.string.pref_streaming_cleanup_auto_keep)
-    }
+    private fun cleanupModeLabel(m: StreamingCacheCleanupMode): String =
+        fragment.getString(SettingsOptionLabels.streamingCleanupLabel(m))
 
     // ── TTL dropdown ──────────────────────────────────────────────────────────
 
-    private val ttlOptions = listOf(0, 1, 3, 7, 30)
+    private val ttlOptions = SettingsOptionLabels.streamingTtl.map { it.first }
 
     private fun setupTtlDropdown() {
         val labels = ttlOptions.map { ttlLabel(it) }
@@ -109,14 +104,11 @@ class GeneralSettingsPrefetchHelper(
         }
     }
 
-    private fun ttlLabel(days: Int): String = when (days) {
-        0 -> fragment.getString(R.string.pref_streaming_ttl_off)
-        1 -> fragment.getString(R.string.pref_streaming_ttl_1d)
-        3 -> fragment.getString(R.string.pref_streaming_ttl_3d)
-        7 -> fragment.getString(R.string.pref_streaming_ttl_7d)
-        30 -> fragment.getString(R.string.pref_streaming_ttl_30d)
-        else -> "$days d"
-    }
+    // A stored retention outside the offered set (imported settings) still reads as a number of days.
+    private fun ttlLabel(days: Int): String =
+        SettingsOptionLabels.streamingTtl.firstOrNull { it.first == days }
+            ?.let { fragment.getString(it.second) }
+            ?: "$days d"
 
     // ── Clear streaming cache button ───────────────────────────────────────────
 

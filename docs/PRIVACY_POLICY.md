@@ -1,9 +1,10 @@
 ---
 layout: doc
 title: "Privacy Policy for Fast Media Sorter & Organizer"
+description: "How Fast Media Sorter & Organizer handles your data: what it reads on the device, network and cloud access, the permissions it asks for and this website."
 permalink: /docs/PRIVACY_POLICY.html
 ---
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.12.03 00:45</sub>
 
 # Privacy Policy for Fast Media Sorter & Organizer {#privacy-policy-for-fastmediasorter}
 
@@ -11,7 +12,7 @@ permalink: /docs/PRIVACY_POLICY.html
 
 ## Overview
 
-Fast Media Sorter & Organizer is a media manager and slideshow application for local, network, and cloud storage. We are committed to protecting your privacy and operating transparently.
+Fast Media Sorter & Organizer is an Android launcher, media player and file manager for local, network and cloud storage. We are committed to protecting your privacy and operating transparently.
 
 ## Data Collection and Storage
 
@@ -250,6 +251,7 @@ This section applies when you connect your own devices to each other, the way yo
 - Exchange server: only the one you connected to, only to connect your own devices - see "Exchange Between Your Devices"
 - External IP check: only after you ask for it, the Network Monitor contacts a third-party IP-echo service that can see your request address; the result is shown on screen and is not automatically saved
 - On-device translation, in editions that offer it: turning on Enable Translation downloads the Translation Module extension once, and picking a new target language downloads that language's model from Google's ML Kit servers. The download carries none of the text you translate; recognized text, PDF pages and EPUB chapters are then translated on the phone and are not sent anywhere
+- Text recognition language models, in editions that offer recognition: a model downloads only when you choose to download a language in Extensions, from GitHub (the tesseract-ocr project), which sees your request address and the model file name. Images, recognized text and file names are never sent; recognition runs on the phone
 - No telemetry, analytics, or tracking servers
 - All operations are user-initiated  
 
@@ -270,16 +272,24 @@ Your build may show fewer of these than the list: a permission appears only when
 ### Network
 
 - `ACCESS_LOCAL_NETWORK`: Optional. Reach SMB, SFTP, FTP and DLNA servers on your own network, and find them by looking for devices on it. Android introduces this permission in a release later than any shipped today, so no current Android version asks you for it
+- `BLUETOOTH_CONNECT`: Optional. Android 12 and newer, in the editions that have the Network Monitor. Shows the Bluetooth adapter state and which paired devices are connected, in the Network Monitor and in the launcher's status area. The app does not search for new devices, and nothing is stored or sent. Denying it hides the connected-device count.
+- `NEARBY_WIFI_DEVICES`: Optional. Android 13 and newer, in the editions that have the Network Monitor. Shows the details of the Wi-Fi network you are connected to, in the Network Monitor. The details are read on the device and never leave it - nothing is stored or sent.
 
 ### Camera, microphone and location
 
 - `CAMERA`: Optional. Shoot photos and video inside the app, recognize text, scan a companion QR code, and send live video as a broadcast. In the editions that offer it the app also declares `FOREGROUND_SERVICE_CAMERA`, so that a camera broadcast you started keeps running after you leave the app or turn the screen off, until you press Stop; the app shows a notification with that button and Android shows its camera indicator the whole time
 - `RECORD_AUDIO`: Optional. Record voice notes and the sound in a screen recording, and send live sound as a broadcast
-- `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`: Optional. Five features read it. It writes coordinates into the photos and videos you shoot in the app; on the launcher desktop, it gives the compass, speed and chart gadgets your speed and altitude while one of those tiles is on screen; also on the desktop, the map gadgets draw the map around you; and the Network Monitor can record a GNSS track only while its Satellites screen is open and you turned on the separate track setting. The fifth is the name of the Wi-Fi network you are connected to, shown in the Monitor's Wi-Fi section: Android treats that name as location data and hides it from every app without this permission, so the row says why instead of showing it. Position is never read in the background. All of it stays on this device except the map gadgets: to draw the map they ask an online map service for a picture of your area, and ask Android for the name of the place. Nothing else is sent anywhere unless you explicitly share a track file, and none of it goes to a server of ours - we have none. Denying it leaves captures without coordinates and those tiles idle with a message saying so
+- `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`: Optional. Five features read it. It writes coordinates into the photos you shoot in the app, only while you have switched geotagging on; on the launcher desktop, it gives the compass, speed and chart gadgets your speed and altitude while one of those tiles is on screen; also on the desktop, the map gadgets draw the map around you; and the Network Monitor can record a GNSS track only while its Satellites screen is open and you turned on the separate track setting. The fifth is the name of the Wi-Fi network you are connected to, shown in the Monitor's Wi-Fi section: Android treats that name as location data and hides it from every app without this permission, so the row says why instead of showing it. Position is never read in the background. All of it stays on this device except the map gadgets: to draw the map they ask an online map service for a picture of your area, and ask Android for the name of the place. Nothing else is sent anywhere unless you explicitly share a track file, and none of it goes to a server of ours - we have none. Denying it leaves captures without coordinates and those tiles idle with a message saying so
 
 ### Notifications
 
 - `POST_NOTIFICATIONS`: Optional. Show playback, transfer, recording and live broadcast progress, and the notification that carries their stop control (Android 13+). On the watch it also keeps a running stopwatch visible on the watch face and in recent apps; the watch asks for it when you first start the stopwatch, and denying it leaves the stopwatch working without that indicator
+
+### Watch and VR headset
+
+- `BODY_SENSORS` / `health.READ_HEART_RATE`: Optional. Present only in the sideload watch build. Measure your heart rate on the watch while the heart-rate screen is open - never in the background. Readings are kept on the watch only, in the app's own storage, capped at the 500 newest; they are not sent to the phone or anywhere else, and uninstalling the app deletes them
+- `USE_FULL_SCREEN_INTENT`: Present only in the sideload watch build. Lets a listening request you sent from your phone open its screen on the watch by itself, so the microphone can start without a tap; the store build waits for you to press Allow instead
+- `HAND_TRACKING`: Optional. Present only in the VR edition. Lets you point and pinch with your hands instead of the controllers inside the headset view; the headset turns your hands into pointer input, and the app uses it only for that - nothing is stored or sent
 
 ### System
 
@@ -343,7 +353,7 @@ You have full control over your data:
 - Backup is a JSON file you create on demand in Settings -> Backup
 - You choose where it goes: a local file on your device, or your own Google Drive (folder My Drive / Fast Media Sorter & Organizer)
 - The Google Drive copy is uploaded only when you start it; there is no automatic cloud sync
-- The backup holds your settings and resources, including network passwords, SSH private keys, the default network password and saved website sign-ins (cookies), stored in plain text - keep the file private and do not share it
+- The backup holds your settings and resources with their server addresses and logins. It holds no network passwords, SSH private keys, default network password, saved website sign-ins (cookies) or source PINs - you enter them again after a restore
 - Restore it on the same or a new device from the same screen
 - The backup never reaches the developer
 - A contact you pinned on the launcher is saved on the device with its name, phone number and messenger identifier, as part of the launcher data. That copy travels with your own backup file, with Android's own backup and device transfer when you have them switched on in the phone settings, and with the settings transfer between your devices. None of it is sent to the developer or to any third party

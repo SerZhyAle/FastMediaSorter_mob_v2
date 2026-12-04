@@ -297,7 +297,6 @@ class AppStartupInitializer @Inject constructor(
      */
     suspend fun observeLanguageChanges() {
         LocaleHelper.languageRevision.drop(1).collectLatest { revision ->
-            Timber.d("S4702: language revision $revision -> renaming virtual resources")
             renameVirtualResources()
         }
     }

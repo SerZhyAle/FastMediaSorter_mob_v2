@@ -83,6 +83,16 @@ private class AudioNowPlayingGadgetView(
      */
     private var shownArtwork: Any? = null
 
+    /**
+     * S5011: what the state wants shown, kept apart from what the cell has room for. Only the visibility
+     * written by [syncArtwork] and [syncArtist] combines the two, so a render never undoes a fit and a fit
+     * never forgets that a session published no cover or no artist.
+     */
+    private var artworkWanted = false
+    private var artistWanted = false
+    private var artworkFits = true
+    private var artistFits = true
+
     init {
         binding.nowPlayingBody.setOnClickListener {
             openPlayingApp()
@@ -99,6 +109,59 @@ private class AudioNowPlayingGadgetView(
         binding.nowPlayingGrantAccess.setOnClickListener {
             showAccessDisclosure()
         }
+    }
+
+    /**
+     * Decides what the cell can hold before the children are measured, so the pass that measures them
+     * already sees the result. The grid measures a gadget exactly (ADR-9), so the spec carries the size.
+     */
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        applyFit(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    /**
+     * S5011: a 2x1 phone cell is about 129 x 60dp inside its padding, which cannot hold the cover, a title,
+     * an artist and three 40dp buttons: the buttons were clipped to their middle one. Whatever the transport
+     * row needs it keeps; the artwork and then the artist line give way, in [NowPlayingFit]'s order.
+     */
+    private fun applyFit(widthPx: Int, heightPx: Int) {
+        // Before the first measure there is no size to judge; the wants are still applied, so a render that
+        // lands ahead of the first layout is not left hidden until the next one.
+        if (widthPx > 0 && heightPx > 0) {
+            judgeFit(widthPx, heightPx)
+        }
+        syncArtwork()
+        syncArtist()
+    }
+
+    private fun judgeFit(widthPx: Int, heightPx: Int) {
+        val paddingVertical = resources.getDimensionPixelSize(R.dimen.launcher_now_playing_padding_vertical)
+        val paddingHorizontal = resources.getDimensionPixelSize(R.dimen.margin_small)
+        val actionSize = resources.getDimensionPixelSize(R.dimen.launcher_gadget_action_size)
+        val contentWidth = widthPx - 2 * paddingHorizontal
+        val contentHeight = heightPx - 2 * paddingVertical
+        val controlsShown = binding.nowPlayingControls.isVisible
+        val bottomRowShown = controlsShown || binding.nowPlayingGrantAccess.isVisible
+
+        artworkFits = !controlsShown ||
+            NowPlayingFit.artworkFits(contentWidth, contentHeight, paddingHorizontal, TRANSPORT_BUTTONS * actionSize)
+        artistFits = !bottomRowShown || NowPlayingFit.artistFits(
+            contentHeight,
+            binding.nowPlayingTitle.lineHeight,
+            binding.nowPlayingArtist.lineHeight,
+            actionSize,
+        )
+    }
+
+    private fun refit() = applyFit(width, height)
+
+    private fun syncArtwork() {
+        binding.nowPlayingArtwork.isVisible = artworkWanted && artworkFits
+    }
+
+    private fun syncArtist() {
+        binding.nowPlayingArtist.isVisible = artistWanted && artistFits
     }
 
     /**
@@ -170,7 +233,7 @@ private class AudioNowPlayingGadgetView(
         } else {
             context.getString(R.string.widget_audio_now_playing_label)
         }
-        binding.nowPlayingArtist.isVisible = state.active && state.artist.isNotBlank()
+        artistWanted = state.active && state.artist.isNotBlank()
         binding.nowPlayingArtist.text = state.artist
         openIntent = state.openIntent
         renderArtwork(state)
@@ -183,6 +246,7 @@ private class AudioNowPlayingGadgetView(
         // by one row and cannot hold both. So it appears exactly when the gadget has nothing to show and
         // the access that could give it something is off - the moment the missing capability is visible.
         binding.nowPlayingGrantAccess.isVisible = !accessGranted && !state.canControl
+        refit()
     }
 
     /**
@@ -227,24 +291,30 @@ private class AudioNowPlayingGadgetView(
         val artwork = state.artwork
         if (artwork != null) {
             binding.nowPlayingArtwork.setImageBitmap(artwork)
-            binding.nowPlayingArtwork.isVisible = true
+            artworkWanted = true
+            syncArtwork()
             return
         }
         val icon = state.sourcePackage?.let { packageName ->
             runCatching { context.packageManager.getApplicationIcon(packageName) }.getOrNull()
         }
         binding.nowPlayingArtwork.setImageDrawable(icon)
-        binding.nowPlayingArtwork.isVisible = icon != null
+        artworkWanted = icon != null
+        syncArtwork()
     }
 
     private fun send(command: NowPlayingCommand) {
         if (!resolve(NotificationAccessState.isEnabled(context)).first.send(command)) {
             binding.nowPlayingControls.isVisible = false
+            refit()
         }
     }
 
     private companion object {
         /** Slow on purpose - a title change is not worth a tighter loop on the home screen. */
         const val REFRESH_INTERVAL_MS = 2_000L
+
+        /** Previous, play/pause and next - the width the transport row needs side by side. */
+        const val TRANSPORT_BUTTONS = 3
     }
 }

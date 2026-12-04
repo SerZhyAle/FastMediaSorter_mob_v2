@@ -7,7 +7,6 @@
 <meta name="color-scheme" content="light dark">
 <title>Help - Welcome wizard</title>
 <link rel="stylesheet" href="../help.css">
-<link rel="icon" type="image/png" href="../img/product-mark.png">
 </head>
 <body class="help">
 <main class="container">
@@ -15,8 +14,10 @@
 <a href="index.html">Help index</a><span class="sep" aria-hidden="true">/</span><span>Welcome wizard</span>
 </nav>
 <header class="hero">
-<img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter">
+<div class="title-line">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../img/product-mark-dark.png"><img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter &amp; Organizer"></picture>
 <h1>Welcome wizard</h1>
+</div>
 </header>
 <h2>What this is for</h2>
 <p class="lead">The welcome wizard runs on first launch and walks you through language, theme, device profile, network sources, capabilities, permissions and the default player. You can open it again from Settings.</p>
@@ -101,19 +102,19 @@
 </details>
 <h3>Network resources</h3>
 <details class="el" id="smb">
-<summary><span class="mk">10</span><span><span class="name">Local network (Ethernet) SMB</span><span class="one">Turns on shared folders on your local network.</span></span></summary>
+<summary><span class="mk">10</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10,4H4C2.9,4 2,4.9 2,6L2,18C2,19.1 2.9,20 4,20H20C21.1,20 22,19.1 22,18V8C22,6.9 21.1,6 20,6H12L10,4ZM7,16a2,2 0,1,0 4,0a2,2 0,1,0 -4,0ZM11.5,12a2,2 0,1,0 4,0a2,2 0,1,0 -4,0ZM16,16a2,2 0,1,0 4,0a2,2 0,1,0 -4,0ZM10.993,15.232L12.503,13.889L11.507,12.768L9.997,14.111ZM14.497,13.889L16.007,15.232L17.003,14.111L15.493,12.768Z" fill="currentColor" fill-rule="evenodd"/></svg>Local network (Ethernet) SMB</span><span class="one">Turns on shared folders on your local network.</span></span></summary>
 <div class="full">
 <p>For example a shared folder on a Windows PC, a NAS such as Synology or QNAP, or a USB disk plugged into your router.</p>
 </div>
 </details>
 <details class="el" id="ftp">
-<summary><span class="mk">11</span><span><span class="name">Computer on the internet (S)FTP</span><span class="one">Turns on servers reached over FTP and SFTP.</span></span></summary>
+<summary><span class="mk">11</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2zm2 5c1.1 0 2 .9 2 2v1h1v4h-6v-4h1v-1c0-1.1.9-2 2-2zm-1 3v-1c0-.55.45-1 1-1s1 .45 1 1v1h-2z" fill="currentColor"/></svg>Computer on the internet (S)FTP</span><span class="one">Turns on servers reached over FTP and SFTP.</span></span></summary>
 <div class="full">
 <p>For example a hosting account over FTP, your own home server over SFTP, or a camera that uploads photos to an FTP folder.</p>
 </div>
 </details>
 <details class="el" id="cloud">
-<summary><span class="mk">12</span><span><span class="name">In cloud resources</span><span class="one">Turns on cloud storage: Google Drive, OneDrive and Dropbox.</span></span></summary>
+<summary><span class="mk">12</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) scale(0.917 0.917) translate(-12 -12)"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.36 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z" fill="currentColor"/></g></svg>In cloud resources</span><span class="one">Turns on cloud storage: Google Drive, OneDrive and Dropbox.</span></span></summary>
 <div class="full">
 <p>For example, sign in to Google Drive once and browse your photo backup like any other folder. The row is hidden in editions without cloud support.</p>
 </div>
@@ -125,62 +126,62 @@
 </div>
 </details>
 <details class="el" id="exchange-portal">
-<summary><span class="mk">14</span><span><span class="name">Media exchange between devices</span><span class="one">Opens the guide to exchanging media between devices.</span></span></summary>
+<summary><span class="mk">14</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.99,11L3,15l3.99,4v-3H14v-2H6.99v-3zM21,9l-3.99,-4v3H10v2h7.01v3L21,9z" fill="currentColor"/></svg>Media exchange between devices</span><span class="one">Opens the guide to exchanging media between devices.</span></span></summary>
 <div class="full">
 <p>Read it when you want to move files between your own devices.</p>
 </div>
 </details>
 <h3>What should the app do?</h3>
 <details class="el" id="file-manager">
-<summary><span class="mk">15</span><span><span class="name">Allow All Files mode</span><span class="one">Allows the All Files mode.</span></span></summary>
+<summary><span class="mk">15</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10,4H4c-1.1,0 -1.99,0.9 -1.99,2L2,18c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V8c0,-1.1 -0.9,-2 -2,-2h-8l-2,-2z" fill="currentColor"/></svg>Allow All Files mode</span><span class="one">Allows the All Files mode.</span></span></summary>
 <div class="full">
 <p>This switch only permits the mode, so you still turn it on for each resource.</p>
 </div>
 </details>
 <details class="el" id="audio">
-<summary><span class="mk">16</span><span><span class="name">Audio</span><span class="one">Turns on music and audio.</span></span></summary>
+<summary><span class="mk">16</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12,3v9.28c-0.47,-0.17 -0.97,-0.28 -1.5,-0.28C8.01,12 6,14.01 6,16.5S8.01,21 10.5,21c2.31,0 4.2,-1.75 4.45,-4H15V6h4V3h-7z" fill="currentColor"/></svg>Audio</span><span class="one">Turns on music and audio.</span></span></summary>
 <div class="full">
 <p>Play music and audio, and sort tracks into folders.</p>
 </div>
 </details>
 <details class="el" id="video">
-<summary><span class="mk">17</span><span><span class="name">Video</span><span class="one">Turns on video.</span></span></summary>
+<summary><span class="mk">17</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17,10.5V7c0,-0.55 -0.45,-1 -1,-1H4c-0.55,0 -1,0.45 -1,1v10c0,0.55 0.45,1 1,1h12c0.55,0 1,-0.45 1,-1v-3.5l4,4v-11l-4,4z" fill="currentColor"/></svg>Video</span><span class="one">Turns on video.</span></span></summary>
 <div class="full">
 <p>Play videos and sort clips with the built-in player.</p>
 </div>
 </details>
 <details class="el" id="documents">
-<summary><span class="mk">18</span><span><span class="name">Documents</span><span class="one">Turns on documents.</span></span></summary>
+<summary><span class="mk">18</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18,2H6C4.9,2 4,2.9 4,4v16c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V4C20,2.9 19.1,2 18,2zM18,20H6V4h2v8l2.5,-1.5L13,12V4h5V20z" fill="currentColor"/></svg>Documents</span><span class="one">Turns on documents.</span></span></summary>
 <div class="full">
 <p>Open PDF, text, e-books and office files.</p>
 </div>
 </details>
 <details class="el" id="ocr">
-<summary><span class="mk">19</span><span><span class="name">Text recognition (OCR)</span><span class="one">Turns on text recognition for images and scans.</span></span></summary>
+<summary><span class="mk">19</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5,9h3c0.6,0 1,0.5 1,1v4c0,0.5 -0.4,1 -1,1h-3c-0.6,0 -1,-0.5 -1,-1v-4c0,-0.5 0.4,-1 1,-1zM5,10.5v3h2v-3zM13.5,9h-3c-0.6,0 -1,0.5 -1,1v4c0,0.5 0.4,1 1,1h3c0.6,0 1,-0.5 1,-1v-0.5h-3.5v-3h3.5V10c0,-0.5 -0.4,-1 -1,-1zM15.5,9v6h1.5v-2h1.1l1.4,2h1.7l-1.5,-2.1c0.5,-0.2 0.8,-0.7 0.8,-1.2V10c0,-0.6 -0.5,-1 -1,-1zM17,10.5h2v1h-2z" fill="currentColor" fill-rule="evenodd"/></svg>Text recognition (OCR)</span><span class="one">Turns on text recognition for images and scans.</span></span></summary>
 <div class="full">
 <p>Recognize text and copy it. The recognition pack downloads right on this page, with progress shown under the row, and the feature turns on once the download has succeeded.</p>
 </div>
 </details>
 <details class="el" id="translation">
-<summary><span class="mk">20</span><span><span class="name">Translation</span><span class="one">Turns on translation of recognized and selected text.</span></span></summary>
+<summary><span class="mk">20</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12.87,15.07l-2.54,-2.51 0.03,-0.03c1.74,-1.94 2.98,-4.17 3.71,-6.53L17,6L17,4h-7L10,2L8,2v2L1,4v1.99h11.17C11.5,7.92 10.44,9.75 9,11.35 8.07,10.32 7.3,9.19 6.69,8h-2c0.73,1.63 1.73,3.17 2.98,4.56l-5.09,5.02L4,19l5,-5 3.11,3.11 0.76,-2.04zM18.5,10h-2L12,22h2l1.12,-3h4.75L21,22h2l-4.5,-12zM15.88,17l1.62,-4.33L19.12,17h-3.24z" fill="currentColor"/></svg>Translation</span><span class="one">Turns on translation of recognized and selected text.</span></span></summary>
 <div class="full">
 <p>Works offline. The translation pack downloads right on this page, and the feature turns on once the download has succeeded.</p>
 </div>
 </details>
 <details class="el" id="streams">
-<summary><span class="mk">21</span><span><span class="name">Streams</span><span class="one">Turns on internet streams.</span></span></summary>
+<summary><span class="mk">21</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M21,6h-7.59l3.29,-3.29L16,2l-4,4 -4,-4 -0.71,0.71L10.59,6H3c-1.1,0 -2,0.89 -2,2v12c0,1.1 0.9,2 2,2h18c1.1,0 2,-0.9 2,-2V8c0,-1.11 -0.9,-2 -2,-2zM21,20H3V8h18v12zM9,10v8l7,-4z" fill="currentColor"/></svg>Streams</span><span class="one">Turns on internet streams.</span></span></summary>
 <div class="full">
 <p>Play internet streams and import the built-in catalog. The catalog is imported right on this page, with progress shown under the row.</p>
 </div>
 </details>
 <details class="el" id="statistics">
-<summary><span class="mk">22</span><span><span class="name">Statistics collection</span><span class="one">Turns on usage statistics.</span></span></summary>
+<summary><span class="mk">22</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M13,3c-4.97,0 -9,4.03 -9,9H1l3.89,3.89 0.07,0.14L9,12H6c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.93,0 -3.68,-0.79 -4.94,-2.06l-1.42,1.42C8.27,19.99 10.51,21 13,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9zm-1,5v5l4.28,2.54 0.72,-1.21 -3.5,-2.08V8H12z" fill="currentColor"/></svg>Statistics collection</span><span class="one">Turns on usage statistics.</span></span></summary>
 <div class="full">
 <p>They are collected on your device and nothing is sent automatically.</p>
 </div>
 </details>
 <details class="el" id="gestures">
-<summary><span class="mk">23</span><span><span class="name">Enable gestures</span><span class="one">Turns on swipes from the left edge of the screen.</span></span></summary>
+<summary><span class="mk">23</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) translate(-12.3 -13.5)"><path d="M9,11.24V7.5C9,6.12 10.12,5 11.5,5S14,6.12 14,7.5v3.74c1.21,-0.81 2,-2.18 2,-3.74C16,5.01 13.99,3 11.5,3S7,5.01 7,7.5c0,1.56 0.79,2.93 2,3.74zM18.84,15.87l-4.54,-2.26c-0.17,-0.07 -0.35,-0.11 -0.54,-0.11H13v-6C13,6.67 12.33,6 11.5,6S10,6.67 10,7.5v10.74l-3.43,-0.72c-0.08,-0.01 -0.15,-0.03 -0.24,-0.03 -0.31,0 -0.59,0.13 -0.79,0.33l-0.79,0.8 4.94,4.94c0.27,0.27 0.65,0.44 1.06,0.44h6.79c0.75,0 1.33,-0.55 1.44,-1.28l0.75,-5.27c0.01,-0.07 0.02,-0.14 0.02,-0.2 0,-0.62 -0.38,-1.16 -0.92,-1.4z" fill="currentColor"/></g></svg>Enable gestures</span><span class="one">Turns on swipes from the left edge of the screen.</span></span></summary>
 <div class="full">
 <p>The swipes open the menu and take a screenshot, normal or silent. Android may ask for the Display over other apps permission first.</p>
 </div>
@@ -247,7 +248,7 @@
 <li><a href="index.html"><b>Help index</b></a></li>
 </ul>
 <footer class="help-foot">
-<span>Fast Media Sorter, 2026-11-24</span>
+<span>Fast Media Sorter &amp; Organizer</span>
 <a href="index.html">Help index</a>
 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">Ask a question or report a problem</a>
 </footer>

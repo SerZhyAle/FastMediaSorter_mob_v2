@@ -20,6 +20,7 @@ import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.domain.model.SyntheticResourceIds
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSessions
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.streams.StreamAddressSchemes
 import com.sza.fastmediasorter.domain.usecase.FavoritesUseCase
 import com.sza.fastmediasorter.domain.usecase.GetMediaFilesUseCase
 import com.sza.fastmediasorter.domain.usecase.GetResourcesUseCase
@@ -93,10 +94,15 @@ internal fun describeMediaFileForLog(file: MediaFile): String =
         ?: runCatching { file.name }.getOrNull()
         ?: "<unknown>"
 
+// The ViewModel keeps ownership of state and launch arguments; each one arrives as its own parameter
+// so this loader never reaches back into the ViewModel.
+@Suppress("LongParameterList")
 class PlayerMediaFilesLoader(
     private val context: Context,
     private val scope: CoroutineScope,
     private val resourceId: Long,
+    // Suspends until the source's PIN is entered; nothing of the source may be read before it returns.
+    private val awaitSourceAccess: suspend (MediaResource) -> Unit,
     private val initialFilePath: String?,
     private val initialIndex: Int,
     private val skipAvailabilityCheck: Boolean,
@@ -176,7 +182,6 @@ class PlayerMediaFilesLoader(
                             enableOcr = settings.enableOcr,
                             enableGoogleLens = isShareTargetEnabled("lens", settings),
                             slideShowInterval = settings.slideshowInterval * 1000L,
-                            slideshowMusicUri = settings.slideshowMusicUri,
                             slideshowMusicResourceId = settings.slideshowMusicResourceId,
                             enableSlideshowBackgroundMusic = settings.enableSlideshowBackgroundMusic,
                             playToEndInSlideshow = settings.playToEndInSlideshow,
@@ -244,6 +249,8 @@ class PlayerMediaFilesLoader(
                     return@launch
                 }
 
+                awaitSourceAccess(resource)
+
                 // S0189: short-circuit for staged text notes. The newly-created note lives in the local
                 // Downloads/FastMediaSorter/notes staging directory while its target resource is a
                 // network/cloud source (SMB/FTP/SFTP/Cloud). Running the resource's scanner over the
@@ -305,10 +312,9 @@ class PlayerMediaFilesLoader(
                 // synthetic resource id), play it directly as a one-item list instead of running a
                 // file scanner over a non-filesystem path. determineResourceType() then classifies the
                 // scheme to a stream ResourceType and routes it to the stream playback helper.
-                val streamPath = initialFilePath?.takeIf {
-                    it.startsWith("http://") || it.startsWith("https://") || it.startsWith("rtsp://")
-                }
+                val streamPath = initialFilePath?.takeIf(StreamAddressSchemes::isStream)
                 if (streamPath != null) {
+                    Timber.d("S4905: stream launch by supplied address")
                     // S0590: show the human-readable channel name (from the stream list) as the
                     // player title instead of the raw URL segment. Resolved by URL so it works for
                     // any launch path; null title falls back to the URL-derived name downstream.
@@ -356,9 +362,7 @@ class PlayerMediaFilesLoader(
                             title = entity.title.takeIf { it.isNotBlank() },
                         )
                     }
-                    val targetUrl = currentFilePath?.takeIf {
-                        it.startsWith("http://") || it.startsWith("https://") || it.startsWith("rtsp://")
-                    } ?: streamPath
+                    val targetUrl = currentFilePath?.takeIf(StreamAddressSchemes::isStream) ?: streamPath
                     // A tap may launch a temporary loopback URL; the catalog keeps the original row address.
                     val storedTargetUrl = BroadcastPlaybackSessions.forUrl(targetUrl)?.source?.url ?: targetUrl
                     val targetIndex = catalogFiles.indexOfFirst { it.path == storedTargetUrl }

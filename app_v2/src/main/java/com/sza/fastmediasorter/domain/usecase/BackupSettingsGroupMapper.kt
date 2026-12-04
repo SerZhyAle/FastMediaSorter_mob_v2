@@ -81,7 +81,8 @@ internal object BackupSettingsGroupMapper {
             wallpaperAnimationSpeed = launcher.wallpaperAnimationSpeed,
             wallpaperParticleDensity = launcher.wallpaperParticleDensity,
             showScreenNumber = launcher.showScreenNumber,
-            taskbarRows = launcher.taskbarRows
+            taskbarRows = launcher.taskbarRows,
+            keepScreenOnWhileCharging = launcher.keepScreenOnWhileCharging
         )
     }
 
@@ -317,7 +318,9 @@ internal object BackupSettingsGroupMapper {
                         AppSettings.MIN_LAUNCHER_TASKBAR_ROWS,
                         AppSettings.MAX_LAUNCHER_TASKBAR_ROWS
                     )
-                    ?: current.taskbarRows
+                    ?: current.taskbarRows,
+                keepScreenOnWhileCharging = backup.keepScreenOnWhileCharging
+                    ?: current.keepScreenOnWhileCharging
             )
         )
     }

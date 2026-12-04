@@ -3,6 +3,26 @@
     <uses-feature android:name="android.hardware.type.watch" />
 
     <!--
+        S4936: the network, location and microphone permissions below each imply a REQUIRED hardware
+        feature, and Play then hides the app from every watch without it. Each serves one section
+        only (network monitor, voice recorder), and that section copes with missing hardware, so the
+        watch itself is the single real requirement. A new permission that implies a feature needs
+        its line here.
+    -->
+    <uses-feature
+        android:name="android.hardware.bluetooth"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.location"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.wifi"
+        android:required="false" />
+
+    <!--
         S3178 / S4029: this file is the whole permission surface of the Google Play variant.
 
         Only the health, body-sensor and automatic-listening permissions live in
@@ -25,6 +45,14 @@
     <uses-permission
         android:name="android.permission.POST_NOTIFICATIONS"
         android:minSdkVersion="33" />
+    <!--
+        S5209: the face slot's Timer and Alarms zones open the system alarm and timer screens through
+        AlarmClock. The Samsung handler they resolve to requires com.android.alarm.permission.SET_ALARM of
+        the caller, and without this grant the platform refuses the start (Permission Denial in
+        ActivityTaskManager, Galaxy Watch 7). Listed in store-boundary-policy.json standardAllowlist, so the
+        store build carries it as well.
+    -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
 
     <!--
       S4029: the permissions below came back from wear/src/noLegal/AndroidManifest.xml, where S3178
@@ -194,7 +222,7 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
-            android:theme="@style/Theme.FastMediaSorterWear">
+            android:theme="@style/Theme.FastMediaSorterWear.Launch">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -282,6 +310,40 @@
             android:exported="true"
             android:icon="@drawable/ic_product_mark_mono"
             android:label="@string/wear_complication_face_slot_4_label"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="SHORT_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="600" />
+        </service>
+
+        <service
+            android:name=".complication.WearFaceSlot5ComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_product_mark_mono"
+            android:label="@string/wear_complication_face_slot_5_label"
+            android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
+            <intent-filter>
+                <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
+            </intent-filter>
+            <meta-data
+                android:name="android.support.wearable.complications.SUPPORTED_TYPES"
+                android:value="SHORT_TEXT" />
+            <meta-data
+                android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
+                android:value="600" />
+        </service>
+
+        <service
+            android:name=".complication.WearFaceSlot6ComplicationService"
+            android:exported="true"
+            android:icon="@drawable/ic_product_mark_mono"
+            android:label="@string/wear_complication_face_slot_6_label"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
                 <action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" />
@@ -538,9 +600,10 @@
             <meta-data
                 android:name="android.support.wearable.complications.SUPPORTED_TYPES"
                 android:value="ICON,SHORT_TEXT" />
+            <!-- S4944: serves the face's top-right choice, whose system values age like WearFaceSlot6's -->
             <meta-data
                 android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
-                android:value="0" />
+                android:value="600" />
         </service>
 
         <!--

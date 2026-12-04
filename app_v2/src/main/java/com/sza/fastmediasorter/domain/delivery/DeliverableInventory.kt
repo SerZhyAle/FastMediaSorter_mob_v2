@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.delivery
 
+import com.sza.fastmediasorter.domain.ocr.OcrModelTier
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -16,6 +17,9 @@ sealed class ExtensionItem {
     abstract val sizeLabel: String
     abstract val section: ExtensionSection
     abstract val statusFlow: Flow<ExtensionStatus>
+
+    /** A title built at runtime (a localized language name); null means [displayNameRes] is the title. */
+    open val displayName: String? get() = null
 
     /**
      * S2652: the size actually shown, which for a payload republished outside the build is measured
@@ -39,6 +43,25 @@ sealed class ExtensionItem {
     data class LanguageData(
         override val id: String,
         val languageCode: String,
+        val tier: OcrModelTier,
+        override val displayName: String?,
+        override val displayNameRes: Int,
+        override val descriptionRes: Int,
+        override val sizeLabel: String,
+        override val section: ExtensionSection,
+        override val statusFlow: Flow<ExtensionStatus>,
+        override val sizeLabelFlow: Flow<String> = flowOf(sizeLabel)
+    ) : ExtensionItem()
+
+    /**
+     * A downloaded translation language model (OCR-OVERLAY rule 6). The provider downloads it on demand
+     * from the translation prompt, so the row exists only while the model is on the device and offers
+     * removal alone.
+     */
+    data class TranslationLanguage(
+        override val id: String,
+        val languageCode: String,
+        override val displayName: String?,
         override val displayNameRes: Int,
         override val descriptionRes: Int,
         override val sizeLabel: String,
@@ -79,6 +102,13 @@ sealed class ExtensionStatus {
  */
 interface DeliverableInventory {
     fun getExtensions(): List<ExtensionItem>
+
+    /**
+     * [getExtensions] plus the rows whose set is only known by asking the provider (downloaded translation
+     * languages); re-emits after such a row is removed.
+     */
+    fun extensionsFlow(): Flow<List<ExtensionItem>> = flowOf(getExtensions())
+
     fun download(item: ExtensionItem): Flow<DownloadProgress>
     suspend fun uninstall(item: ExtensionItem)
 }

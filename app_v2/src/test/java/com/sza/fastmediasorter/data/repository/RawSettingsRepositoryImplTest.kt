@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.repository
 
+import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -8,21 +9,36 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.sza.fastmediasorter.data.repository.settings.DeviceExchangeAccountStore
 import com.sza.fastmediasorter.domain.model.BackupExchangeAccount
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
+import com.sza.fastmediasorter.domain.model.SettingsRestoreException
+import com.sza.fastmediasorter.domain.model.SettingsRestoreFailure
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 
 /** S4238: exchange account entries leave the raw loop and come back without a token or the old device id. */
 class RawSettingsRepositoryImplTest {
 
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val context = mockk<Context>(relaxed = true) {
+        every { noBackupFilesDir } answers { folder.root }
+    }
     private val dataStore = InMemoryPreferencesStore()
     private val accounts = DeviceExchangeAccountStore(dataStore)
-    private val repository = RawSettingsRepositoryImpl(dataStore, accounts)
+    private val repository = RawSettingsRepositoryImpl(context, dataStore, accounts)
 
     @Test
     fun `raw export carries neither the account entries nor a token or a PIN`() = runTest {
@@ -32,12 +48,13 @@ class RawSettingsRepositoryImplTest {
             it[stringPreferencesKey("exchange_resource_pin_0123456789abcdef_fedcba9876543210")] = "cipher"
             it[stringPreferencesKey("exchange_grant_password_guest.one")] = "cipher"
             it[stringPreferencesKey("exchange_grants_v1")] = "[]"
-            it[stringPreferencesKey("theme_name")] = "dark"
+            it[stringPreferencesKey("default_password")] = "secret"
+            it[stringPreferencesKey("color_theme")] = "dark"
         }
 
         val exported = repository.exportAll().map { it.key }
 
-        assertEquals(listOf("theme_name"), exported)
+        assertEquals(listOf("color_theme"), exported)
     }
 
     @Test
@@ -123,6 +140,48 @@ class RawSettingsRepositoryImplTest {
         assertEquals(listOf(LOGIN_TWO), accounts.snapshot().map { it.login })
     }
 
+    @Test
+    fun `S5118 a rollback returns the settings and leaves tokens written since`() = runTest {
+        dataStore.edit { it[THEME] = "dark" }
+        val snapshot = repository.saveSnapshot()
+        dataStore.edit {
+            it[THEME] = "light"
+            it[ADDED] = "x"
+            it[TOKEN] = "newer"
+        }
+        accounts.put(entry(LOGIN_ONE, DEVICE_1))
+
+        repository.restoreSnapshot(snapshot)
+
+        val held = dataStore.data.first()
+        assertEquals("dark", held[THEME])
+        assertNull(held[ADDED])
+        assertEquals("newer", held[TOKEN])
+        assertTrue(accounts.snapshot().isEmpty())
+    }
+
+    @Test
+    fun `S5118 the kept snapshot swaps with the current settings`() = runTest {
+        assertFalse(repository.swapWithSavedSnapshot())
+        dataStore.edit { it[THEME] = "dark" }
+        repository.saveSnapshot()
+        dataStore.edit { it[THEME] = "light" }
+
+        assertTrue(repository.swapWithSavedSnapshot())
+        assertEquals("dark", dataStore.data.first()[THEME])
+        assertTrue(repository.swapWithSavedSnapshot())
+        assertEquals("light", dataStore.data.first()[THEME])
+    }
+
+    @Test
+    fun `S5118 a snapshot that cannot be written is reported`() = runTest {
+        every { context.noBackupFilesDir } returns File(folder.root, "missing/folder")
+
+        val error = runCatching { repository.saveSnapshot() }.exceptionOrNull()
+
+        assertEquals(SettingsRestoreFailure.SNAPSHOT_FAILED, (error as SettingsRestoreException).reason)
+    }
+
     private fun entry(login: String, deviceId: String) = DeviceExchangeAccountEntry(
         host = HOST,
         port = PORT,
@@ -140,6 +199,9 @@ class RawSettingsRepositoryImplTest {
     }
 
     private companion object {
+        val THEME = stringPreferencesKey("theme_name")
+        val ADDED = stringPreferencesKey("added_later")
+        val TOKEN = stringPreferencesKey("device_exchange_token_0123456789abcdef")
         const val HOST = "exchange.example.org"
         const val PORT = 8443
         const val LOGIN_ONE = "alice"

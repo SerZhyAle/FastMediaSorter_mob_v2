@@ -271,4 +271,5 @@
     <string name="sysinfo_field_audio_sample_rate">Native Abtastrate / Puffer</string>
     <string name="sysinfo_field_bench_cpu_single">CPU Single-Thread</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU Multi-Thread</string>
+    <string name="welcome_skip">Überspringen</string>
 </resources>

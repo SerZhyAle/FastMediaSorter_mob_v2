@@ -5,7 +5,7 @@ permalink: /docs/TODO_V2-uk.html
 lang: uk
 ---
 
-<sub class="doc-stamp">26.10.21 16:02</sub>
+<sub class="doc-stamp">26.12.01 11:47</sub>
 
 <div lang="uk" markdown="1">
 
@@ -13,7 +13,8 @@ lang: uk
 
 ## Опубліковані версії
 
-- [Випуски GitHub](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases): доступні версії та примітки до випуску.
+- [Що нового](WHATS_NEW-uk.html): що змінилося в кожній версії, спершу нові.
+- [Випуски GitHub](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases): пакети кожної версії.
 - [Історія продукту](PRODUCT_HISTORY-uk.html): опублікована хронологія.
 - [Історія вихідного коду](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/commits/main/): зміни в `main`.
 

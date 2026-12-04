@@ -59,7 +59,7 @@ data class CompanionImportResult(
  * single path, and the other usable paths travel as [MediaResource.altAccessPaths] (S1006). A config
  * without a direct path is refused whole as [CompanionConfigException.Reason.NO_USABLE_ACCESS_PATH] (FMSCFG 2.6
  * C3); one without a fingerprint, or with a fingerprint that is not `SHA256:<base64>`, as
- * [CompanionConfigException.Reason.INVALID_CONTENT] (C2).
+ * [CompanionConfigException.Reason.INVALID_FINGERPRINT] (C2).
  */
 class ImportCompanionConfigUseCase @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -119,6 +119,16 @@ class ImportCompanionConfigUseCase @Inject constructor(
     }
 
     /**
+     * FMSCFG 2.6 C2 / 2.7: whether the file carries a fingerprint this import accepts. Public so a screen can
+     * refuse before it asks the person to confirm an import that would be rejected anyway.
+     */
+    fun hasAcceptableFingerprint(config: CompanionConfigDto): Boolean {
+        Timber.d("S4905: companion fingerprint check present=%s", config.hostKeyFingerprintSha256 != null)
+        val supplied = config.hostKeyFingerprintSha256 ?: return false
+        return SshFingerprintNormalizer.canonical(supplied) == supplied
+    }
+
+    /**
      * Imports an already-parsed config (QR payload path reuses this directly).
      *
      * S1012: [matchExistingByPath] enables the companion add-or-update path (in-app QR/file entries).
@@ -152,9 +162,9 @@ class ImportCompanionConfigUseCase @Inject constructor(
         // not exactly `SHA256:<base64-no-padding>` (the normalizer also accepts bare base64, hex and padded
         // forms for manual entry, which the file format does not allow). Whole file refused, no partial import.
         val canonicalFingerprint: String = config.hostKeyFingerprintSha256
-            ?.takeIf { SshFingerprintNormalizer.canonical(it) == it }
+            ?.takeIf { hasAcceptableFingerprint(config) }
             ?: return@withContext refuse(
-                CompanionConfigException.Reason.INVALID_CONTENT,
+                CompanionConfigException.Reason.INVALID_FINGERPRINT,
                 "Host-key fingerprint is absent or not in SHA256:<base64> form"
             )
 

@@ -238,7 +238,10 @@ class AudioPlayerViewModel @Inject constructor(
                     }
                     refreshStationFormat()
                     publishPlaybackState()
-                    networkSelection?.broadcastRoute?.let { playedBroadcastId = it.record.broadcastId }
+                    networkSelection?.broadcastRoute?.let {
+                        playedBroadcastId = it.record.broadcastId
+                        broadcastWalk.markPlayed()
+                    }
                 }
                 Player.STATE_ENDED -> {
                     // S1837: a finished track advances through the set's own rule, so auto-advance
@@ -518,6 +521,10 @@ class AudioPlayerViewModel @Inject constructor(
                     }
                 }
             }
+            // S4902: the service may have walked to another endpoint; the screen follows it, not its own stale one.
+            background.broadcastRoute?.let {
+                networkSelection = networkSelection?.copy(streamUri = background.mediaUri, broadcastRoute = it)
+            }
             playbackSetManager.moveTo(targetFileId)
             syncSetPosition()
             checkFavoriteState()
@@ -587,22 +594,6 @@ class AudioPlayerViewModel @Inject constructor(
         }
         syncSetPosition()
     }
-
-    /**
-     * S1683: the cover travels with the file, so both fields are written in one place. `albumArtUrl`
-     * was declared from the start and never assigned anywhere, which is what happens when the file
-     * and its cover are published from separate call sites.
-     */
-    private fun AudioPlayerUiState.withMediaFile(file: WearMediaFile): AudioPlayerUiState =
-        copy(
-            mediaFile = file,
-            albumArtUrl = file.albumArt?.toString(),
-            trackTitle = file.title?.takeIf { it.isNotBlank() },
-            artistName = file.artist?.takeIf { it.isNotBlank() },
-            // S3099: the station line describes the stream that is open, so it cannot survive a move
-            // to another one - a stale name is worse than an empty row.
-            station = null
-        )
 
     /**
      * S1689: the cover in the file wins; the network is asked only when there is none and the user
@@ -889,6 +880,8 @@ class AudioPlayerViewModel @Inject constructor(
             positionMs = exoPlayer.currentPosition,
             streamMediaKind = streamMediaKind
         )
+        // S4902: the route cannot ride the intent, so it waits in the session state for the service to take it.
+        backgroundSessionState.handOffBroadcast(uri, networkSelection?.broadcastRoute, playedBroadcastId)
         // From API 31 a foreground service started by an app that has already left the foreground is
         // refused with an IllegalStateException, and ON_STOP is exactly that edge. The refusal is
         // recoverable and the recovery is the behaviour this ticket replaced: pause, as S0902 did,
@@ -1075,3 +1068,19 @@ class AudioPlayerViewModel @Inject constructor(
         exoPlayer.release()
     }
 }
+
+/**
+ * S1683: the cover travels with the file, so both fields are written in one place. `albumArtUrl`
+ * was declared from the start and never assigned anywhere, which is what happens when the file
+ * and its cover are published from separate call sites.
+ */
+private fun AudioPlayerUiState.withMediaFile(file: WearMediaFile): AudioPlayerUiState =
+    copy(
+        mediaFile = file,
+        albumArtUrl = file.albumArt?.toString(),
+        trackTitle = file.title?.takeIf { it.isNotBlank() },
+        artistName = file.artist?.takeIf { it.isNotBlank() },
+        // S3099: the station line describes the stream that is open, so it cannot survive a move
+        // to another one - a stale name is worse than an empty row.
+        station = null
+    )

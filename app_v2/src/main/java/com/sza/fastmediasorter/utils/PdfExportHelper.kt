@@ -22,12 +22,18 @@ import kotlin.math.sqrt
 object PdfExportHelper {
 
     /**
-     * Exports all pages of a PDF file as JPG images to the Downloads/FastMediaSorter_Exports directory.
+     * Exports pages of a PDF file as JPG images to the Downloads/FastMediaSorter_Exports directory.
+     * The source file is opened read-only.
      * @param context Application context
      * @param pdfFile The PDF file to export
+     * @param pageIndexes Zero-based pages to export; null exports the whole document
      * @return Result containing the count of exported pages or an error
      */
-    suspend fun exportPdfPagesToJpg(context: Context, pdfFile: File): Result<Int> = withContext(Dispatchers.IO) {
+    suspend fun exportPdfPagesToJpg(
+        context: Context,
+        pdfFile: File,
+        pageIndexes: List<Int>? = null,
+    ): Result<Int> = withContext(Dispatchers.IO) {
         var renderer: PdfRenderer? = null
         var fd: ParcelFileDescriptor? = null
         var exportedCount = 0
@@ -41,7 +47,8 @@ object PdfExportHelper {
             // Use a specific subfolder in Downloads to be organized
             val relativePath = Environment.DIRECTORY_DOWNLOADS + File.separator + "FastMediaSorter_Exports" + File.separator + baseName
 
-            for (i in 0 until pageCount) {
+            val selected = pageIndexes?.filter { it in 0 until pageCount } ?: (0 until pageCount).toList()
+            for (i in selected) {
                 var page: PdfRenderer.Page? = null
                 var bitmap: Bitmap? = null
 

@@ -3,11 +3,13 @@ layout: doc
 title: "Lecteur de musique embarqué (autoradio Android) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-car-music-fr.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="fr" dir="ltr" markdown="1">
 
-# 🚗 Lecteur de musique embarqué (autoradio Android)
+<a id="-lecteur-de-musique-embarqué-autoradio-android"></a>
+
+# Lecteur de musique embarqué (autoradio Android)
 
 > **Niveau :** Débutant &bull; **Durée :** ~10 minutes &bull; **Édition :** Standard, Legacy, VR, noLegal (Lite lit l'audio local mais n'a pas de lecture en arrière-plan ni de flux ; Photos n'a pas d'audio)
 

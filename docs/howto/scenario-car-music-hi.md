@@ -3,11 +3,13 @@ layout: doc
 title: "इन-कार म्यूज़िक प्लेयर (Android हेड यूनिट) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-car-music-hi.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="hi" dir="ltr" markdown="1">
 
-# 🚗 इन-कार म्यूज़िक प्लेयर (Android हेड यूनिट)
+<a id="-इन-कार-म्यूज़िक-प्लेयर-android-हेड-यूनिट"></a>
+
+# इन-कार म्यूज़िक प्लेयर (Android हेड यूनिट)
 
 > **लेवल:** शुरुआती &bull; **समय:** ~10 मिनट &bull; **एडिशन:** Standard, Legacy, VR, noLegal (Lite लोकल ऑडियो चलाता है पर इसमें बैकग्राउंड प्लेबैक और Streams नहीं है; Photos में ऑडियो नहीं है)
 

@@ -6,6 +6,7 @@ import android.graphics.Rect
 import android.os.SystemClock
 import com.googlecode.tesseract.android.ResultIterator
 import com.googlecode.tesseract.android.TessBaseAPI
+import com.sza.fastmediasorter.domain.ocr.OcrModelTier
 import com.sza.fastmediasorter.domain.ocr.OcrTextBlock
 import com.sza.fastmediasorter.domain.ocr.OcrWord
 import com.sza.fastmediasorter.domain.ocr.OfflineOcrEngine
@@ -14,35 +15,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.io.File
-import java.io.FileOutputStream
-import java.io.IOException
-import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
-
-private const val MODEL_PART_SUFFIX = ".part"
-
-/**
- * Write [input] to [target] through a sibling `.part` file renamed on completion, so a download cut short by
- * process death or an I/O error never leaves a truncated model that the non-empty fast path would accept.
- */
-internal fun writeModelFileAtomically(input: InputStream, target: File) {
-    val part = File(target.parentFile, target.name + MODEL_PART_SUFFIX)
-    try {
-        FileOutputStream(part).use { output -> input.copyTo(output) }
-        // renameTo does not replace an existing file on every filesystem.
-        if (target.exists()) target.delete()
-        if (!part.renameTo(target)) throw IOException("Could not rename ${part.name} to ${target.name}")
-    } finally {
-        if (part.exists()) part.delete()
-    }
-}
+import java.util.Locale
 
 /**
  * Manages Tesseract OCR engine for offline text recognition.
  * Provides better support for Cyrillic than ML Kit's Latin recognizer.
- * Automatically downloads traineddata files from GitHub (tessdata_fast) if missing.
+ * Opens only models [TesseractModelManager] published and verified; it never downloads.
  */
 class TesseractManager(private val context: Context) : OfflineOcrEngine {
 
@@ -64,13 +42,9 @@ class TesseractManager(private val context: Context) : OfflineOcrEngine {
     private val languageFailedAt = HashMap<String, Long>()
     private var currentLanguage: String = "" // Track current language to allow re-init
 
-    companion object {
-        private const val TESS_DATA_DIR = "tessdata"
-        // URL for fast models (smaller, faster, slightly less accurate)
-        private const val TESS_DATA_URL_BASE = "https://github.com/tesseract-ocr/tessdata_fast/raw/main/"
-        // Match TesseractModelManager connect/read timeout to prevent indefinite hang on slow networks.
-        private const val CONNECT_READ_TIMEOUT_MS = 15_000
+    private val modelManager by lazy { TesseractModelManager(context) }
 
+    companion object {
         // Spaces out retries so an overlay re-requesting OCR offline does not re-run a failing download each call.
         private const val LANGUAGE_RETRY_BACKOFF_MS = 10_000L
         private val WHITESPACE_RUN = Regex("\\s+")
@@ -78,7 +52,6 @@ class TesseractManager(private val context: Context) : OfflineOcrEngine {
 
     /**
      * Initialize Tesseract engine for specific language.
-     * Downloads training data if missing.
      * @param language Language code: "rus" for Russian, "eng" for English, etc.
      * Caller must hold [engineLock].
      * @return true if initialization successful
@@ -87,6 +60,11 @@ class TesseractManager(private val context: Context) : OfflineOcrEngine {
         // Re-initialize if language changed
         if (isInitialized && currentLanguage != language) {
             Timber.d("Language changed from $currentLanguage to $language, re-initializing")
+            releaseEngine()
+        }
+        // A pack removed from Extensions while the engine held it must not keep serving recognition.
+        if (isInitialized && !withContext(Dispatchers.IO) { modelManager.isAnyTierInstalled(language) }) {
+            Timber.i("Model for %s is gone, releasing the engine", language)
             releaseEngine()
         }
 
@@ -120,84 +98,57 @@ class TesseractManager(private val context: Context) : OfflineOcrEngine {
         }
     }
 
-    /** Build the native engine for [language], best model first, then the fast one. Caller must hold [engineLock]. */
+    /**
+     * Build the native engine for [language] from a published model, accurate tier first, then fast. Never
+     * downloads: a missing pack is reported by the recognition layer and fetched only from Extensions
+     * (`OCR-OVERLAY` 1.5 F112 rule 3). Caller must hold [engineLock].
+     */
     private suspend fun initEngine(language: String): Boolean =
         withContext(Dispatchers.IO) {
-            val modelManager = TesseractModelManager(context)
-
-            try {
-                // S0923: TessBaseAPI() triggers the native static initializer (System.loadLibrary of
-                // jpeg/pngx/leptonica/tesseract). On a device where the delivered libs are not
-                // name-resolvable it throws UnsatisfiedLinkError - a LinkageError, not an Exception - which
-                // the catch (Exception) below would not catch. Guard it so it degrades to init-failure.
-                tessApi = newTessBaseApiOrNull()
-                if (tessApi == null) {
-                    nativeLibraryUnavailable = true
-                    return@withContext false
-                }
-
-                // Try to use high-quality model (best) if installed
-                if (modelManager.isModelInstalled(language)) {
-                    val bestDataPath = modelManager.getBestDataDir()
-                    Timber.d("Attempting to initialize Tesseract with high-quality model ($language) from: ${bestDataPath.absolutePath}")
-                    
-                    val bestSuccess = tessApi?.init(bestDataPath.absolutePath, language) ?: false
-                    if (bestSuccess) {
-                        isInitialized = true
-                        currentLanguage = language
-                        Timber.d("Tesseract initialized successfully using high-quality model for $language")
-                        logPageSegMode("best")
-                        return@withContext true
-                    } else {
-                        Timber.w("Tesseract initialization failed with high-quality model for $language, cleaning up and falling back")
-                        modelManager.deleteModel(language)
-                    }
-                }
-            } catch (e: Exception) {
-                Timber.w(e, "Error initializing Tesseract with high-quality model for $language, cleaning up and falling back")
-                modelManager.deleteModel(language)
-                // Re-create API instance as it might be in an invalid state
-                try {
-                    tessApi?.recycle()
-                } catch (_: Exception) {}
-                tessApi = newTessBaseApiOrNull()
+            // S0923: TessBaseAPI() triggers the native static initializer (System.loadLibrary of
+            // jpeg/pngx/leptonica/tesseract). On a device where the delivered libs are not
+            // name-resolvable it throws UnsatisfiedLinkError - a LinkageError, not an Exception - which
+            // the catch (Exception) below would not catch. Guard it so it degrades to init-failure.
+            tessApi = newTessBaseApiOrNull()
+            if (tessApi == null) {
+                nativeLibraryUnavailable = true
+                return@withContext false
             }
-
-            // Fallback to standard fast models
-            try {
-                val dataPath = File(context.filesDir, "tesseract")
-                val tessDataPath = File(dataPath, TESS_DATA_DIR)
-                if (!tessDataPath.exists()) {
-                    tessDataPath.mkdirs()
-                }
-
-                // Download data for requested language (fast model)
-                val dataDownloaded = checkAndDownloadData(tessDataPath, language)
-                if (!dataDownloaded) {
-                    Timber.e("Could not download Tesseract data for $language")
-                    return@withContext false
-                }
-                
-                // Initialize for SINGLE language only (no mixing!)
-                Timber.d("Initializing Tesseract with standard fast language model: $language")
-                val success = tessApi?.init(dataPath.absolutePath, language) ?: false
-                
-                if (success) {
-                    isInitialized = true
-                    currentLanguage = language
-                    Timber.d("Tesseract initialized successfully with standard fast model for $language")
-                    logPageSegMode("fast")
-                } else {
-                    Timber.e("Tesseract initialization failed for $language")
-                    // A corrupt fast model would otherwise pass the non-empty check on every later attempt.
-                    File(tessDataPath, "$language.traineddata").delete()
-                }
-                success
-            } catch (e: Exception) {
-                Timber.e(e, "Error initializing Tesseract fallback standard model")
-                false
-            }
+            listOf(OcrModelTier.BEST, OcrModelTier.FAST)
+                .filter { modelManager.isModelInstalled(language, it) }
+                .any { tier -> initFromTier(language, tier) }
         }
+
+    /** Caller must hold [engineLock] and run on IO. */
+    private fun initFromTier(language: String, tier: OcrModelTier): Boolean {
+        val success = try {
+            tessApi?.init(modelManager.getDataDir(tier).absolutePath, language) ?: false
+        } catch (e: Exception) {
+            Timber.w(e, "Tesseract init threw for %s/%s", language, tier)
+            false
+        }
+        if (success) {
+            isInitialized = true
+            currentLanguage = language
+            Timber.d("Tesseract initialized for %s/%s", language, tier)
+            logPageSegMode(tier.name.lowercase(Locale.ROOT))
+            return true
+        }
+        // A verified file the engine still rejects is incompatible: drop it so Extensions offers it again.
+        Timber.w("Tesseract rejected the %s/%s model; removing it", language, tier)
+        modelManager.deleteModel(language, tier)
+        recreateEngine()
+        return false
+    }
+
+    private fun recreateEngine() {
+        try {
+            tessApi?.recycle()
+        } catch (e: Exception) {
+            Timber.w(e, "Could not recycle Tesseract engine after a rejected model")
+        }
+        tessApi = newTessBaseApiOrNull()
+    }
 
     /**
      * Record which page segmentation mode this build actually recognises in, on the [modelPath] init path
@@ -245,30 +196,6 @@ class TesseractManager(private val context: Context) : OfflineOcrEngine {
             Timber.w(e, "Tesseract native library unavailable on this device")
             null
         }
-
-    private fun checkAndDownloadData(dir: File, lang: String): Boolean {
-        val file = File(dir, "$lang.traineddata")
-        if (file.exists() && file.length() > 0) return true
-
-        Timber.d("Downloading Tesseract data for $lang...")
-        var connection: HttpURLConnection? = null
-        return try {
-            connection = URL("$TESS_DATA_URL_BASE$lang.traineddata").openConnection() as HttpURLConnection
-            connection.connectTimeout = CONNECT_READ_TIMEOUT_MS
-            connection.readTimeout = CONNECT_READ_TIMEOUT_MS
-            connection.instanceFollowRedirects = true
-            connection.inputStream.use { input -> writeModelFileAtomically(input, file) }
-            Timber.d("Downloaded $lang.traineddata")
-            true
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to download $lang.traineddata")
-            // Clean up partial file
-            if (file.exists()) file.delete()
-            false
-        } finally {
-            connection?.disconnect()
-        }
-    }
 
     /**
      * Recognize text from bitmap using Tesseract.

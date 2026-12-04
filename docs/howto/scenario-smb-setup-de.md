@@ -3,11 +3,13 @@ layout: doc
 title: "Mit NAS / Windows-Freigabe verbinden (SMB) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-smb-setup-de.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="de" dir="ltr" markdown="1">
 
-# 🖥️ Mit Heim-NAS / Windows-Freigabe verbinden (SMB)
+<a id="️-mit-heim-nas--windows-freigabe-verbinden-smb"></a>
+
+# Mit Heim-NAS / Windows-Freigabe verbinden (SMB)
 
 > **Niveau:** Anfänger &bull; **Edition:** Standard, Photos, Legacy, VR, noLegal (Lite hat keine Netzwerkquellen)
 

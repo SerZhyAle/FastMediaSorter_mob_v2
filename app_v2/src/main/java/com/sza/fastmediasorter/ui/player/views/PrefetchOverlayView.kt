@@ -20,15 +20,15 @@ import timber.log.Timber
 
 /**
  * Semi-transparent pill overlay drawn at the top-centre of the player surface.
- * Shows how many seconds have been pre-cached and the target, plus a thin bar.
+ * While the player waits for data it shows how many seconds are buffered and how many
+ * the player needs, plus a thin bar; it is hidden during normal playback.
  *
  * Variants:
  * - Normal (VIABLE): dark-grey pill, white text, blue bar fill
  * - MARGINAL: amber pill background, adds a "Network is tight" hint line
  * - "Playing from local copy": green pill, no bar, dismisses after [LOCAL_COPY_DISMISS_MS]
  *
- * Auto-dismisses [AUTO_DISMISS_DELAY_MS] after [markPlaybackReady] is called.
- * Dismissible by tap (honoured for rest of session via [setUserDismissed]).
+ * Dismissible by tap ([setUserDismissed]), honoured until [reset] on the next file.
  *
  * Visibility gate: set [isOverlayEnabled] = false (driven by [PrefetchCacheMultiplier.LESS])
  * to suppress all overlay display for users who prefer minimal UI noise.
@@ -49,7 +49,6 @@ class PrefetchOverlayView @JvmOverloads constructor(
     private var cachedSec: Int = 0
     private var targetSec: Int = 0
     private var sourceLabel: String = ""
-    private var isBuffering: Boolean = false
     private var viability: StreamViabilityState = StreamViabilityState.VIABLE
 
     private var isLocalCopyMode: Boolean = false
@@ -88,8 +87,9 @@ class PrefetchOverlayView @JvmOverloads constructor(
     }
 
     init {
+        // Not focusable in touch mode: the pill comes and goes with buffering and would otherwise take
+        // the window's focus, and the next Back or Enter with it.
         isFocusable = true
-        isFocusableInTouchMode = true
     }
 
     // ── Dimension helpers ──────────────────────────────────────────────────────
@@ -109,15 +109,18 @@ class PrefetchOverlayView @JvmOverloads constructor(
      */
     fun update(progress: PrefetchProgress) {
         if (!isOverlayEnabled || isUserDismissed) return
+        val shouldShow = progress.isBuffering && progress.targetSec > 0
+        // The local-copy pill owns the view until its own timer hides it; an idle sample must not cut it short.
+        if (!shouldShow && isLocalCopyMode) return
+        // A pending local-copy timer would otherwise hide the waiting pill that replaces it.
+        dismissRunnable?.let { handler.removeCallbacks(it) }
+        dismissRunnable = null
         isLocalCopyMode = false
         cachedSec = progress.cachedSec
         targetSec = progress.targetSec
         sourceLabel = progress.sourceLabel
-        isBuffering = progress.isBuffering
         val prevViability = viability
         viability = progress.viability
-
-        val shouldShow = isBuffering || (cachedSec < targetSec && targetSec > 0)
         isVisible = shouldShow
 
         if (shouldShow) {
@@ -141,14 +144,7 @@ class PrefetchOverlayView @JvmOverloads constructor(
         Timber.d("PrefetchOverlayView: local copy mode - will dismiss in ${LOCAL_COPY_DISMISS_MS}ms")
     }
 
-    /** Called when ExoPlayer reaches STATE_READY + isPlaying. Starts auto-dismiss timer. */
-    fun markPlaybackReady() {
-        if (!isLocalCopyMode) {
-            scheduleDismiss(AUTO_DISMISS_DELAY_MS)
-        }
-    }
-
-    /** User tapped the overlay - suppress for the rest of this session. */
+    /** User tapped the overlay - suppress it for the current file. */
     fun setUserDismissed() {
         isUserDismissed = true
         dismissRunnable?.let { handler.removeCallbacks(it) }
@@ -336,7 +332,6 @@ class PrefetchOverlayView @JvmOverloads constructor(
 
     companion object {
         private const val BAR_BACKGROUND_ALPHA = 0x44
-        private const val AUTO_DISMISS_DELAY_MS = 600L
         private const val LOCAL_COPY_DISMISS_MS = 3000L
     }
 }

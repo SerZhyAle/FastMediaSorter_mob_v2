@@ -3,9 +3,11 @@ layout: doc
 title: "Интернет-радио и Трансляции - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-internet-radio-ru.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 📻 Интернет-радио и Трансляции
+<a id="-интернет-радио-и-трансляции"></a>
+
+# Интернет-радио и Трансляции
 
 > **Уровень:** Начинающий - **Время:** ~10 минут - **Версия:** Standard, Legacy, VR, noLegal (в Lite и Photos Трансляций нет)
 

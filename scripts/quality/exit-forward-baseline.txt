@@ -1,0 +1,2 @@
+# S4923 rule K (CHECK-VERDICT 2.15): exits that still hand a native tool code to the caller.
+# Shrink-only: map the outcomes in the wrapper, then delete its line. Paydown ticket: S4934.

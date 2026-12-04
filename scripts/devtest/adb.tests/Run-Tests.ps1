@@ -110,6 +110,8 @@ $env:ANDROID_HOME     = ''
 $env:ANDROID_SDK_ROOT = ''
 $env:PATH             = (Join-Path $runDir 'stub') + [System.IO.Path]::PathSeparator + $env:PATH
 $env:FMS_STUB_HOME    = $runDir
+# The idle-refusal fallback would otherwise reach the workstation's real Android CLI (S4901).
+$env:FMS_ANDROID_CLI  = 'off'
 # The stub emulator is named Pixel_9, the same lease key a real sweep holds on this machine, so the
 # machine-wide lease store made the lease-taking verbs exit 3 whenever a session leased that AVD.
 # The harness refuses a portfolio root inside a git working tree, hence the system temp directory.
@@ -135,6 +137,7 @@ $stubDefaults = @{
     # stub's emulator default, so every case starts from one emulator named Pixel_9.
     FMS_STUB_AVD_NAMES = 'emulator-5554=Pixel_9'
     FMS_STUB_SERIALNO  = ''
+    FMS_STUB_IDLE      = ''
 }
 
 # Run one verb through the real adb.ps1 and bring back the process exit code plus the parsed object.
@@ -472,6 +475,30 @@ try {
         Assert-Equal 'wm.density' (@($r.json.data.restoredLeftovers)[0].key) 'state-begin puts back what a run without a journal left'
     }
     Invoke-Verb @('state-check') | Out-Null
+
+    # S4922: the cure the idle-state refusal names - three zeros, journalled, put back by state-check.
+    $animatorMarker = Join-Path $runDir 'global-animator_duration_scale.txt'
+    $r = Invoke-Verb @('animations-off')
+    if (Assert-Envelope $r 'animations-off' $true 0) {
+        Assert-DataFields $r 'animations-off' @('id', 'previous', 'current')
+        Assert-Equal '1.0' $r.json.data.previous.animator_duration_scale 'animations-off -Json: data.previous carries the original'
+        foreach ($scaleKey in 'window_animation_scale', 'transition_animation_scale', 'animator_duration_scale') {
+            Assert-Equal '0' $r.json.data.current.$scaleKey "animations-off -Json: $scaleKey reads back 0"
+        }
+    }
+    $r = Invoke-Verb @('state-check')
+    if (Assert-Envelope $r 'state-check' $true 0) {
+        Assert-Equal 3 @($r.json.data.restored).Count 'state-check puts the three animation scales back'
+        Assert-Equal '1.0' (Get-Content -LiteralPath $animatorMarker -Raw).Trim() 'state-check wrote the original scale'
+    }
+    $r = Invoke-Verb @('animations-off') -Stub @{ FMS_STUB_DEVICES = 'RFCR110NBQJ' }
+    if (Assert-Envelope $r 'animations-off' $false 11) {
+        Assert-True ($r.json.reason -like '*DEVICE_FLEET*') 'animations-off: the refusal sends the caller to the fleet roster' $r.json.reason
+    }
+    $r = Invoke-Verb @('uidump') -Stub @{ FMS_STUB_IDLE = '1' }
+    if (Assert-Envelope $r 'uidump' $false 7) {
+        Assert-True ($r.json.reason -match '(?m)^NEXT: .*animations-off -DeviceId emulator-5554.*ONCE') 'uidump: the idle refusal ends with the animations-off command and the one-retry limit' $r.json.reason
+    }
 
     # S4304: two emulators of one image report one ro.serialno. A restore on the second must not apply
     # what the first left, and each closes its own journal.

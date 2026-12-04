@@ -93,6 +93,7 @@ $LocaleText = @{
     en = @{
         Permalink      = '/docs/OPEN_SOURCE.html'
         Title          = 'Open Source Notices'
+        Description    = 'Open source components shipped in Fast Media Sorter & Organizer builds, with each library''s license, the builds it ships in and its source.'
         Intro          = 'Fast Media Sorter & Organizer is built on the open source components listed below. We are grateful to their authors. The list is generated from the build files, so it covers everything shipped in a build rather than a selection.'
         ShippedInAll   = 'all builds'
         OssHeading     = 'Open source components'
@@ -112,6 +113,7 @@ $LocaleText = @{
     ru = @{
         Permalink      = '/docs/OPEN_SOURCE-ru.html'
         Title          = 'Уведомления об открытом ПО'
+        Description    = 'Компоненты с открытым кодом в сборках Fast Media Sorter & Organizer: лицензия каждой библиотеки, сборки, где она есть, и ссылка на исходники.'
         Intro          = 'Fast Media Sorter & Organizer собран на перечисленных ниже компонентах с открытым исходным кодом. Мы благодарны их авторам. Перечень формируется из файлов сборки, поэтому он покрывает всё, что входит в сборку, а не выборку.'
         ShippedInAll   = 'все сборки'
         OssHeading     = 'Компоненты с открытым исходным кодом'
@@ -131,6 +133,7 @@ $LocaleText = @{
     uk = @{
         Permalink      = '/docs/OPEN_SOURCE-uk.html'
         Title          = 'Повідомлення про відкрите ПЗ'
+        Description    = 'Компоненти з відкритим кодом у збірках Fast Media Sorter & Organizer: ліцензія кожної бібліотеки, збірки, де вона є, і посилання на код.'
         Intro          = 'Fast Media Sorter & Organizer побудований на перелічених нижче компонентах з відкритим кодом. Ми вдячні їхнім авторам. Перелік формується з файлів збірки, тому він охоплює все, що входить у збірку, а не вибірку.'
         ShippedInAll   = 'усі збірки'
         OssHeading     = 'Компоненти з відкритим кодом'
@@ -292,6 +295,7 @@ function Format-NoticePage {
     $lines.Add('---')
     $lines.Add('layout: doc')
     $lines.Add('title: "{0}"' -f $text.Title)
+    $lines.Add('description: "{0}"' -f $text.Description)
     $lines.Add('permalink: {0}' -f $text.Permalink)
     $lines.Add('---')
     $lines.Add('')

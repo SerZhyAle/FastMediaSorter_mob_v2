@@ -26,8 +26,21 @@ data class TicketDraft(
     val origin: TicketOrigin = TicketOrigin.TICKET
 )
 
-/** S4554: one delivery pass - how many packets reached Drive and how many still wait. */
-data class TicketDeliveryReport(val delivered: Int, val waiting: Int)
+/**
+ * S4554: one delivery pass - how many packets reached Drive and how many still wait.
+ *
+ * [blocked] (S4909) is the part of [waiting] that no timed retry can deliver, because it needs a user action.
+ */
+data class TicketDeliveryReport(val delivered: Int, val waiting: Int, val blocked: Int = 0)
+
+/** S5090: locally recovered text, routing and cached attachment copies from an outbox packet. */
+data class RestoredTicketDraft(
+    val packetId: String,
+    val text: String,
+    val project: String?,
+    val destination: TicketDestination,
+    val attachments: List<TicketAttachmentSource>
+)
 
 /**
  * S4554: the phone half of the SZA ticket inbox (INBOX-PACKET v1).
@@ -41,6 +54,12 @@ interface TicketInboxRepository {
 
     /** Stage [draft] as a complete packet in the local outbox; returns its packetId. */
     suspend fun stage(draft: TicketDraft): Result<String>
+
+    /** Re-stage an existing outbox packet under a fresh packetId and queue delivery. */
+    suspend fun resend(packetId: String): Result<String>
+
+    /** Read the staged text, routing and copied attachments of [packetId] for form restoration. */
+    suspend fun restore(packetId: String): Result<RestoredTicketDraft>
 
     /** Upload every queued or waiting packet into the inbox's `new/` folder. */
     suspend fun deliverQueued(): TicketDeliveryReport

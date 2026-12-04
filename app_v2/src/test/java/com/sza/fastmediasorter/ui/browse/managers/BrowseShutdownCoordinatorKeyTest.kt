@@ -1,6 +1,5 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
-import com.sza.fastmediasorter.core.cache.UnifiedFileCache
 import com.sza.fastmediasorter.data.cloud.CloudProvider
 import com.sza.fastmediasorter.data.local.preferences.BrowseStateDataStore
 import com.sza.fastmediasorter.domain.model.ResourceType
@@ -27,7 +26,6 @@ class BrowseShutdownCoordinatorKeyTest {
         stateFlow = state,
         ioDispatcher = Dispatchers.Unconfined,
         browseStateDataStore = mockk<BrowseStateDataStore>(relaxed = true),
-        unifiedCache = mockk<UnifiedFileCache>(relaxed = true),
         hasActiveTransfer = { false },
         cleanupTrash = {},
         resourceId = 1L,

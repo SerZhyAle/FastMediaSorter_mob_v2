@@ -15,9 +15,6 @@ import com.sza.fastmediasorter.core.util.PathUtils
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.core.util.warnUnlessCancellation
-import com.sza.fastmediasorter.data.cloud.CloudProvider
-import com.sza.fastmediasorter.data.cloud.CloudResult
-import com.sza.fastmediasorter.data.cloud.CloudStorageClient
 import com.sza.fastmediasorter.data.network.ConnectionThrottleManager
 import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.network.model.SmbConnectionInfo
@@ -34,6 +31,7 @@ import com.sza.fastmediasorter.domain.model.SyntheticResourceIds
 import com.sza.fastmediasorter.domain.model.allowsWriteOperations
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.PlaybackPositionRepository
+import com.sza.fastmediasorter.domain.usecase.DownloadCloudFileToCacheUseCase
 import com.sza.fastmediasorter.ui.player.AudioPlaybackService
 import com.sza.fastmediasorter.ui.player.ImageLoadingManager
 import com.sza.fastmediasorter.ui.player.PlayerActivity
@@ -64,7 +62,7 @@ class PlayerMediaLoaderSources(
     val sftpClientLazy: Lazy<SftpClient>?,
     val ftpClientLazy: Lazy<FtpClient>?,
     val credentialsRepositoryLazy: Lazy<NetworkCredentialsRepository>?,
-    val cloudClients: Map<String, Lazy<out CloudStorageClient>>,
+    val downloadCloudFileToCacheLazy: Lazy<DownloadCloudFileToCacheUseCase>?,
     // S0172: Audio position is restored before playback begins.
     val playbackPositionRepository: PlaybackPositionRepository?,
     // S0213: A recent decoder failure short-circuits replay.
@@ -107,7 +105,7 @@ class PlayerMediaLoaderManager(
     private val sftpClientLazy = sources.sftpClientLazy
     private val ftpClientLazy = sources.ftpClientLazy
     private val credentialsRepositoryLazy = sources.credentialsRepositoryLazy
-    private val cloudClients = sources.cloudClients
+    private val downloadCloudFileToCacheLazy = sources.downloadCloudFileToCacheLazy
     private val playbackPositionRepository = sources.playbackPositionRepository
     private val decoderFailureTracker = sources.decoderFailureTracker
     private val remoteSourceGate = sources.remoteSourceGate
@@ -444,6 +442,7 @@ class PlayerMediaLoaderManager(
         credentialsId: String?,
         controller: AudioServiceController
     ) {
+        Timber.d("S4912: network audio start reads the password off the main thread")
         val streamUri: Uri
         val streamCredentials: StreamCredentials?
         if (resourceType == ResourceType.CLOUD) {
@@ -458,7 +457,9 @@ class PlayerMediaLoaderManager(
                 return
             }
             streamUri = buildNetworkStreamUri(path, creds.server, creds.shareName)
-            streamCredentials = StreamCredentials(creds.username, creds.password, creds.domain, creds.port)
+            // The password getter decrypts through Keystore, which reads the disk.
+            val password = withContext(ioDispatcher) { creds.password }
+            streamCredentials = StreamCredentials(creds.username, password, creds.domain, creds.port)
         }
 
         // Position key is the original network/cloud path, never the stream URI (ADR-2/ADR-3).
@@ -666,6 +667,7 @@ class PlayerMediaLoaderManager(
 
         // Primary: use credentialsId from resource (same as VideoPlayerManager) - avoids server/share string mismatch
         var creds = if (credentialsId != null) credentialsRepository?.getByCredentialId(credentialsId) else null
+        if (creds == null) creds = credentialsRepository?.getByResourcePath(path)
         // Fallback: lookup by server + share string
         if (creds == null) creds = credentialsRepository?.getByServerAndShare(server, shareName)
         if (creds == null) {
@@ -700,6 +702,7 @@ class PlayerMediaLoaderManager(
 
         // Primary: use credentialsId from resource - avoids host/port string mismatch
         var creds = if (credentialsId != null) credentialsRepository?.getByCredentialId(credentialsId) else null
+        if (creds == null) creds = credentialsRepository?.getByResourcePath(path)
         if (creds == null) creds = credentialsRepository?.getByTypeServerAndPort("SFTP", host, port)
         if (creds == null) {
             creds = credentialsRepository?.getCredentialsByHost(host)
@@ -726,6 +729,7 @@ class PlayerMediaLoaderManager(
 
         // Primary: use credentialsId from resource - avoids host/port string mismatch
         var creds = if (credentialsId != null) credentialsRepository?.getByCredentialId(credentialsId) else null
+        if (creds == null) creds = credentialsRepository?.getByResourcePath(path)
         if (creds == null) creds = credentialsRepository?.getByTypeServerAndPort("FTP", host, port)
         if (creds == null) {
             creds = credentialsRepository?.getCredentialsByHost(host)
@@ -739,72 +743,13 @@ class PlayerMediaLoaderManager(
         }
     }
 
-    /** Download cloud audio file to UnifiedFileCache. Parses cloud:// path to determine provider and fileId, then downloads via CloudStorageClient. */
-    private suspend fun preCacheCloudAudio(path: String, mediaFile: MediaFile): File? = withContext(Dispatchers.IO) {
-        val fileSize = mediaFile.size
-
-        if (fileSize > 0) {
-            val cached = unifiedCache?.getCachedFile(path, fileSize)
-            if (cached != null) {
-                Timber.d("preCacheCloudAudio: cache HIT for $path")
-                return@withContext cached
-            }
-        }
-
-        val destFile = unifiedCache?.getCacheFile(path, fileSize)
-            ?: File.createTempFile("bg_audio_cloud_", ".tmp", activity.cacheDir)
-
-        try {
-            // Parse cloud path: cloud://provider/folderId/fileId
-            val withoutProtocol = path.removePrefix("cloud://")
-            val parts = withoutProtocol.split("/", limit = 3)
-            if (parts.isEmpty()) return@withContext null
-
-            val providerStr = parts[0].lowercase()
-            val provider = when {
-                providerStr.contains("googledrive") || providerStr.contains("google_drive") -> "googledrive"
-                providerStr.contains("onedrive") -> "onedrive"
-                providerStr.contains("dropbox") -> "dropbox"
-                else -> providerStr
-            }
-
-            val client = cloudClients[provider]?.get()
-            if (client == null) {
-                Timber.w("preCacheCloudAudio: no cloud client for provider=$provider")
-                return@withContext null
-            }
-
-            // Extract fileId - same logic as CloudPathParser
-            val folderId = if (parts.size > 1) parts[1] else null
-            val fileId = if (parts.size > 2) {
-                when (provider) {
-                    "dropbox" -> "/" + parts.drop(1).joinToString("/")
-                    else -> {
-                        val filename = parts[2].substringAfterLast('/')
-                        if (folderId != null) "$folderId/$filename" else filename
-                    }
-                }
-            } else {
-                folderId ?: ""
-            }
-
-            destFile.outputStream().use { out ->
-                val result = client.downloadFile(fileId, out, null)
-                if (result is CloudResult.Success) {
-                    Timber.d("preCacheCloudAudio: downloaded ${mediaFile.name} (${destFile.length() / 1024} KB)")
-                    destFile
-                } else {
-                    Timber.e("preCacheCloudAudio: download failed for $path - $result")
-                    destFile.delete()
-                    null
-                }
-            }
-        } catch (e: Exception) {
-            e.errorUnlessCancellation("preCacheCloudAudio: download failed for $path")
-            destFile.delete()
-            null
-        }
-    }
+    /** Download cloud audio file to UnifiedFileCache via the shared cloud cache helper. */
+    private suspend fun preCacheCloudAudio(path: String, mediaFile: MediaFile): File? =
+        downloadCloudFileToCacheLazy?.get()?.execute(
+            cloudPath = path,
+            fileSize = mediaFile.size,
+            displayName = mediaFile.name,
+        )
 
     private fun buildLocalUri(path: String): Uri {
         val parsed = Uri.parse(path)
@@ -984,7 +929,7 @@ class PlayerMediaLoaderManager(
         val path = nextFile.path
 
         val isNetwork = path.startsWith("smb://") || path.startsWith("sftp://") || path.startsWith("ftp://")
-        val isCloud = path.startsWith("cloud://")
+        val isCloud = path.startsWith("cloud:", ignoreCase = true)
 
         // Only prefetch network/cloud audio - local files use ExoPlayer playlist
         if (!isNetwork && !isCloud) return
@@ -1213,6 +1158,10 @@ class PlayerMediaLoaderManager(
             return
         }
 
+        // Stream offload: a saved copy replaces the network read, and a slow resource gets the offer.
+        videoPlayerManager.localPlaybackOverride = viewModel::resolveLocalPlayback
+        currentFile?.let { viewModel.onVideoSessionStarted(it) }
+
         if (currentFile != null &&
             (resourceType == ResourceType.SMB || resourceType == ResourceType.SFTP ||
              resourceType == ResourceType.FTP || resourceType == ResourceType.CLOUD)) {
@@ -1235,6 +1184,9 @@ class PlayerMediaLoaderManager(
                             // Fresh player instances must inherit the persisted playback-order mode.
                             syncVideoPlaybackOrderMode()
                             exoPlayerControlsManager.updatePlaybackOrderButtonState()
+                            videoPlayerManager.getPlayer()?.let {
+                                viewModel.attachStallTracker(it, videoPlayerManager.bufferingTarget())
+                            }
                         }
                     )
                 }
@@ -1248,6 +1200,9 @@ class PlayerMediaLoaderManager(
                     onComplete = {
                         syncVideoPlaybackOrderMode()
                         exoPlayerControlsManager.updatePlaybackOrderButtonState()
+                        videoPlayerManager.getPlayer()?.let {
+                            viewModel.attachStallTracker(it, videoPlayerManager.bufferingTarget())
+                        }
                     }
                 )
             }

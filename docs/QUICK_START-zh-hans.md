@@ -1,15 +1,18 @@
 ---
 layout: doc
-title: "🚀 Quick Start Guide - Fast Media Sorter & Organizer"
+title: "Quick Start Guide - Fast Media Sorter & Organizer"
+description: "Fast Media Sorter & Organizer 首次使用的简短指南：选择版本、授予访问权限、添加第一个文件夹或网络共享，然后开始浏览和播放。"
 permalink: /docs/QUICK_START-zh-hans.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="zh-Hans" dir="ltr" markdown="1">
 
 <a id="-快速上手指南---fastmediasorter-v2"></a>
 
-# 🚀 快速上手指南 - Fast Media Sorter & Organizer
+<a id="-快速上手指南---fast-media-sorter--organizer"></a>
+
+# 快速上手指南 - Fast Media Sorter & Organizer
 
 *5 分钟快速上手！适合初学者的简明指南。*
 

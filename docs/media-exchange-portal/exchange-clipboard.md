@@ -1,13 +1,15 @@
 ---
 layout: doc
-title: "Clipboard on the server"
+title: "Media Exchange Server: Clipboard on the server"
 description: "Send what you copied on one of your devices to the exchange server and get it on another: the two buttons, where they are, one object at a time, only the last value, the size limit and what the server can see."
 category: "Media exchange"
 permalink: /docs/media-exchange-portal/exchange-clipboard.html
 ---
-<sub class="doc-stamp">26.10.15 14:25</sub>
+<sub class="doc-stamp">26.11.26 11:06</sub>
 
 # Clipboard on the server
+
+<img src="exchange-mark/full-256.png" alt="Media Exchange Server" width="128">
 
 Copy something on one device, press one button, and paste it on another. The [exchange server](exchange-server.html) holds one value for your account - the last one you sent - so every other device of the account can take it. The clipboard is yours alone: it is not shared with anyone outside the account.
 

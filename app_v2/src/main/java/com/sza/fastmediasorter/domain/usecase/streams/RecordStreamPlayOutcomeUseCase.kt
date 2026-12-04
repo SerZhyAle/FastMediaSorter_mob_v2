@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.domain.usecase.streams
 
+import com.sza.fastmediasorter.core.AppShortcutsManager
 import com.sza.fastmediasorter.data.repository.StreamSourceRepository
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
@@ -17,6 +18,7 @@ import javax.inject.Inject
 class RecordStreamPlayOutcomeUseCase @Inject constructor(
     private val repository: StreamSourceRepository,
     private val statsSink: StatsSink,
+    private val appShortcuts: dagger.Lazy<AppShortcutsManager>,
 ) {
     /**
      * S0593: a real user-initiated play that reached playback - green, and counted as a play.
@@ -33,6 +35,7 @@ class RecordStreamPlayOutcomeUseCase @Inject constructor(
         repository.markPlayed(id, System.currentTimeMillis())
         val kind = if (repository.getMediaKind(id) == MEDIA_KIND_AUDIO) ViewKind.AUDIO else ViewKind.VIDEO
         statsSink.record(StatsEvent.StreamPlayed(kind = kind))
+        appShortcuts.get().requestRefreshAfterStreamPlay(id)
     }
 
     /**

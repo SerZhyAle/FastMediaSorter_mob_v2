@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.usecase.streams
 
 import com.google.gson.Gson
 import com.google.gson.JsonObject
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.data.broadcast.BroadcastAuthDto
 import com.sza.fastmediasorter.data.broadcast.BroadcastDescriptorDto
 import com.sza.fastmediasorter.data.broadcast.BroadcastEndpointCodec
@@ -13,6 +14,8 @@ import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.domain.model.WearBroadcastPass
 import com.sza.fastmediasorter.domain.repository.BroadcastPasswordStore
 import com.sza.fastmediasorter.domain.repository.BroadcastPendingStore
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.net.URI
 import java.net.URISyntaxException
@@ -30,6 +33,7 @@ class BuildWatchBroadcastHandoffUseCase @Inject constructor(
     private val credentialRegistry: BroadcastCredentialRegistry,
     private val pendingStore: BroadcastPendingStore,
     private val gson: Gson,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
     sealed interface Result {
@@ -53,7 +57,10 @@ class BuildWatchBroadcastHandoffUseCase @Inject constructor(
     }
 
     suspend fun forStoredChannel(source: StreamSourceEntity): Result {
-        val endpoints = BroadcastEndpointCodec.decode(source.broadcastEndpoints) ?: return Result.Plain
+        Timber.d("S4912: watch hand-off decodes the stored endpoints off the main thread")
+        // Decoding opens every sealed endpoint through Keystore, and the caller runs on the main thread.
+        val endpoints = withContext(ioDispatcher) { BroadcastEndpointCodec.decode(source.broadcastEndpoints) }
+            ?: return Result.Plain
         val pair = passwordStore.get(source.id)
         val password = pair?.password
         return when {

@@ -34,7 +34,6 @@
     <string name="epub_controls_hidden">Controles ocultos. Deslize para cima para exibir.</string>
     <string name="epub_display_error">Não foi possível exibir este EPUB. Tente novamente.</string>
     <string name="epub_e">EPUB (E)</string>
-    <string name="epub_exit_fullscreen">Modo de tela cheia encerrado</string>
     <string name="epub_file_not_found">Este arquivo EPUB não está mais disponível.</string>
     <string name="epub_go_to_chapter_cancel">Cancelar</string>
     <string name="epub_go_to_chapter_hint">Número do capítulo (1-%1$d)</string>
@@ -84,4 +83,17 @@
     <string name="text_page_indicator_estimated">Página %1$d / ~%2$d</string>
     <string name="text_size_limit">Limite de tamanho de arquivo de texto (visualizador interno)</string>
     <string name="text_t">Texto (T)</string>
+    <string name="pdf_export_selected_to_jpg">Exportar páginas selecionadas como JPG</string>
+    <string name="pdf_export_pages_hint">Páginas, por exemplo 1-3, 5</string>
+    <string name="pdf_export_pages_invalid">Digite números de página de 1 a %1$d, por exemplo 1-3, 5</string>
+    <string name="pdf_links_need_android_15">Links dentro de páginas PDF podem ser abertos no Android 15 ou posterior</string>
+    <string name="search_options">Ajustar opções de pesquisa</string>
+    <string name="search_option_regex">Expressão regular</string>
+    <string name="search_option_whole_word">Somente palavras inteiras</string>
+    <string name="search_option_invalid_regex">Padrão inválido</string>
+    <string name="text_file_binary_refused">Este arquivo parece conter dados binários, por isso não é aberto como texto.</string>
+    <string name="text_encoding_guessed">Codificação não reconhecida. O arquivo é mostrado como %1$s.</string>
+    <string name="text_unreadable_bytes">Alguns caracteres não podem ser lidos como %1$s e aparecem como marcas de substituição.</string>
+    <string name="pdf_search_scanning_page">Página %1$d..</string>
+    <string name="pdf_search_document_no_text">Nenhum texto encontrado neste documento</string>
 </resources>

@@ -497,7 +497,8 @@ class SftpFileOperationHandler @Inject constructor(
             val port = resolved.port
             Timber.d("parseSftpPath: Extracted host=${forLog(host)}, port=$port, remotePath=$remotePath")
 
-            var credentials = credentialsRepository.getByTypeServerAndPort("SFTP", host, port)
+            var credentials = credentialsRepository.getByResourcePath(path)
+                ?: credentialsRepository.getByTypeServerAndPort("SFTP", host, port)
             if (credentials == null) {
                 credentials = credentialsRepository.getCredentialsByHost(host)
             }

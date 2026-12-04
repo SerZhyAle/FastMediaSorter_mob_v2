@@ -903,7 +903,7 @@
     <string name="wear_filedo_result_not_viewable">घड़ी इस प्रकार की फ़ाइल नहीं खोलती।</string>
     <string name="wear_filedo_remember">पासवर्ड याद रखें</string>
     <string name="wear_filedo_remembered_forgotten">सहेजा गया पासवर्ड मेल नहीं खाया और भुला दिया गया। पासवर्ड दर्ज करें।</string>
-    <string name="wear_water_flashlight_exit_hint">लॉक है। बाहर निकलने के लिए 3 बार तेज़ी से पीछे स्वाइप करें</string>
+    <string name="wear_water_flashlight_exit_hint">लॉक है। बाहर निकलने के लिए वॉच बटन दबाए रखें या दबाएँ</string>
     <string name="wear_complication_last_resource_a11y">पिछला संसाधन: %1$s</string>
     <string name="wear_complication_now_playing_a11y">चल रहा है: %1$s</string>
     <string name="wear_complication_last_played_a11y">पिछली बार चलाया गया: %1$s</string>
@@ -1105,11 +1105,26 @@
     <string name="wear_scheduled_message_channel_name">निर्धारित संदेश</string>
     <string name="wear_audio_fetching">ट्रैक लोड हो रहा है..</string>
     <string name="wear_stream_ended">यह स्ट्रीम अब प्रसारित नहीं हो रही है। दोबारा शुरू होने पर फिर से कोशिश करें।</string>
-    <string name="wear_tourist_lock_exit_hint">लॉक है. अनलॉक करने के लिए 3 बार तेज़ी से पीछे स्वाइप करें</string>
+    <string name="wear_tourist_lock_exit_hint">लॉक है। अनलॉक करने के लिए वॉच बटन दबाए रखें या दबाएँ</string>
     <string name="wear_broadcast_waiting_until">प्रसारण अभी शुरू नहीं हुआ है. लिंक %1$s तक काम करता है</string>
     <string name="wear_broadcast_started">प्रसारण शुरू हो गया है</string>
     <string name="wear_broadcast_expired">यह लिंक अब काम नहीं करता</string>
     <string name="wear_broadcast_play">चलाएं</string>
     <string name="wear_tourist_no_fix_approximate">स्थान खोजा जा रहा है..</string>
     <string name="wear_tourist_precise_needed">सटीक स्थान चाहिए</string>
+    <string name="wear_complication_face_slot_5_label">वॉच फ़ेस बटन 5</string>
+    <string name="wear_complication_face_slot_6_label">वॉच फ़ेस बटन 6</string>
+    <string name="about_app_description">अपनी घड़ी पर फ़ोटो, वीडियो और संगीत देखें और चलाएँ।</string>
+    <string name="about_author_line">लेखक: %1$s</string>
+    <string name="about_official_site">आधिकारिक वेबसाइट</string>
+    <string name="about_help">सहायता</string>
+    <string name="about_phone_app_mention">फ़ोन ऐप: Fast Media Sorter &amp; Organizer, Android के लिए।</string>
+    <string name="about_watch_face_mention">वॉच फ़ेस: FastMediaSorter, Wear OS 6 और उसके बाद के संस्करणों के लिए।</string>
+    <string name="wear_tourist_detail_max_speed">अधिकतम: %1$s %2$s</string>
+    <string name="wear_sos_flashing_notice">प्रकाश मोड तेज़ चमकते हैं। अगर चमकती रोशनी से दौरे पड़ सकते हैं, तो इनसे बचें।</string>
+    <string name="wear_sos_no_responders">केवल ध्वनि और प्रकाश। आपातकालीन सेवाओं को कॉल नहीं जाती।</string>
+    <string name="wear_sos_sound_unavailable">इस वॉच पर ध्वनि उपलब्ध नहीं। प्रकाश फिर भी काम करता है।</string>
+    <string name="phone_resource_pin_locked">PIN से लॉक</string>
+    <string name="system_info_state_expanded">विस्तारित</string>
+    <string name="system_info_state_collapsed">संक्षिप्त</string>
 </resources>

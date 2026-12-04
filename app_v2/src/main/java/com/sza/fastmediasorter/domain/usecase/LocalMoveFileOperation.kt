@@ -64,13 +64,6 @@ internal class LocalMoveFileOperation(
                         return@forEachIndexed
                     }
 
-                    val destDoc = SafHelper.getOrCreateWritableChildFile(
-                        context = context,
-                        treeUriString = normalizedTreeUri,
-                        displayName = fileName,
-                        overwrite = operation.overwrite
-                    ) ?: throw IOException("Failed to create destination SAF document")
-
                     val sourceInput = if (isContentUri) {
                         val normalizedUri = if (sourcePath.startsWith("content://")) sourcePath
                         else sourcePath.replaceFirst("content:/", "content://")
@@ -83,13 +76,15 @@ internal class LocalMoveFileOperation(
                     } ?: throw IOException("Failed to open source stream")
 
                     val startTime = System.currentTimeMillis()
-                    discardPartialOnCancel(discard = { destDoc.delete() }) {
-                        sourceInput.use { input ->
-                            context.contentResolver.openOutputStream(destDoc.uri, "w")?.use { output ->
-                                input.copyToWithProgress(output, progressCallback = progressCallback)
-                            } ?: throw IOException("Failed to open destination SAF stream")
-                        }
-                    }
+                    // The source is deleted only after the copy is committed under its real name.
+                    val destDoc = copyIntoSafTree(
+                        context = context,
+                        input = sourceInput,
+                        treeUri = normalizedTreeUri,
+                        fileName = fileName,
+                        overwrite = operation.overwrite,
+                        progressCallback = progressCallback
+                    )
 
                     val deleted = if (isContentUri) {
                         val normalizedUri = if (sourcePath.startsWith("content://")) sourcePath
@@ -130,11 +125,9 @@ internal class LocalMoveFileOperation(
 
                     val startTime = System.currentTimeMillis()
 
-                    discardPartialOnCancel(discard = { destFile.delete() }) {
+                    writeFileAtomically(destFile) { output ->
                         context.contentResolver.openInputStream(uri)?.use { input ->
-                            destFile.outputStream().use { output ->
-                                input.copyToWithProgress(output, progressCallback = progressCallback)
-                            }
+                            input.copyToWithProgress(output, progressCallback = progressCallback)
                         } ?: throw IOException("Failed to open SAF URI")
                     }
 

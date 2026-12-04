@@ -155,7 +155,6 @@ class SftpClient @Inject constructor(
      */
     private suspend fun proveLocalRoot(info: SftpConnectionInfo, remotePath: String?): SftpConnectionInfo {
         val candidate = proofRegistry.unprovenLocal(info, remotePath) ?: return info
-        Timber.d("S4677: proving local root before operation")
         val accepted = verifyRootProof(info, candidate.root, candidate.pin).isSuccess
         proofRegistry.noteLocalVerdict(info, candidate, accepted)
         return if (accepted) info.copy(rootProof = candidate) else info

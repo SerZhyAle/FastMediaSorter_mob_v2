@@ -8,7 +8,6 @@ import com.sza.fastmediasorter.ui.remotecontrol.ExternalControlActivity
 import com.sza.fastmediasorter.ui.settings.RemoteControlSettingsResult
 import com.sza.fastmediasorter.ui.settings.RemoteControlSettingsViewModel
 import com.sza.fastmediasorter.utils.collectOnLifecycle
-import timber.log.Timber
 
 class RemoteControlSettingsPanelManager(
     private val fragment: Fragment,
@@ -41,7 +40,6 @@ class RemoteControlSettingsPanelManager(
     }
 
     private fun open(openControllers: Boolean = false) {
-        Timber.d("S4817: external control opened from settings at T3=%b", openControllers)
         fragment.startActivity(ExternalControlActivity.intent(fragment.requireContext(), openControllers))
     }
 }

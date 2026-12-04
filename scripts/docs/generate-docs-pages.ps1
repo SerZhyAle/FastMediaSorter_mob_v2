@@ -1,4 +1,4 @@
-# Generator: Documentation HTML Pages Compiler
+﻿# Generator: Documentation HTML Pages Compiler
 # Part of S3410 (docs-external-content-decoupling)
 # Compiles external Markdown recipe files and snippets from docs/content/ into standalone HTML pages under documentation/
 
@@ -333,17 +333,36 @@ function Format-MarkdownBlock([string]$text) {
     return ($out -join "`n                        ")
 }
 
-function ConvertTo-PlainText([string]$markdown) {
-    if ([string]::IsNullOrWhiteSpace($markdown)) { return '' }
-    $plain = [regex]::Replace($markdown, '\[([^\]]+)\]\([^)]*\)', '$1')
-    $plain = $plain -replace '\*\*|__|`', ''
-    # An inline control glyph is an <img>; structured data carries text only.
-    $plain = $plain -replace '<[^>]+>', ''
-    return ($plain -replace '\s+', ' ').Trim()
-}
-
 function ConvertTo-HtmlAttribute([string]$text) {
     return [System.Net.WebUtility]::HtmlEncode(([string]$text))
+}
+
+# DOC-EXTERNAL-QUALITY rule 5 reads "under 60" / "under 160" and item C "the 60-character limit";
+# staying strictly below satisfies both readings. Search engines count characters, not UTF-16 units,
+# so the budget is in code points of the entity-decoded text.
+$script:SeoTitleMax = 59
+$script:SeoDescriptionMax = 159
+$script:SeoTitleSuffix = ' - Fast Media Sorter'
+
+function Get-CodePointCount([string]$text) {
+    return @($text.EnumerateRunes()).Count
+}
+
+function Limit-CodePoints([string]$text, [int]$max) {
+    $plain = ([System.Net.WebUtility]::HtmlDecode(([string]$text)) -replace '\s+', ' ').Trim()
+    if ((Get-CodePointCount $plain) -le $max) { return $plain }
+    $runes = @($plain.EnumerateRunes())
+    $cut = [string]::Concat(@($runes[0..($max - 3)] | ForEach-Object { $_.ToString() }))
+    $space = $cut.LastIndexOf(' ')
+    if ($space -gt $cut.Length / 2) { $cut = $cut.Substring(0, $space) }
+    # A cut that ends on a joining word ("Sleep Timer and..") reads as a broken sentence.
+    $cut = [regex]::Replace($cut.TrimEnd(), '(?i)[\s,;:]+(and|or|the|a|an|of|to|with|for|in|on|и|или|в|на|с|для|по|та|і|й|або|з|у)$', '')
+    return ($cut.TrimEnd(' ', ',', ';', ':', '.', '-') + '..')
+}
+
+function Get-SeoTitle([string]$title) {
+    $budget = $script:SeoTitleMax - (Get-CodePointCount $script:SeoTitleSuffix)
+    return (Limit-CodePoints $title $budget) + $script:SeoTitleSuffix
 }
 
 # S2972: the canon sitemap generator reads a page's address only from a `permalink:` line in its
@@ -361,11 +380,10 @@ function Get-SeoHeadHtml([hashtable]$m, [string]$outRel) {
     $title = [string]$m['title']
     $desc = [string]$m['description']
     $ogImage = $script:DefaultOgImage
-    $twitterCard = 'summary'
+    $articleImage = $ogImage
     foreach ($st in @($m['steps'])) {
         if ($st -and $st['image'] -and $st['image']['src']) {
-            $ogImage = "$script:SiteBase/documentation/$($st['image']['src'])"
-            $twitterCard = 'summary_large_image'
+            $articleImage = "$script:SiteBase/documentation/$($st['image']['src'])"
             break
         }
     }
@@ -379,35 +397,24 @@ function Get-SeoHeadHtml([hashtable]$m, [string]$outRel) {
     $graph = [System.Collections.Generic.List[object]]::new()
     $graph.Add([ordered]@{ '@type' = 'BreadcrumbList'; itemListElement = $crumbs.ToArray() })
 
-    $steps = @($m['steps'] | Where-Object { $_ })
-    if ($steps.Count -gt 0) {
-        $howToSteps = foreach ($st in $steps) {
-            $sid = if ($st['id']) { $st['id'] } else { "step-$($st['number'])" }
-            [ordered]@{
-                '@type'  = 'HowToStep'
-                position = [int]$st['number']
-                name     = [string]$st['title']
-                text     = (ConvertTo-PlainText $st['text'])
-                url      = "$pageUrl#$sid"
-            }
-        }
-        $graph.Add([ordered]@{
-                '@type'     = 'HowTo'
-                name        = $title
-                description = $desc
-                inLanguage  = $langCode
-                image       = $ogImage
-                step        = @($howToSteps)
-            })
-    } else {
-        $graph.Add([ordered]@{
+    # S1268 step B7 (finding F59): HowTo rich results are retired, so a guide is a WebPage that belongs to
+    # the site and carries its article; the steps stay in the page body, not in the markup.
+    $graph.Add([ordered]@{
+            '@type'     = 'WebPage'
+            '@id'       = $pageUrl
+            url         = $pageUrl
+            name        = $title
+            description = $desc
+            inLanguage  = $langCode
+            isPartOf    = [ordered]@{ '@type' = 'WebSite'; '@id' = "$script:SiteBase/"; url = "$script:SiteBase/"; name = 'Fast Media Sorter & Organizer' }
+            mainEntity  = [ordered]@{
                 '@type'     = 'TechArticle'
                 headline    = $title
                 description = $desc
                 inLanguage  = $langCode
-                url         = $pageUrl
-            })
-    }
+                image       = $articleImage
+            }
+        })
     $ld = [ordered]@{ '@context' = 'https://schema.org'; '@graph' = $graph.ToArray() }
     $ldJson = ConvertTo-Json $ld -Depth 10 -EscapeHandling EscapeHtml
 
@@ -424,19 +431,24 @@ function Get-SeoHeadHtml([hashtable]$m, [string]$outRel) {
     if ($ukRel) { $null = $altHtml.AppendLine("    <link rel=`"alternate`" hreflang=`"uk`" href=`"$script:SiteBase/documentation/$ukRel`">") }
     $null = $altHtml.Append("    <link rel=`"alternate`" hreflang=`"x-default`" href=`"$script:SiteBase/documentation/$xDefaultRel`">")
 
-    $t = ConvertTo-HtmlAttribute "$title - Fast Media Sorter"
-    $d = ConvertTo-HtmlAttribute $desc
+    $t = ConvertTo-HtmlAttribute (Get-SeoTitle $title)
+    $d = ConvertTo-HtmlAttribute (Limit-CodePoints $desc $script:SeoDescriptionMax)
+    # A sample recipe shows the page format, not the product: `noindex: true` keeps it out of search (S1268, Q8).
+    $robots = if ([string]$m['noindex'] -eq 'true') { "    <meta name=`"robots`" content=`"noindex`">`n" } else { '' }
     return @"
-    <link rel="canonical" href="$pageUrl">
+$robots    <link rel="canonical" href="$pageUrl">
 $($altHtml.ToString())
     <meta property="og:type" content="article">
     <meta property="og:url" content="$pageUrl">
     <meta property="og:title" content="$t">
     <meta property="og:description" content="$d">
     <meta property="og:image" content="$ogImage">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Fast Media Sorter">
     <meta property="og:locale" content="$ogLocale">
     <meta property="og:site_name" content="Fast Media Sorter &amp; Organizer">
-    <meta name="twitter:card" content="$twitterCard">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="$t">
     <meta name="twitter:description" content="$d">
     <meta name="twitter:image" content="$ogImage">
@@ -504,8 +516,8 @@ $frontMatter<!DOCTYPE html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>$title - Fast Media Sorter</title>
-    <meta name="description" content="$desc">
+    <title>$(ConvertTo-HtmlAttribute (Get-SeoTitle $title))</title>
+    <meta name="description" content="$(ConvertTo-HtmlAttribute (Limit-CodePoints $desc $script:SeoDescriptionMax))">
 $seoHead
 
     <link rel="icon" type="image/x-icon" href="${p}../favicon.ico">
@@ -587,7 +599,7 @@ $seoHead
                 </div>
 
                 <a href="${p}../index.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="${p}../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme">◐</button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Switch to light theme" title="Switch to light theme"></button>
             </nav>
         </div>
     </header>
@@ -731,23 +743,17 @@ $($availabilityHtml.Badges)
 "@) | Out-Null
             } elseif ($st['image_bookmark']) {
                 $bm = $st['image_bookmark']
+                # An uncaptured screenshot stays a hidden, empty marker: readers never see a
+                # placeholder, while assert-docs-screenshots.ps1 still reads its data-* attributes.
                 $sb.AppendLine(@"
-                        <div class="doc-img-bookmark"
+                        <div class="doc-img-bookmark" hidden
                              data-shot-id="$($bm['shot_id'])"
                              data-device-profile="$($bm['device_profile'])"
                              data-screen-state="$($bm['screen_state'])"
                              data-alt="$($bm['alt'])"
-                             data-caption="$($bm['caption'])">
-                            <div class="doc-img-bookmark-inner">
-                                <span class="doc-img-bookmark-badge">Image Bookmark [Planned]</span>
-                                <strong class="doc-img-bookmark-title">$($bm['title'])</strong>
-                                <p class="doc-img-bookmark-desc">$($bm['desc'])</p>
-                                <div class="doc-img-bookmark-meta">
-                                    <span>Profile: <code>$($bm['device_profile'])</code></span>
-                                    <span>ID: <code>$($bm['shot_id'])</code></span>
-                                </div>
-                            </div>
-                        </div>
+                             data-caption="$($bm['caption'])"
+                             data-title="$($bm['title'])"
+                             data-desc="$($bm['desc'])"></div>
 "@) | Out-Null
             }
 
@@ -840,12 +846,10 @@ $($availabilityHtml.Badges)
             }
 
             if ($nr['bookmark_id']) {
+                # A next page without a target yet stays a hidden marker that
+                # assert-docs-crosslinks.ps1 still resolves; no card is shown for it.
                 $sb.AppendLine(@"
-                        <div class="doc-next-card">
-                            <span class="doc-badge doc-badge-sm $nbadgeType">$nbadge</span>
-                            <h3><span class="doc-bookmark" data-page-id="$($nr['bookmark_id'])">$($nr['title']) [Planned]</span></h3>
-                            <p>$($nr['description'])</p>
-                        </div>
+                        <div class="doc-bookmark" hidden data-page-id="$($nr['bookmark_id'])" data-title="$($nr['title'])"></div>
 "@) | Out-Null
             } else {
                 $sb.AppendLine(@"
@@ -914,10 +918,17 @@ $($availabilityHtml.Badges)
         (function () {
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? '$(if ($Lang -eq "ru") { "Переключить на тёмную тему" } elseif ($Lang -eq "uk") { "Перемкнути на темну тему" } else { "Switch to dark theme" })' : '$(if ($Lang -eq "ru") { "Переключить на светлую тему" } elseif ($Lang -eq "uk") { "Перемкнути на світлу тему" } else { "Switch to light theme" })';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }
@@ -1010,9 +1021,9 @@ $compiledCount = 0
 $mismatches = 0
 
 $script:SiteBase = ([string]((Get-Content (Join-Path $repoRoot '.sza-profile.json') -Raw | ConvertFrom-Json).site.baseUrl)).TrimEnd('/')
-# store_assets/ is excluded from the Jekyll build, so the landing pages' screenshot answers 404;
-# the touch icon is the one brand image the site is guaranteed to serve.
-$script:DefaultOgImage = "$script:SiteBase/apple-touch-icon.png"
+# The landings' 1200x630 social card (S1268, finding F21): the 180x180 touch icon it replaces is no
+# share card, and a step screenshot is a portrait phone frame a card crops to nothing.
+$script:DefaultOgImage = "$script:SiteBase/assets/og/og-image.png"
 
 $script:ManifestPages = @{}
 $pageManifestPath = Join-Path $repoRoot 'docs/docs-pages-manifest.jsonl'

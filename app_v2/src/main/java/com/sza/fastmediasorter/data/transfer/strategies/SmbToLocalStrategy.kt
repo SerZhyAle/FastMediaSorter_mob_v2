@@ -3,12 +3,12 @@ package com.sza.fastmediasorter.data.transfer.strategies
 import android.content.Context
 import android.net.Uri
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.cloud.NetworkCredentialsResolver
 import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.network.model.SmbResult
 import com.sza.fastmediasorter.data.transfer.TransferStrategy
 import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
-import com.sza.fastmediasorter.utils.SmbPathUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
 import java.io.File
@@ -16,14 +16,9 @@ import javax.inject.Inject
 
 class SmbToLocalStrategy @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val smbClient: SmbClient
+    private val smbClient: SmbClient,
+    private val credentialsResolver: NetworkCredentialsResolver
 ) : TransferStrategy {
-
-    override fun supports(sourceScheme: String?, destScheme: String?): Boolean {
-        val isSourceSmb = sourceScheme == "smb"
-        val isDestLocal = destScheme == "file" || destScheme == null
-        return isSourceSmb && isDestLocal
-    }
 
     override suspend fun copy(
         source: Uri,
@@ -42,7 +37,7 @@ class SmbToLocalStrategy @Inject constructor(
             return false
         }
 
-        val smbConnectionInfo = SmbPathUtils.parseSmbPath(sourcePath)
+        val smbConnectionInfo = credentialsResolver.resolveSmbConnectionInfo(sourcePath, sourceCredentialsId)
             ?: return false
 
         destFile.parentFile?.mkdirs()

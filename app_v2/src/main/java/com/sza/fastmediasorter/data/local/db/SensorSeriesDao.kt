@@ -14,6 +14,9 @@ interface SensorSeriesDao {
     @Insert
     suspend fun insert(point: SensorSeriesPointEntity)
 
+    @Query("UPDATE sensor_series_point SET secondaryValue = :secondaryValue WHERE id = :id")
+    suspend fun updateSecondaryValue(id: Long, secondaryValue: Double)
+
     @Query("DELETE FROM sensor_series_point WHERE seriesId = :seriesId")
     suspend fun deleteSeries(seriesId: String)
 

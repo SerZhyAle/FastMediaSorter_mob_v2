@@ -35,6 +35,7 @@ object DefaultPlayerManager {
      * so the system can locate the installed APK.
      */
     private const val NAMESPACE = "com.sza.fastmediasorter"
+    private const val EXCHANGE_TEXT_ALIAS = ".ExchangeTextSender"
 
     /**
      * Phase 7: Returns only the ACTION_VIEW alias suffixes that are valid for this flavor.
@@ -93,13 +94,12 @@ object DefaultPlayerManager {
     /**
      * Phase 6: Enable or disable ACTION_SEND aliases.
      * Only aliases for types supported by this flavor are affected.
+     *
+     * S5093: the exchange text alias runs opposite to the receiver, so the Share sheet never holds two text
+     * rows of the application: with the receiver on, its text row forwards an exchange string itself.
      */
     fun applyShareReceiverState(context: Context, enabled: Boolean, caps: MediaCapabilities) {
-        val state = if (enabled) {
-            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-        } else {
-            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-        }
+        val state = componentState(enabled)
         val pm = context.packageManager
         val pkg = context.packageName
 
@@ -107,7 +107,19 @@ object DefaultPlayerManager {
             setComponentState(pm, ComponentName(pkg, "$NAMESPACE$alias"), state)
         }
 
+        // A build without network sources does not declare the alias, and toggling an absent component throws.
+        if (caps.supportsLocalNetworkSources) {
+            val exchangeAlias = ComponentName(pkg, "$NAMESPACE$EXCHANGE_TEXT_ALIAS")
+            setComponentState(pm, exchangeAlias, componentState(!enabled))
+        }
+
         Timber.d("DefaultPlayerManager: share receiver ${if (enabled) "ENABLED" else "DISABLED"} (aliases: ${sendAliasesForFlavor(caps)})")
+    }
+
+    private fun componentState(enabled: Boolean): Int = if (enabled) {
+        PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+    } else {
+        PackageManager.COMPONENT_ENABLED_STATE_DISABLED
     }
 
     private fun setComponentState(

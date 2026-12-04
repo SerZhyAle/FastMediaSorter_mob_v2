@@ -19,6 +19,7 @@ import com.sza.fastmediasorter.wear.domain.capability.WearRestrictedCapabilities
 import com.sza.fastmediasorter.wear.domain.model.WearFaceSlots
 import com.sza.fastmediasorter.wear.domain.model.WearFaceSystemItem
 import com.sza.fastmediasorter.wear.domain.model.WearLaunchTarget
+import com.sza.fastmediasorter.wear.domain.model.markWearScreenOffRequest
 import com.sza.fastmediasorter.wear.domain.model.writeTo
 import com.sza.fastmediasorter.wear.domain.repository.WearFaceSlotsRepository
 import com.sza.fastmediasorter.wear.domain.usecase.LoadWearComplicationContentUseCase
@@ -43,8 +44,9 @@ import javax.inject.Inject
 @AndroidEntryPoint
 abstract class BaseWearFaceSlotComplicationService : SuspendingComplicationDataSourceService() {
 
+    // S4941: Lazy and built on IO - the main thread otherwise waits on start-up work building the same graph.
     @Inject
-    lateinit var faceSlotsRepository: WearFaceSlotsRepository
+    lateinit var faceSlotsRepository: Lazy<WearFaceSlotsRepository>
 
     // Lazy: only a slot holding one of the app's data items needs the content use case's repositories.
     @Inject
@@ -59,9 +61,21 @@ abstract class BaseWearFaceSlotComplicationService : SuspendingComplicationDataS
     /** 1-based, as the face's slotId is. */
     protected abstract val slot: Int
 
+    /** Each component keeps its own tap record, which the start-up tap-record check looks up by this code. */
+    protected open val tapRequestCode: Int
+        get() = REQUEST_CODE_BASE + slot
+
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
         if (request.complicationType != ComplicationType.SHORT_TEXT) return NoDataComplicationData()
-        val option = faceSlotsRepository.slots.first().optionFor(slot)
+        return slotShortText()
+    }
+
+    /** The slot's current choice as short text, or no data when that choice draws nothing. */
+    protected suspend fun slotShortText(): ComplicationData {
+        val repository = withContext(Dispatchers.IO) {
+            faceSlotsRepository.get()
+        }
+        val option = repository.slots.first().optionFor(slot)
         return when (val plan = WearFaceSlotContentResolver.planFor(option)) {
             WearFaceSlotPlan.Blank -> NoDataComplicationData()
             is WearFaceSlotPlan.Shortcut -> shortcutData(plan)
@@ -70,6 +84,7 @@ abstract class BaseWearFaceSlotComplicationService : SuspendingComplicationDataS
             is WearFaceSlotPlan.AppData ->
                 if (capabilities.offersMediaAccess) appData(plan) else NoDataComplicationData()
             is WearFaceSlotPlan.System -> systemData(plan)
+            is WearFaceSlotPlan.ScreenOff -> screenOffData(plan)
         }
     }
 
@@ -82,8 +97,19 @@ abstract class BaseWearFaceSlotComplicationService : SuspendingComplicationDataS
             is WearFaceSlotPlan.Shortcut -> plan.icon
             is WearFaceSlotPlan.AppData -> plan.icon
             is WearFaceSlotPlan.System -> plan.icon
+            is WearFaceSlotPlan.ScreenOff -> plan.icon
         }
         return shortText(PREVIEW_TEXT, getString(R.string.app_name), icon, tapIntent = null)
+    }
+
+    private fun screenOffData(plan: WearFaceSlotPlan.ScreenOff): ComplicationData {
+        val tap = pendingActivity(Intent(this, MainActivity::class.java).markWearScreenOffRequest())
+        return shortText(
+            text = "",
+            description = getString(R.string.wear_screen_off),
+            icon = plan.icon,
+            tapIntent = tap
+        )
     }
 
     private fun shortcutData(plan: WearFaceSlotPlan.Shortcut): ComplicationData {
@@ -95,16 +121,17 @@ abstract class BaseWearFaceSlotComplicationService : SuspendingComplicationDataS
     }
 
     private suspend fun appData(plan: WearFaceSlotPlan.AppData): ComplicationData {
-        val text = WearComplicationTextFormatter(resources).format(loadContent.get()(plan.kind))
+        val load = withContext(Dispatchers.IO) { loadContent.get() }
+        val text = WearComplicationTextFormatter(resources).format(load(plan.kind))
             ?: return NoDataComplicationData()
         val tap = text.launchTarget?.let(::appTapIntent)
         return shortText(text.shortText, text.contentDescription, plan.icon, tap)
     }
 
     private suspend fun systemData(plan: WearFaceSlotPlan.System): ComplicationData {
-        val reader = systemReader.get()
         // Off the main thread: the handler lookup is a package-manager IPC.
         val (handler, value) = withContext(Dispatchers.IO) {
+            val reader = systemReader.get()
             plan.tapAction?.let(reader::handlerIntentFor) to reader.valueText(plan.item)
         }
         return if ((plan.needsHandler && handler == null) || value == null) {
@@ -147,7 +174,7 @@ abstract class BaseWearFaceSlotComplicationService : SuspendingComplicationDataS
     // stand-alone data providers use.
     private fun pendingActivity(intent: Intent): PendingIntent = PendingIntent.getActivity(
         this,
-        REQUEST_CODE_BASE + slot,
+        tapRequestCode,
         intent,
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
@@ -159,9 +186,10 @@ abstract class BaseWearFaceSlotComplicationService : SuspendingComplicationDataS
         WearFaceSystemItem.NEXT_ALARM -> R.string.wear_complication_face_slot_next_alarm
         WearFaceSystemItem.ALARMS -> R.string.wear_complication_face_slot_alarms
         WearFaceSystemItem.TIMER -> R.string.wear_complication_face_slot_timer
+        WearFaceSystemItem.SCREEN_OFF -> R.string.wear_screen_off
     }
 
-    private companion object {
+    internal companion object {
         const val PREVIEW_TEXT = "FMS"
         const val REQUEST_CODE_BASE = 3558_00
     }

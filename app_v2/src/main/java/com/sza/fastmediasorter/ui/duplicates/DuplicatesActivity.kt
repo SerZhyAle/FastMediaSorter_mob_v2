@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityDuplicatesBinding
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
+import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
 import com.sza.fastmediasorter.ui.common.input.UiSurface
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -41,6 +42,7 @@ class DuplicatesActivity : BaseActivity<ActivityDuplicatesBinding>() {
     // S4328: the "?" help action rides the support action bar; BaseActivity routes its click.
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_help_action, menu)
+        HelpToolbarEntryManager.tintHelpAction(binding.toolbar, menu)
         return true
     }
 

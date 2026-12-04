@@ -1,10 +1,11 @@
 ---
 layout: doc
 title: "Why Android warns about this APK"
+description: "Why Android warns when you install the Fast Media Sorter & Organizer APK from a file, what each warning means and exactly what to tap to continue."
 permalink: /docs/INSTALL_TRUST.html
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 # Why Android warns about this APK - and what to tap
 

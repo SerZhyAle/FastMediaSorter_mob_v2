@@ -276,7 +276,7 @@ $gates = [ordered]@{
     # missing from the sweep by being added to the module and to neither list. Per-ticket by Rule 33:
     # the subject is an app_v2 string or activity, so a rename must fail in the ticket that made it
     # rather than on the sweep run months later, where it reads as a broken screen instead of a rename.
-    'assert-ui-sweep-catalog.ps1'               = @()
+    'assert-ui-sweep-catalog.ps1'               = @('-AllowAbsentInput')
     # S2093: a watch setting present on one side of the phone/watch pair and absent on the other. The
     # list used to live in four independently maintained places, so a one-sided setting diverged in
     # silence and was found only when the owner could not see it where it was expected. Reads the two
@@ -471,7 +471,7 @@ $gates = [ordered]@{
     # must name one set of ids and versions; the LIVE-BROADCAST pointer had drifted two versions.
     # Reads 25 small files; exit 2 without FMS_CONTRACTS_ROOT once the in-repo half passed, PASS naming
     # the uncompared registry half with -AllowNoCatalog.
-    'assert-contract-pointers.ps1'              = @('-Quiet', '-AllowNoCatalog')
+    'assert-contract-pointers.ps1'              = @('-Quiet', '-AllowNoCatalog', '-AllowAbsentInput')
     # S1470: primary constructors approaching the 255 argument-slot ceiling. AppSettings crossed it
     # at one field per ticket; kotlinc and D8 both accepted the class and only the runtime verifier
     # refused it, so the build stayed green while the app could not start at all. Source parse of

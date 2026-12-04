@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.di
 
+import com.sza.fastmediasorter.domain.translation.NoOpTranslationModelStore
 import com.sza.fastmediasorter.domain.translation.TranslationModelPrewarmer
+import com.sza.fastmediasorter.domain.translation.TranslationModelStore
 import com.sza.fastmediasorter.ui.player.helpers.NoOpTextTranslationFacadeFactory
 import com.sza.fastmediasorter.ui.player.helpers.NoOpTranslationModelPrewarmer
 import com.sza.fastmediasorter.ui.player.helpers.TextTranslationFacadeFactory
@@ -30,4 +32,10 @@ abstract class TranslationFlavorModule {
     abstract fun bindTranslationModelPrewarmer(
         impl: NoOpTranslationModelPrewarmer
     ): TranslationModelPrewarmer
+
+    @Binds
+    @Singleton
+    abstract fun bindTranslationModelStore(
+        impl: NoOpTranslationModelStore
+    ): TranslationModelStore
 }

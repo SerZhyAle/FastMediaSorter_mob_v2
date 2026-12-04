@@ -2,14 +2,18 @@ package com.sza.fastmediasorter.domain.usecase
 
 import android.content.Context
 import androidx.room.withTransaction
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.db.AppDatabase
 import com.sza.fastmediasorter.data.local.db.LauncherCellEntity
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.domain.model.SettingsBackupDocument
+import com.sza.fastmediasorter.domain.model.SettingsRestoreMode
+import com.sza.fastmediasorter.domain.model.SettingsRestorePreview
+import com.sza.fastmediasorter.domain.model.SharedSettingsEnvelope
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
-import com.sza.fastmediasorter.domain.repository.AuthSessionRepository
 import com.sza.fastmediasorter.domain.repository.LauncherJournalRepository
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.RawSettingsRepository
@@ -19,7 +23,8 @@ import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.util.getPackageInfoCompat
 import com.sza.fastmediasorter.worker.WorkManagerScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -27,20 +32,24 @@ import javax.inject.Inject
 
 /**
  * S0406: single applier that restores a [BackupPayload] into app state - settings, resources,
- * network credentials (with passwords), favorites, scheduled operations, launcher desktop items
+ * network credentials (without passwords, S5117), favorites, scheduled operations, launcher desktop items
  * and saved site authorizations. Shared by the local-file import and Google Drive restore paths.
  * Tolerant of null sections so older (v4) backups apply without throwing. Merge keys per research/03.
  */
+// One collaborator per restored section plus the dispatcher the whole apply is pinned to; a holder object
+// would hide the Hilt wiring without reducing what this applier genuinely depends on.
+@Suppress("LongParameterList")
 class ApplyBackupPayloadUseCase @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val db: AppDatabase,
     private val settingsRepository: SettingsRepository,
+    private val setStatisticsCollectionEnabled: SetStatisticsCollectionEnabledUseCase,
     private val rawSettingsRepository: RawSettingsRepository,
     private val resourceRepository: ResourceRepository,
     private val scheduledOperationRepository: ScheduledOperationRepository,
     private val credentialsRepository: NetworkCredentialsRepository,
-    private val authSessionRepository: AuthSessionRepository,
-    private val workManagerScheduler: WorkManagerScheduler
+    private val workManagerScheduler: WorkManagerScheduler,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
     data class RestoreSummary(
         val settingsRestored: Boolean,
@@ -51,17 +60,161 @@ class ApplyBackupPayloadUseCase @Inject constructor(
         val favoritesAdded: Int,
         val favoritesSkipped: Int,
         val scheduledOpsAdded: Int,
-        val webSessionsRestored: Int,
         val launcherCellsRestored: Int = 0,
         val launcherRecentsRestored: Int = 0
     )
 
-    suspend operator fun invoke(payload: BackupPayload): RestoreSummary = withContext(Dispatchers.IO) {
+    /** What [document] holds and what this device would skip. Changes nothing. */
+    suspend fun preview(document: SettingsBackupDocument): SettingsRestorePreview = when (document) {
+        is SettingsBackupDocument.SharedEnvelope -> preview(document.envelope)
+        is SettingsBackupDocument.LegacyNative -> preview(document.payload)
+    }
+
+    /** What [envelope] holds and what this device would skip. Changes nothing. */
+    fun preview(envelope: SharedSettingsEnvelope): SettingsRestorePreview {
+        val applied = (envelope.settings.size - envelope.unknownEnumKeys.size).coerceAtLeast(0)
+        return SettingsRestorePreview(
+            createdAt = envelope.exportedAt,
+            deviceModel = envelope.producer,
+            appVersionName = "${envelope.versionMajor}.${envelope.versionMinor}",
+            resourceCount = 0,
+            favoritesCount = 0,
+            skippedSettings = envelope.totalSkippedCount,
+            canMerge = true,
+            producer = envelope.producer,
+            appliedSettingsCount = applied,
+            skippedOtherProductExtensions = envelope.skippedOtherProductExtensions,
+            degradedKeysCount = envelope.degradedOrClampedKeys.size
+        )
+    }
+
+    /** What [payload] holds and what this device would skip. Changes nothing. */
+    suspend fun preview(payload: BackupPayload): SettingsRestorePreview {
+        val rawSettings = payload.rawSettings.orEmpty()
+        return SettingsRestorePreview(
+            createdAt = payload.createdAt.orEmpty(),
+            deviceModel = payload.deviceModel.orEmpty(),
+            appVersionName = payload.appVersionName.orEmpty(),
+            resourceCount = payload.resources?.size ?: 0,
+            favoritesCount = payload.favorites?.size ?: 0,
+            skippedSettings = if (rawSettings.isEmpty()) 0 else rawSettingsRepository.countSkipped(rawSettings),
+            // The typed section names every setting, so only the stored entries can be merged.
+            canMerge = rawSettings.isNotEmpty()
+        )
+    }
+
+    /** Applies either a shared `sza-settings-backup` envelope or a legacy native `BackupPayload`. */
+    suspend operator fun invoke(
+        document: SettingsBackupDocument,
+        mode: SettingsRestoreMode = SettingsRestoreMode.REPLACE
+    ): RestoreSummary = when (document) {
+        is SettingsBackupDocument.SharedEnvelope -> applySharedEnvelope(document.envelope, mode)
+        is SettingsBackupDocument.LegacyNative -> invoke(document.payload, mode)
+    }
+
+    /**
+     * Applies a validated `sza-settings-backup` 1.x [envelope] under a verified snapshot and rollback
+     * guard (SETTINGS-BACKUP 0.2 rules 3-4).
+     */
+    suspend fun applySharedEnvelope(
+        envelope: SharedSettingsEnvelope,
+        mode: SettingsRestoreMode = SettingsRestoreMode.REPLACE
+    ): RestoreSummary = withContext(ioDispatcher + NonCancellable) {
+        var appliedLanguage: String? = null
+        rawSettingsRepository.withSettingsRollback {
+            val currentLanguage = LocaleHelper.getLanguage(context)
+            val allowedExtensions = envelope.ownExtensionPreferences
+                .filter { SharedSettingsKeyRegistry.isAllowedInFmsAExtension(it.key) }
+            if (allowedExtensions.isNotEmpty()) {
+                rawSettingsRepository.importAll(allowedExtensions)
+            }
+            settingsRepository.updateSettings { current ->
+                val result = SharedSettingsMapper.applySharedSettings(
+                    settingsMap = envelope.settings,
+                    currentSettings = current,
+                    currentLanguage = currentLanguage,
+                    mode = mode
+                )
+                appliedLanguage = result.language
+                result.settings
+            }
+            if (!settingsRepository.getSettings().first().enableStatistics) {
+                setStatisticsCollectionEnabled(false)
+            }
+        }
+        appliedLanguage?.takeIf { it != LocaleHelper.getLanguage(context) }?.let { lang ->
+            Timber.d("ApplySharedEnvelope: applying interface language %s", lang)
+            LocaleHelper.applyLanguageLive(context, lang)
+        }
+        Timber.i(
+            "ApplySharedEnvelope done: producer=%s mode=%s applied=%d skipped=%d",
+            envelope.producer,
+            mode,
+            envelope.settings.size,
+            envelope.totalSkippedCount
+        )
+        RestoreSummary(
+            settingsRestored = true,
+            resourcesAdded = 0,
+            resourcesUpdated = 0,
+            resourcesNeedingAuth = 0,
+            credentialsRestored = 0,
+            favoritesAdded = 0,
+            favoritesSkipped = 0,
+            scheduledOpsAdded = 0
+        )
+    }
+
+    /**
+     * Applies [payload] whole or not at all: the Room commit is the last step that can fail, and the settings
+     * and site sessions written before it are returned when it does.
+     */
+    suspend operator fun invoke(
+        payload: BackupPayload,
+        mode: SettingsRestoreMode = SettingsRestoreMode.REPLACE
+    ): RestoreSummary = withContext(ioDispatcher + NonCancellable) {
         // S0727: restores via Room/DataStore are main-safe, but the Google Drive restore path may call
         // this off a Main coroutine; pin the whole apply to IO so no caller blocks the UI thread.
-        check(payload.version <= BackupPayload.CURRENT_VERSION) {
-            "Backup was created by a newer app version (${payload.appVersionName.orEmpty()}). Please update the app."
+        // Not cancellable: see withSettingsRollback, whose reason also covers the steps after it.
+        BackupPayloadReader.requireApplicable(payload)
+        val enabledScheduledOpIds = mutableListOf<Long>()
+        val summary = rawSettingsRepository.withSettingsRollback {
+            applySections(payload, mode, enabledScheduledOpIds)
         }
+
+        // Reschedule enabled operations after the transaction commits (WorkManager runs outside the tx).
+        // The restored settings (and so a paused scheduler) are already written, so a pause keeps these
+        // rows stored without queueing a run that would fire under "Pause all".
+        enabledScheduledOpIds.forEach { id ->
+            scheduledOperationRepository.getById(id)?.let { workManagerScheduler.scheduleOperationUnlessPaused(it) }
+        }
+
+        // S2571: last action of the restore, after the transaction and after the summary is built -
+        // applyLanguageLive re-creates the activity stack, and anything sequenced behind it can be lost
+        // with the cancelled coroutine. Skipped when the backup names the language already in effect, so
+        // an ordinary restore re-creates nothing.
+        // `as? String` rather than a plain read: Gson bypasses Kotlin's non-null guarantee and leaves
+        // this field null for a backup written before it existed, which a safe call on a non-null type
+        // would not catch - the same hazard BackupMapper.gsonSafe exists for.
+        (payload.settings?.language as? String)?.trim()?.takeIf {
+            it.isNotEmpty() && it != LocaleHelper.getLanguage(context)
+        }?.let { language ->
+            Timber.d("ApplyBackup: applying interface language %s", language)
+            LocaleHelper.applyLanguageLive(context, language)
+        }
+
+        summary
+    }
+
+    // One block per backup section, in restore order; the length tracks the number of sections.
+    // S5117: site sign-ins of an older copy are not a section - their cookies are secrets and stay unread.
+    @Suppress("LongMethod", "CyclomaticComplexMethod")
+    private suspend fun applySections(
+        payload: BackupPayload,
+        mode: SettingsRestoreMode,
+        enabledScheduledOpIds: MutableList<Long>
+    ): RestoreSummary {
+        val merge = mode == SettingsRestoreMode.MERGE && !payload.rawSettings.isNullOrEmpty()
         if (payload.version < BackupPayload.CURRENT_VERSION) {
             Timber.w(
                 "ApplyBackup: restoring older backup v%d (current v%d)",
@@ -72,7 +225,7 @@ class ApplyBackupPayloadUseCase @Inject constructor(
 
         // 1. Settings (full replace, merged onto current to preserve unknown/local-only fields).
         var settingsRestored = false
-        payload.settings?.let { backupSettings ->
+        payload.settings?.takeUnless { merge }?.let { backupSettings ->
             settingsRepository.updateSettings { current ->
                 BackupMapper.toAppSettings(backupSettings, current, payload.version)
             }
@@ -85,6 +238,11 @@ class ApplyBackupPayloadUseCase @Inject constructor(
         payload.rawSettings?.takeIf { it.isNotEmpty() }?.let { rawSettings ->
             rawSettingsRepository.importAll(rawSettings)
             settingsRestored = true
+        }
+
+        // Read after both passes: the raw section can write enable_statistics after the typed one.
+        if (settingsRestored && !settingsRepository.getSettings().first().enableStatistics) {
+            setStatisticsCollectionEnabled(false)
         }
 
         // S4238: entries return without a token and with a fresh device id, so the account asks for its
@@ -106,12 +264,12 @@ class ApplyBackupPayloadUseCase @Inject constructor(
         var scheduledOpsAdded = 0
         var launcherCellsRestored = 0
         var launcherRecentsRestored = 0
-        val enabledScheduledOpIds = mutableListOf<Long>()
         val favoritesDao = db.favoritesDao()
         val launcherCellDao = db.launcherCellDao()
 
         db.withTransaction {
-            // 2. Network credentials (merge by credentialId; backup password wins per research/03).
+            // 2. Network credentials (merge by credentialId). S5117: the copy brings no password or key, so a
+            // matched row keeps the ones stored here and a new row waits for them to be entered.
             payload.networkCredentials?.let { creds ->
                 val existing = credentialsRepository.getAllCredentials().first().associateBy { it.credentialId }
                 creds.forEach { backupCred ->
@@ -119,7 +277,13 @@ class ApplyBackupPayloadUseCase @Inject constructor(
                         val entity = BackupMapper.toNetworkCredentialsEntity(backupCred)
                         val prior = existing[entity.credentialId]
                         if (prior != null) {
-                            credentialsRepository.update(entity.copy(id = prior.id))
+                            credentialsRepository.update(
+                                entity.copy(
+                                    id = prior.id,
+                                    encryptedPassword = prior.encryptedPassword,
+                                    sshPrivateKey = prior.sshPrivateKey
+                                )
+                            )
                         } else {
                             credentialsRepository.insert(entity)
                         }
@@ -197,7 +361,8 @@ class ApplyBackupPayloadUseCase @Inject constructor(
             }
 
             // 6. Launcher desktop cells (shortcuts, gadgets, sections).
-            payload.launcherCells?.let { cells ->
+            val keepDesktop = merge && launcherCellDao.getAllCellsSync().isNotEmpty()
+            payload.launcherCells?.takeUnless { keepDesktop }?.let { cells ->
                 launcherCellDao.deleteAll()
                 val entitiesToInsert = mutableListOf<LauncherCellEntity>()
                 val packageManager = context.packageManager
@@ -244,47 +409,31 @@ class ApplyBackupPayloadUseCase @Inject constructor(
             payload.launcherRecents?.let { recents ->
                 val journalDao = db.launcherJournalDao()
                 val statsDao = db.launcherLaunchStatsDao()
-                val merge = BackupMapper.mergeLauncherRecents(
+                val recentsMerge = BackupMapper.mergeLauncherRecents(
                     recents,
                     journalDao.getAllSync(),
                     statsDao.getAllSync()
                 )
-                merge.journal.forEach { journalDao.insert(it) }
-                if (merge.stats.isNotEmpty()) {
-                    statsDao.upsertAll(merge.stats)
+                recentsMerge.journal.forEach { journalDao.insert(it) }
+                if (recentsMerge.stats.isNotEmpty()) {
+                    statsDao.upsertAll(recentsMerge.stats)
                 }
                 journalDao.trim(LauncherJournalRepository.MAX_RECENT_PROGRAMS)
-                launcherRecentsRestored = merge.journal.size
+                launcherRecentsRestored = recentsMerge.journal.size
             }
         }
 
-        // Reschedule enabled operations after the transaction commits (WorkManager runs outside the tx).
-        // The restored settings (and so a paused scheduler) are already written, so a pause keeps these
-        // rows stored without queueing a run that would fire under "Pause all".
-        enabledScheduledOpIds.forEach { id ->
-            scheduledOperationRepository.getById(id)?.let { workManagerScheduler.scheduleOperationUnlessPaused(it) }
-        }
-
-        // 7. Saved site authorizations (overwrite per host+accountId).
-        var webSessionsRestored = 0
-        payload.webAuthSessions?.let { sessions ->
-            val raws = sessions.map { BackupMapper.toRawAuthSession(it) }
-            authSessionRepository.importSessions(raws)
-            webSessionsRestored = raws.size
-        }
-
         Timber.i(
-            "ApplyBackup done: res +%d ~%d, creds %d, favs +%d, ops %d, sessions %d, launcher %d",
+            "ApplyBackup done: res +%d ~%d, creds %d, favs +%d, ops %d, launcher %d",
             resourcesAdded,
             resourcesUpdated,
             credentialsRestored,
             favoritesAdded,
             scheduledOpsAdded,
-            webSessionsRestored,
             launcherCellsRestored
         )
 
-        val summary = RestoreSummary(
+        return RestoreSummary(
             settingsRestored = settingsRestored,
             resourcesAdded = resourcesAdded,
             resourcesUpdated = resourcesUpdated,
@@ -293,26 +442,9 @@ class ApplyBackupPayloadUseCase @Inject constructor(
             favoritesAdded = favoritesAdded,
             favoritesSkipped = favoritesSkipped,
             scheduledOpsAdded = scheduledOpsAdded,
-            webSessionsRestored = webSessionsRestored,
             launcherCellsRestored = launcherCellsRestored,
             launcherRecentsRestored = launcherRecentsRestored
         )
-
-        // S2571: last action of the restore, after the transaction and after the summary is built -
-        // applyLanguageLive re-creates the activity stack, and anything sequenced behind it can be lost
-        // with the cancelled coroutine. Skipped when the backup names the language already in effect, so
-        // an ordinary restore re-creates nothing.
-        // `as? String` rather than a plain read: Gson bypasses Kotlin's non-null guarantee and leaves
-        // this field null for a backup written before it existed, which a safe call on a non-null type
-        // would not catch - the same hazard BackupMapper.gsonSafe exists for.
-        (payload.settings?.language as? String)?.trim()?.takeIf {
-            it.isNotEmpty() && it != LocaleHelper.getLanguage(context)
-        }?.let { language ->
-            Timber.d("ApplyBackup: applying interface language %s", language)
-            LocaleHelper.applyLanguageLive(context, language)
-        }
-
-        summary
     }
 
     private fun isSameResource(existing: MediaResource, candidate: MediaResource): Boolean {
@@ -332,10 +464,11 @@ class ApplyBackupPayloadUseCase @Inject constructor(
     /**
      * S4238: a copy that does not know the exchange binding, the pinned server key or the extra access
      * paths (taken before they were carried, or from a resource that never had them) must not clear what
-     * the matched row already holds - clearing the key would leave the host unpinned.
+     * the matched row already holds - clearing the key would leave the host unpinned. S5115: nor may it
+     * change or clear the PIN of a protected row, whatever it carries.
      */
     private fun keepKnownExchangeState(candidate: MediaResource, existing: MediaResource): MediaResource =
-        candidate.copy(
+        candidate.withPinKeptFrom(existing).copy(
             id = existing.id,
             hostKeyFingerprint = candidate.hostKeyFingerprint ?: existing.hostKeyFingerprint,
             altAccessPaths = candidate.altAccessPaths.ifEmpty { existing.altAccessPaths },

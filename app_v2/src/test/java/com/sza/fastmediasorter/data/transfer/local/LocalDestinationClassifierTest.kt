@@ -140,6 +140,54 @@ class LocalDestinationClassifierTest {
     }
 
     @Test
+    fun `new text file under Documents goes through the Files collection`() {
+        val path = "$externalRoot/Documents/text_261203_120000_calculator.txt"
+
+        val result = classifier.classifyNewFile(path)
+
+        assertTrue("expected PublicCollection, got $result", result is LocalDestinationCategory.PublicCollection)
+        val pub = result as LocalDestinationCategory.PublicCollection
+        assertEquals(LocalDestinationCategory.PublicCollection.Kind.FILES, pub.collection)
+        assertEquals("Documents/", pub.relativePath)
+        assertEquals("text_261203_120000_calculator.txt", pub.displayName)
+        assertEquals("text/plain", pub.mimeType)
+    }
+
+    @Test
+    fun `new file in a Documents subfolder keeps the subfolder in its relative path`() {
+        val path = "$externalRoot/Documents/Notes/note.txt"
+
+        val result = classifier.classifyNewFile(path)
+
+        assertEquals("Documents/Notes/", (result as LocalDestinationCategory.PublicCollection).relativePath)
+    }
+
+    @Test
+    fun `new image under Documents keeps the raw path`() {
+        val path = "$externalRoot/Documents/photo.jpg"
+
+        val result = classifier.classifyNewFile(path)
+
+        assertTrue("expected NonPublic, got $result", result is LocalDestinationCategory.NonPublic)
+    }
+
+    @Test
+    fun `transfer classification of Documents stays on the raw path`() {
+        val path = "$externalRoot/Documents/report.txt"
+
+        val result = classifier.classify(path)
+
+        assertTrue("expected NonPublic, got $result", result is LocalDestinationCategory.NonPublic)
+    }
+
+    @Test
+    fun `new file outside Documents classifies as a transfer does`() {
+        val path = "$externalRoot/Download/text_261203_120000_calculator.txt"
+
+        assertEquals(classifier.classify(path), classifier.classifyNewFile(path))
+    }
+
+    @Test
     fun `extension-less file resolves to octet-stream mime`() {
         val path = "$externalRoot/Music/playlist"
 

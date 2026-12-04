@@ -3,11 +3,13 @@ layout: doc
 title: "इंटरनेट रेडियो और स्ट्रीम - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-internet-radio-hi.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="hi" dir="ltr" markdown="1">
 
-# 📻 इंटरनेट रेडियो और स्ट्रीम
+<a id="-इंटरनेट-रेडियो-और-स्ट्रीम"></a>
+
+# इंटरनेट रेडियो और स्ट्रीम
 
 > **लेवल:** शुरुआती - **समय:** ~10 मिनट - **एडिशन:** Standard, Legacy, VR, noLegal (Streams Lite और Photos में नहीं है)
 

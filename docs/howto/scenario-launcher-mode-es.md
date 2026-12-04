@@ -3,11 +3,13 @@ layout: doc
 title: "Usa la App como tu Pantalla de Inicio - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-launcher-mode-es.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="es" dir="ltr" markdown="1">
 
-# 🖥️ Usa la App como tu Pantalla de Inicio
+<a id="️-usa-la-app-como-tu-pantalla-de-inicio"></a>
+
+# Usa la App como tu Pantalla de Inicio
 
 > **Nivel:** Principiante &bull; **Edición:** Standard / noLegal
 

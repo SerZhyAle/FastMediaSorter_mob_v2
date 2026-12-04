@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.25 02:21</sub>
+<sub class="doc-stamp">26.12.03 04:57</sub>
 
 # FastMediaSorter v2: OPS & Guidelines
 
@@ -645,7 +645,7 @@ Exit codes of `agent-chat.ps1`: **0** done, **1** refused input (unknown kind, a
 
 **Identity.** One chain in `scripts/utils/agent-identity.ps1`: `FMS_AGENT_ID`, then `CLAUDE_CODE_SESSION_ID`, then the ancestor host process `host-<name>-<pid>-<startTicks>` (S2408), then `pid-<PID>`; `runtime`, `model` and `instance` come from `FMS_AGENT_RUNTIME` / `FMS_AGENT_MODEL` / `FMS_QUEUE_INSTANCE` or read `unknown`, never empty. `Get-AgentSessionId` in the lock library reads the same chain, so a lock, a queue ticket, a lease and a chat line name one agent identically (the S2371 lesson) - and since S2408 so do `New-AgentLockTicket`, the post-acquire ticket sweep, `lock-status.ps1`, `wait-for-lock-turn.ps1`, `wait-for-ticket-work.ps1`, `withdraw-lock-ticket.ps1` and `session-bootstrap.ps1`, each of which used to read the raw variable and substitute its own `pid-<PID>`. A subagent inherits its parent's session id (measured 2026-09-02) and so is its parent unless it sets `FMS_AGENT_ID`.
 
-**The host walk, and what it costs.** Step 3 exists because step 4 cannot identify a session: a runtime that starts a fresh shell per command gets a new pid each time, and one measured hour on 2026-09-02 produced 46 identities and 46 nicknames for a single session - whose lease looked dead within a minute, whose ticket a sibling then took, and whose every release was forced. The walk climbs `(Get-Process -Id $PID).Parent` past shells and interpreters (`pwsh`, `cmd`, `bash`, `node`, `python`, `git`, `conhost`..) to the first process that outlives a command. Reaching a machine-wide process (`explorer`, `svchost`, `services`..) **adopts the ancestor one step below it** (S2417), because that ancestor is the root of a single session's tree and not the machine's - the owner's three `a.ps1 r1/r2/r3` queue runners, all started from one `explorer`, give three different roots. The machine-wide process itself is still never the identity, so one identity for every session on the box remains impossible. Only a walk with nothing to adopt returns the pid fallback: a trail that ended because the parent had already exited, or the depth bound - adopting there would mint a `host-` id that lives one command. Every identity carries the outcome as `hostWalk` (`resolved`, `adopted-below-<name>`, `no-host-below-<name>`, `no-host-trail-lost`, `no-host-depth`, `disabled`, `not-reached`), and since the identity object is embedded whole in every chat message the outcome lands in files that outlive the process - which is exactly what the S2417 investigation lacked, both failing processes having exited before anyone looked. `startTicks` stops a recycled pid from naming the wrong process. Measured on the owner's machine: the whole warm walk 0.42 ms average, against 118 ms for a **single** step through `Get-CimInstance` - which is why it is the property, not CIM. Two chats inside one host process share one identity: accepted, and the reason a hookless runtime should still set `FMS_AGENT_ID` first. `FMS_AGENT_HOST_WALK=0` disables the walk.
+**The host walk, and what it costs.** Step 3 exists because step 4 cannot identify a session: a runtime that starts a fresh shell per command gets a new pid each time, and one measured hour on 2026-09-02 produced 46 identities and 46 nicknames for a single session - whose lease looked dead within a minute, whose ticket a sibling then took, and whose every release was forced. The walk climbs `(Get-Process -Id $PID).Parent` past shells and interpreters (`pwsh`, `cmd`, `bash`, `node`, `python`, `git`, `conhost`..) to the first process that outlives a command. Reaching a machine-wide process (`explorer`, `svchost`, `services`..) **adopts the ancestor one step below it** (S2417), because that ancestor is the root of a single session's tree and not the machine's - the owner's three `a.ps1 r1/r2/r3` queue runners, all started from one `explorer`, give three different roots. The machine-wide process itself is still never the identity, so one identity for every session on the box remains impossible. Only a walk with nothing to adopt returns the pid fallback: a trail that ended because the parent had already exited, or the depth bound - adopting there would mint a `host-` id that lives one command. Every identity carries the outcome as `hostWalk` (`resolved`, `adopted-below-<name>`, `no-host-below-<name>`, `no-host-trail-lost`, `no-host-depth`, `disabled`, `not-reached`), and since the identity object is embedded whole in every chat message the outcome lands in files that outlive the process - which is exactly what the S2417 investigation lacked, both failing processes having exited before anyone looked. `startTicks` stops a recycled pid from naming the wrong process. Measured on the owner's machine: the whole warm walk 0.42 ms average, against 118 ms for a **single** step through `Get-CimInstance` - which is why it is the property, not CIM. Two chats inside one host process share one identity: accepted, and the reason a hookless runtime should still set `FMS_AGENT_ID` itself, but only when it is not already set: an inherited value is kept. `FMS_AGENT_HOST_WALK=0` disables the walk.
 
 ```powershell
 # Which of the four steps am I on right now?
@@ -778,14 +778,14 @@ The bound is one declared block, `concurrency` in `.sza-profile.json`, and nothi
 - `maxSessions` - the owner's ruling of 2026-09-19, currently 6.
 - `activeAgentWindowMinutes` - how recently an agent must have acted to count. **Active is the owner's definition of 2026-09-19**: it talked in the chat, wrote a file or ran a script inside that window. A hung agent, an interrupted one, one stopped by usage limits, one that finished its task and sits idle, and one the owner has declared dead are all out of the count - the bound measures load, and an open window is not load. This is why the count is of recent activity and not of running processes: 12 agent processes were live on 2026-09-19 while the chat showed 7 that had acted at all.
 - `idleRunSharePercentMax` - the share of runner runs that moved no status, above which more lanes buy nothing.
-- `fastCheckLagSecondsMax` - how far past its documented duration the phone code fast check may run. 14.1 s of lag is the check taking twice the documented figure.
+- `queueWaitP90SecondsMax` - the P90 wait of short-class checks for `Build.Phone` above which another lane is refused; 60 s is the foreground wait budget. It replaced `fastCheckLagSecondsMax`, a ceiling on how far the code fast check ran past its documented 14.1 s. A check's duration is counted from the moment it holds the domain, so that figure left the queue out and measured the size of the edit instead: on 2026-12-03 it refused a lane at 31.6 s of lag while 19 short checks of the previous 75 minutes had waited 1 s at most, and compiling runs with no neighbouring check within 15 minutes had a median of 77 s over 22 runs. The unattended compile check passes `-BlockThrough`, so a lane's wait lands in the log as time; an interactive check refused on a busy domain has no measurable wait and is counted beside the P90, never folded into it. The lag is still printed by the summary, as a report.
 - `holdSecondsMax` - the age at which a Rule 23 domain hold is reported as having outlived its edit window.
 
 - `loadWindowMinutes` / `loadMinSamples` - how recently, and over how many runs, the two measured sides are read when a lane is being started.
 
-**The launcher reads load over the short window, never over the summary's 24-hour default.** "Is this machine loaded" is a question about now, and a median taken across a day the machine was loaded keeps answering yes long after it went quiet: the first lane started under this rule, on 2026-09-19, was refused at 39.6 s of lag on a machine that had run no fast check for an hour. A window holding fewer than `loadMinSamples` checks refuses nothing - it is not evidence of a busy machine or a quiet one. The summary itself still defaults to 24 hours, because an audit is asking the opposite question.
+**The launcher reads load over the short window, never over the summary's 24-hour default.** "Is this machine loaded" is a question about now, and a figure taken across a day the machine was loaded keeps answering yes long after it went quiet: the first lane started under this rule, on 2026-09-19, was refused on a machine that had run no fast check for an hour. A window holding fewer than `loadMinSamples` checks refuses nothing - it is not evidence of a busy machine or a quiet one. The summary itself still defaults to 24 hours, because an audit is asking the opposite question.
 
-`a.ps1 r1`/`r2`/`r3` read that block before starting and **exit 4** naming the bound crossed, with the measured value beside the declared one. `r0` is exempt: it starts a pq worker, and pq bounds its own workers per repository (`maxWorkers` in the portfolio registry). The measured side comes from `scripts/utils/measure-process-throughput.ps1`, which sweeps the three journals that were already being written - the runner's run rows, `temp/metrics/gate-executions.jsonl` and the fast-check logs - and answers any window with the five values plus the model each policy actually produced, a warning for a declared policy that never ran, and the long-hold report below. Nothing swept them before, so every process audit re-mined the same corpus by hand and its numbers died with the conversation.
+`a.ps1 r1`/`r2`/`r3` read that block before starting and **exit 4** naming the bound crossed, with the measured value beside the declared one. `r0` is exempt: it starts a pq worker, and pq bounds its own workers per repository (`maxWorkers` in the portfolio registry). The measured side comes from `scripts/utils/measure-process-throughput.ps1`, which sweeps the three journals that were already being written - the runner's run rows, `temp/metrics/gate-executions.jsonl` and the fast-check logs - and answers any window with its throughput values plus the model each policy actually produced, a warning for a declared policy that never ran, and the long-hold report below. Nothing swept them before, so every process audit re-mined the same corpus by hand and its numbers died with the conversation.
 
 **A hold that outlived its edit window is now reported, not discovered afterwards.** Rule 23 releases a domain at the last file a step writes. On 2026-09-19 one `Code.Scripts` hold ran at least 41 minutes with no release, against 4 to 418 seconds for every other hold of that domain in the same stretch, and alone produced the window's longest wait - 747 s served by a neighbouring session. The summary pairs acquire and release events from the agent progress records and the queue handoffs, prints every hold past `holdSecondsMax` with its domain, holder and duration, and carries **an acquire with no release as `still held`** rather than dropping it for having no end stamp - that shape is precisely what a dropped hold looks like. The longest wait printed beside a hold is a lower bound: the grant itself is not journalled, so a waiter that took a ticket during the hold is credited only with the time up to the hold's end.
 
@@ -867,12 +867,15 @@ when it refused. Three pieces close that, and each has one job.
   the journal it sits beside reached 30 MB unattended, and a record nobody prunes is a cost rather
   than an answer. The `temp/metrics/` root is already declared in the inventory above.
 - **The moment: `.claude/hooks/refuse-unexplained-red-verdict.ps1`**, a `Stop` hook. It refuses to let
-  a turn end that left a red `.ps1` verdict nobody looked at. Red is exit **1** (failed) or **2**
-  (could not verify) from a command whose head is a `.ps1` or `a.ps1`, and nothing else: it is silent
-  on exit 3 and 4 - an advisory verdict and a lock queue position, 137 call sites between them and both
-  normal flow - silent on a failing `grep`, whose 1 means "no match", and silent about the explainer
-  itself, or it would demand an explanation of the explanation. A hook that cries wolf teaches the
-  agent to skip its line, which is the failure this whole mechanism exists to end.
+  a turn end that left an unresolved red gate verdict nobody looked at. Red is exit **1** (failed) or **2**
+  (could not verify) from an invoked gate, check, test-suite or build-verification script (`a.ps1`
+  excluding `adb`/`help`, `post-change.ps1`, `preflight-checks.ps1`, `run-fast-tier.ps1`,
+  `run-script-suites.ps1`, `assert-*`, `check-*`/`check_*`, `detekt-*`, test suites, builders and
+  `all_features/validate.ps1`). It ignores exit 3 and 4 - an advisory verdict and a lock queue position,
+  both normal flow - non-gate utility scripts, `-Help`/`-?` probes, non-invoked `.ps1` arguments,
+  trailing `grep`/`rg` searches, and the explainer itself. Re-running the same check to exit 0 or
+  running `explain-last-failure.ps1` releases the turn. A hook that cries wolf teaches the agent to
+  dismiss its line, which is the failure this whole mechanism exists to end.
 - **The answer: `pwsh -NoProfile -File scripts/quality/explain-last-failure.ps1`**, the one command the
   refusal names, and the only way out of it. It prints what the failing invocation was and what it
   printed last, says `REPEAT: n earlier failure(s)` when the same command head already failed in this
@@ -1660,6 +1663,14 @@ Static half, in every closure that touches `data/local/db`, an exported schema o
 `assert-migration-test-pairing.ps1` (a migration with no test). They judge text and do not replace the
 run. Release half: `/spec-prerelease` step 1.4, gating.
 
+### Room schema export without a compile - S5151
+
+`scripts/utils/derive-room-schema.ps1` writes the declared version's exported schema between releases.
+
+- A tool and not a Rule 37 exception: the KSP export is part of the module compile, far over the 5 s line.
+- Proof taken 2026-12-03: the recomputed identity hash matched all 37 exported schemas of both modules, and the compiler-written phone `64.json` was reproduced byte for byte from `63.json`.
+- Attributes come from the `@Entity` source, never from the migration SQL alone: a schema mirrored from the SQL would make the conformance gate compare the SQL with itself and hide the S2251 defect.
+- Release check, after the first compile that follows a derivation: `pwsh -NoProfile -File scripts/utils/derive-room-schema.ps1 -Database <key> -Check`. A difference means the compiler and the derivation disagree; the compiler's file is the truth and the tool needs the fix.
 
 ### Device self-test - S3741
 
@@ -2330,8 +2341,8 @@ Most of a full run's wall clock is silence, and the silence is not a symptom:
 So the wait now reports itself. `scripts/builders/gradle-progress-watch.ps1` streams Gradle's output
 live and, after 60 seconds with no new line, prints one heartbeat naming the running task, how long
 it has been silent, the elapsed build time and the CPU-second delta of every JVM over 500 MB. A run
-that passes the 45-minute ceiling is stopped and the script exits **124**, the code `timeout(1)`
-uses. Rule 35 bounds what the ceiling may kill: the Gradle **client** this call started, never the
+that passes the 45-minute ceiling is stopped; the watcher returns **124**, the code `timeout(1)`
+uses, and the device builder answers `2`, a run without a verdict (CHECK-VERDICT 2.15, S4934). Rule 35 bounds what the ceiling may kill: the Gradle **client** this call started, never the
 daemon, which is shared with every other session and cancels the build itself once the client
 disconnects. Contract suite: `scripts/builders/gradle-progress-watch.tests/Run-Tests.ps1`.
 
@@ -2602,7 +2613,7 @@ Cast is disabled in `vr` (Horizon OS lacks the Google Play Services Cast module)
 
 ## DATABASE
 
-Room schema version: 64 (`@Database(version = ..)` in `AppDatabase.kt` is the source of truth - read it rather than this line).
+Room schema version: 65 (`@Database(version = ..)` in `AppDatabase.kt` is the source of truth - read it rather than this line).
 Library: `room-runtime:2.7.0`.
 Migrations: one `MigrationNNToNN.kt` file per step in `data/local/db/`, registered in `core/di/DatabaseModule.kt`.
 Exported schemas: `app_v2/schemas/<db-class>/<version>.json`, generated by the build and committed.
@@ -2696,10 +2707,13 @@ since S2788 it stamps its own name from its own instant, so it occupies a direct
 after the build its crash reports came from.
 
 **It happens by itself.** `a.ps1 r` retains `standard` from the bundle it just built;
-`build-release-spectrum.ps1` retains every other published flavor from `build/outputs`. Do not add a
-manual step - a step that can be forgotten is indistinguishable from having no retention. A retention
-warning never fails the release build, because the bundle is already good at that point; the gate
-below is what refuses to let it slide.
+`build-release-spectrum.ps1` retains every other published flavor from `build/outputs`;
+`build-wear-release.PS1` retains the watch-only release from its bundle (S4956). Do not add a
+manual step - a step that can be forgotten is indistinguishable from having no retention. On the two
+phone-release paths a retention warning never fails the build, because the bundle is already good at
+that point; the gate below is what refuses to let it slide. The watch builder does fail: its campaign
+publishes in the next step, so stopping there costs one repeated command, while publishing would ship
+a release nobody can decode.
 
 **Decoding a crash from a shipped release:**
 
@@ -2723,7 +2737,8 @@ code's directory alone and its PASS naming `standard` read as "looked and found 
 "did not look". A judged release with no wear payload now says so in the verdict (`wearRetained` in
 `-Json`) instead of passing over it - the archive cannot distinguish a release that published no watch
 artifact from one whose watch retention was lost, so it is stated, not failed. `/skill-release-wear`
-creates no `release/v*` tag, so a watch-only release is reached only by `-VersionName <version>`.
+creates no `release/v*` tag, so since S4956 step 0.2 of `/spec-prerelease-wear` runs the gate with
+`-Watch`, which takes the published watch release from the `wear:production` track instead of a tag.
 
 **It is deliberately not in `assert-fast-gates.ps1` / `.\a.ps1 fg`.** The check depends on a cloud
 folder that is not mounted on every machine, and a gate that fails for environmental reasons on a

@@ -1,15 +1,19 @@
 package com.sza.fastmediasorter.domain.model.launcher
 
+import kotlin.random.Random
+
 /**
  * S4530: one group of the all-apps screen.
  *
  * A category seeded from the system keeps the publisher category integer and no name, so its label is
  * resolved at draw time and follows a locale change; a category the user created keeps his name.
+ * [color] is null only until the next catalog write assigns one (S4976).
  */
 data class AppCategory(
     val id: String,
     val name: String?,
     val systemCategory: Int?,
+    val color: AppCategoryColor? = null,
 )
 
 /**
@@ -46,6 +50,27 @@ data class AppCategoryCatalog(
         val placed = order.mapNotNull { byId[it] }
         val placedIds = placed.mapTo(HashSet()) { it.id }
         return placed + categories.filter { it.id !in placedIds }.sortedWith(byLabel)
+    }
+
+    fun usedColors(): List<AppCategoryColor> = categories.mapNotNull { it.color }
+
+    /**
+     * S4976: gives every category without a colour one, once - a stored colour is never replaced, so a
+     * second pass returns this same instance and the store skips the write. Publisher categories take
+     * their fixed colour first, so a random pick for a user category avoids those.
+     */
+    fun withAssignedColors(random: Random = Random.Default): AppCategoryCatalog {
+        if (categories.none { it.color == null }) return this
+        val withFixed = categories.map { category ->
+            category.color?.let { category }
+                ?: category.copy(color = AppCategoryColor.forSystemCategory(category.systemCategory))
+        }
+        val used = withFixed.mapNotNullTo(mutableListOf()) { it.color }
+        val withRandom = withFixed.map { category ->
+            category.color?.let { category }
+                ?: category.copy(color = AppCategoryColor.pickRandom(used, random).also { used += it })
+        }
+        return copy(categories = withRandom)
     }
 
     companion object {

@@ -47,8 +47,9 @@
                          dump is retried and the read repeats until two consecutive trees agree,
                          so the listing describes the current screen even where the accessibility
                          tree lags it by seconds (S3238; tap-id and tap-label read the same way).
-                         A screen carrying a live readout cannot be dumped at all and is refused
-                         after one retry rather than three (S3289 - see exit code 7)
+                         A screen carrying a live readout cannot be dumped by uiautomator; with the
+                         Android CLI installed it is read through `android layout --no-idle`
+                         instead (S4901), otherwise refused after one retry (S3289 - exit code 7)
     tap-id               locate a node by its resource-id and tap the centre of its bounds:
                          -ResourceId <short-or-full> [-Exact] [-Index N]. PREFER THIS over tap-label:
                          a label is translated and an id is not, so a label-aimed call passes on the
@@ -75,6 +76,9 @@
                          font is a Play review criterion, so this is a measurement tool, not a
                          convenience: 1.0 restores the platform default. The value before the write
                          goes into the device state journal (S3201)
+    animations-off       set the window, transition and animator animation scales to 0 - the cure for an
+                         idle-state refusal caused by an animation. The originals go into the device state
+                         journal, so state-check restores them. A physical device needs -Yes (exit 11)
     state-begin          open an on-device run: put back whatever an earlier run left in the journal,
                          then snapshot wm density, wm size, font_scale and declared settings DataStores
                          into temp/DEVICE.STATE/<serial>.json, or avd-<name>.json for an emulator
@@ -169,7 +173,10 @@
         accessibility event anywhere on the device, budget 10 s, and offers no flag to shorten or
         skip that wait, so a window that emits a content-change event every ~100 ms is undumpable
         for as long as its readout is live (S3289). The refusal names it and costs one retry, not
-        three - each refused attempt blocks for the full 10 s budget.
+        three - each refused attempt blocks for the full 10 s budget. With the Android CLI installed
+        (`android` on PATH, or FMS_ANDROID_CLI naming it) such a refusal is answered by
+        `android layout --no-idle --full` instead and 7 is not returned (S4901); FMS_ANDROID_CLI=off
+        disables that fallback.
         For `clip-check` it also covers a display whose reported corner radius is impossible - wider
         than half its shorter side - on a shape that cannot be corrected from a second signal
         (S3357). Nothing is judged, because a guessed outline manufactures OFF-GLASS findings
@@ -186,8 +193,8 @@
         the two answer different questions - 9 is "no scroll position saves it", 10 is "a reviewer
         photographing this frame sees a cut edge", which is the criterion Play actually applied
         when it rejected 26090503 on `Watch shapes` a second time
-   11 - `font-scale`: refused to change a physical device's system setting without -Yes. WHICH
-        devices may be changed at all is docs/DEVICE_FLEET.md, never this script
+   11 - `font-scale` / `animations-off`: refused to change a physical device's system setting without
+        -Yes. WHICH devices may be changed at all is docs/DEVICE_FLEET.md, never this script
    12 - `rotary`: the selected device is not a watch, so it has no rotary encoder and NOTHING was
         sent. Distinct from 3 because "you did not say which device" and "you named one that cannot
         answer this verb" call for different next moves
@@ -380,8 +387,10 @@ $WEAR_MAIN_ACTIVITY = 'com.sza.fastmediasorter.wear.MainActivity'
 
 . (Join-Path $PSScriptRoot 'lib/adb-log-filter.ps1')
 . (Join-Path $PSScriptRoot 'lib/ui-tree.ps1')
+. (Join-Path $PSScriptRoot 'lib/android-cli-layout.ps1')
 . (Join-Path $PSScriptRoot 'lib/device-store-paths.ps1')
 . (Join-Path $PSScriptRoot 'lib/device-state-journal.ps1')
+. (Join-Path $PSScriptRoot 'lib/animation-scales.ps1')
 
 # ---------- result shape ----------
 
@@ -414,7 +423,9 @@ function Fail {
     $script:result.exitCode = $Code
     $script:result.reason   = $Reason
     if ($Json) {
-        $script:result | ConvertTo-Json -Compress -Depth 6
+        # Not the pipeline: a failure inside a helper called within an expression (the tree read) would
+        # capture the object and drop it at exit, leaving the caller an exit code and no reason.
+        [Console]::Out.WriteLine(($script:result | ConvertTo-Json -Compress -Depth 6))
     } else {
         Write-Host "FAIL ($Code) - $Reason" -ForegroundColor Red
     }
@@ -912,9 +923,10 @@ function Get-UiTreeIdleRefusalText {
         "(budget 10 s) and has no flag to shorten or skip that wait. A window carrying a live readout - the " +
         "player while audio plays, the broadcast screen while broadcasting - emits a content-change event about " +
         "every 100 ms and never leaves that gap, so this screen will not dump however long you wait (S3289, " +
-        "measured on RFCR110NBQJ). What works instead: `shot` for a screenshot, and this same screen once the " +
-        "readout stops. There is no wrapper workaround - the app-side cure is S3293, and dumpsys was measured " +
-        "unusable as a second tree source (dev/REFUTED_APPROACHES.md)")
+        "measured on RFCR110NBQJ). What works instead: install the Android CLI (winget install --id " +
+        "Google.AndroidCLI) - this wrapper then reads the screen through `android layout --no-idle` (S4901); " +
+        "`shot` for a screenshot; this same screen once the readout stops. The app-side cure is S3293, and " +
+        "dumpsys was measured unusable as a second tree source (dev/REFUTED_APPROACHES.md)")
 }
 
 # Single-attempt UI tree read. Fast stream path uses `exec-out uiautomator dump /dev/tty` (1 adb
@@ -928,12 +940,16 @@ function Read-UiTreeOnce {
         return @{ ok = $true; xml = $Matches[1]; idleRefusal = $false; raw = $str }
     }
     if ($str -match $script:UiTreeIdleRefusal) {
+        $viaCli = Read-UiTreeViaAndroidCli -Id $Id
+        if ($viaCli) { return $viaCli }
         return @{ ok = $false; xml = $null; idleRefusal = $true; raw = $str }
     }
     # Fallback file path if exec-out produced no XML or was rejected by platform
     Invoke-Adb $Id @('shell', 'rm', '-f', $RemotePath) -AllowFail | Out-Null
     $dumpOut = (Invoke-Adb $Id @('shell', 'uiautomator', 'dump', $RemotePath) -AllowFail) -join ' '
     if ($dumpOut -match $script:UiTreeIdleRefusal) {
+        $viaCli = Read-UiTreeViaAndroidCli -Id $Id
+        if ($viaCli) { return $viaCli }
         return @{ ok = $false; xml = $null; idleRefusal = $true; raw = $dumpOut }
     }
     if ($dumpOut -match 'dumped to') {
@@ -973,7 +989,7 @@ function Get-UiTree {
 
     if ($null -eq $firstRead -or -not $firstRead.ok) {
         $lastOut = if ($firstRead) { $firstRead.raw } else { '' }
-        if ($sawIdleRefusal) { Fail 7 (Get-UiTreeIdleRefusalText -Attempts $budget -LastOut $lastOut) }
+        if ($sawIdleRefusal) { Fail 7 ((Get-UiTreeIdleRefusalText -Attempts $budget -LastOut $lastOut) + "`n" + (Get-AnimationsOffHint -Id $Id)) }
         Fail 7 ("uiautomator produced no tree in $budget attempt(s); last answer was: $($lastOut.Trim()). It " +
             "refuses while the window is still animating - let the screen settle and re-run")
     }
@@ -981,7 +997,13 @@ function Get-UiTree {
     $previous = $firstRead.xml
     Set-Content -LiteralPath $Destination -Value $previous -NoNewline -Encoding UTF8
 
-    if (-not $Stable) {
+    # A CLI tree skips the agreement re-reads: they exist for uiautomator's accessibility lag, and on
+    # the window that sent us to the CLI each re-read pays the 10 s idle refusal again before falling
+    # back, while its live readout guarantees two trees never agree (measured 38.7 s for one uidump).
+    if (-not $Stable -or $firstRead.source -eq 'android-cli') {
+        if ($firstRead.source -eq 'android-cli') {
+            Write-Host "NOTE uiautomator could not idle on $Id - tree read through android layout --no-idle (S4901)" -ForegroundColor Yellow
+        }
         try { return [xml]$previous } catch { Fail 7 "the node tree at $Destination is not valid XML: $($_.Exception.Message)" }
     }
 
@@ -1057,7 +1079,7 @@ try {
 switch ($Verb.ToLowerInvariant()) {
 
     'help' {
-        if ($Json) { Emit-Ok @{ verbs = 'help,devices,props,current,launch,stop,logcat-clear,wipe-data,install,uninstall,shot,uidump,clip-check,log,tap,tap-id,tap-label,set-text,swipe,text,key,prefs,pull,push,shell,font-scale,state-begin,state-check' } }
+        if ($Json) { Emit-Ok @{ verbs = 'help,devices,props,current,launch,stop,logcat-clear,wipe-data,install,uninstall,shot,uidump,clip-check,log,tap,tap-id,tap-label,set-text,swipe,text,key,prefs,pull,push,shell,font-scale,animations-off,state-begin,state-check' } }
         Write-Host "adb.ps1 - ad-hoc device swiss-army" -ForegroundColor Cyan
         Write-Host "Usage: pwsh -NoProfile -File scripts/devtest/adb.ps1 <verb> [options]" -ForegroundColor Gray
         Write-Host ""
@@ -1078,6 +1100,7 @@ switch ($Verb.ToLowerInvariant()) {
         Write-Host "  set-text   replace a field's value by resource-id and read it back: -ResourceId <s> -Text <s>" -ForegroundColor White
         Write-Host "  clip-check report content leaving the display shape (read from the device); -Strict fails on CLIPPED" -ForegroundColor White
         Write-Host "  font-scale read the system font scale, or set it with -Scale <n> (1.0 = default)" -ForegroundColor White
+        Write-Host "  animations-off  zero the animation scales (journalled; a physical device needs -Yes)" -ForegroundColor White
         Write-Host "  state-begin  open a device run: restore leftovers, snapshot device + declared app settings" -ForegroundColor White
         Write-Host "  state-check  close a device run: restore drift, one RESTORED line each (-NoRestore = report)" -ForegroundColor White
         Write-Host "  tap        input tap -X <x> -Y <y>" -ForegroundColor White
@@ -1678,6 +1701,15 @@ switch ($Verb.ToLowerInvariant()) {
         $now = & $readScale
         if ($Json) { Emit-Ok @{ id = $id; scale = [double]$now; previous = [double]$current; written = [double]$written } }
         Write-Host "FONT SCALE $current -> $now on $id" -ForegroundColor Green
+        exit 0
+    }
+
+    'animations-off' {
+        $id = Select-Device
+        $script:result.device = $id
+        $scales = Disable-DeviceAnimations -Id $id -Confirmed:$Yes
+        if ($Json) { Emit-Ok @{ id = $id; previous = $scales.previous; current = $scales.current } }
+        Write-Host "ANIMATIONS OFF on $id - state-check puts the previous scales back" -ForegroundColor Green
         exit 0
     }
 

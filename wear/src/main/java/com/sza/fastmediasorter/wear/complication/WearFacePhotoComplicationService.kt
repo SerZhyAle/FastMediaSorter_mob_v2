@@ -11,6 +11,7 @@ import androidx.wear.watchface.complications.datasource.SuspendingComplicationDa
 import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.domain.model.WearBackground
 import com.sza.fastmediasorter.wear.domain.usecase.ResolveWearBackgroundUseCase
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -30,8 +31,9 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class WearFacePhotoComplicationService : SuspendingComplicationDataSourceService() {
 
+    // S4941: Lazy and built on IO - the main thread otherwise waits on start-up work building the same graph.
     @Inject
-    lateinit var resolveWearBackground: ResolveWearBackgroundUseCase
+    lateinit var resolveWearBackground: Lazy<ResolveWearBackgroundUseCase>
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
         val bytes = if (request.complicationType == ComplicationType.PHOTO_IMAGE) deliveredPhotoBytes() else null
@@ -39,7 +41,10 @@ class WearFacePhotoComplicationService : SuspendingComplicationDataSourceService
     }
 
     private suspend fun deliveredPhotoBytes(): ByteArray? {
-        val frame = resolveWearBackground().first() as? WearBackground.Image ?: return null
+        val resolveBackground = withContext(Dispatchers.IO) {
+            resolveWearBackground.get()
+        }
+        val frame = resolveBackground().first() as? WearBackground.Image ?: return null
         return withContext(Dispatchers.IO) { WearFacePhotoEncoder.encode(frame.file) }
     }
 

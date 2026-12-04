@@ -2,6 +2,8 @@ package com.sza.fastmediasorter.data.cloud
 
 import android.os.Build
 import com.dropbox.core.DbxException
+import com.dropbox.core.RateLimitException
+import com.dropbox.core.ServerException
 import com.dropbox.core.oauth.DbxCredential
 import com.dropbox.core.v2.files.FileMetadata
 import com.dropbox.core.v2.files.FolderMetadata
@@ -176,9 +178,12 @@ object DropboxClientUtils {
         }
     }
 
+    private const val MIN_RATE_LIMIT_DELAY_MS = 1000L
+    private const val MAX_RATE_LIMIT_DELAY_MS = 30_000L
+
     /**
-     * Retry wrapper for Dropbox API calls. Retries auth/network/timeout failures with the given
-     * back-off; throws non-retriable errors immediately.
+     * Retry wrapper for Dropbox API calls. Retries rate-limit (honoring backoff), 5xx, auth and
+     * network/timeout failures; never retries 403/404/409/507 errors.
      */
     suspend fun <T> withRetry(
         operation: String,
@@ -190,17 +195,26 @@ object DropboxClientUtils {
         repeat(maxAttempts) { attempt ->
             try {
                 return block()
+            } catch (e: RateLimitException) {
+                lastException = e
+                val delayMs = e.backoffMillis.coerceIn(MIN_RATE_LIMIT_DELAY_MS, MAX_RATE_LIMIT_DELAY_MS)
+                if (attempt < maxAttempts - 1) {
+                    Timber.w(e, "$operation rate-limited (attempt ${attempt + 1}/$maxAttempts); waiting ${delayMs}ms")
+                    delay(delayMs)
+                } else {
+                    throw e
+                }
+            } catch (e: ServerException) {
+                lastException = e
+                if (attempt < maxAttempts - 1) {
+                    Timber.w(e, "$operation server error (attempt ${attempt + 1}/$maxAttempts). Retrying..")
+                    delay(retryDelayMs)
+                } else {
+                    throw e
+                }
             } catch (e: DbxException) {
                 lastException = e
-                val isRetryable = e.message?.let { msg ->
-                    msg.contains("401") ||
-                        msg.contains("unauthorized", ignoreCase = true) ||
-                        msg.contains("expired", ignoreCase = true) ||
-                        msg.contains("timeout", ignoreCase = true) ||
-                        msg.contains("network", ignoreCase = true)
-                } ?: false
-
-                if (isRetryable && attempt < maxAttempts - 1) {
+                if (isRetryableDbxException(e) && attempt < maxAttempts - 1) {
                     Timber.w(e, "$operation failed (attempt ${attempt + 1}/$maxAttempts): ${e.message}. Retrying..")
                     delay(retryDelayMs)
                 } else {
@@ -212,13 +226,7 @@ object DropboxClientUtils {
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
                 lastException = e
-                val isNetworkError = e.message?.let { msg ->
-                    msg.contains("timeout", ignoreCase = true) ||
-                        msg.contains("network", ignoreCase = true) ||
-                        msg.contains("connection", ignoreCase = true)
-                } ?: false
-
-                if (isNetworkError && attempt < maxAttempts - 1) {
+                if (isRetryableNetworkError(e) && attempt < maxAttempts - 1) {
                     Timber.w(e, "$operation network error (attempt ${attempt + 1}/$maxAttempts). Retrying..")
                     delay(retryDelayMs)
                 } else {
@@ -228,4 +236,19 @@ object DropboxClientUtils {
         }
         throw lastException ?: Exception("$operation failed after $maxAttempts attempts")
     }
+
+    private fun isRetryableDbxException(e: DbxException): Boolean {
+        val msg = e.message.orEmpty()
+        val nonRetryable = NON_RETRYABLE_DBX_MARKERS.any { msg.contains(it, ignoreCase = true) }
+        return !nonRetryable && RETRYABLE_DBX_MARKERS.any { msg.contains(it, ignoreCase = true) }
+    }
+
+    private fun isRetryableNetworkError(e: Exception): Boolean {
+        val msg = e.message.orEmpty()
+        return NETWORK_ERROR_MARKERS.any { msg.contains(it, ignoreCase = true) }
+    }
+
+    private val NON_RETRYABLE_DBX_MARKERS = listOf("403", "404", "409", "507", "insufficient_space")
+    private val RETRYABLE_DBX_MARKERS = listOf("401", "unauthorized", "expired", "timeout", "network")
+    private val NETWORK_ERROR_MARKERS = listOf("timeout", "network", "connection")
 }

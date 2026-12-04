@@ -407,6 +407,7 @@ switch ($Verb) {
                     takenAt   = Format-Stamp $state.Record.takenAt
                     expiresAt = Format-Stamp $state.Record.expiresAt
                     liveness  = [string]$state.Liveness
+                    stoppedQueue = ($state.Record.PSObject.Properties.Name -contains 'stoppedQueue') -and [bool]$state.Record.stoppedQueue
                 }
             }
             else {
@@ -456,6 +457,9 @@ switch ($Verb) {
         # contributed zero of its 31 sibling rows, so this is insurance, never the fix. A stop the
         # owner had already requested for their own reasons must survive the freeze, hence the flag.
         $stoppedQueue = $false
+        if ($state.Held -and ($state.Record.PSObject.Properties.Name -contains 'stoppedQueue')) {
+            $stoppedQueue = [bool]$state.Record.stoppedQueue
+        }
         if (-not (Test-Path -LiteralPath $StopPath)) {
             Set-Content -LiteralPath $StopPath -Value ("stop requested {0}" -f (Get-Date -Format 's')) -Encoding UTF8
             $stoppedQueue = $true

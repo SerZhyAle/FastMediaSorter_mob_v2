@@ -18,11 +18,13 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.viewpager2.widget.ViewPager2
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.capability.CapabilityAvailability
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.input.TvNavAction
 import com.sza.fastmediasorter.core.launcher.HomeRoleOfferability
 import com.sza.fastmediasorter.core.launcher.LauncherPrimaryWindowManager
@@ -34,6 +36,7 @@ import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.databinding.ActivityWelcomeBinding
 import com.sza.fastmediasorter.domain.launcher.LauncherModeContract
 import com.sza.fastmediasorter.domain.launcher.LauncherPrimaryWindow
+import com.sza.fastmediasorter.ui.common.DeviceProfileUi
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.common.help.HelpTooltipManager
 import com.sza.fastmediasorter.ui.common.input.UiSurface
@@ -53,6 +56,10 @@ import com.sza.fastmediasorter.ui.welcome.helpers.WelcomeTvNavigationManager
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -90,6 +97,10 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
     @Inject
     lateinit var launcherPrimaryWindowManager: LauncherPrimaryWindowManager
 
+    @Inject
+    @IoDispatcher
+    lateinit var ioDispatcher: CoroutineDispatcher
+
     // Overlay-permission result for the Welcome gesture toggle. Registered at construction (before
     // STARTED, as the API requires); the callback routes back into the functionality controller.
     private val gestureOverlayPermissionLauncher =
@@ -99,6 +110,9 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
 
     // S0404: guards maybeRequestLauncherMode to fire once across the several completeWelcomeFlow call sites.
     private var launcherModeHandled = false
+
+    // Set while the primary window choice is being stored off the main thread; a second finish gesture waits.
+    private var completionJob: Job? = null
 
     // A re-entry Finish closes the screen only once the ViewModel has decided about the profile preset;
     // finishing at once dropped its confirm event with no collector left.
@@ -137,18 +151,20 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
 
     override fun setupViews() {
         observeBrandBackdrop()
-        // WelcomeActivity is the root task at this point, so Back minimises instead of exiting.
+        // WelcomeActivity is the root task on first run, so Back minimises instead of exiting;
+        // on re-entry from Settings, Back closes onboarding and returns to Settings.
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    moveTaskToBack(true)
+                    if (viewModel.isWelcomeCompleted()) {
+                        finish()
+                    } else {
+                        moveTaskToBack(true)
+                    }
                 }
             }
         )
-
-        // Apply edge-to-edge insets: skip button below status bar, bottom nav above nav bar
-        applyEdgeToEdgeInsets()
 
         // S0910: enable-all MUST attach before permissionsManager. permissionsManager.attach() registers
         // the special-settings launcher, and on a mid-run recreation (rotation / process death) that
@@ -238,6 +254,12 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
             return
         }
         MaterialAlertDialogBuilder(this)
+            .setTitle(
+                getString(
+                    R.string.settings_profile_confirm_title,
+                    getString(DeviceProfileUi.titleRes(type))
+                )
+            )
             .setMessage(
                 resources.getQuantityString(
                     R.plurals.settings_profile_warning_count,
@@ -245,7 +267,7 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
                     overrideCount
                 )
             )
-            .setPositiveButton(R.string.profile_picker_select) { _, _ ->
+            .setPositiveButton(R.string.settings_profile_confirm_apply) { _, _ ->
                 viewModel.confirmProfilePresetReapply(type)
             }
             .setNegativeButton(R.string.cancel, null)
@@ -255,6 +277,9 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Installed here, not from the deferred setupViews(): that runs in a post{} after the first frame,
+        // and until it ran the help button sat on the status bar and Next on the gesture handle.
+        applyEdgeToEdgeInsets()
         savedInstanceState?.let { state ->
             restoredPage = state.getInt(KEY_CURRENT_PAGE, 0)
         }
@@ -302,46 +327,31 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
             applyWindowInsets(insets)
             insets
         }
-        // setupViews() runs inside post{} - the first insets dispatch has already happened.
-        // Use getRootWindowInsets() to apply them immediately; fall back to requestApplyInsets
-        // for the rare case where insets aren't cached yet.
-        val current = androidx.core.view.ViewCompat.getRootWindowInsets(binding.root)
-        if (current != null) {
-            applyWindowInsets(current)
-        } else {
-            androidx.core.view.ViewCompat.requestApplyInsets(binding.root)
-        }
     }
 
     private fun applyWindowInsets(insets: androidx.core.view.WindowInsetsCompat) {
-        val statusBar = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())
-        val navBar = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
-        val cutout = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+        val safe = insets.getInsets(
+            androidx.core.view.WindowInsetsCompat.Type.systemBars() or
+                androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+        )
 
         // In landscape the status bar / nav bar / cutout may sit on a side edge - pad both sides.
-        val sideInset = maxOf(
-            statusBar.left,
-            statusBar.right,
-            navBar.left,
-            navBar.right,
-            cutout.left,
-            cutout.right
-        )
+        val sideInset = maxOf(safe.left, safe.right)
         val barPadding = resources.getDimensionPixelSize(R.dimen.welcome_top_nav_padding)
 
         // Page area clears the status bar / display cutout.
-        binding.viewPager.setPadding(sideInset, statusBar.top, sideInset, 0)
+        binding.viewPager.setPadding(sideInset, safe.top, sideInset, 0)
 
         // The single bottom navigation bar clears the navigation bar and side cutouts.
         binding.layoutBottomNav.setPadding(
             barPadding + sideInset,
             barPadding,
             barPadding + sideInset,
-            barPadding + navBar.bottom
+            barPadding + safe.bottom
         )
 
         binding.btnWelcomeHelp.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            topMargin = statusBar.top
+            topMargin = safe.top
             marginEnd = sideInset
         }
     }
@@ -629,6 +639,9 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
         binding.btnWelcomeHelp.setOnClickListener {
             HelpOpenManager.open(this, HELP_SURFACE_ID, UiSurface.WELCOME)
         }
+        binding.btnSkip.setOnClickListener {
+            skipWelcomeFlow()
+        }
         binding.btnPrevious.setOnClickListener {
             if (currentPage > 0) {
                 binding.viewPager.currentItem = currentPage - 1
@@ -768,7 +781,6 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
         // A second tap while the picker is already up would stack a duplicate showing the same choice.
         if (supportFragmentManager.findFragmentByTag(SearchableLanguagePickerDialog.TAG) != null) return
         val selectionCode = UiLanguagePickerItems.selectionCode(this)
-        Timber.d("S4836: welcome language picker selection=$selectionCode")
         SearchableLanguagePickerDialog.newInstanceForUiLanguage(selectionCode)
             .show(supportFragmentManager, SearchableLanguagePickerDialog.TAG)
     }
@@ -796,6 +808,8 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
     }
 
     private fun completeWelcomeFlow() {
+        if (completionJob?.isActive == true) return
+        Timber.d("S4912: welcome finish stores the primary window choice off the main thread")
         if (hasRequiredMediaPermissions()) {
             viewModel.setMediaPermissionsGranted(true)
         }
@@ -803,13 +817,33 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
         // When Home screen is chosen, the HOME component is enabled as a durable candidate and the
         // role request is left pending for the non-finishing SettingsActivity to issue.
         val primaryWindowChoice = viewModel.getSelectedPrimaryWindow()
-        if (!launcherModeHandled && launcherModeContract.isAvailableInBuild) {
-            launcherModeHandled = true
-            launcherPrimaryWindowManager.applyChoice(primaryWindowChoice)
-        }
         val requestLauncherRole =
             launcherModeContract.isAvailableInBuild && primaryWindowChoice == LauncherPrimaryWindow.HOME_SCREEN
+        if (!launcherModeHandled && launcherModeContract.isAvailableInBuild) {
+            launcherModeHandled = true
+            // applyChoice writes preferences and component states; the pending-role flag must still be stored
+            // before Settings opens, so the hand-off waits for the write instead of racing it.
+            completionJob = lifecycleScope.launch {
+                withContext(ioDispatcher) { launcherPrimaryWindowManager.applyChoice(primaryWindowChoice) }
+                goToMainActivity(requestLauncherRole)
+            }
+            return
+        }
         goToMainActivity(requestLauncherRole)
+    }
+
+    private fun skipWelcomeFlow() {
+        if (completionJob?.isActive == true || awaitingReentryProfileDecision) return
+        if (viewModel.isWelcomeCompleted()) {
+            // Re-entry from Settings: leave stored state and tuned settings untouched.
+            finish()
+            return
+        }
+        viewModel.saveDeviceProfile(isSkipped = true)
+        viewModel.setWelcomeSkipped()
+        viewModel.setFirstRunCompleted()
+        startActivity(Intent(this, MainActivity::class.java))
+        finish()
     }
 
     private fun goToMainActivity(requestLauncherRole: Boolean = false) {

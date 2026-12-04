@@ -85,4 +85,5 @@
     <string name="widget_front_flashlight_description">एक टैप में स्क्रीन को लैंप में बदल देता है</string>
     <string name="widget_stopwatch_label">स्टॉपवॉच</string>
     <string name="widget_stopwatch_description">होम स्क्रीन से माप शुरू और बंद करें</string>
+    <string name="source_pin_locked">PIN से सुरक्षित</string>
 </resources>

@@ -1,15 +1,18 @@
 ---
 layout: doc
-title: "🚀 Guia de Início Rápido - Fast Media Sorter & Organizer"
+title: "Guia de Início Rápido - Fast Media Sorter & Organizer"
+description: "Guia curto para o primeiro uso do Fast Media Sorter & Organizer: escolher a edição, conceder acesso, adicionar a primeira pasta ou compartilhamento de rede."
 permalink: /docs/QUICK_START-pt.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="pt" dir="ltr" markdown="1">
 
 <a id="-guia-de-início-rápido---fastmediasorter-v2"></a>
 
-# 🚀 Guia de Início Rápido - Fast Media Sorter & Organizer
+<a id="-guia-de-início-rápido---fast-media-sorter--organizer"></a>
+
+# Guia de Início Rápido - Fast Media Sorter & Organizer
 
 *Comece em 5 minutos! Guia simples para iniciantes.*
 

@@ -106,6 +106,9 @@ class LauncherDesktopGeometryManager(
         } else {
             allCells
         }
+        // S5193: part of the binder's render key, so a density change resizes the edit controls.
+        cellBinder.compactEditTargets =
+            LauncherGridGeometry.usesCompactEditTargets(viewModel.densityFactor.value)
         cellBinder.bind(
             desktop,
             screenCells,

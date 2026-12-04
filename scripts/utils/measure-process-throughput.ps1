@@ -20,7 +20,13 @@
       status, the median minutes, and how many moved runs the NEXT run of the same ticket found
       Partial or Broken. Tier is joined from PLAN/spec-catalog*.jsonl; '?' when the id is in neither.
     - fast check lag: how far the phone code fast check ran past the duration
-      docs/BUILD_TEST_FAST_PATH.md documents for it, which is where concurrency is actually paid for.
+      docs/BUILD_TEST_FAST_PATH.md documents for it. Report only: the documented figure is a
+      near-no-change run, so the lag grows with the size of the edit on an otherwise idle machine
+      and says nothing about concurrency.
+    - build queue wait: the P90 wait of short-class checks for Build.Phone, which is where
+      concurrency is actually paid for and what a.ps1's lane start is bounded by. Computed by
+      measure-build-lock-wait.ps1, so the two reports cannot disagree. Refusals ('Queued:' logs)
+      have no measurable wait; they are counted beside the P90 and never folded into it.
 
   Two conventions worth knowing before a number here is quoted.
 
@@ -362,6 +368,25 @@ if ($null -ne $fastMedian -and $null -ne $documentedSeconds) {
     $fastLag = [math]::Round($fastMedian - $documentedSeconds, 1)
 }
 
+# --- build queue: what a short check waited for the phone build domain -------------------------
+
+$queueWaitP90 = $null
+$queueRuns = 0
+$queueRefused = 0
+$queueScript = Join-Path $PSScriptRoot 'measure-build-lock-wait.ps1'
+# 6>$null: on an empty window the callee reports through Write-Host and exits 2, and that line would
+# land in front of this script's own -Json object. An empty window is n/a here, not a failure.
+$queueJson = & $queueScript -LogDir $fastLogDir -Since $Since -Until $Until -Domain 'Build.Phone' -Json 6>$null
+if ($queueJson) {
+    $queue = $queueJson | Out-String | ConvertFrom-Json
+    $shortClass = @($queue.classes | Where-Object { $_.Class -eq 'short' }) | Select-Object -First 1
+    if ($shortClass -and $shortClass.Runs -gt 0) {
+        $queueRuns = [int]$shortClass.Runs
+        $queueWaitP90 = [int]$shortClass.P90
+    }
+    $queueRefused = [int]$queue.refusals.short
+}
+
 # --- assemble ---------------------------------------------------------------------------------
 
 $idleShare = if ($runCount -gt 0) { [math]::Round(100.0 * $idleRuns / $runCount, 1) } else { $null }
@@ -383,6 +408,9 @@ if ($Json) {
         gateExecutions  = $gateRuns
         fastCheckRuns   = $fastDurations.Count
         documented      = $documentedSeconds
+        queueWaitP90    = $queueWaitP90
+        queueRuns       = $queueRuns
+        queueRefused    = $queueRefused
         strongModel     = $StrongModel
         policies        = $policyRows
         policyWarnings  = $policyWarnings
@@ -407,6 +435,8 @@ Write-Host ("  idle run share    : {0}" -f (Format-Value $idleShare ' %'))
 Write-Host ("  cheap model share : {0}" -f (Format-Value $cheapShare ' %'))
 Write-Host ("  gate seconds      : {0}" -f (Format-Value $gateSeconds ' s'))
 Write-Host ("  fast check lag    : {0}" -f (Format-Value $fastLag ' s'))
+$queueSuffix = if ($queueRuns -gt 0 -or $queueRefused -gt 0) { " over $queueRuns short check(s) on Build.Phone, $queueRefused refused" } else { '' }
+Write-Host ("  build queue p90   : {0}{1}" -f (Format-Value $queueWaitP90 ' s'), $queueSuffix)
 
 $holdSummary = 'n/a'
 if ($null -ne $holdThreshold) {

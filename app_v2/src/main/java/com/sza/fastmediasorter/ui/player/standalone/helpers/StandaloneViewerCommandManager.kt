@@ -136,7 +136,6 @@ class StandaloneViewerCommandManager(
     fun toggleLoop(): Boolean = range.toggle()
 
     fun populateMenu(menu: Menu) {
-        timber.log.Timber.d("S4570: standalone overflow items added with tinted glyphs")
         addMenu(menu, R.id.menu_file_grid, R.string.player_file_grid, R.drawable.ic_view_grid)
         addMenu(menu, R.id.menu_file_list, R.string.player_file_list, R.drawable.ic_view_list)
         addMenu(menu, R.id.menu_file_number, R.string.player_file_jump, R.drawable.ic_go_to_page)

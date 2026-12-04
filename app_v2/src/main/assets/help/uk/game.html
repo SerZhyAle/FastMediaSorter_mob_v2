@@ -7,7 +7,6 @@
 <meta name="color-scheme" content="light dark">
 <title>Довідка - Кривавиця і Чудовисько</title>
 <link rel="stylesheet" href="../help.css">
-<link rel="icon" type="image/png" href="../img/product-mark.png">
 </head>
 <body class="help">
 <main class="container">
@@ -15,8 +14,10 @@
 <a href="index.html">Зміст довідки</a><span class="sep" aria-hidden="true">/</span><span>Кривавиця і Чудовисько</span>
 </nav>
 <header class="hero">
-<img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter">
+<div class="title-line">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../img/product-mark-dark.png"><img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter &amp; Organizer"></picture>
 <h1>Кривавиця і Чудовисько</h1>
+</div>
 </header>
 <h2>Для чого цей екран</h2>
 <p class="lead">Невелика покрокова головоломка на клітинковому полі. Проведіть синє Чудовисько до зеленого виходу, доки червона Кривавиця та її фіолетові помічниці не загнали вас у кут: ви ходите на одну клітинку, після кожного ходу рухаються вороги, а кожен наступний рівень - це більше поле.</p>
@@ -32,13 +33,13 @@
 <li>Штовхайте сірі стіни у вільні клітинки, щоб розчистити шлях. Якщо ворог опиняється на вашій клітинці або поруч, рівень програно.</li>
 <li>«Наступний хід» <a class="ref" href="#skip">7</a> пропускає ваш крок, а вороги все одно ходять: так роблять, коли стояти на місці безпечніше, ніж іти.</li>
 <li>Вихід приносить +1000, і наступний рівень починається сам за секунду або одразу за «Наступний рівень» <span class="nb"><a class="ref" href="#reset">8</a>.</span> «Рівень» <span class="nb"><a class="ref" href="#level">2</a>,</span> «Рахунок» <a class="ref" href="#score">3</a> і «Ходи» <a class="ref" href="#turns">4</a> ведуть облік над полем.</li>
-<li>Якщо рівень не вдався, «Почати рівень заново» <a class="ref" href="#restart-level">9</a> запускає його знову на новому полі за 500 очок, а «Скинути» <a class="ref" href="#reset">8</a> відкидає всю гру й починає з рівня 1. «Режим гри» <a class="ref" href="#mode">10</a> змінює вигляд поля.</li>
+<li>Якщо рівень не вдався, «Почати рівень заново» <a class="ref" href="#restart-level">9</a> запускає його знову на новому полі за 500 очок, а «Нова гра» <a class="ref" href="#reset">8</a> відкидає всю гру й починає з рівня 1. «Режим гри» <a class="ref" href="#mode">10</a> змінює вигляд поля.</li>
 </ol>
 <h2>Елементи</h2>
 <div class="elements">
 <h3>Верхній рядок і лічильники</h3>
 <details class="el" id="back">
-<summary><span class="mk">1</span><span><span class="name">Назад</span><span class="one">Виходить із гри туди, звідки ви прийшли.</span></span></summary>
+<summary><span class="mk">1</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z" fill="currentColor"/></svg>Назад</span><span class="one">Виходить із гри туди, звідки ви прийшли.</span></span></summary>
 <div class="full">
 <p>Гра зберігається після кожного ходу, тому вихід не втрачає ваше місце: коли ви відкриєте гру знову, вона продовжиться з тим самим рівнем, рахунком і ходами. Кнопка «Назад» на пристрої робить те саме.</p>
 <dl class="facts">
@@ -88,11 +89,11 @@
 </details>
 <h3>Дії в грі</h3>
 <details class="el" id="reset">
-<summary><span class="mk">8</span><span><span class="name">Скинути</span><span class="one">Запускає наступний крок гри: нову гру, наступний рівень або повтор після поразки.</span></span></summary>
+<summary><span class="mk">8</span><span><span class="name">Нова гра</span><span class="one">Запускає наступний крок гри: нову гру, наступний рівень або повтор після поразки.</span></span></summary>
 <div class="full">
-<p>Напис залежить від ситуації. Поки ви граєте, написано «Скинути», і кнопка починає зовсім нову гру з рівня 1, з нульовими рахунком і ходами, не питаючи. Після виходу написано «Наступний рівень», і кнопка переходить на наступне поле. Якщо вас спіймали, написано «Почати рівень заново», і кнопка пробує той самий рівень ще раз на новому полі.</p>
+<p>Напис залежить від ситуації. Поки ви граєте, написано «Нова гра», і кнопка починає зовсім нову гру з рівня 1, з нульовими рахунком і ходами, не питаючи. Після виходу написано «Наступний рівень», і кнопка переходить на наступне поле. Якщо вас спіймали, написано «Почати рівень заново», і кнопка пробує той самий рівень ще раз на новому полі.</p>
 <dl class="facts">
-<dt>Скасування</dt><dd>«Скинути» викидає рівень, рахунок і ходи гри, що триває, і повернути їх не можна - лише почати нову гру з рівня 1. «Почати рівень заново» після поразки коштує 500 очок.</dd>
+<dt>Скасування</dt><dd>«Нова гра» викидає рівень, рахунок і ходи гри, що триває, і повернути їх не можна - лише почати нову гру з рівня 1. «Почати рівень заново» після поразки коштує 500 очок.</dd>
 <dt>Сполучення клавіш</dt><dd><kbd>Enter</kbd> / <kbd>Space</kbd> / <kbd>D-pad center</kbd></dd>
 </dl>
 </div>
@@ -129,7 +130,7 @@
 <li><a href="index.html"><b>Зміст довідки</b></a></li>
 </ul>
 <footer class="help-foot">
-<span>Fast Media Sorter, 2026-11-24</span>
+<span>Fast Media Sorter &amp; Organizer</span>
 <a href="index.html">Зміст довідки</a>
 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">Поставити запитання або повідомити про проблему</a>
 </footer>

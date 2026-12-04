@@ -259,8 +259,10 @@
     <!-- Browse Activity -->
     <dimen name="browse_scroll_button_size">40dp</dimen>
     <dimen name="browse_scroll_button_margin">40dp</dimen>
-    <!-- Browse strips sit in a gutter the list reserves at its end, so they need no clearance from the row buttons. -->
+    <!-- Browse strips sit in a gutter the list reserves at its end (BrowseScrollButtonManager sets the list's end padding while a strip is visible), so they need no clearance from the row buttons. -->
     <dimen name="browse_scroll_strip_margin_end">4dp</dimen>
+    <!-- Space between the circular buttons of one floating ActionBarView strip; without it the pills touch and read as overlapping. -->
+    <dimen name="action_bar_floating_item_gap">8dp</dimen>
     <dimen name="browse_scroll_button_padding">6dp</dimen>
     <dimen name="browse_navigation_button_spacing">8dp</dimen>
     <dimen name="browse_filter_badge_size">18dp</dimen>
@@ -308,6 +310,8 @@
     <dimen name="player_audio_cover_margin_bottom">100dp</dimen>
     <dimen name="player_search_panel_padding">8dp</dimen>
     <dimen name="player_search_button_size">48dp</dimen>
+    <!-- Button size minus twice player_search_panel_padding: the glyph a fitCenter ImageButton sibling draws. -->
+    <dimen name="player_search_icon_size">32dp</dimen>
     <dimen name="player_close_button_size">48dp</dimen>
     <dimen name="player_close_button_padding">12dp</dimen>
     <dimen name="player_close_button_margin">8dp</dimen>
@@ -371,6 +375,8 @@
     <dimen name="checkbox_subtitle_margin_start">16dp</dimen>
     <!-- Default inter-field gap for FormFieldPairLayout (Host+Port, User+Password, ..). -->
     <dimen name="form_field_pair_spacing">8dp</dimen>
+    <!-- Below this width a pair holding a PIN field stacks, so the field's limit note is not wrapped into a narrow column. -->
+    <dimen name="form_field_pair_pin_stack_threshold">600dp</dimen>
 
     <!-- Welcome Activity -->
     <dimen name="welcome_button_min_height">48dp</dimen>
@@ -435,6 +441,13 @@
     <dimen name="settings_switch_margin_end">10dp</dimen>
     <dimen name="settings_help_icon_size">@dimen/icon_tier_24</dimen>
     <dimen name="settings_help_icon_margin">4dp</dimen>
+    <!-- S5185: a 48dp help target around the 24dp glyph - inner padding, and the outset that keeps the glyph in place. -->
+    <dimen name="settings_help_target_inset">12dp</dimen>
+    <dimen name="settings_help_target_outset">-12dp</dimen>
+    <!-- S5188: settings_help_icon_margin minus settings_help_target_inset, so a caption line glyph keeps its place. -->
+    <dimen name="settings_help_target_label_margin">-8dp</dimen>
+    <!-- S5185: inner padding of the 48dp key binding group reset target; the glyph stays 36dp. -->
+    <dimen name="keybinding_reset_glyph_inset">6dp</dimen>
     <dimen name="settings_nested_margin_start">24dp</dimen>
     <!-- S1161: below this a settings group card stops fitting its own rows, so the multi-column
          group layout falls back to one column regardless of the requested count. -->
@@ -558,7 +571,9 @@
     <dimen name="system_info_group_padding_horizontal">6dp</dimen>
     <dimen name="system_info_group_leading_spacing">4dp</dimen>
     <dimen name="system_info_group_title_text_size">14sp</dimen>
-    <dimen name="system_info_group_copy_button_width">40dp</dimen>
+    <!-- S4916: only the floor of the caption column; SystemInfoWindowManager widens it to the longest measured
+         title word, because the non-linear text scale does not move an sp width in step with the caption. -->
+    <dimen name="system_info_group_caption_min_width">56sp</dimen>
     <dimen name="settings_divider_height">1dp</dimen>
     <dimen name="padding_none">0dp</dimen>
 
@@ -877,7 +892,6 @@
     <dimen name="fragment_settings_video_iconHelpVideoThumbnails_layout_marginStart">@dimen/layout_button_size_large</dimen>
     <dimen name="fragment_settings_video_tilVideoSizeMax_layout_constraintWidth_max">@dimen/layout_settings_text_field_max_width</dimen>
     <dimen name="fragment_settings_video_tilVideoSizeMin_layout_constraintWidth_max">@dimen/layout_settings_text_field_max_width</dimen>
-    <dimen name="fragment_settings_video_tvSelectedSnapshotResource_maxWidth">220dp</dimen>
     <dimen name="item_media_file_grid_unknown_padding">@dimen/layout_spacing_tiny</dimen>
     <dimen name="item_resource_btnCopy_padding">@dimen/layout_spacing_normal</dimen>
     <dimen name="item_resource_btnDelete_padding">@dimen/layout_spacing_normal</dimen>

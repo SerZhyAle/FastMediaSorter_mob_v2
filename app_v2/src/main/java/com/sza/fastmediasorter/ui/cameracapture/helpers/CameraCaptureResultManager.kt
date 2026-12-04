@@ -2,14 +2,18 @@ package com.sza.fastmediasorter.ui.cameracapture.helpers
 
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.net.Uri
 import android.view.View
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
+import androidx.documentfile.provider.DocumentFile
 import androidx.fragment.app.FragmentActivity
 import com.bumptech.glide.Glide
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.imageview.ShapeableImageView
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.save.SaveFallbackNotifier
 import com.sza.fastmediasorter.core.share.ShareableContent
 import com.sza.fastmediasorter.data.capture.SaveResult
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -43,6 +47,7 @@ class CameraCaptureResultManager(
     private val sessionManager: CameraCaptureSessionManager,
     private val settingsRepository: SettingsRepository,
     private val saveCapturedMedia: SaveCapturedMediaUseCase,
+    private val saveFallbackNotifier: SaveFallbackNotifier,
     private val ioDispatcher: CoroutineDispatcher,
     private val sendToMenuManager: SendToMenuManager,
     private val galleryThumbnail: ShapeableImageView,
@@ -50,6 +55,7 @@ class CameraCaptureResultManager(
     private val onError: (Int) -> Unit,
 ) {
 
+    /** File path or content URI of the last capture this device can show. */
     var lastSavedPath: String? = null
         private set
     var lastSavedMediaType: MediaType? = null
@@ -72,49 +78,85 @@ class CameraCaptureResultManager(
     }
 
     /**
-     * S0566/ADR-2: persist one capture of a stay-open session to its public folder (photo ->
-     * DCIM/Camera, video -> Movies) through the shared use-case, then surface the result as the
-     * gallery thumbnail. The saver deletes the scratch file; the camera is never finished here.
+     * S0566/ADR-2: persist one capture of a stay-open session through the shared use-case, which
+     * picks the destination, then surface the result as the gallery thumbnail. The scratch file belongs
+     * to the saver, which keeps it when no folder took the capture; the camera is never finished here.
      *
      * S3867: the save runs on the application scope, so a recording finalized while the screen is
-     * closing still reaches its public folder; only the UI reaction is bound to the screen.
+     * closing still reaches its destination; only the UI reaction is bound to the screen.
      */
     fun persistMultiCapture(file: File, isVideo: Boolean) {
         val sequence = ++lastStartedSave
+        // Locals, not members: a network upload can outlast the screen, and the application-scope save
+        // must not hold the destroyed activity for that long.
+        val appContext = activity.applicationContext
+        val saveChain = saveCapturedMedia
+        val notifier = saveFallbackNotifier
         val save = applicationScope.async {
-            saveCapturedMedia(file, isVideo).also { result ->
-                // The saver only deletes the scratch file on success, so drop the failed shot's
-                // scratch copy here to avoid leaving CAP_<stamp>_<seq> orphans in the session dir.
-                if (result !is SaveResult.Success) file.delete()
+            val viewCopyDir = File(appContext.cacheDir, VIEW_COPY_DIR)
+            saveChain(file, isVideo, viewCopyDir = viewCopyDir).also { saved ->
+                // Told from here, not from the screen: a redirected capture is never silent, even when
+                // the camera is already closed.
+                saved.fallback?.let { notifier.notifyForeground(it.folderLabel, it.unavailableName) }
             }
         }
         lifecycleScope.launch {
-            val result = save.await()
+            val saved = save.await()
             if (activity.isFinishing || activity.isDestroyed) return@launch
-            when (result) {
+            when (saved.result) {
                 is SaveResult.Success -> {
                     // Saves in a burst finish out of order; an older shot must not replace a newer one
                     // as the last result.
                     if (sequence < lastAppliedSave) return@launch
                     lastAppliedSave = sequence
-                    lastSavedPath = result.savedPath
-                    lastSavedMediaType = if (isVideo) MediaType.VIDEO else MediaType.IMAGE
-                    showGalleryThumbnail(result.savedPath)
-                    updateSendToVisibility()
-                    flashSavedHighlight()
+                    showLastCapture(saved.openableLocation, isVideo)
                 }
                 else -> onError(R.string.camera_capture_error_save_generic)
             }
         }
     }
 
-    private fun showGalleryThumbnail(path: String) {
+    private fun showLastCapture(location: String?, isVideo: Boolean) {
+        lastSavedPath = location
+        lastSavedMediaType = if (isVideo) MediaType.VIDEO else MediaType.IMAGE
+        if (location == null) {
+            // Nothing on this device holds the shot; the previous thumbnail would claim to be it.
+            galleryThumbnail.visibility = View.GONE
+        } else {
+            showGalleryThumbnail(location)
+        }
+        updateSendToVisibility()
+        flashSavedHighlight()
+    }
+
+    private fun showGalleryThumbnail(location: String) {
         galleryThumbnail.visibility = View.VISIBLE
-        // S1317: path is app-produced today (camera output), so this is defence in depth rather than an
-        // observed failure - keeps the surface safe if the source of this path ever widens.
+        val model: Any = if (isContentUri(location)) location.toUri() else File(location)
+        // S1317: the location is app-produced today (camera output), so this is defence in depth rather
+        // than an observed failure - keeps the surface safe if its source ever widens.
         // fitCenter, not centerCrop: the square thumbnail must show the whole captured frame inscribed
         // in it, so the user recognises what was shot rather than its cropped middle.
-        Glide.with(activity).load(File(path)).fitCenter().dontAnimate().into(galleryThumbnail)
+        Glide.with(activity).load(model).fitCenter().dontAnimate().into(galleryThumbnail)
+    }
+
+    private fun isContentUri(location: String): Boolean = location.startsWith(CONTENT_URI_PREFIX)
+
+    private data class OpenableCapture(val uri: Uri, val displayName: String)
+
+    // A system-dialog folder hands back a content URI; everything else is a path this app exposes
+    // through its own provider. Null when the capture is no longer there.
+    private suspend fun resolveOpenable(location: String): OpenableCapture? = withContext(ioDispatcher) {
+        if (isContentUri(location)) {
+            val uri = location.toUri()
+            DocumentFile.fromSingleUri(activity, uri)?.name?.let { OpenableCapture(uri, it) }
+        } else {
+            File(location).takeIf { it.exists() }?.let { file ->
+                runCatching { FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file) }
+                    .onFailure { Timber.w(it, "CameraCaptureResultManager: no provider uri for last capture") }
+                    .getOrNull()
+                    ?.let { OpenableCapture(it, file.name) }
+            }
+        }
     }
 
     /**
@@ -148,20 +190,16 @@ class CameraCaptureResultManager(
     }
 
     fun openSendToMenu() {
-        val path = lastSavedPath ?: return
+        val location = lastSavedPath ?: return
         lifecycleScope.launch {
-            val file = File(path)
-            if (!withContext(ioDispatcher) { file.exists() }) return@launch
-            val uri = runCatching {
-                FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
-            }.getOrNull() ?: return@launch
+            val capture = resolveOpenable(location) ?: return@launch
             val settings = settingsRepository.getSettings().first()
-            val mediaType = lastSavedMediaType ?: inferMediaType(file)
+            val mediaType = lastSavedMediaType ?: inferMediaType(File(capture.displayName))
             val content = ShareableContent(
-                uris = listOf(uri),
-                mime = ShareableContent.mimeForMediaType(file.name, mediaType),
+                uris = listOf(capture.uri),
+                mime = ShareableContent.mimeForMediaType(capture.displayName, mediaType),
                 mediaType = mediaType,
-                displayName = file.name,
+                displayName = capture.displayName,
             )
             sendToMenuManager.show(activity, content, settings)
         }
@@ -182,14 +220,11 @@ class CameraCaptureResultManager(
      * gallery, keeping the user inside the app. A missing/unviewable file is logged, not fatal.
      */
     fun openLastCapture() {
-        val file = lastSavedPath?.let(::File) ?: return
+        val location = lastSavedPath ?: return
         lifecycleScope.launch {
-            if (!withContext(ioDispatcher) { file.exists() }) return@launch
-            val uri = runCatching {
-                FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", file)
-            }.getOrNull() ?: return@launch
+            val capture = resolveOpenable(location) ?: return@launch
             val intent = Intent(activity, StandalonePlayerDispatcherActivity::class.java)
-                .setData(uri)
+                .setData(capture.uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             runCatching { activity.startActivity(intent) }
                 .onFailure { Timber.w(it, "CameraCaptureResultManager: failed to open last capture in player") }
@@ -197,6 +232,9 @@ class CameraCaptureResultManager(
     }
 
     companion object {
+        private const val VIEW_COPY_DIR = "camera_view_copy"
+        private const val CONTENT_URI_PREFIX = "content:"
+
         // Wide enough to read against a busy frame, brief enough not to sit over the viewfinder.
         private const val HIGHLIGHT_STROKE_DP = 4f
         private const val HIGHLIGHT_DURATION_MS = 500L

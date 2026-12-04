@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.sza.fastmediasorter.wear.R
+import com.sza.fastmediasorter.wear.ui.apps.waterflashlight.TouchLockSystemExitEffect
 import com.sza.fastmediasorter.wear.ui.apps.waterflashlight.WaterFlashlightExitGate
 import com.sza.fastmediasorter.wear.ui.apps.waterflashlight.onScreenKey
 import com.sza.fastmediasorter.wear.ui.player.common.rotaryActionSwallow
@@ -33,15 +34,14 @@ import com.sza.fastmediasorter.wear.ui.theme.WearAppTheme
  * Every pointer event is consumed on the INITIAL pass, so neither the content below nor the
  * swipe-to-dismiss gesture above ever sees it, and rotation is swallowed for the same reason.
  *
- * That purpose makes it a touch-locked screen of `INPUT-PARITY` 0.7 section 3.3, so one key release or
- * one back must not leave it: a button squeezed by a stroke or a back swiped by wet skin arrives as
- * exactly that. The exit is the water flashlight's [WaterFlashlightExitGate] - a held key or a streak
- * of three - fed through the same key routing, so the module's two locked screens leave alike.
+ * That purpose makes it a touch-locked screen of `INPUT-PARITY` 0.9 section 3.3, so one key release or
+ * an unidentified Back must not leave it: a button squeezed by a stroke or a back swiped by wet skin
+ * arrives as exactly that. The exit is the water flashlight's [WaterFlashlightExitGate] - a held key or
+ * a streak of three identified hardware events - plus [TouchLockSystemExitEffect] when the user leaves
+ * the activity by a system button on an interactive display (S4930).
  *
- * The back key does NOT arrive here as a key event at all - the back-navigation dispatcher claims it
- * before Compose delivers it - so on the watch the one hardware button that reaches an application
- * took the whole screen away instead of lifting the lock (measured on Galaxy Watch 7, 2026-09-17).
- * [BackHandler] is what intercepts it in place and counts it towards the streak.
+ * [BackHandler] intercepts the dispatcher Back so a swipe-back gesture does not pop the Tourist route
+ * out from under the lock.
  *
  * The overlay is a focusable full-screen leaf, which Compose would otherwise treat as covering every node
  * below it and drop the whole dashboard from the accessibility tree, so a screen reader would find no
@@ -58,11 +58,10 @@ fun TouristLockOverlay(
     val currentUnlock by rememberUpdatedState {
         onUnlock()
     }
+    TouchLockSystemExitEffect(onLeave = currentUnlock)
 
     BackHandler {
-        if (exitGate.onBack(System.currentTimeMillis())) {
-            currentUnlock()
-        }
+        // Unidentified Back callback is swallowed so wet-glass swipes cannot unlock or leave Tourist.
     }
 
     Box(

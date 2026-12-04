@@ -49,7 +49,13 @@ sealed class AuthResult {
  */
 sealed class CloudResult<out T> {
     data class Success<T>(val data: T) : CloudResult<T>()
-    data class Error(val message: String, val cause: Throwable? = null) : CloudResult<Nothing>()
+
+    /** [isNotFound] marks a provider's own "no such item"; any other error leaves existence unknown. */
+    data class Error(
+        val message: String,
+        val cause: Throwable? = null,
+        val isNotFound: Boolean = false
+    ) : CloudResult<Nothing>()
 }
 
 /**
@@ -155,8 +161,8 @@ interface CloudStorageClient {
     ): CloudResult<Boolean>
     
     /**
-     * Upload file to cloud storage
-     * 
+     * Upload file to cloud storage (defaults to non-overwriting per CLOUD-SOURCES rule 4).
+     *
      * @param inputStream Stream with file content
      * @param fileName Name for uploaded file
      * @param mimeType MIME type of file
@@ -174,6 +180,26 @@ interface CloudStorageClient {
         fileSize: Long = 0L,
         progressCallback: ((TransferProgress) -> Unit)? = null
     ): CloudResult<CloudFile>
+
+    /**
+     * Upload file to cloud storage with explicit [overwrite] policy.
+     */
+    suspend fun uploadFile(
+        inputStream: InputStream,
+        fileName: String,
+        mimeType: String,
+        parentFolderId: String? = null,
+        fileSize: Long = 0L,
+        overwrite: Boolean,
+        progressCallback: ((TransferProgress) -> Unit)? = null
+    ): CloudResult<CloudFile> = uploadFile(
+        inputStream = inputStream,
+        fileName = fileName,
+        mimeType = mimeType,
+        parentFolderId = parentFolderId,
+        fileSize = fileSize,
+        progressCallback = progressCallback
+    )
     
     /**
      * Create folder in cloud storage
@@ -188,12 +214,17 @@ interface CloudStorageClient {
     ): CloudResult<CloudFile>
     
     /**
-     * Delete file or folder
-     * 
+     * Delete file or folder (defaults to recoverable provider trash where supported).
+     *
      * @param fileId File/folder ID to delete
      * @return true if deletion successful
      */
     suspend fun deleteFile(fileId: String): CloudResult<Boolean>
+
+    /**
+     * Permanently delete file or folder, bypassing provider trash.
+     */
+    suspend fun deleteFilePermanently(fileId: String): CloudResult<Boolean> = deleteFile(fileId)
     
     /**
      * Rename file or folder

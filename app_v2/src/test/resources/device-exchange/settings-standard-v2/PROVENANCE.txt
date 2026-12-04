@@ -1,0 +1,17 @@
+Web appId and sealed application settings standard vectors for DEVICE-EXCHANGE 1.28 (rung 1, items GY to HC).
+
+origin:    canon session (ticket CANONR-0282, owner spec-quiz decision 2026-12-02 in fms-web:FMSWEB-0096)
+adopted:   2026-12-02
+generator: Python cryptography RFC 9180 HPKE Auth (DHKEM P-256, HKDF-SHA256, AES-128-GCM) + item DH AES-256-GCM, self-verified against vectors/e2e-v1.json
+note:      rung 1 conformance vectors (wire shapes + verified sealed box cryptography); rung 2 live server frame transcripts are owed by FMS_Win (fms-lite exchange server)
+
+SHA-256 of each JSON vector file:
+aa96f9fa5eac8e14445477d382f8f049c869253174847218983686310447568a  00-test-devices.json
+d25f6c619e85626471b73f9f08b28756baa4aaeef21cafb17f714b017b270dbf  01-save-standard-sealed-request.json
+84cdc56e22e89d11b1d1a4b44e508f10f3c81b1e3cf652b9da89ccd3a5e5d7fd  02-save-standard-response.json
+203f2a55267840e9723fccc0d4cb917081cf26a404616ddf16caebd1483fc598  03-get-standard-request.json
+bce53b34379b36923b232d9c46c7d033124f672dfa5e4cc04878abf8b2369d72  04-get-standard-sealed-payload-response.json
+c15975957f2d9756deefa9ae4238cb821643a64e17987d79bb374efd8bac06e9  05-refused-web-plaintext-incompatible.json
+af824966845b7a89523016a1e4b02a5f62c9206c413469d030550e06fdca6fe6  06-refused-sealed-invalid-payload.json
+2efdbde8dfd850339dbe0077966b36dfe09149d359b2da90634e906d2b0bb0ce  07-web-exclusion-manifest.json
+3a0bab7e683dcf99583e5f360d5b9486bd8be6c8a524c629f3bac0b623c7f8ef  08-clear-payload-expected.json

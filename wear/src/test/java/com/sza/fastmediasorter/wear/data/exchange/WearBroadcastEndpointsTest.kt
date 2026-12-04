@@ -36,6 +36,31 @@ class WearBroadcastEndpointsTest {
     }
 
     @Test
+    fun `unlabelled endpoints follow the clear RTSP and HTTP schemes in order`() {
+        val endpoints = WearBroadcastEndpoints.parse(
+            "b1",
+            descriptor(
+                """{"mode":"VIDEO_AUDIO","endpoints":[
+                {"url":"RTSP://192.0.2.1/live"},
+                {"url":"https://192.0.2.2/live"},
+                {"url":"wss://192.0.2.2/live"},
+                {"url":"fmsx://192.0.2.2/live"},
+                {"url":"other://192.0.2.2/live"},
+                {"url":"rtsp://192.0.2.2/live","seal":{"v":1}},
+                {"url":"http://192.0.2.2/live","seal":{"v":1}},
+                {"url":"http://192.0.2.3/live"}
+                ]}""",
+            ),
+            "AUDIO_ONLY",
+        )
+        val lan = endpoints.filterIsInstance<WearBroadcastEndpoint.Lan>()
+
+        assertEquals(lan, endpoints)
+        assertEquals(listOf("RTSP://192.0.2.1/live", "http://192.0.2.3/live"), lan.map { it.url })
+        assertEquals(listOf("VIDEO_AUDIO", "VIDEO_AUDIO"), lan.map { it.mode })
+    }
+
+    @Test
     fun `a relay for another broadcast id or on plain http is not played`() {
         val endpoints = WearBroadcastEndpoints.parse(
             "b1",

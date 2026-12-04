@@ -1,9 +1,14 @@
 package com.sza.fastmediasorter.ui.share
 
 import androidx.lifecycle.ViewModel
+import com.sza.fastmediasorter.core.capability.MediaCapabilities
+import com.sza.fastmediasorter.domain.model.ExchangeConnectionStringCodec
 import com.sza.fastmediasorter.domain.repository.AuthAccountDomain
 import com.sza.fastmediasorter.domain.repository.AuthSessionRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.usecase.GetDestinationsUseCase
+import com.sza.fastmediasorter.ui.share.helpers.LinkDestinationOption
+import com.sza.fastmediasorter.ui.share.helpers.LinkDestinationOptions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.first
 import java.time.Instant
@@ -21,7 +26,19 @@ import javax.inject.Inject
 class ReceiveShareViewModel @Inject constructor(
     private val authSessionRepository: AuthSessionRepository,
     private val settingsRepository: SettingsRepository,
+    private val mediaCapabilities: MediaCapabilities,
+    private val getDestinationsUseCase: GetDestinationsUseCase,
 ) : ViewModel() {
+
+    /**
+     * Whether a shared text is an exchange server string, which belongs to the sign-in form instead of the
+     * download or save paths. Recognised by content (DEVICE-EXCHANGE 5.5); a build without network sources
+     * declares no sign-in screen.
+     */
+    fun opensExchangeSignIn(text: String?): Boolean =
+        mediaCapabilities.supportsLocalNetworkSources &&
+            text != null &&
+            ExchangeConnectionStringCodec.looksLikeConnectionString(text)
 
     /** True when the user chose "don't ask again" for this host. */
     suspend fun isHostDismissed(host: String): Boolean =
@@ -50,7 +67,17 @@ class ReceiveShareViewModel @Inject constructor(
     suspend fun hasUsableAccount(host: String): Boolean =
         authSessionRepository.listAccountsForHost(host).any { !it.isDismissed }
 
-    /** Whether a shared link may start a download on its own. */
+    /** Whether a shared link is offered for download rather than saved as a text file. */
     suspend fun isLinkAutoDownloadEnabled(): Boolean =
         settingsRepository.getSettings().first().linkAutoDownloadEnabled
+
+    /** S5122: the destinations the consent dialog offers, preselecting the configured one if it still exists. */
+    suspend fun linkDestinationOptions(): LinkDestinationOptions {
+        val destinations = getDestinationsUseCase().first().map { LinkDestinationOption(it.id, it.name) }
+        val configured = settingsRepository.getSettings().first().linkAutoDownloadResourceId
+        return LinkDestinationOptions(
+            destinations = destinations,
+            preselectedId = configured?.takeIf { id -> destinations.any { it.resourceId == id } },
+        )
+    }
 }

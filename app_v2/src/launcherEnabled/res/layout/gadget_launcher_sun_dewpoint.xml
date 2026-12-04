@@ -29,12 +29,13 @@
             android:tint="?attr/launcherDesktopText"
             tools:ignore="UseAppTint" />
 
-        <LinearLayout
+        <!-- S5011: the column keeps whole lines only. Four lines at 13sp with font padding took about 66dp
+             of the 60dp a 2x1 cell leaves, so the place was cut in half; now 12sp values and a 10sp place
+             without font padding fit, and a smaller cell drops the trailing lines whole. -->
+        <com.sza.fastmediasorter.ui.launcher.gadget.GadgetValueColumn
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="3"
-            android:gravity="center_vertical"
-            android:orientation="vertical">
+            android:layout_weight="3">
 
             <!-- Shown only while the card carries no reading, for S1587's reason on the weather cell:
                  an unconfigured card would otherwise be an unlabelled instruction. -->
@@ -45,6 +46,7 @@
                 android:ellipsize="end"
                 android:importantForAccessibility="no"
                 android:maxLines="1"
+                android:includeFontPadding="false"
                 android:text="@string/launcher_gadget_sun_dewpoint"
                 android:textColor="?attr/launcherDesktopTextSecondary"
                 android:textSize="11sp"
@@ -57,9 +59,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="?attr/launcherDesktopText"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textStyle="bold"
                 app:otv_outlineWidth="@dimen/launcher_cell_outline_width"
                 tools:text="Sunrise 06:12" />
@@ -69,9 +72,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="?attr/launcherDesktopText"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textStyle="bold"
                 app:otv_outlineWidth="@dimen/launcher_cell_outline_width"
                 tools:text="Sunset 19:48" />
@@ -81,9 +85,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="?attr/launcherDesktopText"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 app:otv_outlineWidth="@dimen/launcher_cell_outline_width"
                 tools:text="Dew point 12°" />
 
@@ -92,9 +97,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="?attr/launcherDesktopTextSecondary"
-                android:textSize="11sp"
+                android:textSize="10sp"
                 app:otv_outlineWidth="@dimen/launcher_cell_outline_width"
                 tools:text="Kyiv" />
 
@@ -111,7 +117,7 @@
                 tools:text="Long press to choose a place"
                 tools:visibility="visible" />
 
-        </LinearLayout>
+        </com.sza.fastmediasorter.ui.launcher.gadget.GadgetValueColumn>
 
     </LinearLayout>
 

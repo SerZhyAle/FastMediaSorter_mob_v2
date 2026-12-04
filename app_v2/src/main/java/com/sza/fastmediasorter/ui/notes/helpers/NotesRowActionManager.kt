@@ -41,7 +41,6 @@ class NotesRowActionManager(
 
     fun show(note: NoteSummary, anchor: View) {
         val popup = PopupMenu(activity, anchor)
-        Timber.d("S4636: notes row menu built with the Send to.. label")
         popup.menu.add(0, ITEM_SHARE, 0, R.string.share_to_menu_title)
         popup.menu.add(0, ITEM_SELECT, 1, R.string.notes_row_select)
         popup.menu.add(0, ITEM_DELETE, 2, R.string.notes_delete)
@@ -70,7 +69,6 @@ class NotesRowActionManager(
     }
 
     private fun share(note: NoteSummary) {
-        Timber.d("S4571: note Send to.. requested")
         hideSearchKeyboard()
         activity.lifecycleScope.launch {
             val content = ShareableContent(
@@ -104,7 +102,6 @@ class NotesRowActionManager(
     }
 
     private fun confirmDelete(note: NoteSummary) {
-        Timber.d("S4720: note delete confirmation requested, keyboard hidden first")
         hideSearchKeyboard()
         AppDialog.destructive(
             owner = activity,

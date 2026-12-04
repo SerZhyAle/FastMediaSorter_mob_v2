@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.data.link.streaming
 
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.StandaloneDatabaseProvider
@@ -18,6 +19,7 @@ import com.sza.fastmediasorter.domain.model.link.MediaQualityPreference
 import com.sza.fastmediasorter.domain.model.link.StreamingManifest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -37,7 +39,8 @@ import javax.inject.Singleton
  * [MediaQualityPreference.audioOnly] only that audio rendition when the stream has one.
  * The pick reaches the downloader as stream keys, so nothing else is fetched.
  *
- * Failure modes raise [StreamingDownloadException]; callers handle these and map
+ * Live, protected or over-limit input raises [StreamRefusedException] with its outcome.
+ * Other failure modes raise [StreamingDownloadException]; callers handle these and map
  * to [com.sza.fastmediasorter.domain.usecase.link.streaming.PipelineOutcome.NetworkError].
  */
 // S1685: `@OptIn` did nothing here - UnstableApi is not a `@RequiresOptIn` marker in this Media3 version,
@@ -53,6 +56,8 @@ class Media3SegmentDownloader @Inject constructor(
      * Downloads the manifest's selected variant into [sessionDir] and reports the
      * raw cache files alongside detected codec MIMEs.
      */
+    // The cause is dropped on purpose: Media3 messages may quote signed URLs (see describeWithoutUrls).
+    @Suppress("SwallowedException")
     suspend fun downloadVariant(
         manifest: StreamingManifest,
         quality: MediaQualityPreference,
@@ -86,9 +91,11 @@ class Media3SegmentDownloader @Inject constructor(
         val cacheFactory = CacheDataSource.Factory()
             .setCache(cache)
             .setUpstreamDataSourceFactory(httpFactory)
+        val budget = StreamFetchBudget(sessionDir::getUsableSpace, SystemClock::elapsedRealtime)
         val assembler = CachedStreamAssembler(
-            networkSource = cacheFactory.createDataSource(),
+            networkSource = BoundedManifestDataSource(cacheFactory.createDataSource(), budget),
             cacheOnlySource = CacheDataSource(cache, null),
+            budget = budget,
         )
         try {
             val selection = assembler.select(manifest, quality)
@@ -123,7 +130,8 @@ class Media3SegmentDownloader @Inject constructor(
             // closing the screen left the downloader pulling segments (and burning data) until the
             // whole manifest finished. Media3 downloaders abort on thread interrupt.
             runInterruptible {
-                downloader.download { contentLength, bytesDownloaded, percentDownloaded ->
+                downloader.download { contentLength, bytesDownloaded, _ ->
+                    budget.checkMediaBytes(bytesDownloaded)
                     val total = if (contentLength > 0) contentLength else null
                     onProgress(bytesDownloaded, total)
                 }
@@ -132,9 +140,7 @@ class Media3SegmentDownloader @Inject constructor(
             val segmentFiles = assembler.assemble(selection, File(sessionDir, ASSEMBLED_DIR))
                 .filter { it.length() > 0 }
             if (segmentFiles.isEmpty()) {
-                throw StreamingDownloadException(
-                    "media3 downloader produced 0 stream files for ${manifest.manifestUrl}",
-                )
+                throw StreamingDownloadException("media3 downloader produced 0 stream files")
             }
 
             // Codec detection is finalised by MediaMuxerRemuxer via MediaExtractor.
@@ -147,10 +153,10 @@ class Media3SegmentDownloader @Inject constructor(
             )
         } catch (t: Throwable) {
             if (t is kotlinx.coroutines.CancellationException) throw t
-            throw StreamingDownloadException(
-                "media3 segment download failed for ${manifest.manifestUrl}",
-                cause = t,
-            )
+            // An interrupted Media3 download reports a plain I/O failure; a cancelled save must stay a cancellation.
+            ensureActive()
+            throw t.findStreamRefusal()
+                ?: StreamingDownloadException("media3 segment download failed: ${t.describeWithoutUrls()}")
         } finally {
             runCatching { cache.release() }
         }
@@ -174,7 +180,5 @@ data class SegmentBundle(
     val audioMime: String?,
 )
 
-class StreamingDownloadException(
-    message: String,
-    cause: Throwable? = null,
-) : RuntimeException(message, cause)
+/** Carries no cause and no URL in [message]: a manifest address may hold an access token. */
+class StreamingDownloadException(message: String) : RuntimeException(message)

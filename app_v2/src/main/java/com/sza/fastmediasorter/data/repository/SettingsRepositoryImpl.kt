@@ -462,6 +462,7 @@ class SettingsRepositoryImpl @Inject constructor(
                     // but never read back, so a restored backup could not reach the capture services.
                     broadcast = broadcastStored.broadcast,
                     translationSourceLanguage = textRec.translationSourceLanguage,
+                    ocrLanguage = textRec.ocrLanguage,
                     translationTargetLanguage = textRec.translationTargetLanguage,
                     translationLensStyle = textRec.translationLensStyle,
                     enableOcr = textRec.enableOcr,
@@ -475,7 +476,6 @@ class SettingsRepositoryImpl @Inject constructor(
                         .firstOrNull { it.name == preferences[KEY_DEFAULT_SORT_MODE] }
                         ?: SortMode.NAME_ASC,
                     slideshowInterval = slideshow.slideshowInterval,
-                    slideshowMusicUri = slideshow.slideshowMusicUri,
                     enableSlideshowBackgroundMusic = slideshow.enableSlideshowBackgroundMusic,
                     slideshowMusicResourceId = slideshow.slideshowMusicResourceId,
                     playToEndInSlideshow = preferences[KEY_PLAY_TO_END] ?: true,

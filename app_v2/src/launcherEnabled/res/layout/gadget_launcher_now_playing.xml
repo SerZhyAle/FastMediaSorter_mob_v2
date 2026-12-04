@@ -12,7 +12,13 @@
      the owner's ruling of 2026-08-17, taken over drawing the text on top of the image, because the cell
      stays 2x1 for every desktop that already has one and the text stays readable over any album cover.
      The artwork view is gone until a session publishes one - a placeholder box on the home screen says
-     nothing and costs a square. -->
+     nothing and costs a square.
+
+     S5011: a 2x1 phone cell cannot hold the cover, the text and three 40dp buttons side by side, so
+     AudioNowPlayingGadget hides the cover and then the artist line when they would push the buttons out
+     (NowPlayingFit). Title and artist carry no font padding so their line height is their view height,
+     which is what that decision adds up. The access button spans the column and wraps to two lines,
+     because its label is wider than a 2x1 cell's text column. -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -24,9 +30,9 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="@dimen/margin_small"
-        android:paddingTop="4dp"
+        android:paddingTop="@dimen/launcher_now_playing_padding_vertical"
         android:paddingEnd="@dimen/margin_small"
-        android:paddingBottom="4dp">
+        android:paddingBottom="@dimen/launcher_now_playing_padding_vertical">
 
         <!-- Width follows the image at full cell height rather than a fixed dp: a square cover then draws
              square, and a wide one keeps its proportions, without this layout having to know the cell
@@ -64,6 +70,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="?attr/launcherDesktopText"
                 android:textSize="13sp"
@@ -76,6 +83,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
+                android:includeFontPadding="false"
                 android:maxLines="1"
                 android:textColor="?attr/launcherDesktopTextSecondary"
                 android:textSize="11sp"
@@ -145,16 +153,18 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/nowPlayingGrantAccess"
             style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_gravity="center_horizontal"
             android:layout_height="@dimen/launcher_gadget_action_size"
             android:ellipsize="end"
             android:focusable="true"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:maxLines="1"
+            android:maxLines="2"
             android:paddingStart="@dimen/margin_small"
+            android:paddingTop="0dp"
             android:paddingEnd="@dimen/margin_small"
+            android:paddingBottom="0dp"
             android:text="@string/launcher_now_playing_other_apps"
             android:textSize="11sp"
             android:visibility="gone"

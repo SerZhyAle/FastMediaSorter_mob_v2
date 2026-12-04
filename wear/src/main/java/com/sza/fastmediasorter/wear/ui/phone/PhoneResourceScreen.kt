@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -90,6 +89,8 @@ import com.sza.fastmediasorter.wear.ui.common.playerRouteFor
 import com.sza.fastmediasorter.wear.ui.common.rememberOverlayVisibleOnIdle
 import com.sza.fastmediasorter.wear.ui.common.rememberWearListState
 import com.sza.fastmediasorter.wear.ui.common.rememberWearRenameInput
+import com.sza.fastmediasorter.wear.ui.common.wearListContentPadding
+import com.sza.fastmediasorter.wear.ui.common.wearListRowWidth
 import com.sza.fastmediasorter.wear.ui.common.wearScreenInsets
 import com.sza.fastmediasorter.wear.ui.navigation.WearRoutes
 import com.sza.fastmediasorter.wear.util.GridColumnFit
@@ -609,7 +610,7 @@ private fun PhoneResourceList(
     // The column count comes from the width this composable actually gets, so this browser answers
     // the geometry question exactly as the general file list does.
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val columns = GridColumnFit.columnsFor(presentation.viewMode, maxWidth.value.toInt())
+        val columns = GridColumnFit.columnsFor(presentation.viewMode, wearListRowWidth(maxWidth).value.toInt())
         val screenInsets = wearScreenInsets()
         // Decided here, for the whole loaded page, rather than per row: a picture that lands mid-scroll
         // must not re-size the glyph under the reading finger (strategic ADR-3). Only the cell path
@@ -619,11 +620,8 @@ private fun PhoneResourceList(
             state = listState,
             // S3190: the refine header is laid over this list, exactly as on the device browser
             // (S2136), so the list gives back the height it covers or the first row sits under it.
-            contentPadding = PaddingValues(
-                start = screenInsets.calculateLeftPadding(LayoutDirection.Ltr),
-                top = screenInsets.calculateTopPadding() + WearRefineHeaderHeight,
-                end = screenInsets.calculateRightPadding(LayoutDirection.Ltr),
-                bottom = screenInsets.calculateBottomPadding() + GridColumnFit.DEFAULT_MIN_TARGET_DP.dp
+            contentPadding = wearListContentPadding(
+                top = screenInsets.calculateTopPadding() + WearRefineHeaderHeight
             )
         ) {
             item {
@@ -717,26 +715,83 @@ private fun ScalingLazyListScope.entryItems(
 ) {
     if (columns == SINGLE_COLUMN) {
         items(items, key = { it.token }) { entry ->
-            ThumbnailRequestEffect(entry, thumbnails, onRequestThumbnail)
-            EntryTileRow(
-                entry = entry,
-                thumbnail = thumbnails[entry.token] ?: WearThumbnail.Unavailable,
-                onEntryClick = onEntryClick,
-                onEntryLongClick = onEntryLongClick
-            )
+            if (entry.isLockedSource) {
+                LockedSourceRow(entry)
+            } else {
+                ThumbnailRequestEffect(entry, thumbnails, onRequestThumbnail)
+                EntryTileRow(
+                    entry = entry,
+                    thumbnail = thumbnails[entry.token] ?: WearThumbnail.Unavailable,
+                    onEntryClick = onEntryClick,
+                    onEntryLongClick = onEntryLongClick
+                )
+            }
         }
     } else {
-        items(items.chunked(columns)) { rowEntries ->
-            EntryRow(
-                entries = rowEntries,
-                columns = columns,
-                thumbnails = thumbnails,
-                onRequestThumbnail = onRequestThumbnail,
-                onEntryClick = onEntryClick,
-                onEntryLongClick = onEntryLongClick
-            )
+        items(phoneEntryRows(items, columns)) { rowEntries ->
+            val first = rowEntries.first()
+            if (first.isLockedSource) {
+                LockedSourceRow(first)
+            } else {
+                EntryRow(
+                    entries = rowEntries,
+                    columns = columns,
+                    thumbnails = thumbnails,
+                    onRequestThumbnail = onRequestThumbnail,
+                    onEntryClick = onEntryClick,
+                    onEntryLongClick = onEntryLongClick
+                )
+            }
         }
     }
+}
+
+private val WearPhoneResourceItem.isLockedSource: Boolean
+    get() = isPinProtected == true
+
+/**
+ * S5146: the grid rows, in list order. A locked source takes a row of its own because its reason does
+ * not fit a grid cell, and the entries around it keep their places.
+ */
+internal fun phoneEntryRows(
+    items: List<WearPhoneResourceItem>,
+    columns: Int
+): List<List<WearPhoneResourceItem>> {
+    val rows = mutableListOf<List<WearPhoneResourceItem>>()
+    val pending = mutableListOf<WearPhoneResourceItem>()
+    items.forEach { item ->
+        if (item.isLockedSource) {
+            rows.addAll(pending.chunked(columns))
+            rows.add(listOf(item))
+            pending.clear()
+        } else {
+            pending.add(item)
+        }
+    }
+    rows.addAll(pending.chunked(columns))
+    return rows
+}
+
+/**
+ * S5146 (SOURCE-PIN rule 4): a source the phone holds behind a PIN - named, explained and inert. It
+ * asks for no thumbnail, because the phone serves nothing from inside it.
+ */
+@Composable
+private fun LockedSourceRow(entry: WearPhoneResourceItem) {
+    SingleColumnTileCell(
+        thumbnail = WearThumbnail.Unavailable,
+        caption = entry.displayName,
+        onClick = {},
+        secondaryText = stringResource(R.string.phone_resource_pin_locked),
+        enabled = false,
+        fallback = { glyphModifier ->
+            Icon(
+                painter = painterResource(R.drawable.ic_lock),
+                contentDescription = null,
+                modifier = glyphModifier
+            )
+        }
+    )
 }
 
 /**

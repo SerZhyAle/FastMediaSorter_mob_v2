@@ -42,7 +42,6 @@ class CompanionQrShareActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        Timber.d("S4879: CompanionQrShareActivity onCreate with enableEdgeToEdge")
         // S1045: secure-first - protect the credential QR before any frame renders; the settings
         // collector below clears the flag only when the user has disabled the protection.
         window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)

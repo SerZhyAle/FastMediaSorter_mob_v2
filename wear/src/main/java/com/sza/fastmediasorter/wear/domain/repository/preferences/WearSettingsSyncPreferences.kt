@@ -69,4 +69,13 @@ interface WearSettingsSyncPreferences {
     val lastSettingsSyncAt: Flow<Long>
 
     suspend fun markSettingsSynced(atEpochMillis: Long)
+
+    /**
+     * S5021: the version name this watch last handed to the phone in a settings report, or null when it
+     * never has. The phone learns the watch's version only from that report, so a build that differs
+     * from this value is one the phone has not heard about yet.
+     */
+    val reportedAppVersion: Flow<String?>
+
+    suspend fun markAppVersionReported(versionName: String)
 }

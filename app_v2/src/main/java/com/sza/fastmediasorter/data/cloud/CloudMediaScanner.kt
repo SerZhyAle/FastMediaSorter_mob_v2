@@ -13,6 +13,8 @@ import com.sza.fastmediasorter.domain.usecase.SizeFilter
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
@@ -120,23 +122,8 @@ class CloudMediaScanner @Inject constructor(
                 // Recursive scan: collect files from all subfolders
                 listFilesRecursive(client, actualFolderId, resourceKey)
             } else {
-                // Single level scan
-                when (
-                    val result = ConnectionThrottleManager.withThrottle(
-                        protocol = ConnectionThrottleManager.ProtocolLimits.CLOUD,
-                        resourceKey = resourceKey,
-                        highPriority = false,
-                        operation = {
-                            client.listFiles(actualFolderId)
-                        }
-                    )
-                ) {
-                    is CloudResult.Success -> result.data.first
-                    is CloudResult.Error -> {
-                        Timber.e("CloudMediaScanner: listFiles failed - ${result.message}")
-                        emptyList()
-                    }
-                }
+                // Single level scan across all provider pages
+                listAllPages(client, actualFolderId, resourceKey)
             }
 
             // Filter and convert to MediaFile
@@ -165,6 +152,10 @@ class CloudMediaScanner @Inject constructor(
                 } else {
                     // Skip hidden files if not requested (files starting with ".")
                     if (!showHiddenFiles && cloudFile.name.startsWith(".")) {
+                        return@mapNotNull null
+                    }
+                    // CLOUD-SOURCES 0.1 rule 3: never list or classify non-binary Google Workspace docs.
+                    if (GoogleDriveRestClientUtils.isVirtualWorkspaceDocument(cloudFile.mimeType)) {
                         return@mapNotNull null
                     }
 
@@ -420,7 +411,7 @@ class CloudMediaScanner @Inject constructor(
     }
 
     /**
-     * Recursively list all files in folder and all subfolders
+     * Recursively list all files in folder and all subfolders across all pages.
      */
     private suspend fun listFilesRecursive(
         client: CloudStorageClient,
@@ -428,43 +419,68 @@ class CloudMediaScanner @Inject constructor(
         resourceKey: String
     ): List<CloudFile> {
         val allFiles = mutableListOf<CloudFile>()
+        val cloudFiles = listAllPages(client, folderId, resourceKey)
+        cloudFiles.forEach { cloudFile ->
+            if (cloudFile.isFolder) {
+                val subfolderFiles = listFilesRecursive(client, cloudFile.id, resourceKey)
+                allFiles.addAll(subfolderFiles)
+            } else {
+                allFiles.add(cloudFile)
+            }
+        }
+        return allFiles
+    }
 
-        // Get items in current folder
-        when (
+    private suspend fun listAllPages(
+        client: CloudStorageClient,
+        folderId: String,
+        resourceKey: String
+    ): List<CloudFile> {
+        val allFiles = mutableListOf<CloudFile>()
+        var pageToken: String? = null
+        var pageCount = 0
+        do {
+            currentCoroutineContext().ensureActive()
+            val currentToken = pageToken
             val result = ConnectionThrottleManager.withThrottle(
                 protocol = ConnectionThrottleManager.ProtocolLimits.CLOUD,
                 resourceKey = resourceKey,
                 highPriority = false,
-                operation = {
-                    client.listFiles(folderId)
-                }
+                operation = { client.listFiles(folderId, currentToken) }
             )
-        ) {
-            is CloudResult.Success -> {
-                val (cloudFiles, _) = result.data
-
-                cloudFiles.forEach { cloudFile ->
-                    if (cloudFile.isFolder) {
-                        // Recursively scan subfolder
-                        val subfolderFiles = listFilesRecursive(client, cloudFile.id, resourceKey)
-                        allFiles.addAll(subfolderFiles)
-                    } else {
-                        // Add file to results
-                        allFiles.add(cloudFile)
+            when (result) {
+                is CloudResult.Success -> {
+                    allFiles.addAll(result.data.first)
+                    pageToken = result.data.second
+                }
+                is CloudResult.Error -> {
+                    Timber.e("CloudMediaScanner: listFiles failed in $folderId - ${result.message}")
+                    if (isAuthFailure(result.message)) {
+                        error("Not authenticated: ${result.message}")
                     }
+                    pageToken = null
                 }
             }
-            is CloudResult.Error -> {
-                Timber.e("Failed to list files in folder $folderId: ${result.message}")
-            }
-        }
-
+            pageCount++
+        } while (pageToken != null && pageCount < MAX_LIST_PAGES)
         return allFiles
     }
+
+    private fun isAuthFailure(message: String): Boolean =
+        AUTH_ERROR_MARKERS.any { marker -> message.contains(marker, ignoreCase = true) }
 
     private companion object {
         const val PAGE_REUSE_MAX_AGE_MS = 5L * 60L * 1000L
         const val COUNT_REUSE_MAX_AGE_MS = 30L * 1000L
         const val COUNT_LIMIT = 1000
+        const val MAX_LIST_PAGES = 100
+        val AUTH_ERROR_MARKERS = listOf(
+            "not authenticated",
+            "authentication required",
+            "sign-in required",
+            "re-auth",
+            "unauthorized",
+            "401"
+        )
     }
 }

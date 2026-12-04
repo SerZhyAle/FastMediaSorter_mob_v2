@@ -29,22 +29,22 @@ steps:
       shot_id: launcher.gadgets-picker-full
       device_profile: phone
       screen_state: launcher-gadget-picker-scrolled
-      alt: The gadget list opened from Add an item, scrolled to show Clock, World clock, Weather, Sun and dew point, Map, Compass, Speed, Network, Battery, Storage and Resources
+      alt: The Choose a gadget list with a search field and two columns of gadgets, among them Speed, Compass, Map, Battery, Storage, the media windows, World clock and Sun and dew point
       caption: "The gadget list."
       title: "Screenshot: Gadget list"
-      desc: Add-item picker switched to Gadget, scrolled halfway, portrait.
+      desc: Add-item picker switched to Gadget, scrolled to the end of the list, portrait.
   - number: 2
     id: clocks
     title: Keep the time in view - Clock and World clock
     text: |
       **Clock** shows the local time in large digits with seconds. It starts four squares wide and two high, and you can shrink it down to two squares by one. **Tap** it to open your alarms; **touch and hold** it to open your calendar.
 
-      **World clock** shows the time in another place next to your local clock, not instead of it. When you add it, a searchable list of every time zone your device knows opens - type a city and pick it. The square is captioned with the city and how many hours it is ahead of or behind you. Tap it to open your clock app; touch and hold it to pick a different time zone. Add several to follow several places.
+      **World clock** shows the time in another place next to your local clock, not instead of it. When you add it, a searchable list of every time zone your device knows opens - type a city and pick it. The square is captioned with the city and the difference in hours from your time, such as **(+8)**. Tap it to open your clock app; touch and hold it to pick a different time zone. Add several to follow several places.
     image_bookmark:
       shot_id: launcher.gadgets-clocks
       device_profile: phone
       screen_state: launcher-clock-and-world-clock
-      alt: The desktop with the large Clock gadget showing hours, minutes and seconds, and a World clock gadget captioned Tokyo, 7 hours ahead
+      alt: The desktop with the large Clock gadget showing hours, minutes and seconds, and a World clock gadget captioned Tokyo with its difference in hours
       caption: "Clock and World clock side by side."
       title: "Screenshot: Clock gadgets"
       desc: Desktop with a 4x2 Clock and a World clock set to Tokyo, portrait.
@@ -108,7 +108,7 @@ steps:
       Four gadgets tell you how the device itself is doing:
 
       - **Network** - the kind of connection, the Wi-Fi or mobile network name when Android shares it, and whether the internet is reachable: **connected** or **no internet**.
-      - **Battery** - the charge in percent and about how long it will last (**About 5 h left**), or **Charging**. The time is an estimate: Android does not report one of its own.
+      - **Battery** - the charge in percent and about how long it will last, or **Charging**. The time is an estimate: Android does not report one of its own.
       - **Storage** - free and total space on the device, and on the memory card when one is inserted.
       - **Resources** - free memory and how long the device has been running since it was last switched on.
 
@@ -117,7 +117,7 @@ steps:
       shot_id: launcher.gadgets-device-status
       device_profile: phone
       screen_state: launcher-technical-status-gadgets
-      alt: The Network, Battery, Storage and Resources gadgets in a row, showing the connection, the charge with time left, free space and free memory
+      alt: The Network, Battery, Storage and Resources gadgets showing the connection, the charge with time left, free space and free memory
       caption: "The four device status gadgets."
       title: "Screenshot: Device status gadgets"
       desc: Desktop with Network, Battery, Storage and Resources gadgets, Wi-Fi connected, portrait.

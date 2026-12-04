@@ -216,7 +216,8 @@ class SearchLyricsUseCase @Inject constructor(
         val remotePath = "/" + pathSegments.drop(1).joinToString("/")
         
         // Get credentials: share-specific first, then host-level fallback (mirrors SmbOperationStrategy)
-        val credentials = credentialsRepository.getByServerAndShare(server, shareName)
+        val credentials = credentialsRepository.getByResourcePath(mediaFile.path)
+            ?: credentialsRepository.getByServerAndShare(server, shareName)
             ?: credentialsRepository.getCredentialsByHost(server)
                 ?.takeIf { it.type.equals("SMB", ignoreCase = true) }
             ?: throw IllegalStateException("No credentials found for SMB: $server/$shareName")
@@ -251,7 +252,8 @@ class SearchLyricsUseCase @Inject constructor(
         val server = requireNotNull(uri.host) { "Invalid SFTP path: ${mediaFile.path}" }
         val port = if (uri.port > 0) uri.port else 22
         val remotePath = requireNotNull(uri.path) { "Invalid SFTP path: ${mediaFile.path}" }
-        val credentials = credentialsRepository.getByTypeServerAndPort("SFTP", server, port)
+        val credentials = credentialsRepository.getByResourcePath(mediaFile.path)
+            ?: credentialsRepository.getByTypeServerAndPort("SFTP", server, port)
             ?: throw IllegalStateException("No credentials found for SFTP: $server:$port")
         
         val connectionInfo = com.sza.fastmediasorter.data.remote.sftp.SftpClient.SftpConnectionInfo(
@@ -280,7 +282,10 @@ class SearchLyricsUseCase @Inject constructor(
         val server = requireNotNull(uri.host) { "Invalid FTP path: ${mediaFile.path}" }
         val port = if (uri.port > 0) uri.port else 21
         val remotePath = requireNotNull(uri.path) { "Invalid FTP path: ${mediaFile.path}" }
-        val credentials = checkNotNull(credentialsRepository.getByTypeServerAndPort("FTP", server, port)) {
+        val credentials = checkNotNull(
+            credentialsRepository.getByResourcePath(mediaFile.path)
+                ?: credentialsRepository.getByTypeServerAndPort("FTP", server, port)
+        ) {
             "No credentials found for FTP: $server:$port"
         }
         val connectResult = ftpClient.connect(

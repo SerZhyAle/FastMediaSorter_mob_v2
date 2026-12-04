@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.domain.usecase.apps
 
 import com.sza.fastmediasorter.domain.model.launcher.AppCategory
 import com.sza.fastmediasorter.domain.model.launcher.AppCategoryCatalog
+import com.sza.fastmediasorter.domain.model.launcher.AppCategoryColor
 import com.sza.fastmediasorter.domain.model.launcher.AppCategoryNameTakenException
 import com.sza.fastmediasorter.domain.model.launcher.InstalledApp
 import com.sza.fastmediasorter.domain.repository.AppCategoryRepository
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -150,6 +152,41 @@ class AppCategoryUseCasesTest {
         assertEquals(before, repository.state.value)
     }
 
+    @Test
+    fun `a seeded social category is green`() = runTest {
+        seed.seed(listOf(app("chat", SOCIAL)))
+
+        assertEquals(AppCategoryColor.GREEN, repository.state.value.categories.single().color)
+    }
+
+    @Test
+    fun `an uncoloured user category gets a colour once and keeps it`() = runTest {
+        repository.state.value = AppCategoryCatalog.EMPTY.copy(categories = listOf(category("user:old")))
+
+        seed.seed(emptyList())
+        val assigned = repository.state.value.categories.single().color
+        val writes = repository.writes
+        seed.seed(emptyList())
+
+        assertNotNull(assigned)
+        assertEquals(assigned, repository.state.value.categories.single().color)
+        assertEquals(writes, repository.writes)
+    }
+
+    @Test
+    fun `creating stores the chosen colour`() = runTest {
+        CreateAppCategoryUseCase(repository)("Work", AppCategoryColor.BROWN).getOrThrow()
+
+        assertEquals(AppCategoryColor.BROWN, repository.state.value.categories.single().color)
+    }
+
+    @Test
+    fun `creating without a choice still stores a colour`() = runTest {
+        CreateAppCategoryUseCase(repository)("Work").getOrThrow()
+
+        assertNotNull(repository.state.value.categories.single().color)
+    }
+
     private val labelOf: (AppCategory) -> String = { it.name ?: SYSTEM_CATEGORY_LABEL }
 
     private fun category(id: String) = AppCategory(id = id, name = id, systemCategory = null)
@@ -195,6 +232,7 @@ class AppCategoryUseCasesTest {
 
     private companion object {
         const val UNDEFINED = -1
+        const val SOCIAL = 4
 
         /** What a seeded category, which stores no name, is drawn as in these tests. */
         const val SYSTEM_CATEGORY_LABEL = "Games"

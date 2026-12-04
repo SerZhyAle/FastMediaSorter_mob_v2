@@ -316,7 +316,7 @@
 
     'migration-schema-conformance-gate' = @{
         Repro = 'pwsh -NoProfile -File scripts/quality/assert-migration-schema-conformance.ps1 -List'
-        Fix   = 'A Room migration disagrees with the exported schema Room validates the upgraded database against, and that comparison happens on the user device during the first launch after an update - a mismatch there deletes the database (S2251 cost the owner 20 resources, 26 network credentials, 7 favourites and a 139-cell desktop on 2026-09-01). Read the named dimension: column-name means the ALTER TABLE column is spelled differently from the entity property (Room is case- and underscore-exact); column-default means the entity declares an @ColumnInfo(defaultValue = ..) the SQL does not write; not-null means the nullability differs or a NOT NULL column was added without a DEFAULT, which SQLite refuses outright; registration means a migration exists but DatabaseModule.addMigrations() never lists it, so the hop throws. Every finding names the module it belongs to - read that first, because the repository has more than one Room database and the fix belongs in the named one. Fix the SQL or the entity so both say the same thing, rebuild that module to regenerate its exported <module>/schemas/<db-fqcn>/<version>.json, then re-run. Never baseline a migration that has not shipped.'
+        Fix   = 'A Room migration disagrees with the exported schema Room validates the upgraded database against, and that comparison happens on the user device during the first launch after an update - a mismatch there deletes the database (S2251 cost the owner 20 resources, 26 network credentials, 7 favourites and a 139-cell desktop on 2026-09-01). Read the named dimension: column-name means the ALTER TABLE column is spelled differently from the entity property (Room is case- and underscore-exact); column-default means the entity declares an @ColumnInfo(defaultValue = ..) the SQL does not write; not-null means the nullability differs or a NOT NULL column was added without a DEFAULT, which SQLite refuses outright; registration means a migration exists but DatabaseModule.addMigrations() never lists it, so the hop throws. Every finding names the module it belongs to - read that first, because the repository has more than one Room database and the fix belongs in the named one. Fix the SQL or the entity so both say the same thing, regenerate the exported <module>/schemas/<db-fqcn>/<version>.json - scripts/utils/derive-room-schema.ps1 -Database <key> -Overwrite for added columns and indices, a release-tier compile for anything else - then re-run. Never baseline a migration that has not shipped.'
     }
 
     'migration-test-pairing-gate' = @{
@@ -480,5 +480,10 @@
     'android-xr-manifest-gate' = @{
         Repro = 'pwsh -NoProfile -File scripts/quality/assert-android-xr-manifest.ps1 -ManifestPath app_v2/build/intermediates/merged_manifest/xrRelease/AndroidManifest.xml'
         Fix   = 'The merged xrRelease manifest violates Android XR requirements (missing android.software.xr.api.spatial tag, non-optional XR features, or invalid orientation/immersive declarations). Update app_v2/src/xr/AndroidManifest.xml to conform.'
+    }
+
+    'docs-screenshots-clean' = @{
+        Repro = 'pwsh -NoProfile -File scripts/quality/assert-docs-screenshots-clean.ps1 -Gate -Files "<your,pngs>"'
+        Fix   = 'A changed PNG under documentation/assets/images/ carries debug-build marks (version overlay, -DEBUG suffix, Debug logs and test tools, Chucker, or debug launcher icon). Recapture the frame from standardRelease (com.sza.fastmediasorter) using scripts/docs/capture-docs-screenshots.ps1.'
     }
 }

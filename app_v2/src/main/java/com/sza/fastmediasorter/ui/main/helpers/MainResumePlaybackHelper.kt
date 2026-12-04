@@ -120,7 +120,8 @@ class MainResumePlaybackHelper(
 
                 // Availability check timeout: TCP pre-check (3 s) + SMBJ negotiate/auth/tree-connect (~5 s)
                 // = 8 s worst case. 12 s gives a safe margin without blocking the user too long.
-                val isAvailable = try {
+                // A protected source is not contacted before its PIN: the opened screen asks for it.
+                val isAvailable = resource.isPinProtected || try {
                     withTimeout(12_000L) {
                         checkResourceAvailability(resource, state.filePath)
                     }

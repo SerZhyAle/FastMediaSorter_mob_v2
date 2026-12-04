@@ -30,8 +30,10 @@ import java.io.IOException
 class SftpMediaScannerTest {
 
     private val sftpClient = mockk<SftpClient>(relaxed = true)
-    private val credentialsRepository = mockk<NetworkCredentialsRepository>()
+    private val credentialsRepository =
+        mockk<NetworkCredentialsRepository> { coEvery { getByResourcePath(any()) } returns null }
     private val context = mockk<Context>(relaxed = true)
+
     // S1006: resolver stubbed to echo the requested endpoint so scanning keeps its single-host behaviour.
     private val endpointResolver = mockk<SftpEndpointResolver>()
 
@@ -90,10 +92,10 @@ class SftpMediaScannerTest {
             listOf(
                 listing("/dir/a.jpg"),
                 listing("/dir/clip.mp4"),
-                listing("/dir/notes.txt"),       // unknown type, not all-files mode → skipped
-                listing("/dir/.hidden.jpg"),     // hidden → skipped
+                listing("/dir/notes.txt"), // unknown type, not all-files mode → skipped
+                listing("/dir/.hidden.jpg"), // hidden → skipped
                 listing("/dir/sub", isDir = true),
-                listing("/dir/.trash_1/x.jpg")   // trash segment in filename? filename is x.jpg, path has trash dir
+                listing("/dir/.trash_1/x.jpg") // trash segment in filename? filename is x.jpg, path has trash dir
             )
         )
         val result = scanner.scanFolder("sftp://host:22/dir", imageTypes, null, "cred", true, false, null)
@@ -120,9 +122,12 @@ class SftpMediaScannerTest {
             listOf(listing("/dir/small.jpg", size = 50L), listing("/dir/big.jpg", size = 5_000L))
         )
         val filter = SizeFilter(
-            imageSizeMin = 1_000L, imageSizeMax = Long.MAX_VALUE,
-            videoSizeMin = 0L, videoSizeMax = Long.MAX_VALUE,
-            audioSizeMin = 0L, audioSizeMax = Long.MAX_VALUE
+            imageSizeMin = 1_000L,
+            imageSizeMax = Long.MAX_VALUE,
+            videoSizeMin = 0L,
+            videoSizeMax = Long.MAX_VALUE,
+            audioSizeMin = 0L,
+            audioSizeMax = Long.MAX_VALUE
         )
         val result = scanner.scanFolder("sftp://host:22/dir", imageTypes, filter, "cred", true, false, null)
         assertEquals(listOf("big.jpg"), result.map { it.name })

@@ -85,4 +85,5 @@
     <string name="widget_front_flashlight_description">Включает экранный фонарик в одно касание</string>
     <string name="widget_stopwatch_label">Секундомер</string>
     <string name="widget_stopwatch_description">Запуск и остановка замера прямо с домашнего экрана</string>
+    <string name="source_pin_locked">Защищено PIN-кодом</string>
 </resources>

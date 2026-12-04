@@ -4,7 +4,6 @@ import android.os.Build
 import android.view.View
 import androidx.core.view.ViewCompat
 import com.sza.fastmediasorter.R
-import timber.log.Timber
 
 /**
  * COLLAPSIBLE-GROUP section 3 rule 2: the one place that knows how the state marker of a group header turns.
@@ -33,7 +32,6 @@ object CollapsibleMarker {
      */
     fun apply(marker: View, expanded: Boolean) {
         val direction = marker.resources.configuration.layoutDirection
-        Timber.d("S4626: marker expanded=$expanded layoutDirection=$direction")
         marker.rotation = rotation(expanded, direction)
     }
 

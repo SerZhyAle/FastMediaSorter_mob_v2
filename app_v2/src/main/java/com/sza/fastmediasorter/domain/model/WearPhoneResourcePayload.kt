@@ -4,13 +4,17 @@ import com.google.gson.annotations.SerializedName
 
 /**
  * S2130 raised this to 5 for [WearPhoneResourceResponseStatus.NO_RESOURCE_FOR_TYPE], S2981 to 6 for
- * [WearPhoneResourceResponseStatus.COMPANION_DISABLED], S3359 to 7 for the delete request and its ack.
+ * [WearPhoneResourceResponseStatus.COMPANION_DISABLED], S3359 to 7 for the delete request and its ack,
+ * S5146 to 8 for [WearPhoneResourceItem.isPinProtected].
  *
  * Both sides move together, in one change: an unknown enum name deserialises to null through Gson,
  * so a watch built before the value would read the new status as a malformed page rather than as an
  * unknown one. There is no installed base to negotiate with - the pair ships as one artifact set.
+ *
+ * S5146 is the one value the phone does negotiate: a watch below 8 would draw a locked source as an
+ * ordinary folder, so the phone reads the request's `schemaVersion` and sends it none.
  */
-const val WEAR_PHONE_RESOURCE_SCHEMA_VERSION = 7
+const val WEAR_PHONE_RESOURCE_SCHEMA_VERSION = 8
 
 enum class WearPhoneResourceRequestKind {
     @SerializedName("ROOT")
@@ -124,7 +128,13 @@ data class WearPhoneResourceItem(
      * into the Kotlin default, it leaves a reference field null, which is why the nullability has to
      * be declared rather than assumed.
      */
-    @SerializedName("thumbnailBase64") val thumbnailBase64: String? = null
+    @SerializedName("thumbnailBase64") val thumbnailBase64: String? = null,
+    /**
+     * S5146 (SOURCE-PIN rule 4): true on a source row the phone holds behind a PIN, absent everywhere
+     * else. The row only names the source: the phone refuses every listing, picture and transfer of it,
+     * and the PIN itself never travels.
+     */
+    @SerializedName("isPinProtected") val isPinProtected: Boolean? = null
 )
 
 data class WearPhoneResourcePage(

@@ -48,7 +48,62 @@ class KeybindingRowLabelFormatter @Inject constructor(
         else -> device
     }
 
+    /**
+     * Formats all device groups for a keybinding row ("<prefix> <triggers> | ...").
+     * Avoids duplicating a textual device prefix (e.g. "VR" before "VR 0" or "VR Recenter").
+     */
+    fun formatRowBindings(bindings: Map<String, List<InputTrigger>>): String {
+        val nonEmpty = bindings.filterValues { it.isNotEmpty() }
+        if (nonEmpty.isEmpty()) return context.getString(R.string.keybinding_row_no_binding)
+        return nonEmpty.entries.joinToString(" | ") { (device, triggers) ->
+            val devicePrefix = when (device) {
+                "keyboard" -> "⌨"
+                "gamepad" -> "🎮"
+                "mouse" -> "🖱"
+                "vr" -> deviceLabel("vr")
+                else -> device
+            }
+            formatPrefixedTriggers(devicePrefix, triggers)
+        }
+    }
+
+    /**
+     * Formats one device slot entry for the remap popup menu ("<Device>: <triggers or unset>").
+     * Strips a redundant leading VR label prefix so VR entries read "VR: 0" instead of "VR: VR 0".
+     */
+    fun formatDeviceSummary(device: String, triggers: List<InputTrigger>?): String {
+        val label = deviceLabel(device)
+        val current = if (triggers.isNullOrEmpty()) {
+            context.getString(R.string.keybinding_device_unset)
+        } else if (device == "vr") {
+            triggers.joinToString(", ") { stripLeadingPrefix(format(it), label) }
+        } else {
+            triggers.joinToString(", ") { format(it) }
+        }
+        return "$label: $current"
+    }
+
     // ----- private formatters -----
+
+    private fun formatPrefixedTriggers(prefix: String, triggers: List<InputTrigger>): String =
+        if (triggers.size == 1) {
+            val single = format(triggers.first())
+            if (hasLeadingPrefix(single, prefix)) single else "$prefix $single"
+        } else {
+            val labels = triggers.joinToString(", ") { stripLeadingPrefix(format(it), prefix) }
+            "$prefix $labels"
+        }
+
+    private fun hasLeadingPrefix(label: String, prefix: String): Boolean =
+        label.startsWith("$prefix ", ignoreCase = true) ||
+            label.startsWith("$prefix-", ignoreCase = true)
+
+    private fun stripLeadingPrefix(label: String, prefix: String): String =
+        if (hasLeadingPrefix(label, prefix)) {
+            label.substring(prefix.length + 1)
+        } else {
+            label
+        }
 
     private fun formatKey(trigger: InputTrigger.Key): String {
         val modParts = buildList {

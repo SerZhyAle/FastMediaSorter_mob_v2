@@ -49,6 +49,8 @@ internal class PlayerObserverManager(
                         }
                 }
 
+                launch { observeMusicSettings() }
+
                 launch {
                     viewModel.loading.collect { isLoading ->
                         val currentType = viewModel.state.value.currentFile?.type
@@ -80,6 +82,7 @@ internal class PlayerObserverManager(
                         activity.currentSettings = settings
                         activity.loadFullSizeImages = settings.loadFullSizeImages
                         activity.nineZoneGridEnabled = settings.nineZoneGridEnabled
+                        activity.uiStateCoordinator.syncTouchZonesOverlay(viewModel.state.value, settings)
 
                         activity.imageLoadingManager.setLetterboxHaloSettings(settings.letterboxHalo)
                         activity.imageLoadingManager.setDynamicBackgroundEnabled(settings.dynamicBackgroundExtension)
@@ -113,6 +116,19 @@ internal class PlayerObserverManager(
                 }
             }
         }
+    }
+
+    // A split window can change the music settings beside a running slideshow, with no slide change to
+    // carry them to the music player.
+    private suspend fun observeMusicSettings() {
+        activity.viewModel.state
+            .distinctUntilChangedBy { it.enableSlideshowBackgroundMusic to it.slideshowMusicResourceId }
+            .collect { state ->
+                if (activity.areAudioBackgroundManagersConfigured || activity.shouldUseAudioBackgroundManagers(state)) {
+                    activity.playerManagerInitializer.ensureAudioBackgroundManagersConfigured()
+                    activity.backgroundMusicManager.updateState(state)
+                }
+            }
     }
 
     fun updateUI(state: PlayerViewModel.PlayerState) {

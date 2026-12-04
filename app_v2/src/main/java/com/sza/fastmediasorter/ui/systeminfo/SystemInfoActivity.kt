@@ -49,17 +49,31 @@ class SystemInfoActivity : AppCompatActivity() {
         }
     }
 
-    // Not a BaseActivity, so F1 reaches the help page here instead of through the shared key handling.
+    override fun onPause() {
+        systemInfoWindowManager.saveViewport()
+        super.onPause()
+    }
+
+    // Not a BaseActivity, so F1 and the report shortcuts are handled here instead of through the shared key handling.
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_F1 &&
+        val helpOpened = keyCode == KeyEvent.KEYCODE_F1 &&
             HelpOpenManager.openIfPresent(this, SystemInfoActivity::class.java.simpleName, null)
-        ) {
-            return true
-        }
-        return super.onKeyDown(keyCode, event)
+        val handled = helpOpened ||
+            (event != null && systemInfoWindowManager.handleShortcut(this, binding, event))
+        return handled || super.onKeyDown(keyCode, event)
     }
 
     companion object {
-        fun createIntent(context: Context): Intent = Intent(context, SystemInfoActivity::class.java)
+        /**
+         * Marks a launch from Settings ("All about this application -> About system").
+         * The activity is non-exported, so only in-app callers can set this extra; pinned shortcuts
+         * and launcher cells omit it and remain gated by `enableSystemInfo`.
+         */
+        internal const val EXTRA_OPENED_FROM_SETTINGS = "extra_opened_from_settings"
+
+        fun createIntent(context: Context, openedFromSettings: Boolean = false): Intent =
+            Intent(context, SystemInfoActivity::class.java).apply {
+                if (openedFromSettings) putExtra(EXTRA_OPENED_FROM_SETTINGS, true)
+            }
     }
 }

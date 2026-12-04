@@ -46,6 +46,7 @@
       - assert-dotsource-tracked       (S2616 every dot-sourced script target is in the git index)
       - assert-document-registry-coverage (S2618 every directory holding documents is registered or excused)
       - assert-internal-doc-links (S4653 relative links and anchors inside docs/ and dev/ resolve on disk)
+      - assert-docs-seo-limits (S4895 published documentation titles and descriptions stay under the rule 5 limits)
       - assert-temp-root-inventory     (S3030 every top-level entry of temp/ is declared or ticket-bound)
       - assert-lock-path-coverage      (S3456 every tracked path matches a lock path rule)
       - assert-wear-store-boundary     (S3178 both Wear merged manifests vs the store boundary policy)
@@ -71,6 +72,10 @@
 
     Each child runs as its own process so a child `exit` cannot kill this aggregator, and each
     outcome is appended to the gate journal under runner 'assert-release-scope-gates'.
+
+    S5223: the runner and the pre-release device walk never share the host. For the length of its
+    gate loop it marks itself (scripts/devtest/lib/host-load-guard.ps1), and it refuses to start the
+    loop while a walk is running. A -ReuseFinding answer runs no gate and is not refused.
 
 .PARAMETER Json
     Emit the per-gate result set as JSON instead of the human table.
@@ -99,7 +104,8 @@
          with the skipped and never with the passed; when every run gate answered that word the
          line reads "assert-release-scope-gates: NOT APPLICABLE (..)".
       1  at least one gate found a defect. The release does not ship until it is fixed.
-      2  cannot verify - a gate script is missing from scripts/quality/.
+      2  cannot verify - a gate script is missing from scripts/quality/, -OnlyGroups names an unknown
+         group, or the pre-release device walk is running on this host.
       Under -OnlyGroups the codes are unchanged; a gate that did not run is neither PASS nor FAIL and
       is reported as SKIPPED.
 
@@ -124,6 +130,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/gate-telemetry.ps1')
 . (Join-Path $PSScriptRoot 'lib/verdict-word.ps1')
+. (Join-Path $PSScriptRoot '../devtest/lib/host-load-guard.ps1')
 # S4488: a release-scope run is a release run - every child below, post-change.ps1 and the fast batch included,
 # resolves to the Release tier even when an agent shell launched this script.
 $env:FMS_TIER = 'Release'
@@ -227,6 +234,13 @@ $gates = [ordered]@{
     'assert-wear-phone-identity-parity.ps1' = @()   # S3364 - subject: the shipped phone+wear identity pair
     'assert-wear-64bit-abi.ps1'             = @('-AllowMissingArtifact')   # S3364 - subject: the shipped wear release APK
     'assert-meta-packaging-limits.ps1'      = @('-AllowMissingArtifact')   # S3364 - subject: the shipped VR-flavor release APK
+    # S4896. PRODUCT-IDENTITY rungs 2, 3, 6 and 8: the identity manifest against the master and the catalog, and
+    # the generated help pages against rule 8. The subject is every rendition and every page, not a changed file,
+    # and a stale picture reaches a user only when a release ships it. -Release makes a composition drawn from an
+    # earlier master a finding (rule 10).
+    'assert-product-identity.ps1'           = @('-Release')
+    'assert-help-identity.ps1'              = @()
+    'assert-exchange-mark-pages.ps1'        = @()   # S4896 - EXCHANGE-MARK rung 4 over the help pages of rules 10-11
     # S3371. The numeric performance budgets in scripts/quality/perf-budgets.json, the first of them
     # the Wear cold start S3368 won. Rule 33 puts it here on all four criteria: a cold start
     # regresses because of a new dependency, an added initializer or something nobody in this
@@ -330,6 +344,9 @@ $gates = [ordered]@{
     # S4653. DOC-INTERNAL-QUALITY rule 3 over the whole internal corpus: the per-ticket run judges only the
     # Markdown a session changed, so a link broken by renaming a file nobody re-opened is visible only here.
     'assert-internal-doc-links.ps1'    = @('-Quiet')
+    # S4895. DOC-EXTERNAL-QUALITY rule 5 over every published page: the subject is the rendered tree, which the
+    # generator rewrites as a whole, so a recipe edit is judged when the pages are regenerated for the release.
+    'assert-docs-seo-limits.ps1'       = @('-Quiet')
     # S4653. DOC-EXTERNAL-QUALITY 0.11 item G: a portal translation must be rebuilt from the English original
     # before the release that carries it; per ticket the same dimension is an advisory, because the original leads.
     'assert-portal-pages.ps1'          = @('-Dimension', 'freshness', '-Strict', '-Quiet')
@@ -451,6 +468,7 @@ $gateInputGroups = @{
     'assert-source-gates.ps1'                     = @('phone-src', 'wear-src')
     'assert-document-registry-coverage.ps1'       = @('docs', 'scripts')
     'assert-internal-doc-links.ps1'               = @('docs')
+    'assert-docs-seo-limits.ps1'                  = @('docs')
     'assert-suite-tracked.ps1'                    = @('scripts')
     'assert-dotsource-tracked.ps1'                = @('scripts')
     'assert-wear-store-boundary.ps1'              = @('wear-src')
@@ -494,6 +512,15 @@ function Test-GateSelected {
         if ($OnlyGroups -contains $group) { return $true }
     }
     return $false
+}
+
+# S5223: marked before the walk is looked for, so two starts cannot both pass.
+Set-HostLoadMarker -Role 'release-gates' | Out-Null
+$walk = Get-LiveHostLoadMarker -Role 'device-walk'
+if ($walk) {
+    Clear-HostLoadMarker -Role 'release-gates'
+    Write-Host "assert-release-scope-gates: COULD NOT VERIFY - the pre-release device walk is running on this host (pid $($walk.pid)). The gates would fake ANRs in it; wait for it to finish." -ForegroundColor Red
+    exit 2
 }
 
 $results = [System.Collections.Generic.List[object]]::new()
@@ -540,6 +567,7 @@ foreach ($entry in $gates.GetEnumerator()) {
         -Status (($status -eq 'N/A') ? 'SKIP' : $status) -ExitCode $childExit -ElapsedMs ([int]$sw.Elapsed.TotalMilliseconds)
     if ($campaignLibLoaded) { Add-ReleaseCampaignPhase -Name "gate:$($entry.Key)" -State point -ElapsedMs ([long]$sw.ElapsedMilliseconds) -ExitCode $childExit -Detail $status }
 }
+Clear-HostLoadMarker -Role 'release-gates'
 
 if ($Json) {
     [ordered]@{

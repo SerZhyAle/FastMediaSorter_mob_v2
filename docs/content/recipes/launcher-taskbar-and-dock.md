@@ -21,17 +21,17 @@ steps:
     id: taskbar-edge
     title: Choose which edge the taskbar sits on
     text: |
-      Open the launcher settings - **Launcher settings** in the long-press menu - and in the **Taskbar** group tap **Taskbar position**. Pick **Top** or **Bottom**. The Start button, the pinned and recent apps, and the tray all move together as one bar, and the desktop takes whatever space is left.
+      Open the launcher settings - **Launcher settings** in the long-press menu - and in the **Taskbar** group tap **Taskbar position**. Pick **Bottom**, **Top**, **Left** or **Right**; on a side edge the bar runs as a column. The Start button, the pinned and recent apps, and the tray all move together as one bar, and the desktop takes whatever space is left.
 
       Bottom is the default on every [device profile](term:device-profile) except the [car head unit](term:car-head-unit), which starts at the top.
     image_bookmark:
       shot_id: launcher.taskbar-position-setting
       device_profile: phone
       screen_state: launcher-settings-taskbar-position-dialog
-      alt: The Taskbar position dialog in launcher settings with Top and Bottom choices
-      caption: "Taskbar position: Top or Bottom."
+      alt: The Taskbar position list in launcher settings with Bottom, Top, Left and Right choices
+      caption: "Taskbar position: any of the four screen edges."
       title: "Screenshot: Taskbar position"
-      desc: Launcher settings, Taskbar group, Taskbar position dialog open with Top and Bottom options.
+      desc: Launcher settings, Taskbar group, Taskbar position list open with Bottom, Top, Left and Right options.
   - number: 2
     id: pin-and-manage
     title: Pin apps and manage what is already there
@@ -71,7 +71,7 @@ steps:
       shot_id: launcher.quick-launch-dock-open
       device_profile: phone
       screen_state: launcher-quick-launch-panel-open
-      alt: The Quick launch dialog open over the desktop, showing a close button beside the title and a grid of colored program icons
+      alt: The Quick launch dialog open, showing a close button beside the title and a grid of colored program icons
       caption: "The Quick launch dock, with its own close button."
       title: "Screenshot: Quick launch dock"
       desc: Quick launch dialog open, close X visible before the title, grid of app and program tiles with accent-colored icons.
@@ -114,6 +114,6 @@ next_recipes:
     description: The screen-edge gestures behind the camera actions in the quick-launch dock.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.11.30 13:45</sub>
 
 The [taskbar](term:taskbar) is the one part of the [launcher](term:launcher) that never scrolls away. This page covers where it sits, pinning and managing the apps on it, the fastest ways back to your files, the quick-launch dock that opens from it, and a couple of switches that need no screen of their own.

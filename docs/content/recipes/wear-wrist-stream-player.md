@@ -32,7 +32,7 @@ steps:
       shot_id: wear.streams-list
       device_profile: watch
       screen_state: wear-streams-screen-channel-list-with-counter
-      alt: The watch Streams screen with search, filter and sort buttons at the top, a two-line channel counter and a list of live channels
+      alt: The watch Streams screen with search, filter and sort buttons at the top, a channel counter and a list of live channels
       caption: "The whole world's radio, one scroll away."
       title: "Screenshot: Streams"
       desc: Round watch, Streams screen, toolbar with search, filter and sort, two-line counter, channel list.
@@ -51,7 +51,7 @@ steps:
       shot_id: wear.streams-filter-sheet
       device_profile: watch
       screen_state: wear-streams-filter-video-audio-own-topic-chips
-      alt: The watch stream filter with Video, Audio and Own choices on top and topic chips with channel counts below
+      alt: The watch stream filter with the Own choice above the Topic group, where All topics is selected and each topic shows its channel count
       caption: "Pick a kind, a topic and a language - in your own language."
       title: "Screenshot: Filter streams"
       desc: Round watch, Filter streams screen, Video Audio Own rows, Topic chips with counts wrapping onto several lines.
@@ -66,7 +66,7 @@ steps:
       shot_id: wear.streams-filtered-empty
       device_profile: watch
       screen_state: wear-streams-filtered-empty-clear-filters
-      alt: The watch Streams screen showing No streams match the filter with a Clear filters button
+      alt: The watch Streams screen with the filter button highlighted, the end of the No streams match the filter message and a Clear filters button
       caption: "Nothing left? One tap brings everything back."
       title: "Screenshot: No matches"
       desc: Round watch, Streams screen, filtered-empty message and Clear filters chip.
@@ -102,7 +102,7 @@ steps:
       shot_id: wear.stream-station-line
       device_profile: watch
       screen_state: wear-audio-player-live-station-line-jump-to-live
-      alt: The watch audio player playing a live radio station, showing the station name, genre, format and bitrate instead of a seek bar, with a Jump to live button
+      alt: The watch audio player playing a live radio station, showing the station name, elapsed time, format and bitrate instead of a seek bar, with a Jump to live button
       caption: "Station details in place of a seek bar, and Jump to live."
       title: "Screenshot: Live station"
       desc: Round watch, audio player on a live radio stream, station line with name, genre, codec and bitrate, Jump to live button.
@@ -117,7 +117,7 @@ steps:
       shot_id: wear.stream-pin-button
       device_profile: watch
       screen_state: wear-stream-player-pin-stream-filled
-      alt: The watch player on a live stream with a filled pin button marking the channel as pinned
+      alt: The watch player's Actions menu on a live stream with a filled pin and Unpin stream, showing that the channel is pinned
       caption: "One pin, and the channel leads the list."
       title: "Screenshot: Pin stream"
       desc: Round watch, stream player, filled pin button after Pin stream.
@@ -145,6 +145,6 @@ next_recipes:
     description: Every button of the watch's audio and video players.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.01 13:02</sub>
 
 Open the watch's own [Streams](term:streams-screen) screen, narrow thousands of live [channels](term:channel) down with search, filters and sorting, pin the few you love, and play them on the watch alone - jumping back to the live moment after a pause.

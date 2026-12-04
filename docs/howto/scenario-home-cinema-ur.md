@@ -3,11 +3,13 @@ layout: doc
 title: "ہوم سنیما اور VR اسٹریمنگ - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-home-cinema-ur.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="ur" dir="rtl" markdown="1">
 
-# 🍿 ہوم سنیما اور VR اسٹریمنگ
+<a id="-ہوم-سنیما-اور-vr-اسٹریمنگ"></a>
+
+# ہوم سنیما اور VR اسٹریمنگ
 
 > **سطح:** ابتدائی &bull; **وقت:** ~15 منٹ &bull; **فلیور:** Standard, Legacy, VR, noLegal (Lite میں نیٹ ورک سورسز نہیں ہیں، Photos میں ویڈیو نہیں ہے)
 

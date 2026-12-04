@@ -11,7 +11,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.google.gson.Gson
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.core.logging.LogExportHelper
 import com.sza.fastmediasorter.core.logging.LoggingHelper
 import com.sza.fastmediasorter.core.notification.NotificationIcons
 import com.sza.fastmediasorter.core.notification.NotificationIds
@@ -21,8 +20,7 @@ import com.sza.fastmediasorter.domain.model.WearLogReportCodec
 import com.sza.fastmediasorter.domain.model.WearLogReportParseResult
 import com.sza.fastmediasorter.domain.model.WearLogReportPayload
 import com.sza.fastmediasorter.domain.repository.WearableDataLayerRepository
-import com.sza.fastmediasorter.ui.common.support.SupportIntentFactory
-import com.sza.fastmediasorter.util.resolveActivityCompat
+import com.sza.fastmediasorter.ui.diagnostics.LogReviewActivity
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -114,7 +112,7 @@ class WearLogReportReceiver @Inject constructor(
     }
 
     /**
-     * Announces the arrival; the tap opens the crash-report email with both devices' logs attached.
+     * Announces the arrival; the tap opens the log review, whose archive carries both devices' logs.
      *
      * A notification rather than a screen because reception happens in a background service, and a
      * background process has not been allowed to start an activity since Android 10 - strategic
@@ -126,12 +124,11 @@ class WearLogReportReceiver @Inject constructor(
     @SuppressLint("MissingPermission")
     private fun postNotification(payload: WearLogReportPayload, written: File) {
         ensureChannel()
-        val zipUri = LogExportHelper.buildLogsZipUri(context, listOf(written))
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(NotificationIcons.STATUS_BAR)
             .setContentTitle(context.getString(R.string.wear_log_report_notification_title))
             .setContentText(context.getString(R.string.wear_log_report_notification_text))
-            .setContentIntent(emailPendingIntent(zipUri))
+            .setContentIntent(reviewPendingIntent())
             .setAutoCancel(true)
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification) }
@@ -144,20 +141,16 @@ class WearLogReportReceiver @Inject constructor(
     }
 
     /**
-     * The email intent when a mail app can resolve it, the selector-less share intent otherwise.
-     *
-     * SupportIntentFactory.launchCrashReport makes that same choice by catching
-     * ActivityNotFoundException, which a PendingIntent cannot do - it only fires. Resolving up front
-     * is what keeps the tap from dead-ending on a phone with no mail client.
+     * S5133: the tap opens the log review, which builds the archive then and walks the handoff ladder. An
+     * archive built when the notice is posted would stay in the cache whenever the notice is dismissed.
+     * The written watch log is already in the exportable set, so nothing extra is passed.
      */
-    private fun emailPendingIntent(zipUri: android.net.Uri?): PendingIntent {
-        val email = SupportIntentFactory.buildCrashReportEmail(
+    private fun reviewPendingIntent(): PendingIntent {
+        val intent = LogReviewActivity.createIntent(
+            context,
             subject = context.getString(R.string.wear_log_report_email_subject),
             body = context.getString(R.string.wear_log_report_email_body),
-            attachmentUri = zipUri
         )
-        val resolved = context.packageManager.resolveActivityCompat(email) != null
-        val intent = if (resolved) email else email.apply { selector = null }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return PendingIntent.getActivity(
             context,

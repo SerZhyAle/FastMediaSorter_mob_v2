@@ -3,9 +3,11 @@ layout: doc
 title: "In-Car Music Player (Android Head Unit) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-car-music.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 🚗 In-Car Music Player (Android Head Unit)
+<a id="-in-car-music-player-android-head-unit"></a>
+
+# In-Car Music Player (Android Head Unit)
 
 > **Level:** Beginner &bull; **Time:** ~10 minutes &bull; **Flavor:** Standard, Legacy, VR, noLegal (Lite plays local audio but has no background playback and no Streams; Photos has no audio)
 

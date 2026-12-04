@@ -185,8 +185,6 @@ class StreamFrameSnapshotManager(
                     // channel, so the status bullet is not told.
                     if (RecordStreamPlayOutcomeUseCase.isProbeResultWritable(bitmap != null, hasNetwork())) {
                         onOutcome(url, bitmap != null)
-                    } else {
-                        Timber.d("S4617: capture failed after transport lost, outcome not reported")
                     }
                 }
             }

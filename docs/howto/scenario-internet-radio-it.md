@@ -3,11 +3,13 @@ layout: doc
 title: "Radio internet e stream - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-internet-radio-it.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="it" dir="ltr" markdown="1">
 
-# 📻 Radio internet e stream
+<a id="-radio-internet-e-stream"></a>
+
+# Radio internet e stream
 
 > **Livello:** Principiante - **Durata:** ~10 minuti - **Edizione:** Standard, Legacy, VR, noLegal (Stream è assente in Lite e Photos)
 

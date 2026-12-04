@@ -59,7 +59,6 @@ class PlayerCommandPanelCallbackImpl(
 
     override fun onSendToClicked() {
         val content = buildShareableContent() ?: return
-        Timber.d("S4569: top-bar send-to payload carries text=%s", content.text != null)
         val settings = activity.currentSettings ?: return
         // S0681: the pinned «Select resource..» row reuses the player's existing copy dialog, which
         // already excludes the current resource and honours the goToNextAfterCopy setting.
@@ -317,12 +316,10 @@ class PlayerCommandPanelCallbackImpl(
     }
 
     override fun onTextZoomInClicked() {
-        Timber.d("S4866: overflow Zoom in tapped")
         activity.textViewerManager.zoomTextIn()
     }
 
     override fun onTextZoomOutClicked() {
-        Timber.d("S4866: overflow Zoom out tapped")
         activity.textViewerManager.zoomTextOut()
     }
 

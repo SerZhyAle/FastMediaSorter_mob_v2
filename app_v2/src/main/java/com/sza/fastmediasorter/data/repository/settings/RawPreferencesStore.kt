@@ -74,34 +74,59 @@ object RawPreferencesStore {
             }
         }.sortedBy { it.key }
 
+    /** The entries a backup may carry: [export] narrowed to [BackupSettingsKeys]. */
+    fun exportForBackup(preferences: Preferences): List<BackupPreference> =
+        export(preferences).filter { BackupSettingsKeys.isAllowed(it.key) }
+
     /**
-     * Writes [values] into [target] by preference name. A name the receiver does not know is written
-     * as it came - the sender's newer or older setting set is the case this exists for; a name whose
-     * stored type differs from the incoming one is skipped rather than written, because the reader of
-     * that setting would throw on the next read.
+     * Writes [values] into [target] by preference name. With [allowedOnly] - the backup path - a name
+     * outside [BackupSettingsKeys] is skipped, so neither a secret nor a key this build does not know is
+     * written; without it (the local snapshot) every name is written as it came. A name whose stored type
+     * differs from the incoming one is skipped rather than written, because the reader of that setting
+     * would throw on the next read. Returns how many entries were skipped.
      */
-    fun apply(target: MutablePreferences, values: List<BackupPreference>) {
+    fun apply(target: MutablePreferences, values: List<BackupPreference>, allowedOnly: Boolean = false): Int {
         val existing = target.asMap().entries.associate { it.key.name to it.value }
-        values.forEach { entry ->
-            if (isExcluded(entry.key)) {
-                // The name is left out: a grant password key ends in the guest login.
-                Timber.w("raw settings: an excluded entry skipped on restore")
-                return@forEach
+        return values.count { entry ->
+            if (allowedOnly && !BackupSettingsKeys.isAllowed(entry.key)) {
+                Timber.w("raw settings: %s is not a backed-up setting, skipped on restore", entry.key)
+                true
+            } else {
+                !applyEntry(target, entry, existing[entry.key])
             }
-            val decoded = decode(entry)
-            if (decoded == null) {
-                Timber.w("raw settings: %s skipped, unreadable type '%s'", entry.key, entry.type)
-                return@forEach
-            }
+        }
+    }
+
+    /**
+     * Puts a whole [export] back: an entry stored since then is removed. Entries an export never carries
+     * stay as they are, so a newer token or trust list survives.
+     */
+    fun replaceAll(target: MutablePreferences, values: List<BackupPreference>) {
+        target.asMap()
+            .filter { (key, value) -> !isExcluded(key.name) && encode(value) != null }
+            .keys
+            .forEach { key -> target -= key }
+        apply(target, values)
+    }
+
+    private fun applyEntry(target: MutablePreferences, entry: BackupPreference, stored: Any?): Boolean {
+        val decoded = decode(entry)
+        val skipReason = when {
+            // The name is left out: a grant password key ends in the guest login.
+            isExcluded(entry.key) -> "an excluded entry"
+            decoded == null -> "${entry.key} of unreadable type '${entry.type}'"
             // Compare the type TAG, not the runtime class: a stored string set and a decoded one
             // are both Set yet arrive as different Set implementations.
-            val stored = existing[entry.key]
-            if (stored != null && encode(stored)?.first != encode(decoded)?.first) {
-                Timber.w("raw settings: %s skipped, type differs from the stored value", entry.key)
-                return@forEach
-            }
-            write(target, entry.key, decoded)
+            stored != null && encode(stored)?.first != encode(decoded)?.first ->
+                "${entry.key}, whose type differs from the stored value,"
+            else -> null
         }
+        if (skipReason == null && decoded != null) {
+            write(target, entry.key, decoded)
+        } else {
+            Timber.w("raw settings: %s skipped on restore", skipReason)
+        }
+        return skipReason == null
     }
 
     private fun encode(value: Any): Pair<String, String>? = when (value) {

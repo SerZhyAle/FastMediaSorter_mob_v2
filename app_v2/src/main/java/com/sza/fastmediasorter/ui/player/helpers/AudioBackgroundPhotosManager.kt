@@ -148,7 +148,19 @@ class AudioBackgroundPhotosManager @Inject constructor(
                     }
                     return@launch
                 }
-                
+
+                // SOURCE-PIN rule 2: photos change behind audio with no dialog moment,
+                // so a protected source is skipped.
+                if (resource.isPinProtected) {
+                    Timber.w("AudioBackgroundPhotos: photo source $resourceIdLong is PIN-protected - not loaded")
+                    val message = context.getString(
+                        com.sza.fastmediasorter.R.string.error_resource_unavailable,
+                        resource.name,
+                    )
+                    withContext(Dispatchers.Main) { onErrorListener?.invoke(message) }
+                    return@launch
+                }
+
                 Timber.d("AudioBackgroundPhotos: Loading photos from resource: ${resource.name}")
                 
                 // Store resource info for network loading

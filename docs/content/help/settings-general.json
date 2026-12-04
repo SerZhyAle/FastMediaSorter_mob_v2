@@ -176,11 +176,11 @@
         },
         "export-settings": {
           "summary": "Saves all settings to a file.",
-          "details": "The file is FastMediaSorter_export.xml in the Downloads folder. Keep it to move your setup to another device or to return to it later."
+          "details": "The file is FastMediaSorter_backup.json in the Downloads folder. Keep it to move your setup to another device or to return to it later."
         },
         "import-settings": {
           "summary": "Loads settings from the export file.",
-          "details": "It reads FastMediaSorter_export.xml from the Downloads folder, so put the file there first - for example one exported on another device.",
+          "details": "It reads FastMediaSorter_backup.json from the Downloads folder, so put the file there first - for example one exported on another device. If that file is not found, it reads an older FastMediaSorter_export.xml instead.",
           "undo": "Export your current settings first if you may want to go back to them."
         },
         "backup": {
@@ -364,11 +364,11 @@
         },
         "export-settings": {
           "summary": "Сохраняет все настройки в файл.",
-          "details": "Файл FastMediaSorter_export.xml лежит в папке Downloads. Он пригодится, чтобы перенести настройки на другое устройство или вернуться к ним позже."
+          "details": "Файл FastMediaSorter_backup.json лежит в папке Downloads. Он пригодится, чтобы перенести настройки на другое устройство или вернуться к ним позже."
         },
         "import-settings": {
           "summary": "Загружает настройки из файла экспорта.",
-          "details": "Читает FastMediaSorter_export.xml из папки Downloads, поэтому сначала положите туда файл - например, выгруженный на другом устройстве.",
+          "details": "Читает FastMediaSorter_backup.json из папки Downloads, поэтому сначала положите туда файл - например, выгруженный на другом устройстве. Если такого файла нет, читается прежний FastMediaSorter_export.xml.",
           "undo": "Если вы можете захотеть вернуться к нынешним настройкам, сначала экспортируйте их."
         },
         "backup": {
@@ -552,11 +552,11 @@
         },
         "export-settings": {
           "summary": "Зберігає всі налаштування у файл.",
-          "details": "Файл FastMediaSorter_export.xml лежить у папці Downloads. Він стане в пригоді, щоб перенести налаштування на інший пристрій або повернутися до них пізніше."
+          "details": "Файл FastMediaSorter_backup.json лежить у папці Downloads. Він стане в пригоді, щоб перенести налаштування на інший пристрій або повернутися до них пізніше."
         },
         "import-settings": {
           "summary": "Завантажує налаштування з файлу експорту.",
-          "details": "Читає FastMediaSorter_export.xml із папки Downloads, тому спершу покладіть туди файл - наприклад, вивантажений на іншому пристрої.",
+          "details": "Читає FastMediaSorter_backup.json із папки Downloads, тому спершу покладіть туди файл - наприклад, вивантажений на іншому пристрої. Якщо такого файлу немає, читається попередній FastMediaSorter_export.xml.",
           "undo": "Якщо ви можете захотіти повернутися до поточних налаштувань, спершу експортуйте їх."
         },
         "backup": {

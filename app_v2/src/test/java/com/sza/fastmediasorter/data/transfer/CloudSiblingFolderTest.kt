@@ -35,7 +35,7 @@ class CloudSiblingFolderTest {
             coEvery { client.fileExists(any(), FOLDER) } answers {
                 CloudResult.Success(firstArg<String>() in names.values)
             }
-            coEvery { client.uploadFile(any(), any(), any(), any(), any(), any()) } answers {
+            coEvery { client.uploadFile(any(), any(), any(), any(), any(), progressCallback = any()) } answers {
                 val id = "id-${nextId++}"
                 names[id] = secondArg()
                 bytes[id] = firstArg<InputStream>().readBytes()
@@ -101,14 +101,16 @@ class CloudSiblingFolderTest {
     @Test
     fun `a blank folder id uploads to the root`() = runTest {
         val client = mockk<CloudStorageClient>()
-        coEvery { client.uploadFile(any(), any(), any(), null, any(), any()) } returns
+        coEvery { client.uploadFile(any(), any(), any(), null, any(), progressCallback = any()) } returns
             CloudResult.Success(CloudFile(id = "/a.bin", name = "a.bin", path = "", isFolder = false))
         val source = temp.newFile("a.bin").apply { writeBytes(PAYLOAD) }
 
         val address = CloudSiblingFolder(client, "").write(source, "a.bin")
 
         assertEquals("/a.bin", address)
-        coVerify { client.uploadFile(any(), "a.bin", any(), null, PAYLOAD.size.toLong(), any()) }
+        coVerify {
+            client.uploadFile(any(), "a.bin", any(), null, PAYLOAD.size.toLong(), progressCallback = any())
+        }
     }
 
     @Test
@@ -123,7 +125,9 @@ class CloudSiblingFolderTest {
     @Test(expected = IOException::class)
     fun `a provider error on upload is an IOException`() = runTest {
         val client = mockk<CloudStorageClient>()
-        coEvery { client.uploadFile(any(), any(), any(), any(), any(), any()) } returns CloudResult.Error("quota")
+        coEvery {
+            client.uploadFile(any(), any(), any(), any(), any(), progressCallback = any())
+        } returns CloudResult.Error("quota")
         CloudSiblingFolder(client, FOLDER).write(temp.newFile("a.bin"), "a.bin")
     }
 

@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.player.helpers
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
+import androidx.annotation.RequiresApi
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -62,6 +63,63 @@ class PdfRendererWrapper(
                 null
             }
         }
+    }
+
+    /** Native text layer of a page, runs joined by spaces; blank for a scanned page or on a read error. */
+    @RequiresApi(PdfNativeTextLayout.API_NATIVE_PDF_TEXT)
+    suspend fun extractNativeText(pageIndex: Int): String {
+        if (pageIndex < 0 || pageIndex >= pageCount || isClosed) return ""
+        return mutex.withLock {
+            if (isClosed) return@withLock ""
+            try {
+                val page = renderer.openPage(pageIndex)
+                try {
+                    @Suppress("NewApi")
+                    page.getTextContents().joinToString(" ") { it.text }
+                } finally {
+                    page.close()
+                }
+            } catch (e: Exception) {
+                e.errorUnlessCancellation("PdfRendererWrapper: Error reading text of page $pageIndex")
+                ""
+            }
+        }
+    }
+
+    /** Boxes of every match of [query] on a page with a text layer, as page fractions. */
+    @RequiresApi(PdfNativeTextLayout.API_NATIVE_PDF_TEXT)
+    internal suspend fun findNativeMarks(pageIndex: Int, query: String): List<List<PdfMarkBox>> {
+        if (pageIndex < 0 || pageIndex >= pageCount || isClosed) return emptyList()
+        return mutex.withLock {
+            if (isClosed) return@withLock emptyList()
+            try {
+                val page = renderer.openPage(pageIndex)
+                try {
+                    readMarks(page, query.trim())
+                } finally {
+                    page.close()
+                }
+            } catch (e: Exception) {
+                e.errorUnlessCancellation("PdfRendererWrapper: Error searching page $pageIndex")
+                emptyList()
+            }
+        }
+    }
+
+    // The platform search gives exact boxes. When it finds fewer matches than the app's own matching does
+    // (a phrase broken across lines), the word boxes of the text layer stand in.
+    @RequiresApi(PdfNativeTextLayout.API_NATIVE_PDF_TEXT)
+    @Suppress("NewApi")
+    private fun readMarks(page: PdfRenderer.Page, query: String): List<List<PdfMarkBox>> {
+        val width = page.width
+        val height = page.height
+        val exact = page.searchText(query).map { match -> match.bounds.map { it.toMarkBox(width, height) } }
+        val layout = PdfNativeTextLayout.from(page.getTextContents(), width, height, width, height)
+        val words = layout.items.flatMap { item ->
+            item.boxes.map { PdfWord(item.range.first, item.range.last + 1, it.toMarkBox(width, height)) }
+        }
+        val fromWords = pdfMatchBoxes(findPdfTextRanges(layout.text, query), words)
+        return if (exact.size >= fromWords.size) exact else fromWords
     }
 
     /**

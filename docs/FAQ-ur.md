@@ -1,17 +1,20 @@
 ---
 layout: doc
-title: "❓ Frequently Asked Questions (FAQ)"
+title: "اکثر پوچھے جانے والے سوالات (FAQ)"
+description: "Fast Media Sorter & Organizer کے بارے میں عام سوالات کے جوابات: فائل آپریشنز، نیٹ ورک اور کلاؤڈ، پلے بیک، کیپچر، رازداری، اسٹریمز اور Wear OS۔"
 permalink: /docs/FAQ-ur.html
 lang: ur
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="ur" dir="rtl" markdown="1">
 
 <div lang="ur" dir="rtl" markdown="1">
 
-# ❓ اکثر پوچھے جانے والے سوالات (FAQ)
+<a id="-اکثر-پوچھے-جانے-والے-سوالات-faq"></a>
+
+# اکثر پوچھے جانے والے سوالات (FAQ)
 
 ---
 
@@ -46,12 +49,12 @@ Fast Media Sorter & Organizer مقامی، نیٹ ورک اور کلاؤڈ فا�
 ### کیا ایپ میری ہوم اسکرین کی جگہ لے سکتی ہے؟
 **Standard/noLegal** میں **سیٹنگز → عمومی → بنیادی آغاز ونڈو → آلے کی ہوم اسکرین** منتخب کریں، پھر Android میں Fast Media Sorter & Organizer کو Home بنائیں۔ **ڈیسک ٹاپ بطور بنیادی ونڈو** نظام کا لانچر نہیں بدلتا۔
 
-[ایڈیشن صلاحیتیں (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[ایڈیشن صلاحیتیں (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### میں ایپ کو اپنی ہوم اسکرین بننے سے کیسے روکوں؟
 Start میں **لانچر موڈ سے باہر نکلیں**، دوسری ابتدائی ونڈو یا Android کی ڈیفالٹ ایپس میں دوسرا Home منتخب کریں۔ ترتیب محفوظ رہتی ہے؛ سیٹنگ کا راستہ آلے کے مطابق ہے۔
 
-[ایڈیشن صلاحیتیں (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[ایڈیشن صلاحیتیں (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### میرا ٹیبلٹ ری اسٹارٹ کے بعد اپنی پرانی ہوم اسکرین پر کیوں واپس چلا گیا؟
 Android کا ڈیفالٹ Home اور ابتدائی ونڈو دیکھیں۔ اگر ملے تو **ہمیشہ** چنیں۔ فرم ویئر، اپ ڈیٹ یا ڈیفالٹ ری سیٹ انتخاب بدل سکتا ہے؛ صرف ری اسٹارٹ وجہ ثابت نہیں کرتا۔ رپورٹ میں ماڈل اور Android دیں۔
@@ -122,7 +125,7 @@ Android کا ڈیفالٹ Home اور ابتدائی ونڈو دیکھیں۔ ا�
 ### کیا میں PC فولڈرز ایپ کے ساتھ شیئر کر سکتا ہوں؟
 **جی ہاں** - Fast Media Sorter & Sharing for Windows منتخب کردہ PC فولڈرز کو SFTP پر شائع کرتا ہے اور ایک QR کوڈ / `.fmscfg` کنفیگ دکھاتا ہے۔ فون پر، Add Resource اسکرین پر **Import from companion** یا **Scan QR code** استعمال کریں۔ PC کی جانب کا گائیڈ دیکھیں: [PC فولڈرز کو Android پر کیسے شائع کریں](https://serzhyale.github.io/FastMediaSorter_Lite/publish-folders-android.html)۔ Standard، Photos، Legacy، XR/noLegal میں دستیاب۔
 
-[ایڈیشن صلاحیتیں (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[ایڈیشن صلاحیتیں (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### نیٹ ورک فائلوں کے لیے تھمب نیلز کیوں لوڈ نہیں ہو رہے؟
 بینڈوڈتھ بچانے کے لیے نیٹ ورک تھمب نیلز **ضرورت کے مطابق** جنریٹ ہوتے ہیں۔ آہستہ اسکرول کریں یا ان کے ظاہر ہونے کے لیے چند سیکنڈ انتظار کریں۔
@@ -289,7 +292,7 @@ Settings → General → **"Clear Cache"**
 ### کیا یہ تمام فلیورز کے ساتھ کام کرتا ہے؟
 Standard، noLegal، Legacy، VR، XR، FOSS میں مستقل پس منظر آڈیو ہے۔ Lite مقامی آڈیو بلا مستقل سروس؛ Photos میں آڈیو نہیں۔ نیٹ ورک/کلاؤڈ بھی ایڈیشن پر ہیں۔
 
-[ایڈیشن صلاحیتیں (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[ایڈیشن صلاحیتیں (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ---
 
@@ -300,7 +303,7 @@ Standard، noLegal، Legacy، VR، XR، FOSS میں مستقل پس منظر آ�
 ### کیا Fast Media Sorter & Organizer انٹرنیٹ ریڈیو چلاتا ہے؟
 **اسٹریم** HTTP(S)/ICY ریڈیو، HLS/DASH، RTSP ماخذ/کوڈیک کے مطابق چلاتا ہے۔ **Standard, noLegal, Legacy, VR, XR** میں ہے، **Lite, Photos, FOSS** میں نہیں۔ URL عدم معاونت یا DRM نہیں ہٹاتا۔
 
-[ایڈیشن صلاحیتیں (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[ایڈیشن صلاحیتیں (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### میں Streams اسکرین کیسے کھولوں؟
 مرکزی ونڈو ڈراپ ڈاؤن میں **Streams** ٹیپ کریں (جب Streams فعال ہو تو نظر آتا ہے)۔ آپ **Settings > Media > Streams** کے ذریعے بھی وہاں پہنچ سکتے ہیں جہاں ماسٹر ٹوگل موجود ہے۔
@@ -332,7 +335,7 @@ Streams ٹول بار کے ٹوگل کو **Grid** ویو پر سوئچ کریں 
 ### کیا Fast Media Sorter & Organizer Wear OS اسمارٹ واچز پر کام کرتا ہے؟
 الگ **Wear OS ایپ** کم از کم API 28؛ APK گھڑی پر نصب کریں۔ فون رابطہ **Standard/noLegal** اور موافق پیکیج/دستخط چاہتا ہے۔ الگ **WFF v4 واچ فیس** Wear OS 6 / API 36 چاہتا ہے۔
 
-[ایڈیشن صلاحیتیں (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[ایڈیشن صلاحیتیں (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### میں واچ پر کیا کر سکتا ہوں؟
 موجودہ Wear کوڈ میں مقامی/نیٹ ورک میڈیا، فون منتقلی، اسٹریم، ریکارڈنگ، اوزار ہیں۔ صرف معاون سیٹنگ/وسائل سنک ہوتے ہیں، تمام فون سیٹنگ نہیں؛ الگ کلاؤڈ کلائنٹ نہیں۔ **شائع بلڈ میں کوڈ سے کم خصوصیات ہو سکتی ہیں**؛ ڈاؤن لوڈ/ریلیز تفصیل دیکھیں۔

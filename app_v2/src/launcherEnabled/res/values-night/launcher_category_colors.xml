@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S4976: night twins of values/launcher_category_colors.xml - dark muted tones under light text. -->
+<resources>
+    <color name="launcher_category_green">#2E4A31</color>
+    <color name="launcher_category_purple">#46304D</color>
+    <color name="launcher_category_orange">#553A1E</color>
+    <color name="launcher_category_red">#5A2A2A</color>
+    <color name="launcher_category_pink">#55293C</color>
+    <color name="launcher_category_blue_grey">#37464F</color>
+    <color name="launcher_category_teal">#1F4744</color>
+    <color name="launcher_category_blue">#233F5C</color>
+    <color name="launcher_category_amber">#54451C</color>
+    <color name="launcher_category_light_blue">#1E4558</color>
+    <color name="launcher_category_indigo">#2F3557</color>
+    <color name="launcher_category_lime">#474D22</color>
+    <color name="launcher_category_brown">#46372F</color>
+</resources>

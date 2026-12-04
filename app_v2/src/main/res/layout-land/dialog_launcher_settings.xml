@@ -22,6 +22,21 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <!-- S5033: the same dismiss as btnClose, offered as the back arrow every other full-screen surface
+             carries; focusable for D-pad and keyboard, tappable with a mouse. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnBack"
+            style="@style/Widget.Material3.Button.IconButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_marginEnd="@dimen/margin_small"
+            android:contentDescription="@string/back"
+            android:focusable="true"
+            android:tooltipText="@string/back"
+            app:icon="@drawable/ic_arrow_back"
+            app:iconTint="?attr/colorOnSurface" />
+
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -87,8 +102,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/margin_tiny"
                         android:layout_marginBottom="@dimen/margin_small"
-                        app:sdr_fieldMaxWidth="@dimen/settings_dropdown_compact_width"
-                        app:sdr_inline="true"
+                        app:sdr_valueAsText="true"
                         app:sdr_title="@string/launcher_settings_taskbar_placement_title" />
 
                     <!-- S3131: the bar's height in rows. Sits beside the placement row because both
@@ -98,9 +112,8 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="@dimen/margin_small"
-                        app:sdr_fieldMaxWidth="@dimen/settings_dropdown_compact_width"
-                        app:sdr_inline="true"
                         app:sdr_subtitle="@string/launcher_settings_taskbar_rows_subtitle"
+                        app:sdr_valueAsText="true"
                         app:sdr_title="@string/launcher_settings_taskbar_rows_title" />
 
                     <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
@@ -299,8 +312,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/margin_tiny"
                         android:layout_marginBottom="@dimen/margin_small"
-                        app:sdr_fieldMaxWidth="@dimen/settings_dropdown_compact_width"
-                        app:sdr_inline="true"
+                        app:sdr_valueAsText="true"
                         app:sdr_title="@string/launcher_settings_density_title" />
 
                     <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
@@ -325,9 +337,8 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/margin_tiny"
                         android:layout_marginBottom="@dimen/margin_small"
-                        app:sdr_fieldMaxWidth="@dimen/settings_dropdown_compact_width"
-                        app:sdr_inline="true"
                         app:sdr_subtitle="@string/launcher_settings_screen_timeout_subtitle"
+                        app:sdr_valueAsText="true"
                         app:sdr_title="@string/launcher_settings_screen_timeout_title" />
 
                     <com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow
@@ -336,10 +347,18 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/margin_tiny"
                         android:layout_marginBottom="@dimen/margin_small"
-                        app:sdr_fieldMaxWidth="@dimen/settings_dropdown_compact_width"
-                        app:sdr_inline="true"
                         app:sdr_subtitle="@string/launcher_settings_screen_timeout_on_charge_subtitle"
+                        app:sdr_valueAsText="true"
                         app:sdr_title="@string/launcher_settings_screen_timeout_on_charge_title" />
+
+                    <!-- S5000: holds the screen on while a charger is connected, whatever the timeouts say. -->
+                    <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
+                        android:id="@+id/rowLauncherKeepScreenOnWhileCharging"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/margin_small"
+                        app:str_subtitle="@string/launcher_settings_keep_screen_on_charging_subtitle"
+                        app:str_title="@string/launcher_settings_keep_screen_on_charging_title" />
 
                 </LinearLayout>
 
@@ -589,8 +608,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/margin_tiny"
                         android:layout_marginBottom="@dimen/margin_small"
-                        app:sdr_fieldMaxWidth="@dimen/settings_dropdown_compact_width"
-                        app:sdr_inline="true"
+                        app:sdr_valueAsText="true"
                         app:sdr_title="@string/launcher_settings_widget_backdrop_alpha_title" />
 
                 </LinearLayout>
@@ -639,7 +657,7 @@
                     <!-- S1738: reset sits in the System group as a labeled button -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnResetLauncher"
-                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                        style="@style/Widget.FastMediaSorter.SettingsButton.Destructive"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/margin_small"

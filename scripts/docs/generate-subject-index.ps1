@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Generator for the documentation A-Z subject index (S2969).
 
@@ -385,19 +385,16 @@ layout: null
     <meta property="og:url" content="https://serzhyale.github.io/FastMediaSorter_mob_v2$pagePermalink">
     <meta property="og:title" content="$pageTitle">
     <meta property="og:description" content="$pageDesc">
-    <meta property="og:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/apple-touch-icon.png">
+    <meta property="og:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Fast Media Sorter">
     <meta property="og:locale" content="$pageLocale">
     <meta property="og:site_name" content="Fast Media Sorter &amp; Organizer">
-    <meta name="twitter:card" content="summary">
+    <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="$pageTitle">
     <meta name="twitter:description" content="$pageDesc">
-    <meta name="twitter:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/apple-touch-icon.png">
-    <meta property="og:locale" content="en_US">
-    <meta property="og:site_name" content="Fast Media Sorter &amp; Organizer">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Documentation Subject Index (A-Z) - Fast Media Sorter">
-    <meta name="twitter:description" content="Alphabetical subject index, topic directory, and keyword catalog for Fast Media Sorter documentation across all 105 guides and recipes.">
-    <meta name="twitter:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/apple-touch-icon.png">
+    <meta name="twitter:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -427,6 +424,7 @@ layout: null
     },
     {
       "@type": "CollectionPage",
+      "isPartOf": { "@type": "WebSite", "@id": "https://serzhyale.github.io/FastMediaSorter_mob_v2/", "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/", "name": "Fast Media Sorter & Organizer" },
       "name": "Fast Media Sorter Subject Index",
       "description": "Alphabetical subject index, topic directory, and keyword catalog for Fast Media Sorter documentation across all 105 guides and recipes.",
       "inLanguage": "en",
@@ -514,7 +512,7 @@ layout: null
                 </div>
 
                 <a href="../index.html" title="Fast Media Sorter &amp; Organizer Home" class="doc-header-home"><img src="../apple-touch-icon.png" alt="Fast Media Sorter &amp; Organizer icon" class="doc-app-icon"></a>
-                <button class="doc-theme-btn" id="themeBtn" aria-label="Toggle light/dark theme" title="Toggle theme">◐</button>
+                <button type="button" class="doc-theme-btn" id="themeBtn" aria-label="Switch to light theme" title="Switch to light theme"></button>
             </nav>
         </div>
     </header>
@@ -666,10 +664,17 @@ $null = $sb.AppendLine(@"
             // Theme toggle
             var btn = document.getElementById('themeBtn');
             if (btn) {
+                var syncBtn = function (theme) {
+                    var label = theme === 'light' ? '$(if ($Lang -eq 'ru') { 'Переключить на тёмную тему' } elseif ($Lang -eq 'uk') { 'Перемкнути на темну тему' } else { 'Switch to dark theme' })' : '$(if ($Lang -eq 'ru') { 'Переключить на светлую тему' } elseif ($Lang -eq 'uk') { 'Перемкнути на світлу тему' } else { 'Switch to light theme' })';
+                    btn.setAttribute('aria-label', label);
+                    btn.setAttribute('title', label);
+                };
+                syncBtn(document.documentElement.getAttribute('data-theme') || 'dark');
                 btn.addEventListener('click', function () {
                     var current = document.documentElement.getAttribute('data-theme') || 'dark';
                     var next = current === 'dark' ? 'light' : 'dark';
                     document.documentElement.setAttribute('data-theme', next);
+                    syncBtn(next);
                     try { localStorage.setItem('sza-theme', next); } catch (e) { }
                 });
             }

@@ -238,7 +238,6 @@
     <string name="exchange_failure_details">বিস্তারিত</string>
     <string name="exchange_failure_details_code">কোড: %1$s</string>
     <string name="exchange_failure_send_log">লগ পাঠান</string>
-    <string name="exchange_failure_log_none">পাঠানোর মতো কোনো লগ এখনও নেই।</string>
     <string name="exchange_failure_certificate_changed">এই সার্ভারটি আপনি আগে যেটিতে সংযুক্ত হয়েছিলেন সেটির মতো মনে হচ্ছে না।</string>
     <string name="exchange_failure_clipboard_empty">সার্ভারের ক্লিপবোর্ডে কিছু নেই।</string>
     <string name="exchange_failure_refused">সার্ভার এটি প্রত্যাখ্যান করেছে।</string>
@@ -398,4 +397,5 @@
     <string name="remote_control_log_verb_broadcast_start">সম্প্রচার শুরু</string>
     <string name="remote_control_log_verb_unknown">অজানা কমান্ড</string>
     <string name="remote_control_outcome_refused">প্রত্যাখ্যাত</string>
+    <string name="exchange_failure_settings_not_addressed">স্ট্যান্ডার্ড সেটিংস সংরক্ষণের পরে এই ডিভাইসটি যোগ করা হয়েছে, তাই এটি সেগুলি খুলতে পারে না। যে ডিভাইসে ইতিমধ্যে সেই সেটিংস আছে, সেখান থেকে স্ট্যান্ডার্ড সেটিংস আবার সংরক্ষণ করুন।</string>
 </resources>

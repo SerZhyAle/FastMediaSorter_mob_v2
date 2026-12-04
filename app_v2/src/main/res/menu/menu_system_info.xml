@@ -10,9 +10,17 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/action_system_info_copy_full"
+        android:icon="@drawable/ic_copy"
+        android:title="@string/system_info_copy_full_report"
+        android:visible="false"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/action_system_info_save"
         android:icon="@drawable/ic_save"
         android:title="@string/save"
+        android:alphabeticShortcut="s"
         app:showAsAction="never" />
 
     <item

@@ -49,9 +49,11 @@ jobs:
         uses: actions/checkout@v7
       - name: Publish dev/Q as standalone page
         run: |
-          mkdir -p q
-          cp dev/Q/index.html q/index.html
-          cp dev/Q/index-en.html q/index-en.html
+          if [ -d dev/Q ]; then
+            mkdir -p q
+            cp dev/Q/index.html q/index.html
+            cp dev/Q/index-en.html q/index-en.html
+          fi
       - name: Publish sitemap under a second name
         # Search Console kept "Couldn't fetch" on sitemap.xml although the file was reachable and a
         # live URL test passed; a second address starts a fresh fetch state. Copied at build time, never

@@ -1,6 +1,7 @@
 ---
 layout: doc
 title: "Open Source Notices"
+description: "Open source components shipped in Fast Media Sorter & Organizer builds, with each library's license, the builds it ships in and its source."
 permalink: /docs/OPEN_SOURCE.html
 ---
 

@@ -371,11 +371,11 @@ class EnableAllCoverageClassificationTest {
                 "streamsPendingPlayAtOnce",
             ),
             Coverage.STARTS_ON_REACH to setOf(
-                // S3224: SosActivity starts SosService as it resolves its mode, so opening the program
-                // sounds the siren - there is no further step for the user to take. S3216 wrote the same
-                // rule for the default ("an update never puts a siren one tap away from a pocket"), and a
-                // button that answers "everything this build ships" must not answer it for the phone's
-                // distress signal either.
+                // S3224, reworded by S5141: opening the program no longer sounds the siren - it waits for
+                // Start - but with the switch on, a start made on the paired watch raises the siren here
+                // with no step on this phone at all. S3216 wrote the same rule for the default ("an update
+                // never puts a siren one tap away from a pocket"), and a button that answers "everything
+                // this build ships" must not answer it for the phone's distress signal either.
                 "enableSos",
             ),
             Coverage.DESTRUCTIVE_OR_DATA_RISK to setOf(

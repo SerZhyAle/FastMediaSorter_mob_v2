@@ -193,6 +193,8 @@ class PermissionRegistryRepositoryImplTest {
         val expected = mapOf(
             android.Manifest.permission.CAMERA to R.string.perm_rationale_camera,
             android.Manifest.permission.READ_PHONE_STATE to R.string.perm_rationale_read_phone_state,
+            android.Manifest.permission.BLUETOOTH_CONNECT to R.string.perm_rationale_bluetooth_connect,
+            android.Manifest.permission.NEARBY_WIFI_DEVICES to R.string.perm_rationale_nearby_wifi_devices,
             android.Manifest.permission.POST_NOTIFICATIONS to R.string.perm_rationale_post_notifications,
             android.Manifest.permission.MANAGE_MEDIA to R.string.perm_rationale_manage_media,
             android.Manifest.permission.SYSTEM_ALERT_WINDOW to R.string.perm_rationale_system_alert_window,

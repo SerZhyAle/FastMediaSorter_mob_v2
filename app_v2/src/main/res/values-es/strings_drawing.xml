@@ -29,4 +29,15 @@
     <string name="draw_tool_selector_cd">Seleccionar herramienta</string>
     <string name="draw_tool_text">Texto</string>
     <string name="draw_overflow_delete_file">Eliminar archivo</string>
+    <string name="draw_color_black_cd">Color negro</string>
+    <string name="draw_color_white_cd">Color blanco</string>
+    <string name="draw_color_red_cd">Color rojo</string>
+    <string name="draw_overflow_redo">Rehacer</string>
+    <string name="draw_unsaved_title">¿Guardar los cambios?</string>
+    <string name="draw_unsaved_message">Si los descartas, se perderán los cambios hechos desde la última vez que guardaste.</string>
+    <string name="draw_unsaved_new_message">Este dibujo nuevo aún no se ha guardado. Si lo descartas, se eliminará.</string>
+    <string name="draw_unsaved_discard">Descartar</string>
+    <string name="draw_save_format_not_writable">No se puede sobrescribir este formato. Guarda una copia en PNG.</string>
+    <string name="draw_close_editor_first">Cierra primero el editor de dibujo</string>
+    <string name="draw_save_file_changed">El archivo en pantalla ha cambiado. Cierra el editor y vuelve a abrirlo con el archivo que necesitas.</string>
 </resources>

@@ -134,4 +134,36 @@ class RawPreferencesStoreTest {
 
         assertEquals(listOf("exchange_resource_note"), RawPreferencesStore.export(source).map { it.key })
     }
+
+    @Test
+    fun `S5117 backup export carries allowlisted keys only`() {
+        val source = mutablePreferencesOf(
+            stringPreferencesKey("color_theme") to "DARK",
+            stringPreferencesKey("default_password") to "secret",
+            stringPreferencesKey("sftp_server_password_enc") to "cipher",
+            booleanPreferencesKey("setting_from_a_newer_build") to true
+        )
+
+        assertEquals(listOf("color_theme"), RawPreferencesStore.exportForBackup(source).map { it.key })
+    }
+
+    @Test
+    fun `S5117 backup restore writes neither a secret nor an unknown key and counts both`() {
+        val target = mutablePreferencesOf()
+
+        val skipped = RawPreferencesStore.apply(
+            target,
+            listOf(
+                BackupPreference("default_password", "S", "secret"),
+                BackupPreference("setting_from_a_newer_build", "B", "true"),
+                BackupPreference("color_theme", "S", "DARK")
+            ),
+            allowedOnly = true
+        )
+
+        assertEquals(2, skipped)
+        assertNull(target[stringPreferencesKey("default_password")])
+        assertNull(target[booleanPreferencesKey("setting_from_a_newer_build")])
+        assertEquals("DARK", target[stringPreferencesKey("color_theme")])
+    }
 }

@@ -49,17 +49,13 @@
                     android:layout_height="wrap_content"
                     android:textSize="@dimen/toggler_title_text_size" />
 
-                <ImageButton
-                    android:id="@+id/sdr_iconHelp"
+                <!-- S5185: holds the help glyph's place; the button itself is a row child (HelpTargetPlacer). -->
+                <View
+                    android:id="@+id/sdr_helpSlot"
                     android:layout_width="@dimen/settings_help_icon_size"
                     android:layout_height="@dimen/settings_help_icon_size"
                     android:layout_marginStart="@dimen/settings_help_icon_margin"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:contentDescription=""
-                    android:focusable="true"
-                    android:src="@drawable/ic_help_outline"
-                    app:tint="@color/text_color_secondary"
+                    android:importantForAccessibility="no"
                     android:visibility="gone" />
 
             </com.sza.fastmediasorter.ui.common.widget.SettingsTitleLine>
@@ -93,6 +89,20 @@
             android:visibility="gone" />
 
     </LinearLayout>
+
+    <!-- S5185: 0dp in the flow; HelpTargetPlacer lays it out as a 48dp target around sdr_helpSlot. -->
+    <ImageButton
+        android:id="@+id/sdr_iconHelp"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:contentDescription=""
+        android:focusable="true"
+        android:scaleType="matrix"
+        android:src="@drawable/ic_help_outline"
+        app:tint="@color/text_color_secondary"
+        android:visibility="gone" />
 
     <!--
       S1390: a custom end icon instead of the ExposedDropdownMenu style, because that style hands the

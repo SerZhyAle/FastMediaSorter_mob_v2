@@ -2,7 +2,6 @@ package com.sza.fastmediasorter.ui.cameracapture.helpers
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.location.Location
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.lifecycle.ProcessCameraProvider
@@ -82,9 +81,9 @@ class HeadlessPhotoCapturer(
     }
 
     /**
-     * Captures a single photo into [outputFile]. [location] is written into the JPEG EXIF when the
-     * caller opted into geotagging and holds a fix; null leaves the photo without GPS. Exactly one of
-     * [onSaved] / [onError] is invoked on the main thread.
+     * Captures a single photo into [outputFile]. [geotag] is applied to the saved JPEG, and [onSaved]
+     * receives why a wanted location is absent from it. Exactly one of [onSaved] / [onError] is
+     * invoked on the main thread.
      *
      * S1658: [selection] is the user's stored frame shape. The stream is requested at that shape, so
      * only the full-screen selection still crops the saved file - the same way the camera screen does
@@ -93,9 +92,9 @@ class HeadlessPhotoCapturer(
     @SuppressLint("MissingPermission")
     fun capture(
         outputFile: File,
-        location: Location?,
+        geotag: PhotoGeotag,
         selection: CameraAspectSelection,
-        onSaved: () -> Unit,
+        onSaved: (PhotoGeotagMiss?) -> Unit,
         onError: (Throwable) -> Unit,
     ) {
         // S1478: enabled before the provider is awaited, so the sensor has the binding latency to
@@ -127,7 +126,7 @@ class HeadlessPhotoCapturer(
                     // that is at least STARTED, and this registry is the one it will watch.
                     captureLifecycle.resume()
                     provider.bindToLifecycle(captureLifecycle, selector, imageCapture)
-                    takePicture(imageCapture, outputFile, location, selection, onSaved, onError)
+                    takePicture(imageCapture, outputFile, geotag, selection, onSaved, onError)
                 }.onFailure { error ->
                     Timber.e(error, "HeadlessPhotoCapturer: provider/bind failed")
                     release()
@@ -154,26 +153,22 @@ class HeadlessPhotoCapturer(
     private fun takePicture(
         imageCapture: ImageCapture,
         outputFile: File,
-        location: Location?,
+        geotag: PhotoGeotag,
         selection: CameraAspectSelection,
-        onSaved: () -> Unit,
+        onSaved: (PhotoGeotagMiss?) -> Unit,
         onError: (Throwable) -> Unit,
     ) {
         // S1478: the rotation is now fixed for this frame - see [rotatingCapture].
         rotatingCapture = null
-        val optionsBuilder = ImageCapture.OutputFileOptions.Builder(outputFile)
-        location?.let {
-            optionsBuilder.setMetadata(ImageCapture.Metadata().apply { this.location = it })
-        }
         imageCapture.takePicture(
-            optionsBuilder.build(),
+            ImageCapture.OutputFileOptions.Builder(outputFile).build(),
             ContextCompat.getMainExecutor(context),
             object : ImageCapture.OnImageSavedCallback {
                 override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
                     // Released before the crop so the camera device is not held while a JPEG is
                     // decoded and re-encoded.
                     release()
-                    cropThenReport(outputFile, selection, onSaved)
+                    finishFileThenReport(outputFile, selection, geotag, onSaved)
                 }
 
                 override fun onError(exception: ImageCaptureException) {
@@ -193,11 +188,16 @@ class HeadlessPhotoCapturer(
      * S1478: applies the crop off the main thread, then reports success there. A crop failure is
      * already swallowed inside the cropper: the uncropped photo is saved, and losing it would be worse
      * than wrong proportions. S1658: only the full-screen selection needs one - the other two are
-     * already the shape the stream was requested at.
+     * already the shape the stream was requested at. S5107: the geotag is written after the crop.
      */
-    private fun cropThenReport(outputFile: File, selection: CameraAspectSelection, onSaved: () -> Unit) {
-        if (!selection.cropsToScreen) {
-            onSaved()
+    private fun finishFileThenReport(
+        outputFile: File,
+        selection: CameraAspectSelection,
+        geotag: PhotoGeotag,
+        onSaved: (PhotoGeotagMiss?) -> Unit,
+    ) {
+        if (!selection.cropsToScreen && geotag !is PhotoGeotag.Fix) {
+            onSaved(PhotoGeotagWriter.apply(outputFile, geotag))
             return
         }
         // S1920: the camera screen crops to its measured PreviewView instead, because the display and the
@@ -209,8 +209,9 @@ class HeadlessPhotoCapturer(
         val targetRatio = CapturedPhotoAspectCropper.ratioOfScreen(metrics.widthPixels, metrics.heightPixels)
         val worker = Executors.newSingleThreadExecutor()
         worker.execute {
-            CapturedPhotoAspectCropper.cropToRatio(outputFile, targetRatio)
-            ContextCompat.getMainExecutor(context).execute { onSaved() }
+            if (selection.cropsToScreen) CapturedPhotoAspectCropper.cropToRatio(outputFile, targetRatio)
+            val geotagMiss = PhotoGeotagWriter.apply(outputFile, geotag)
+            ContextCompat.getMainExecutor(context).execute { onSaved(geotagMiss) }
         }
         // Shut down straight after submitting: an already-queued task still runs, and the worker thread
         // cannot outlive the shot even if the crop above ever starts throwing.

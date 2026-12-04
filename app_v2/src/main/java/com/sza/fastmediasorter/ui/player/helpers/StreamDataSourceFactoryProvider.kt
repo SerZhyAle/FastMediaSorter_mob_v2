@@ -21,9 +21,10 @@ import java.io.OutputStream
  * Cross-protocol redirects are mandatory for radio relays because many Icecast/Shoutcast stations
  * 30x-redirect across http<->https.
  *
- * Suppress in-band ICY metadata. Media3 1.2.1 unconditionally requests it for a progressive stream,
- * so the override must be applied at [DataSpec] priority inside the wrapper. The server then sends
- * uninterrupted audio bytes instead of alternating audio and metadata blocks.
+ * In-band ICY metadata stays requested: ProgressiveMediaPeriod adds `Icy-MetaData: 1` itself and strips the
+ * metadata blocks through IcyDataSource when the response headers carry `icy-metaint`. That stripping depends
+ * on the wrapper below forwarding [DataSource.getResponseHeaders]; the audible MP3/AAC jumps that once forced
+ * `Icy-MetaData: 0` came from the wrapper returning an empty header map, so the blocks reached the decoder.
  */
 @UnstableApi
 internal object StreamDataSourceFactoryProvider {
@@ -64,7 +65,6 @@ private class RadioHttpDataSource(
 ) : DataSource by delegate {
 
     override fun open(dataSpec: DataSpec): Long {
-        Timber.d("S4605: radio open, response headers forwarded to the player")
         val uri = dataSpec.uri
         val userInfo = uri.userInfo
         val host = uri.host
@@ -75,19 +75,12 @@ private class RadioHttpDataSource(
             delegate.clearRequestProperty(HEADER_AUTHORIZATION)
             dataSpec
         }
-        // Do not remove this override or change it to "1" without a real-device radio A/B test.
-        // Media3 1.2.1's in-band ICY path caused confirmed audible jumps across MP3/AAC stations
-        // while the same broadcasts, network buffer, AOSP decoders, and Opus streams stayed clean.
-        // ProgressiveMediaPeriod injects "1", so DataSpec priority here is intentional.
-        val headers = if (!userInfo.isNullOrEmpty() && host != null) {
-            mapOf(
-                HEADER_AUTHORIZATION to basicAuthHeaderValue(userInfo),
-                HEADER_ICY_METADATA to ICY_DISABLED,
-            )
+        Timber.d("S5108: radio open without the ICY override")
+        val effectiveSpec = if (!userInfo.isNullOrEmpty() && host != null) {
+            authSpec.withAdditionalHeaders(mapOf(HEADER_AUTHORIZATION to basicAuthHeaderValue(userInfo)))
         } else {
-            mapOf(HEADER_ICY_METADATA to ICY_DISABLED)
+            authSpec
         }
-        val effectiveSpec = authSpec.withAdditionalHeaders(headers)
         return try {
             delegate.open(effectiveSpec)
         } catch (e: HttpDataSource.InvalidResponseCodeException) {
@@ -141,8 +134,6 @@ private class RadioHttpDataSource(
 
     private companion object {
         const val HEADER_AUTHORIZATION = "Authorization"
-        const val HEADER_ICY_METADATA = "Icy-MetaData"
-        const val ICY_DISABLED = "0"
         const val HTTP_UNAUTHORIZED = 401
         const val HEADER_CHALLENGE = "WWW-Authenticate"
         const val METHOD_GET = "GET"

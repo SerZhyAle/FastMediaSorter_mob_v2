@@ -2,6 +2,8 @@ package com.sza.fastmediasorter.domain.usecase
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import com.sza.fastmediasorter.util.image.ImageMetadata
+import com.sza.fastmediasorter.util.image.ImageMetadataWriter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -23,13 +25,15 @@ class MergeDrawOverlayUseCase @Inject constructor() {
      * @param overlayBitmap  Transparent draw layer produced by DrawCanvasView.
      * @param outputFormat   JPEG or PNG; caller selects based on original file extension.
      * @param quality        Compression quality (0–100, ignored for PNG).
+     * @param metadata       Metadata of the photo drawn on, carried into the result.
      * @return               Compressed bytes on success, or failure with the caught exception.
      */
     suspend fun execute(
         baseBitmap: Bitmap,
         overlayBitmap: Bitmap,
         outputFormat: Bitmap.CompressFormat,
-        quality: Int = 95
+        quality: Int = 95,
+        metadata: ImageMetadata = ImageMetadata.EMPTY,
     ): Result<ByteArray> = withContext(Dispatchers.IO) {
         runCatching {
             // 1. Mutable ARGB_8888 copy of base image
@@ -47,7 +51,7 @@ class MergeDrawOverlayUseCase @Inject constructor() {
                 }
                 val bytes = out.toByteArray()
                 if (bytes.isEmpty()) throw IOException("Bitmap.compress produced no bytes for $outputFormat")
-                bytes
+                ImageMetadataWriter.embed(bytes, metadata, baseBitmap.width, baseBitmap.height)
             } finally {
                 merged.recycle()
             }

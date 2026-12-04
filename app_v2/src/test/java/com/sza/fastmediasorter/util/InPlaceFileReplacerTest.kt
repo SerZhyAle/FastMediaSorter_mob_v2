@@ -3,8 +3,11 @@ package com.sza.fastmediasorter.util
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.system.ErrnoException
+import android.system.OsConstants
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -14,6 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 
 /**
@@ -97,6 +101,119 @@ class InPlaceFileReplacerTest {
         assertEquals(Color.GREEN, BitmapFactory.decodeFile(target.path).getPixel(0, 0))
         assertEquals(listOf("pixel.png"), target.parentFile!!.list()!!.toList())
     }
+
+    @Test
+    fun `when sibling creation fails with EPERM the fallback stages and overwrites target cleanly`() {
+        val target = existingFile("camera_photo.jpg")
+        val stageDir = tempFolder.newFolder("stage_eperm")
+
+        InPlaceFileReplacer.replaceInternal(
+            target = target,
+            tag = "rotate",
+            openSibling = { throw permissionDenied("EPERM", OsConstants.EPERM) },
+            fallbackStageDir = stageDir
+        ) { out ->
+            out.write("rotated".toByteArray())
+            true
+        }
+
+        assertEquals("rotated", target.readText())
+        assertEquals(listOf("camera_photo.jpg"), target.parentFile!!.list()!!.toList())
+        assertEquals(emptyList<String>(), stageDir.list()!!.toList())
+    }
+
+    @Test
+    fun `when sibling creation fails with EACCES the fallback stages and overwrites target cleanly`() {
+        val target = existingFile("camera_photo.jpg")
+        val stageDir = tempFolder.newFolder("stage_eacces")
+
+        InPlaceFileReplacer.replaceInternal(
+            target = target,
+            tag = "rotate",
+            openSibling = { throw permissionDenied("EACCES", OsConstants.EACCES) },
+            fallbackStageDir = stageDir
+        ) { out ->
+            out.write("cropped".toByteArray())
+            true
+        }
+
+        assertEquals("cropped", target.readText())
+        assertEquals(listOf("camera_photo.jpg"), target.parentFile!!.list()!!.toList())
+        assertEquals(emptyList<String>(), stageDir.list()!!.toList())
+    }
+
+    @Test
+    fun `when fallback write returns false target keeps original bytes and stage file is removed`() {
+        val target = existingFile("camera_photo.jpg")
+        val stageDir = tempFolder.newFolder("stage_false")
+
+        assertThrows(IOException::class.java) {
+            InPlaceFileReplacer.replaceInternal(
+                target = target,
+                tag = "rotate",
+                openSibling = { throw permissionDenied("EPERM", OsConstants.EPERM) },
+                fallbackStageDir = stageDir
+            ) { out ->
+                out.write("partial".toByteArray())
+                false
+            }
+        }
+
+        assertArrayEquals(original, target.readBytes())
+        assertEquals(listOf("camera_photo.jpg"), target.parentFile!!.list()!!.toList())
+        assertEquals(emptyList<String>(), stageDir.list()!!.toList())
+    }
+
+    @Test
+    fun `when fallback write throws target keeps original bytes and stage file is removed`() {
+        val target = existingFile("camera_photo.jpg")
+        val stageDir = tempFolder.newFolder("stage_throw")
+
+        assertThrows(IllegalStateException::class.java) {
+            InPlaceFileReplacer.replaceInternal(
+                target = target,
+                tag = "rotate",
+                openSibling = { throw permissionDenied("EPERM", OsConstants.EPERM) },
+                fallbackStageDir = stageDir
+            ) { out ->
+                out.write("partial".toByteArray())
+                error("encoder crashed")
+            }
+        }
+
+        assertArrayEquals(original, target.readBytes())
+        assertEquals(listOf("camera_photo.jpg"), target.parentFile!!.list()!!.toList())
+        assertEquals(emptyList<String>(), stageDir.list()!!.toList())
+    }
+
+    @Test
+    fun `when sibling creation fails with a non-permission IOException it is rethrown without falling back`() {
+        val target = existingFile("camera_photo.jpg")
+        val stageDir = tempFolder.newFolder("stage_enospc")
+        var writeCalled = false
+
+        assertThrows(IOException::class.java) {
+            InPlaceFileReplacer.replaceInternal(
+                target = target,
+                tag = "rotate",
+                openSibling = { throw IOException("ENOSPC: No space left on device") },
+                fallbackStageDir = stageDir
+            ) { _ ->
+                writeCalled = true
+                true
+            }
+        }
+
+        assertFalse(writeCalled)
+        assertArrayEquals(original, target.readBytes())
+        assertEquals(listOf("camera_photo.jpg"), target.parentFile!!.list()!!.toList())
+        assertEquals(emptyList<String>(), stageDir.list()!!.toList())
+    }
+
+    private fun permissionDenied(token: String, errno: Int): FileNotFoundException =
+        FileNotFoundException("open failed: $token").apply {
+            initCause(ErrnoException("open", errno))
+        }
 
     private fun existingFile(name: String): File =
         File(tempFolder.newFolder("dir"), name).apply { writeBytes(original) }

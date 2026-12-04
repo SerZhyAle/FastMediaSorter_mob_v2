@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.15 00:48</sub>
+<sub class="doc-stamp">26.11.29 18:19</sub>
 
 # Spec catalog rationale - incidents, measurements and design history
 
@@ -13,6 +13,11 @@ Moved verbatim from `.claude/rules/spec-catalog.md` by S3151. That rule keeps ea
 - **Out of BlockNeedUserTest**: delete all matching `Timber.d("Sxxxx:` lines immediately. **A release archives that status too (owner ruling 2026-09-02), and that is an exit like any other** - `/skill-release` step 12c sweeps `Implemented` + `Verified` + `BlockNeedUserTest` into `PLAN/archive/`, so it deletes their probes in the same sweep and proves it with `assert-no-ticket-logs.ps1`. Skipping the deletion leaves a tag whose ticket is `Archived`, which fails every later closure in every session.
 - **A probe lost while the status stays (S3348, 2026-09-20).** S3251 sat in `BlockNeedUserTest` carrying no probe, and the gap reached the operator only as the advisory half of another ticket's closure, which had no way to cure it. Every catalog path is gated - `check-probe-present.ps1` on entry and on a same-status re-affirmation (S2656), `check-probe-absent.ps1` on exit - and `remove-ticket-probes.ps1` has refused a live ticket since S2639, so no script could have produced the state; a hand edit deleting the probe line with no status move is the one remaining path, and it is unguarded by design, because the tree gate cannot be fatal about debt its caller did not create (S1912). The cure is therefore a reading rule rather than a gate: the advisory names the owning ticket, and that ticket's probe is restored or excused in the baseline. S3251 was re-probed and verified on device the same day, which is why the concrete row is gone while the reading rule stays.
 - Permanent logs must not contain `Sxxxx`.
+
+## Closing status: `Implemented` or `BlockNeedUserTest`
+
+- **Why the section exists (S4954, 2026-11-29).** The canon narrowed `BlockNeedUserTest` to a step only the owner can perform and added the `**Device check:**` gate, while the repository's command documents still parked every unobserved device check there. The refusal arrived after the probe, the audit and the status note were already written (S4905, S4950).
+- **Emulator-only visual check.** Decided as an agent run: `Implemented` plus a `**Release gate:**` line naming `/spec-test-device`. Between releases that run builds an APK, so it is a deferred project command. Parking it as `BlockNeedUserTest` was rejected, because the `**Device check:**` line has to name an owner step and an agent captures emulator frames itself. `/release` Step 1 reads the lines, since neither the full build nor the suites cover them.
 
 ## Closing gates (CLAUDE.md section 4)
 

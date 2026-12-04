@@ -24,7 +24,6 @@ class RemoteControlSettingsViewModel @Inject constructor(
     val results = toggles.receiveAsFlow()
 
     fun setListening(on: Boolean) {
-        Timber.d("S4701: setListening on=%b", on)
         viewModelScope.launch {
             edits.withLock {
                 try {

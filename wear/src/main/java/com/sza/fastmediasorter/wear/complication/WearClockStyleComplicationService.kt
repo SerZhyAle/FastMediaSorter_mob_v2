@@ -14,8 +14,11 @@ import com.sza.fastmediasorter.wear.domain.repository.WearClockStyleRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearPhoneBatteryRepository
 import com.sza.fastmediasorter.wear.domain.repository.WearPreferencesRepository
 import com.sza.fastmediasorter.wear.domain.usecase.ResolveWearBackgroundUseCase
+import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -29,32 +32,37 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class WearClockStyleComplicationService : SuspendingComplicationDataSourceService() {
 
+    // S4941: Lazy and built on IO - the main thread otherwise waits on start-up work building the same graph.
     @Inject
-    lateinit var clockStyleRepository: WearClockStyleRepository
+    lateinit var clockStyleRepository: Lazy<WearClockStyleRepository>
 
     // S3764: the phone battery band rides the same multiplexed code as the style digits (ADR-4).
     @Inject
-    lateinit var phoneBatteryRepository: WearPhoneBatteryRepository
+    lateinit var phoneBatteryRepository: Lazy<WearPhoneBatteryRepository>
 
     @Inject
-    lateinit var resolveWearBackground: ResolveWearBackgroundUseCase
+    lateinit var resolveWearBackground: Lazy<ResolveWearBackgroundUseCase>
 
+    // Direct: the application injects it before any start-up work runs, so it is already built here.
     @Inject
     lateinit var preferencesRepository: WearPreferencesRepository
 
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData? {
         if (request.complicationType != ComplicationType.RANGED_VALUE) return null
+        val (resolveBackground, styles, battery) = withContext(Dispatchers.IO) {
+            Triple(resolveWearBackground.get(), clockStyleRepository.get(), phoneBatteryRepository.get())
+        }
         // S3707: the face repeats the app backdrop, so the answer carries the resolved one beside the style.
         val backdrop = WearFaceBackdrop.of(
-            background = resolveWearBackground().first(),
+            background = resolveBackground().first(),
             animationsDisabled = preferencesRepository.isAnimationsDisabled.first()
         )
         // S3764: no report at all, or one older than the repository's staleness constant, composes
         // the stale sentinel - the face answers it with the bare track instead of an old charge.
-        val report = phoneBatteryRepository.report.first()
+        val report = battery.report.first()
         val nowMs = System.currentTimeMillis()
         val phoneBand = WearClockStyleFaceEncoder.phoneBatteryBand(report, nowMs)
-        return rangedValue(clockStyleRepository.style.first(), backdrop, phoneBand)
+        return rangedValue(styles.style.first(), backdrop, phoneBand)
     }
 
     override fun getPreviewData(type: ComplicationType): ComplicationData? =

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Generates the landing page in every site language from index.html plus _data/landing/<slug>.json.
 
@@ -180,6 +180,24 @@ function Get-LangRowRegion([string]$indent, $pageLang, [string]$label) {
 }
 
 $handOgLocales = @{ en = 'en_US'; ru = 'ru_RU'; uk = 'uk_UA' }
+$footerSourcePath = Join-Path $PSScriptRoot 'family-footer.json'
+$footerTools = if (Test-Path -LiteralPath $footerSourcePath -PathType Leaf) {
+    @(([System.IO.File]::ReadAllText($footerSourcePath, $utf8) | ConvertFrom-Json).tools)
+} else { @() }
+$footerBeginMarker = '<!-- family-footer:begin - rendered from scripts/site/family-footer.json by scripts/site/render-family-footer.ps1; edit the source, not this block -->'
+$footerEndMarker = '<!-- family-footer:end -->'
+
+function Get-FamilyFooterRegion([string]$indent, [string]$locale) {
+    $lines = [System.Collections.Generic.List[string]]::new()
+    $lines.Add($indent + $footerBeginMarker)
+    foreach ($tool in $footerTools) {
+        $displayName = [System.Net.WebUtility]::HtmlEncode($tool.name)
+        $caption = if ($tool.caption.PSObject.Properties[$locale]) { $tool.caption.$locale } else { $tool.caption.en }
+        $lines.Add(('{0}<a href="{1}"><b>{2}</b><span>{3}</span></a>' -f $indent, $tool.url, $displayName, $caption))
+    }
+    $lines.Add($indent + $footerEndMarker)
+    return ($lines -join "`n")
+}
 
 function Get-OgLocale($lang) {
     if ($handOgLocales.ContainsKey($lang.slug)) { return $handOgLocales[$lang.slug] }
@@ -219,6 +237,12 @@ function Set-Regions([string]$html, $pageLang, [string]$label) {
         $at = $anchor.Index + $anchor.Length
         $html = $html.Insert($at, "`n" + (Get-LangRowRegion $anchor.Groups['indent'].Value $pageLang $label) + "`n")
     }
+    if ($footerTools.Count -gt 0) {
+        $ff = [regex]::Match($html, '(?s)(?<indent>[ \t]*)<!-- family-footer:begin\b.*?' + [regex]::Escape($footerEndMarker))
+        if ($ff.Success) {
+            $html = $html.Remove($ff.Index, $ff.Length).Insert($ff.Index, (Get-FamilyFooterRegion $ff.Groups['indent'].Value $pageLang.slug))
+        }
+    }
     return $html
 }
 
@@ -227,7 +251,7 @@ function Set-Regions([string]$html, $pageLang, [string]$label) {
 $inlineTags = @('a', 'abbr', 'b', 'bdi', 'br', 'cite', 'code', 'em', 'i', 'kbd', 'mark', 'q', 's', 'small', 'span', 'strong', 'sub', 'sup', 'time', 'u', 'wbr')
 $textAttributes = 'alt|title|aria-label|placeholder|data-download-label|data-ready-label|data-missing-label|data-preview-label|data-error-label'
 $metaNames = @('description', 'keywords', 'twitter:title', 'twitter:description', 'og:title', 'og:description', 'og:image:alt')
-$tokenPattern = '(?s)<!-- lang-row:begin\b.*?<!-- lang-row:end -->|<!--.*?-->|<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>|<svg\b.*?</svg>|<[^>]+>|[^<]+'
+$tokenPattern = '(?s)<!-- lang-row:begin\b.*?<!-- lang-row:end -->|<!-- family-footer:begin\b.*?<!-- family-footer:end -->|<!--.*?-->|<script\b[^>]*>.*?</script>|<style\b[^>]*>.*?</style>|<svg\b.*?</svg>|<[^>]+>|[^<]+'
 $literalPattern = "'((?:[^'\\\r\n]|\\.)*)'"
 
 function Get-Key([string]$text) { return ([regex]::Replace($text, '\s+', ' ')).Trim() }
@@ -419,6 +443,14 @@ foreach ($lang in $present) {
         })
     $html = Set-Regions $html $lang $label
     $expected[$file] = Set-EditionDownloads -Html $html -Editions $downloadEditions
+}
+
+foreach ($nolegalFile in 'nolegal.html', 'nolegal-ru.html', 'nolegal-uk.html') {
+    $nolegalPath = Join-Path $Root $nolegalFile
+    if (Test-Path -LiteralPath $nolegalPath -PathType Leaf) {
+        $nolegalHtml = [System.IO.File]::ReadAllText($nolegalPath, $utf8) -replace "`r`n", "`n"
+        $expected[$nolegalFile] = Set-EditionDownloads -Html $nolegalHtml -Editions $downloadEditions
+    }
 }
 
 $stale = [System.Collections.Generic.List[string]]::new()

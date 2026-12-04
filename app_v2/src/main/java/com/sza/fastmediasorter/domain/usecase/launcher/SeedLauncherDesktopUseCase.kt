@@ -61,14 +61,20 @@ class SeedLauncherDesktopUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
 
-    suspend operator fun invoke(portraitColumns: Int, landscapeColumns: Int): Unit = withContext(Dispatchers.IO) {
+    /**
+     * S5010: true only when the whole starter desktop was laid out from empty - both seeded flags were
+     * down, which is a fresh install or a launcher reset. The caller uses that to return to the first
+     * screen; the first rotation seeds just the other orientation, so it answers false and must not
+     * move the user off the screen he is on. False also for the already-seeded exit and a failed seed.
+     */
+    suspend operator fun invoke(portraitColumns: Int, landscapeColumns: Int): Boolean = withContext(Dispatchers.IO) {
         runCatching {
             // S1642: ahead of the already-seeded exit on purpose - a desktop seeded by an earlier build is
             // exactly the one carrying full-row headers, and it is the one this would otherwise skip.
             desktop.normalizeSectionSpans()
 
             val state = desktop.state()
-            if (state.seededPortrait && state.seededLandscape) return@runCatching
+            if (state.seededPortrait && state.seededLandscape) return@runCatching false
 
             // A device that becomes Home without ever opening MainActivity has not provisioned its
             // virtual resources yet; do it here (idempotent per slot) so the seed can include them.
@@ -151,8 +157,9 @@ class SeedLauncherDesktopUseCase @Inject constructor(
             if (!state.seededLandscape) {
                 seedOrientation(LauncherOrientation.LANDSCAPE, landscapeColumns, items, ownPackage, now)
             }
+            !state.seededPortrait && !state.seededLandscape
         }.onFailure { it.warnUnlessCancellation("Launcher desktop seed failed; leaving desktop empty") }
-        Unit
+            .getOrDefault(false)
     }
 
     /**

@@ -3,15 +3,12 @@
 # standard/lite/photos/legacy/vr, which do not depend on NewPipeExtractor.
 
 # NewPipeExtractor (com.github.TeamNewPipe:NewPipeExtractor) pulls Rhino (Mozilla
-# Rhino JS engine) and jsoup. Both reference optional JVM classes that are absent
-# on Android:
+# Rhino JS engine). Rhino references optional JVM classes that are absent on Android:
 #   - Rhino's JavaToJSONConverters reflects over java.beans.* (no Beans API on Android)
-#   - jsoup's Re2jRegex optionally delegates to com.google.re2j.* (not bundled)
 #   - Rhino registers a javax.script.ScriptEngineFactory service we do not use
+# (jsoup's optional com.google.re2j.* -dontwarn rules live in shared app_v2/proguard-rules.pro.)
 # These code paths are never exercised at runtime, so suppressing the missing-class
 # warnings is safe.
--dontwarn com.google.re2j.Matcher
--dontwarn com.google.re2j.Pattern
 -dontwarn java.beans.BeanDescriptor
 -dontwarn java.beans.BeanInfo
 -dontwarn java.beans.IntrospectionException

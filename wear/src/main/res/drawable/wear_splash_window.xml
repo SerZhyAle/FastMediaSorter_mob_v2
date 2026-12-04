@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S4950: the starting window of API 28-30, which have no system splash screen: the splash icon on black. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@android:color/black" />
+    <item android:drawable="@drawable/wear_splash_icon" />
+</layer-list>

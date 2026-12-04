@@ -1,11 +1,14 @@
 ---
 layout: doc
-title: "📖 How-To Guides"
+title: "How-To Guides"
+description: "Step-by-step guides for everyday tasks in Fast Media Sorter & Organizer: real-life scenarios first, then a reference of single-feature recipes."
 permalink: /docs/HOW_TO.html
 ---
-<sub class="doc-stamp">26.11.25 01:42</sub>
+<sub class="doc-stamp">26.12.03 05:59</sub>
 
-# 📖 How-To Guides
+<a id="-how-to-guides"></a>
+
+# How-To Guides
 
 Step-by-step instructions for common tasks.
 
@@ -60,8 +63,8 @@ If a feature is marked with "✗", choose the **Standard** or **XR / noLegal** b
 6. [Read cloud documents and EPUBs on the go](#read-cloud-documents-and-epubs-on-the-go)
 7. [Translate signs, scans and screenshots with OCR](#translate-signs-scans-and-screenshots-with-ocr)
 8. [Hand network files off to specialist apps](#hand-network-files-off-to-specialist-apps)
-9. [Quick Math & Text Calculations](#quick-math-and-text-calculations)
-10. [Cloud Markdown & Code Notes](#cloud-markdown-and-code-notes)
+9. [Quick Math & Text Calculations](#quick-math--text-calculations)
+10. [Cloud Markdown & Code Notes](#cloud-markdown--code-notes)
 
 #### Power-user and mixed media workflows
 
@@ -1312,7 +1315,7 @@ Fast Media Sorter & Organizer runs on any Android TV box or set-top box (Xiaomi 
 **Tips:**
 
 - Tap anywhere in the viewfinder to focus and set exposure on that spot - a small ring marks where.
-- The edge gesture's **Start video recording** action opens the camera already in Video mode and starts recording as soon as the preview is ready - quick, but that particular shortcut saves to your device's Movies folder rather than the browsed resource.
+- The edge gesture's **Start video recording** action opens the camera already in Video mode and starts recording as soon as the preview is ready - quick, but that particular shortcut saves to your device's DCIM/Camera folder rather than the browsed resource.
 - Turn on **Geotag photos** next to the camera settings to embed the GPS location into each captured JPEG - it is off until you enable it. **File Info** then shows the capture date and the photo's EXIF GPS spot as a tappable link that opens in your maps app or browser.
 
 **Where to find camera settings:** Settings → Management → Photography.

@@ -78,6 +78,7 @@ Assert-That -Name 'project dependency is ignored' -Condition ((Get-Entry $app 'l
 Assert-That -Name 'local files() dependency is ignored' -Condition (@($app | Where-Object { $_.Group -like '*libs*' }).Count -eq 0)
 Assert-That -Name 'platform BOM is ignored' -Condition ((Get-Entry $app 'compose-bom').Count -eq 0)
 Assert-That -Name 'variable argument is ignored' -Condition (@($app | Where-Object { $_.Group -eq 'composeBom' }).Count -eq 0)
+Assert-That -Name 'constraints block and because() are ignored' -Condition ((Get-Entry $app 'jackson-core').Count -eq 0)
 
 Write-Host 'Parser - shipping classification'
 

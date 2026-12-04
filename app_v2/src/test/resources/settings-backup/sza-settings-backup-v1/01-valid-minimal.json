@@ -1,0 +1,27 @@
+{
+  "format": "sza-settings-backup",
+  "version": {
+    "major": 1,
+    "minor": 0
+  },
+  "producer": "fms-web",
+  "exportedAt": "2026-12-03T12:00:00Z",
+  "excludedCategories": [
+    "credentials",
+    "passwords",
+    "pins",
+    "tokens",
+    "privateKeys",
+    "deviceKeys",
+    "serverConnections",
+    "secretUrls",
+    "localPaths",
+    "folderHandles",
+    "history",
+    "trash",
+    "installState"
+  ],
+  "settings": {
+    "ui.language": "en"
+  }
+}

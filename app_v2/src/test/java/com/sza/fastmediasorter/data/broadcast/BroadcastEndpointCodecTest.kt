@@ -16,6 +16,24 @@ class BroadcastEndpointCodecTest {
     private val box = FakeBroadcastSecretBox()
 
     @Test
+    fun decodeInfersOnlyClearRtspAndHttpWhenTheTransportIsAbsent() {
+        val json = """[
+                {"url":"RTSP://192.0.2.1/live"},
+                {"url":"https://192.0.2.2/live"},
+                {"url":"wss://192.0.2.2/live"},
+                {"url":"fmsx://192.0.2.2/live"},
+                {"url":"other://192.0.2.2/live"},
+                {"url":"rtsp://192.0.2.2/live","seal":{"v":1}},
+                {"url":"http://192.0.2.2/live","seal":{"v":1}},
+                {"url":"http://192.0.2.3/live"}
+        ]"""
+        val endpoints = requireNotNull(BroadcastEndpointCodec.decode(json, box))
+
+        assertEquals(listOf("RTSP", "HTTP"), endpoints.map { it.transport })
+        assertEquals(listOf("RTSP://192.0.2.1/live", "http://192.0.2.3/live"), endpoints.map { it.url })
+    }
+
+    @Test
     fun protect_movesEveryKeyAndPinBehindTheBox() {
         val protected = protect(clearList())
 

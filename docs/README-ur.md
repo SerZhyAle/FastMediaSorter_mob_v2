@@ -1,15 +1,16 @@
 ---
 layout: doc
 title: "Fast Media Sorter & Organizer"
+description: "Android کے لیے Fast Media Sorter & Organizer: ہوم اسکرین لانچر، میڈیا پلیئر اور لوکل اسٹوریج، SMB، SFTP، FTP اور کلاؤڈ کے لیے فائل منیجر۔"
 permalink: /docs/README-ur.html
 ---
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.12.01 18:01</sub>
 
 <div lang="ur" dir="rtl" markdown="1">
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
-# Fast Media Sorter & Organizer 🚀 {#fastmediasorter-v2-}
+# Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
@@ -119,9 +120,9 @@ Fast Media Sorter & Organizer **سات ایڈیشنز** میں آتا ہے - ر�
 
 | مرکزی اسکرین | فائل ایکشنز | سیٹنگز |
 |:-----------:|:------------:|:--------:|
-| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200"></a> |
+| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200" alt="پہلی بار چلانے کے تعارف کا خوش آمدید صفحہ، ایپ کیا کرتی ہے اس کی فہرست کے ساتھ"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200" alt="پہلی بار چلانے کے تعارف کا صفحہ، پلیئر کے اشاروں کے کنٹرول کے بارے میں"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200" alt="پہلی بار چلانے کے تعارف کا صفحہ، ذرائع اور فوری منزل فولڈرز کے بارے میں"></a> |
 | **پلیئر منظر** | | |
-| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200"></a> | | |
+| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200" alt="ٹیبلٹ پر تعارف کا صفحہ، پلیئر کے نو ٹچ زون دکھاتا ہے"></a> | | |
 
 مکمل سائز کی تصاویر:
 
@@ -322,7 +323,7 @@ Wear OS دستاویزات:
 - 🌟 **[Wear OS ویب پورٹل](wear/index.md)** - مکمل خصوصیات کی نمائش، اسکرین شاٹس اور ایپ اسٹور ڈاؤن لوڈز
 - [Wear OS Quick Start](WEAR_OS_QUICK_START.md) - قدم بہ قدم جوڑنے اور سیٹ اپ کرنے کا گائیڈ
 - [Wear OS سیٹ اپ](WEAR_OS_SETUP.md) - ماڈیول آرکیٹیکچر اور کمپینیئن بریج کنفیگریشن
-- [FEATURES میں Wear OS سیکشن](FEATURES.md#16-settings--navigation)
+- [FEATURES میں Wear OS سیکشن](FEATURES.md#6-a-companion-on-the-watch)
 
 ## بلڈ ہدایات {#build-instructions}
 
@@ -447,7 +448,7 @@ Remove-Item install.ps1  # External: Maestro installer
 - **میڈیا**: ExoPlayer (Media3 1.2.1)
 - **امیج لوڈنگ**: کسٹم NetworkFileModelLoader کے ساتھ Glide 5.0.9
 - **نیٹ ورک پروٹوکولز**:
-  - SMB: BouncyCastle (transitive) کے ساتھ SMBJ 0.12.1
+  - SMB: BouncyCastle (transitive) کے ساتھ SMBJ 0.15.0
   - SFTP: JSch 0.2.26 (com.github.mwiede fork، بلٹ اِن Ed25519)
   - FTP: Apache Commons Net 3.10.0
 - **کلاؤڈ**: Google Drive API، OneDrive (MSAL)، OAuth 2.0 کے ساتھ Dropbox API

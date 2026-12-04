@@ -40,7 +40,7 @@
         "preview": {
           "name": "Mirror picture",
           "summary": "Your face from the front camera, shown the way a real mirror shows it.",
-          "details": "The front camera fills the screen. At first the picture is flipped sideways like a mirror, so left is left as you see yourself. The screen stays awake while the mirror is open.\n\nThe camera permission is asked on the first entry. If you refuse, the mirror closes with the message that it cannot open. On a device without a front camera it does not open at all."
+          "details": "The front camera fills the screen. At first the picture is flipped sideways like a mirror, so left is left as you see yourself. The screen stays awake while the mirror is open.\n\nThe camera permission is asked on the first entry. If you refuse, the mirror stays open and says in the middle of the screen why it cannot show you, with a button to allow the camera or to open the app settings. On a device without a front camera the same place says so, and if the camera cannot be opened it offers to try again. Photo and video are grayed out meanwhile."
         },
         "glow-field": {
           "name": "Bright field",
@@ -66,11 +66,11 @@
         },
         "photo": {
           "summary": "Takes a photo of what the front camera sees.",
-          "details": "The photo is saved in the folder you chose for the photos of the in-app camera. If you chose none, or the chosen resource is not a folder on the device, it goes to the Camera folder of the phone. A short message confirms the save. The button is grayed out while a shot is being saved, so a double press does no harm. A photo taken with the phone on its side is saved the right way up."
+          "details": "The photo is saved in the folder you chose for the photos of the in-app camera. If you chose none, or the chosen resource is not a folder on the device, it goes to the Camera folder of the phone. A short message confirms the save. The button is grayed out while a shot is being saved, so a double press does no harm. A photo taken with the phone on its side is saved the right way up. If that folder cannot be written, the file goes to the Camera folder or to Download, and a message names the folder it went to."
         },
         "video": {
           "summary": "Starts and stops a video recording from the front camera.",
-          "details": "The first press starts the recording and the button turns into a recording symbol; press it again to stop. The first recording asks for the microphone; if you refuse, the video is recorded without sound. After stopping, the button waits for a moment while the file is finished, and then a message confirms the save. The video goes to the folder chosen for video recording, or to the Camera folder of the phone when none is chosen or the chosen resource is not a folder on the device."
+          "details": "The first press starts the recording and the button turns into a recording symbol; press it again to stop. The first recording asks for the microphone; if you refuse, the video is recorded without sound. After stopping, the button waits for a moment while the file is finished, and then a message confirms the save. The video goes to the folder chosen for video recording, or to the Camera folder of the phone when none is chosen or the chosen resource is not a folder on the device. If that folder cannot be written, the file goes to the Camera folder or to Download, and a message names the folder it went to."
         }
       }
     },
@@ -94,7 +94,7 @@
         "preview": {
           "name": "Изображение зеркала",
           "summary": "Ваше лицо с фронтальной камеры - так, как его показывает настоящее зеркало.",
-          "details": "Фронтальная камера занимает весь экран. Сначала изображение отражено по горизонтали, как в зеркале, так что левое для вас остаётся левым. Пока зеркало открыто, экран не гаснет.\n\nРазрешение на камеру спрашивается при первом входе. Если вы откажете, зеркало закроется с сообщением, что не может открыться. На устройстве без фронтальной камеры оно не откроется вовсе."
+          "details": "Фронтальная камера занимает весь экран. Сначала изображение отражено по горизонтали, как в зеркале, так что левое для вас остаётся левым. Пока зеркало открыто, экран не гаснет.\n\nРазрешение на камеру спрашивается при первом входе. Если вы откажете, зеркало останется открытым и в середине экрана объяснит, почему не может вас показать, с кнопкой, чтобы разрешить камеру или открыть настройки приложения. На устройстве без фронтальной камеры там же будет сказано об этом, а если камеру не удалось открыть, можно попробовать ещё раз. Фото и видео тем временем неактивны."
         },
         "glow-field": {
           "name": "Яркое поле",
@@ -120,11 +120,11 @@
         },
         "photo": {
           "summary": "Снимает фото того, что видит фронтальная камера.",
-          "details": "Фото сохраняется в папку, которую вы выбрали для фото встроенной камеры. Если папка не выбрана или выбранный ресурс - не папка на устройстве, фото попадает в папку «Камера» телефона. Короткое сообщение подтверждает сохранение. Пока снимок сохраняется, кнопка неактивна, так что двойное нажатие не навредит. Фото, снятое с повёрнутым набок телефоном, сохраняется в правильной ориентации."
+          "details": "Фото сохраняется в папку, которую вы выбрали для фото встроенной камеры. Если папка не выбрана или выбранный ресурс - не папка на устройстве, фото попадает в папку «Камера» телефона. Короткое сообщение подтверждает сохранение. Пока снимок сохраняется, кнопка неактивна, так что двойное нажатие не навредит. Фото, снятое с повёрнутым набок телефоном, сохраняется в правильной ориентации. Если в выбранную папку записать нельзя, файл попадает в папку «Камера» или в «Загрузки», а сообщение называет, куда именно."
         },
         "video": {
           "summary": "Начинает и останавливает запись видео с фронтальной камеры.",
-          "details": "Первое нажатие начинает запись, а кнопка превращается в значок записи; нажмите ещё раз, чтобы остановить. При первой записи спрашивается микрофон; если вы откажете, видео запишется без звука. После остановки кнопка на мгновение ждёт, пока файл будет завершён, а затем сообщение подтверждает сохранение. Видео попадает в папку, выбранную для записи видео, или в папку «Камера» телефона, если папка не выбрана или выбранный ресурс - не папка на устройстве."
+          "details": "Первое нажатие начинает запись, а кнопка превращается в значок записи; нажмите ещё раз, чтобы остановить. При первой записи спрашивается микрофон; если вы откажете, видео запишется без звука. После остановки кнопка на мгновение ждёт, пока файл будет завершён, а затем сообщение подтверждает сохранение. Видео попадает в папку, выбранную для записи видео, или в папку «Камера» телефона, если папка не выбрана или выбранный ресурс - не папка на устройстве. Если в выбранную папку записать нельзя, файл попадает в папку «Камера» или в «Загрузки», а сообщение называет, куда именно."
         }
       }
     },
@@ -148,7 +148,7 @@
         "preview": {
           "name": "Зображення дзеркала",
           "summary": "Ваше обличчя з фронтальної камери - так, як його показує справжнє дзеркало.",
-          "details": "Фронтальна камера займає весь екран. Спершу зображення віддзеркалене по горизонталі, як у дзеркалі, тож ліве для вас залишається лівим. Поки дзеркало відкрите, екран не гасне.\n\nДозвіл на камеру запитується під час першого входу. Якщо ви відмовите, дзеркало закриється з повідомленням, що не може відкритися. На пристрої без фронтальної камери воно не відкриється зовсім."
+          "details": "Фронтальна камера займає весь екран. Спершу зображення віддзеркалене по горизонталі, як у дзеркалі, тож ліве для вас залишається лівим. Поки дзеркало відкрите, екран не гасне.\n\nДозвіл на камеру запитується під час першого входу. Якщо ви відмовите, дзеркало залишиться відкритим і посередині екрана пояснить, чому не може вас показати, з кнопкою, щоб дозволити камеру або відкрити налаштування програми. На пристрої без фронтальної камери там само буде сказано про це, а якщо камеру не вдалося відкрити, можна спробувати ще раз. Фото й відео тим часом неактивні."
         },
         "glow-field": {
           "name": "Яскраве поле",
@@ -174,11 +174,11 @@
         },
         "photo": {
           "summary": "Знімає фото того, що бачить фронтальна камера.",
-          "details": "Фото зберігається в теку, яку ви вибрали для фото вбудованої камери. Якщо теку не вибрано або вибраний ресурс - не тека на пристрої, фото потрапляє в теку «Камера» телефона. Коротке повідомлення підтверджує збереження. Поки знімок зберігається, кнопка неактивна, тож подвійне натискання не зашкодить. Фото, зняте з повернутим набік телефоном, зберігається в правильній орієнтації."
+          "details": "Фото зберігається в теку, яку ви вибрали для фото вбудованої камери. Якщо теку не вибрано або вибраний ресурс - не тека на пристрої, фото потрапляє в теку «Камера» телефона. Коротке повідомлення підтверджує збереження. Поки знімок зберігається, кнопка неактивна, тож подвійне натискання не зашкодить. Фото, зняте з повернутим набік телефоном, зберігається в правильній орієнтації. Якщо у вибрану теку записати не можна, файл потрапляє в теку «Камера» або в «Завантаження», а повідомлення називає, куди саме."
         },
         "video": {
           "summary": "Починає й зупиняє запис відео з фронтальної камери.",
-          "details": "Перше натискання починає запис, а кнопка перетворюється на значок запису; натисніть ще раз, щоб зупинити. Під час першого запису запитується мікрофон; якщо ви відмовите, відео запишеться без звуку. Після зупинки кнопка на мить чекає, поки файл буде завершено, а потім повідомлення підтверджує збереження. Відео потрапляє в теку, вибрану для запису відео, або в теку «Камера» телефона, якщо теку не вибрано або вибраний ресурс - не тека на пристрої."
+          "details": "Перше натискання починає запис, а кнопка перетворюється на значок запису; натисніть ще раз, щоб зупинити. Під час першого запису запитується мікрофон; якщо ви відмовите, відео запишеться без звуку. Після зупинки кнопка на мить чекає, поки файл буде завершено, а потім повідомлення підтверджує збереження. Відео потрапляє в теку, вибрану для запису відео, або в теку «Камера» телефона, якщо теку не вибрано або вибраний ресурс - не тека на пристрої. Якщо у вибрану теку записати не можна, файл потрапляє в теку «Камера» або в «Завантаження», а повідомлення називає, куди саме."
         }
       }
     }

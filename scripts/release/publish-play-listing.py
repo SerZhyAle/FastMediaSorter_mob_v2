@@ -21,7 +21,7 @@ from googleapiclient.http import MediaFileUpload
 
 from play_publishing import (
     API_NUM_RETRIES, PlayStop, commit_edit, connect_publisher, file_sha256, json_sha256,
-    package_id, publishing_edit, validate_edit,
+    go_line_template, package_id, publishing_edit, validate_edit,
 )
 
 socket.setdefaulttimeout(120)
@@ -233,6 +233,7 @@ def parse_args(argv):
     parser.add_argument('--package', default=PACKAGE_NAME)
     parser.add_argument('--listing-root', type=os.path.abspath, default=LISTING_ROOT)
     parser.add_argument('--preflight')
+    parser.add_argument('--go')
     parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args(argv)
     return {**vars(args), 'package_name': args.package}
@@ -272,11 +273,13 @@ def main(argv=None):
         operations = [listing_operation(listings)]
         print(f"Listing plan for {package} ({mode}): {', '.join(listings)}")
         print(f"Planned operations: {json.dumps(operations)}")
+        print(f"Owner go line for a commit: {go_line_template(package, operations)}")
         if args['dry_run']:
             print("Dry run completed without an API call.")
             return 0
 
-        with publishing_edit(package, operations, args['preflight'], connect_publisher) as (
+        with publishing_edit(package, operations, args['preflight'], connect_publisher,
+                             go=args['go'], commits=mode == 'commit') as (
             service, edit, root, evidence, http
         ):
             changed = stage_listing(service, package, edit['id'], listings)

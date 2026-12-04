@@ -17,6 +17,7 @@ import com.google.android.gms.wearable.WearableListenerService
 import com.google.gson.Gson
 import com.google.gson.JsonSyntaxException
 import com.sza.fastmediasorter.wear.MainActivity
+import com.sza.fastmediasorter.wear.core.notification.WearUploadOutcomeNotifier
 import com.sza.fastmediasorter.wear.data.repository.PhoneCompanionRepositoryImpl.Companion.PHONE_COMPANION_CAPABILITY
 import com.sza.fastmediasorter.wear.data.repository.WearPhonePinsRepository
 import com.sza.fastmediasorter.wear.data.repository.WearSendToReceiversRepository
@@ -81,73 +82,142 @@ class WatchWearListenerService : WearableListenerService() {
 
     private val envelopeCodec = WearEventEnvelopeCodec()
 
-    @Inject lateinit var importNetworkSourcesUseCase: ImportNetworkSourcesUseCase
+    // S4941: the platform injects this service on the main thread while start-up work builds the same
+    // singletons off it, and the main thread then waited on their locks. Dependencies are therefore Lazy,
+    // first resolved inside a callback, which the platform delivers on a background thread.
+    @Inject lateinit var lazyImportNetworkSourcesUseCase: dagger.Lazy<ImportNetworkSourcesUseCase>
+
+    private val importNetworkSourcesUseCase: ImportNetworkSourcesUseCase
+        get() = lazyImportNetworkSourcesUseCase.get()
 
     // S2461: Lazy for S2626's reason - this service is constructed for every Data Layer message, and
     // only a settings push needs the apply-and-report chain behind the responder.
     @Inject lateinit var settingsPushResponder: dagger.Lazy<SettingsPushResponder>
 
-    @Inject lateinit var wearFileReceiverRepository: WearFileReceiverRepository
+    @Inject lateinit var lazyWearFileReceiverRepository: dagger.Lazy<WearFileReceiverRepository>
 
-    @Inject lateinit var storeTransferredStreamUseCase: StoreTransferredStreamUseCase
+    private val wearFileReceiverRepository: WearFileReceiverRepository
+        get() = lazyWearFileReceiverRepository.get()
 
-    @Inject lateinit var drainPendingVoiceNotesUseCase: DrainPendingVoiceNotesUseCase
+    @Inject lateinit var lazyStoreTransferredStreamUseCase: dagger.Lazy<StoreTransferredStreamUseCase>
 
-    @Inject lateinit var phoneCompanionRepository: PhoneCompanionRepository
+    private val storeTransferredStreamUseCase: StoreTransferredStreamUseCase
+        get() = lazyStoreTransferredStreamUseCase.get()
+
+    @Inject lateinit var lazyDrainPendingVoiceNotesUseCase: dagger.Lazy<DrainPendingVoiceNotesUseCase>
+
+    private val drainPendingVoiceNotesUseCase: DrainPendingVoiceNotesUseCase
+        get() = lazyDrainPendingVoiceNotesUseCase.get()
+
+    @Inject lateinit var lazyPhoneCompanionRepository: dagger.Lazy<PhoneCompanionRepository>
+
+    private val phoneCompanionRepository: PhoneCompanionRepository
+        get() = lazyPhoneCompanionRepository.get()
 
     // S2431: what an arrived file or stream should be answered with. This service only dispatches the
     // event and puts the answer on the wire.
-    @Inject lateinit var transferOutcomeCoordinator: WearTransferOutcomeCoordinator
+    @Inject lateinit var lazyTransferOutcomeCoordinator: dagger.Lazy<WearTransferOutcomeCoordinator>
 
-    @Inject lateinit var uploadOutcomeNotifier: com.sza.fastmediasorter.wear.core.notification.WearUploadOutcomeNotifier
+    private val transferOutcomeCoordinator: WearTransferOutcomeCoordinator
+        get() = lazyTransferOutcomeCoordinator.get()
 
-    @Inject lateinit var gson: Gson
+    @Inject lateinit var lazyUploadOutcomeNotifier: dagger.Lazy<WearUploadOutcomeNotifier>
+
+    private val uploadOutcomeNotifier: WearUploadOutcomeNotifier
+        get() = lazyUploadOutcomeNotifier.get()
+
+    @Inject lateinit var lazyGson: dagger.Lazy<Gson>
+
+    private val gson: Gson
+        get() = lazyGson.get()
 
     // S2550: the listening half. The notifier is the ONLY one of these that the start path touches -
     // ADR-6 puts the microphone behind the owner's tap, so nothing here reaches the capture service.
-    @Inject lateinit var listenRequestNotifier: ListenRequestNotifier
+    @Inject lateinit var lazyListenRequestNotifier: dagger.Lazy<ListenRequestNotifier>
 
-    @Inject lateinit var listenRequestRegistry: ListenRequestRegistry
+    private val listenRequestNotifier: ListenRequestNotifier
+        get() = lazyListenRequestNotifier.get()
 
-    @Inject lateinit var listenAckSender: ListenAckSender
+    @Inject lateinit var lazyListenRequestRegistry: dagger.Lazy<ListenRequestRegistry>
 
-    @Inject lateinit var listenSessionTerminator: ListenSessionTerminator
+    private val listenRequestRegistry: ListenRequestRegistry
+        get() = lazyListenRequestRegistry.get()
+
+    @Inject lateinit var lazyListenAckSender: dagger.Lazy<ListenAckSender>
+
+    private val listenAckSender: ListenAckSender
+        get() = lazyListenAckSender.get()
+
+    @Inject lateinit var lazyListenSessionTerminator: dagger.Lazy<ListenSessionTerminator>
+
+    private val listenSessionTerminator: ListenSessionTerminator
+        get() = lazyListenSessionTerminator.get()
 
     // S3216: the signal itself belongs to the SOS screen, so this service only relays the phone's two
     // commands to it - the bus is the only thing a service and a composable can both reach.
-    @Inject lateinit var sosSyncBus: SosSyncBus
+    @Inject lateinit var lazySosSyncBus: dagger.Lazy<SosSyncBus>
+
+    private val sosSyncBus: SosSyncBus
+        get() = lazySosSyncBus.get()
 
     // S4029: the listener is declared in both editions now, so a command whose screen an edition
     // withholds is refused here as well - a hidden route does not stop a Data Layer message.
     @Inject lateinit var capabilities: WearRestrictedCapabilities
 
-    @Inject lateinit var listenSessionStateHolder: ListenSessionStateHolder
+    @Inject lateinit var lazyListenSessionStateHolder: dagger.Lazy<ListenSessionStateHolder>
 
-    @Inject lateinit var listenPayloadCodec: ListenSessionPayloadCodec
+    private val listenSessionStateHolder: ListenSessionStateHolder
+        get() = lazyListenSessionStateHolder.get()
+
+    @Inject lateinit var lazyListenPayloadCodec: dagger.Lazy<ListenSessionPayloadCodec>
+
+    private val listenPayloadCodec: ListenSessionPayloadCodec
+        get() = lazyListenPayloadCodec.get()
 
     // S2551: the camera-viewing half, which runs the other way - this watch asks and the phone
     // answers, so only the answer arrives here and there is no request to notify anyone about.
-    @Inject lateinit var cameraPayloadCodec: CameraSessionPayloadCodec
+    @Inject lateinit var lazyCameraPayloadCodec: dagger.Lazy<CameraSessionPayloadCodec>
 
-    @Inject lateinit var phoneCameraSessionHolder: PhoneCameraSessionHolder
+    private val cameraPayloadCodec: CameraSessionPayloadCodec
+        get() = lazyCameraPayloadCodec.get()
+
+    @Inject lateinit var lazyPhoneCameraSessionHolder: dagger.Lazy<PhoneCameraSessionHolder>
+
+    private val phoneCameraSessionHolder: PhoneCameraSessionHolder
+        get() = lazyPhoneCameraSessionHolder.get()
 
     // S2149: the phone's pinned-stream set. Kept apart from the watch's own favourites so the star
     // still means "I marked this here" and the phone can withdraw only what the phone sent.
-    @Inject lateinit var wearPhonePinsRepository: WearPhonePinsRepository
+    @Inject lateinit var lazyWearPhonePinsRepository: dagger.Lazy<WearPhonePinsRepository>
+
+    private val wearPhonePinsRepository: WearPhonePinsRepository
+        get() = lazyWearPhonePinsRepository.get()
 
     // S2142: the phone's «Send to..» list. Its own store rather than a watch setting - it is a
     // derivative of the owner's settings, and the settings mirrors are gated on parity of six files.
-    @Inject lateinit var wearSendToReceiversRepository: WearSendToReceiversRepository
+    @Inject lateinit var lazyWearSendToReceiversRepository: dagger.Lazy<WearSendToReceiversRepository>
+
+    private val wearSendToReceiversRepository: WearSendToReceiversRepository
+        get() = lazyWearSendToReceiversRepository.get()
 
     // S2531: the cast replies land here rather than on a listener the repository registers, because the
     // phone pushes session state between requests and two receivers would race over the same two paths.
-    @Inject lateinit var wearCastRepository: WearCastRepository
+    @Inject lateinit var lazyWearCastRepository: dagger.Lazy<WearCastRepository>
+
+    private val wearCastRepository: WearCastRepository
+        get() = lazyWearCastRepository.get()
 
     // S3109: the phone's text clipboard. Its own receiver rather than a branch body here, because the
     // write, the toast and the answer all have to outlive this service's callback.
-    @Inject lateinit var wearClipboardTextReceiver: WearClipboardTextReceiver
+    @Inject lateinit var lazyWearClipboardTextReceiver: dagger.Lazy<WearClipboardTextReceiver>
 
-    @Inject lateinit var captureAndSendWearScreenshotUseCase: CaptureAndSendWearScreenshotUseCase
+    private val wearClipboardTextReceiver: WearClipboardTextReceiver
+        get() = lazyWearClipboardTextReceiver.get()
+
+    @Inject lateinit var lazyCaptureAndSendWearScreenshotUseCase: dagger.Lazy<CaptureAndSendWearScreenshotUseCase>
+
+    private val captureAndSendWearScreenshotUseCase: CaptureAndSendWearScreenshotUseCase
+        get() = lazyCaptureAndSendWearScreenshotUseCase.get()
 
     // S3557: Lazy for S2626's reason - only a clock-style packet needs the store and the face refresh.
     @Inject lateinit var clockStyleReceiver: dagger.Lazy<WearClockStyleReceiver>

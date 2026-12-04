@@ -60,6 +60,8 @@ internal class VideoPlayerLifecycleHelper(
             manager.currentPlayerView?.player = null
             manager.exoPlayer = null
             player.release()
+            // The caption belongs to what this player was playing, and a following non-video file never clears it.
+            manager.playerCallback.onStreamProgramName(null)
             Timber.d("VideoPlayerManager: ExoPlayer released")
         }
 
@@ -105,8 +107,6 @@ internal class VideoPlayerLifecycleHelper(
             (manager.context as? android.app.Activity)?.isInPictureInPictureMode == true
 
     fun onResume() {
-        // Resume player-time accounting if a media player is still loaded after returning to foreground.
-        manager.startWatchClock()
         if (wasPlayingBeforePause && (manager.exoPlayer != null || (manager.isUsingMediaPlayer && manager.mediaPlayer != null))) {
             manager.play()
             manager.startPositionSaving()

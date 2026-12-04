@@ -1,15 +1,16 @@
 ---
 layout: doc
 title: "Fast Media Sorter & Organizer"
+description: "Android के लिए Fast Media Sorter & Organizer: होम स्क्रीन लॉन्चर, मीडिया प्लेयर और लोकल स्टोरेज, SMB, SFTP, FTP व क्लाउड के लिए फ़ाइल मैनेजर।"
 permalink: /docs/README-hi.html
 ---
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.12.01 18:01</sub>
 
 <div lang="hi" dir="ltr" markdown="1">
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
-# Fast Media Sorter & Organizer 🚀 {#fastmediasorter-v2-}
+# Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
@@ -119,9 +120,9 @@ Fast Media Sorter & Organizer **सात संस्करण** देता �
 
 | मुख्य स्क्रीन | फ़ाइल कार्य | सेटिंग्स |
 |:-----------:|:------------:|:--------:|
-| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200"></a> |
+| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200" alt="पहली बार चलाने के परिचय का स्वागत पेज, ऐप क्या करता है उसकी सूची के साथ"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200" alt="पहली बार चलाने के परिचय का पेज, प्लेयर के जेस्चर नियंत्रण के बारे में"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200" alt="पहली बार चलाने के परिचय का पेज, स्रोत और त्वरित गंतव्य फ़ोल्डर के बारे में"></a> |
 | **प्लेयर व्यू** | | |
-| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200"></a> | | |
+| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200" alt="टैबलेट पर परिचय पेज, प्लेयर के नौ टच ज़ोन दिखाता है"></a> | | |
 
 पूर्ण आकार की इमेज:
 
@@ -322,7 +323,7 @@ Wear OS दस्तावेज़ीकरण:
 - 🌟 **[Wear OS Web Portal](wear/index.md)** - पूरा फ़ीचर शोकेस, स्क्रीनशॉट, और ऐप स्टोर डाउनलोड
 - [Wear OS त्वरित आरंभ](WEAR_OS_QUICK_START.md) - चरण-दर-चरण पेयरिंग और सेटअप गाइड
 - [Wear OS सेटअप](WEAR_OS_SETUP.md) - मॉड्यूल आर्किटेक्चर और कंपेनियन ब्रिज कॉन्फ़िगरेशन
-- [Features में Wear OS सेक्शन](FEATURES.md#16-settings--navigation)
+- [Features में Wear OS सेक्शन](FEATURES.md#6-a-companion-on-the-watch)
 
 ## बिल्ड निर्देश {#build-instructions}
 
@@ -447,7 +448,7 @@ Remove-Item install.ps1  # External: Maestro installer
 - **मीडिया**: ExoPlayer (Media3 1.2.1)
 - **इमेज लोडिंग**: कस्टम NetworkFileModelLoader के साथ Glide 5.0.9
 - **नेटवर्क प्रोटोकॉल**:
-  - SMB: BouncyCastle (transitive) के साथ SMBJ 0.12.1
+  - SMB: BouncyCastle (transitive) के साथ SMBJ 0.15.0
   - SFTP: JSch 0.2.26 (com.github.mwiede fork, बिल्ट-इन Ed25519)
   - FTP: Apache Commons Net 3.10.0
 - **क्लाउड**: Google Drive API, OneDrive (MSAL), OAuth 2.0 के साथ Dropbox API

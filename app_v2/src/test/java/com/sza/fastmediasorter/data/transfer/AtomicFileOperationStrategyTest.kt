@@ -9,10 +9,13 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 
 class AtomicFileOperationStrategyTest {
@@ -273,11 +276,30 @@ class AtomicFileOperationStrategyTest {
         assertEquals(0, classifier.classifyCallCount)
     }
 
+    @Test
+    fun `S5196 failed existence query refuses a copy without overwrite`() = runTest {
+        val refused = IOException("425 Can't open data connection")
+        val delegate = RecordingDelegate(existsAnswer = Result.failure(refused))
+        val strategy = AtomicFileOperationStrategy(delegate, FakeClassifier(forceNonPublic = true))
+
+        val result = strategy.copyFile(
+            source = sourceFile.absolutePath,
+            destination = "ftp://host/dir/file.bin",
+            overwrite = false,
+            progressCallback = progressCallback
+        )
+
+        assertSame(refused, result.exceptionOrNull())
+        assertNull("nothing may be written after a failed query", delegate.lastDestination)
+    }
+
     /**
      * S0231: records the destination passed to copyFile for assertion-driven tests.
      * Always succeeds; does not actually copy bytes.
      */
-    private class RecordingDelegate : FileOperationStrategy {
+    private class RecordingDelegate(
+        private val existsAnswer: Result<Boolean> = Result.success(false)
+    ) : FileOperationStrategy {
         var lastDestination: String? = null
 
         override suspend fun copyFile(
@@ -292,7 +314,7 @@ class AtomicFileOperationStrategyTest {
 
         override suspend fun moveFile(source: String, destination: String): Result<Unit> = Result.success(Unit)
         override suspend fun deleteFile(path: String): Result<Unit> = Result.success(Unit)
-        override suspend fun exists(path: String): Result<Boolean> = Result.success(false)
+        override suspend fun exists(path: String): Result<Boolean> = existsAnswer
         override suspend fun createDirectory(path: String): Result<Unit> = Result.success(Unit)
         override suspend fun createTextFile(
             parentPath: String,

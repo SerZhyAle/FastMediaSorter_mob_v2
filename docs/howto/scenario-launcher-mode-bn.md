@@ -3,11 +3,13 @@ layout: doc
 title: "অ্যাপটিকে আপনার হোম স্ক্রিন হিসেবে ব্যবহার করুন - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-launcher-mode-bn.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="bn" dir="ltr" markdown="1">
 
-# 🖥️ অ্যাপটিকে আপনার হোম স্ক্রিন হিসেবে ব্যবহার করুন
+<a id="️-অ্যাপটিকে-আপনার-হোম-স্ক্রিন-হিসেবে-ব্যবহার-করুন"></a>
+
+# অ্যাপটিকে আপনার হোম স্ক্রিন হিসেবে ব্যবহার করুন
 
 > **স্তর:** শিক্ষানবিস &bull; **ফ্লেভার:** Standard / noLegal
 

@@ -33,7 +33,9 @@ Write-Host "Running gradlew clean --no-build-cache..." -ForegroundColor Gray
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Gradle clean failed with exit code $LASTEXITCODE" -ForegroundColor Red
-    exit $LASTEXITCODE
+    # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+    if ($LASTEXITCODE -eq 1) { exit 1 }
+    exit 2
 }
 
 Write-Host "Gradle cache cleanup completed." -ForegroundColor Green

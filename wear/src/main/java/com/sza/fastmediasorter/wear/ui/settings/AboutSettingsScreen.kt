@@ -20,6 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.foundation.lazy.ScalingLazyListState
 import androidx.wear.compose.material.Chip
 import androidx.wear.compose.material.ChipDefaults
@@ -69,6 +70,7 @@ fun AboutSettingsScreen(
                     textAlign = TextAlign.Center
                 )
             }
+            item { AboutLine(stringResource(R.string.about_app_description)) }
             item {
                 Text(
                     text = stringResource(R.string.version, uiState.appVersion),
@@ -88,9 +90,8 @@ fun AboutSettingsScreen(
                     style = MaterialTheme.typography.caption1
                 )
             }
-            if (WearFaceLinks.isAvailableOn(Build.VERSION.SDK_INT)) {
-                item { WatchFaceRow() }
-            }
+            aboutCreditItems()
+            aboutCompanionItems(installViewModel.isPlayInstall)
             // S3362: the two rows after Web Portal end on the paired phone - one hands it an address,
             // the other a log file - and both travel the content-transfer path. Web Portal goes with
             // them: a watch rarely has a browser, and its only fallback hint names "Open on phone".
@@ -122,6 +123,64 @@ fun AboutSettingsScreen(
             }
         }
     }
+}
+
+/**
+ * S4948: the author credit, the product page and the help address, above every link row (ABOUT-PAGE rule 3).
+ *
+ * Text only: the addresses stay readable on a watch with no browser, and nothing is contacted (rules 4 and 6).
+ */
+private fun ScalingLazyListScope.aboutCreditItems() {
+    item {
+        AboutLine(
+            text = stringResource(R.string.about_author_line, WearPortalLinks.AUTHOR_NAME),
+            modifier = Modifier.testTag(WearTestTags.WEAR_ABOUT_AUTHOR)
+        )
+    }
+    item { AboutLine(WearPortalLinks.AUTHOR_SITE_URL) }
+    item { AboutLine(stringResource(R.string.about_official_site) + "\n" + WearPortalLinks.PRODUCT_SITE_URL) }
+    item { AboutLine(stringResource(R.string.about_help) + "\n" + WearPortalLinks.watchHelpUrl()) }
+}
+
+/**
+ * S4949: names the phone app and the watch face, each with its address (ABOUT-PAGE rule 7), and then
+ * offers the face's store row where the watch can install it.
+ *
+ * The two mentions show on every watch: unlike [WatchFaceRow] they are no store action, so the face
+ * line stays below the face's minimum Android version too. Text only, as in [aboutCreditItems].
+ */
+private fun ScalingLazyListScope.aboutCompanionItems(fromPlay: Boolean) {
+    item {
+        AboutLine(
+            text = stringResource(R.string.about_phone_app_mention) + "\n" +
+                WearPortalLinks.phoneAppAboutUrl(fromPlay),
+            modifier = Modifier.testTag(WearTestTags.WEAR_ABOUT_PHONE_APP_MENTION)
+        )
+    }
+    item {
+        AboutLine(
+            text = stringResource(R.string.about_watch_face_mention) + "\n" +
+                WearPortalLinks.watchFaceAboutUrl(fromPlay),
+            modifier = Modifier.testTag(WearTestTags.WEAR_ABOUT_WATCH_FACE_MENTION)
+        )
+    }
+    if (WearFaceLinks.isAvailableOn(Build.VERSION.SDK_INT)) {
+        item { WatchFaceRow() }
+    }
+}
+
+/** One centred caption line of the About list. */
+@Composable
+private fun AboutLine(
+    text: String,
+    modifier: Modifier = Modifier
+) {
+    Text(
+        text = text,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+        textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.caption1
+    )
 }
 
 /** S4011: opens the phone app's store page on the phone and says under itself what happened. */

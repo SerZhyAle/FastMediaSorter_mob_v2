@@ -7,6 +7,7 @@ import android.os.Environment
 import androidx.core.content.FileProvider
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationCategory
 import com.sza.fastmediasorter.data.transfer.local.MediaStoreLocalDestinationWriter
+import com.sza.fastmediasorter.domain.files.copyUnderFreeName
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.SaveFallbackReason
 import com.sza.fastmediasorter.domain.stats.CaptureKind
@@ -98,15 +99,16 @@ class SaveScreenshotUseCase @Inject constructor(
         fileName: String,
         resource: MediaResource
     ): SaveResult {
-        val operation = FileOperation.Copy(
-            sources = listOf(tempFile),
-            destination = File(resource.path),
-            overwrite = true
-        )
-        return when (val result = fileOperationUseCase.execute(operation)) {
-            is FileOperationResult.Success ->
+        // CAPTURE-OUTPUT rules 5-6: a name the destination folder already holds is never replaced.
+        val copy = fileOperationUseCase.copyUnderFreeName(tempFile, File(resource.path), fileName)
+        // The copy renames its source to each attempted name, so the scratch file may have moved.
+        copy.file.delete()
+        return when (val result = copy.result) {
+            is FileOperationResult.Success -> if (!copy.isCopied) {
+                SaveResult.Failure(IOException("No free name in ${resource.name} for $fileName"))
+            } else {
                 SaveResult.Success(
-                    fileName = fileName,
+                    fileName = copy.file.name,
                     destinationLabel = resource.name,
                     // Null when the destination path lies outside FileProvider scope (e.g. a network
                     // resource); post-capture actions then degrade to the silent save already done.
@@ -114,10 +116,11 @@ class SaveScreenshotUseCase @Inject constructor(
                         FileProvider.getUriForFile(
                             context,
                             "${context.packageName}.fileprovider",
-                            File(resource.path, fileName)
+                            File(resource.path, copy.file.name)
                         )
                     }.getOrNull()
                 )
+            }
             is FileOperationResult.Failure ->
                 SaveResult.Failure(IOException(result.error))
             is FileOperationResult.PartialSuccess ->

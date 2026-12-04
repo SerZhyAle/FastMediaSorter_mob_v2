@@ -31,12 +31,12 @@ class LauncherDimStatusContentProvider @Inject constructor(
     private val connectivitySource: ConnectivityDimStatusSource,
 ) : DimStatusContentProvider {
 
-    private fun batteryFlow(): Flow<Pair<Int, Boolean>> = flow {
+    private fun batteryFlow(): Flow<Pair<Int?, Boolean>> = flow {
         while (currentCoroutineContext().isActive) {
             val battery = getBatteryStatusUseCase.read()
             val percent = when (val p = battery.percent) {
                 is MetricValue.Known -> p.value
-                else -> DEFAULT_BATTERY_PERCENT
+                MetricValue.Unknown -> null
             }
             emit(Pair(percent, battery.isCharging))
             delay(BATTERY_POLL_INTERVAL_MS)
@@ -89,7 +89,6 @@ class LauncherDimStatusContentProvider @Inject constructor(
     }
 
     companion object {
-        private const val DEFAULT_BATTERY_PERCENT = 100
         private const val BATTERY_POLL_INTERVAL_MS = 15_000L
     }
 }

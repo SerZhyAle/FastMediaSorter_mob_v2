@@ -9,7 +9,7 @@
     { "id": "board", "viewId": "gameBoardContainer", "labelKey": "game_board_content_description" },
     { "id": "arrows", "viewId": "layoutGameControls" },
     { "id": "skip", "viewId": "btnGameSkip", "labelKey": "game_skip_turn" },
-    { "id": "reset", "viewId": "btnGameReset", "labelKey": "game_reset" },
+    { "id": "reset", "viewId": "btnGameReset", "labelKey": "game_new_game" },
     { "id": "restart-level", "viewId": "btnGameRestartLevel", "labelKey": "game_restart_level" },
     { "id": "mode", "viewId": "btnGameMode", "labelKey": "game_mode_picker_title" },
     { "id": "help", "viewId": "btnGameHelp", "labelKey": "game_how_to_play" }
@@ -31,7 +31,7 @@
         "Push gray walls into free cells to clear a path. If an enemy ends up on your cell or next to it, the level is lost.",
         "Next turn (7) skips your step while the enemies still move, for the moments when standing still is safer than moving.",
         "Reaching the exit gives +1000 and the next level starts by itself after a second, or at once with Next level (8). Level (2), Score (3) and Turns (4) keep count above the board.",
-        "If a level goes wrong, Restart level (9) starts it again on a fresh board for 500 points; Reset (8) throws the whole game away and starts from level 1. Mode (10) changes how the board looks."
+        "If a level goes wrong, Restart level (9) starts it again on a fresh board for 500 points; New game (8) throws the whole game away and starts from level 1. Mode (10) changes how the board looks."
       ],
       "groups": [
         { "title": "Top bar and counters", "elements": ["back", "level", "score", "turns"] },
@@ -65,8 +65,8 @@
         },
         "reset": {
           "summary": "Starts the next step of the game: a new game, the next level, or a restart after a defeat.",
-          "details": "Its label follows the situation. While you are playing it reads Reset and starts a brand new game from level 1, with score and turns at zero, without asking. After you reach the exit it reads Next level and moves on to the next board. After you were caught it reads Restart level and tries the same level again on a fresh board.",
-          "undo": "Reset throws away the level, score and turns of the running game, and there is no way back to them - only a new game from level 1. Restart level after a defeat costs 500 points.",
+          "details": "Its label follows the situation. While you are playing it reads New game and begins again from level 1, with score and turns at zero, without asking. After you reach the exit it reads Next level and moves on to the next board. After you were caught it reads Restart level and tries the same level again on a fresh board.",
+          "undo": "New game throws away the level, score and turns of the running game, and there is no way back to them - it only begins again from level 1. Restart level after a defeat costs 500 points.",
           "shortcut": "Enter / Space / D-pad center"
         },
         "restart-level": {
@@ -105,7 +105,7 @@
         "Толкайте серые стены в свободные клетки, чтобы расчистить путь. Если враг оказывается на вашей клетке или рядом с ней, уровень проигран.",
         "«Следующий ход» (7) пропускает ваш шаг, а враги всё равно ходят: так делают, когда стоять на месте безопаснее, чем идти.",
         "Выход приносит +1000, и следующий уровень начинается сам через секунду или сразу по «Следующий уровень» (8). «Уровень» (2), «Счёт» (3) и «Ходы» (4) ведут учёт над полем.",
-        "Если уровень не удался, «Начать уровень заново» (9) запускает его снова на новом поле за 500 очков, а «Сбросить» (8) отбрасывает всю игру и начинает с уровня 1. «Режим игры» (10) меняет внешний вид поля."
+        "Если уровень не удался, «Начать уровень заново» (9) запускает его снова на новом поле за 500 очков, а «Новая игра» (8) отбрасывает всю игру и начинает с уровня 1. «Режим игры» (10) меняет внешний вид поля."
       ],
       "groups": [
         { "title": "Верхняя строка и счётчики", "elements": ["back", "level", "score", "turns"] },
@@ -139,8 +139,8 @@
         },
         "reset": {
           "summary": "Запускает следующий шаг игры: новую игру, следующий уровень или повтор после поражения.",
-          "details": "Надпись зависит от ситуации. Пока вы играете, написано «Сбросить», и кнопка начинает совсем новую игру с уровня 1, с нулевыми счётом и ходами, не спрашивая. После выхода написано «Следующий уровень», и кнопка переходит на следующее поле. Если вас поймали, написано «Начать уровень заново», и кнопка пробует тот же уровень ещё раз на новом поле.",
-          "undo": "«Сбросить» выбрасывает уровень, счёт и ходы идущей игры, и вернуть их нельзя - только начать новую игру с уровня 1. «Начать уровень заново» после поражения стоит 500 очков.",
+          "details": "Надпись зависит от ситуации. Пока вы играете, написано «Новая игра», и кнопка начинает совсем новую игру с уровня 1, с нулевыми счётом и ходами, не спрашивая. После выхода написано «Следующий уровень», и кнопка переходит на следующее поле. Если вас поймали, написано «Начать уровень заново», и кнопка пробует тот же уровень ещё раз на новом поле.",
+          "undo": "«Новая игра» выбрасывает уровень, счёт и ходы идущей игры, и вернуть их нельзя - только начать новую игру с уровня 1. «Начать уровень заново» после поражения стоит 500 очков.",
           "shortcut": "Enter / Space / D-pad center"
         },
         "restart-level": {
@@ -179,7 +179,7 @@
         "Штовхайте сірі стіни у вільні клітинки, щоб розчистити шлях. Якщо ворог опиняється на вашій клітинці або поруч, рівень програно.",
         "«Наступний хід» (7) пропускає ваш крок, а вороги все одно ходять: так роблять, коли стояти на місці безпечніше, ніж іти.",
         "Вихід приносить +1000, і наступний рівень починається сам за секунду або одразу за «Наступний рівень» (8). «Рівень» (2), «Рахунок» (3) і «Ходи» (4) ведуть облік над полем.",
-        "Якщо рівень не вдався, «Почати рівень заново» (9) запускає його знову на новому полі за 500 очок, а «Скинути» (8) відкидає всю гру й починає з рівня 1. «Режим гри» (10) змінює вигляд поля."
+        "Якщо рівень не вдався, «Почати рівень заново» (9) запускає його знову на новому полі за 500 очок, а «Нова гра» (8) відкидає всю гру й починає з рівня 1. «Режим гри» (10) змінює вигляд поля."
       ],
       "groups": [
         { "title": "Верхній рядок і лічильники", "elements": ["back", "level", "score", "turns"] },
@@ -213,8 +213,8 @@
         },
         "reset": {
           "summary": "Запускає наступний крок гри: нову гру, наступний рівень або повтор після поразки.",
-          "details": "Напис залежить від ситуації. Поки ви граєте, написано «Скинути», і кнопка починає зовсім нову гру з рівня 1, з нульовими рахунком і ходами, не питаючи. Після виходу написано «Наступний рівень», і кнопка переходить на наступне поле. Якщо вас спіймали, написано «Почати рівень заново», і кнопка пробує той самий рівень ще раз на новому полі.",
-          "undo": "«Скинути» викидає рівень, рахунок і ходи гри, що триває, і повернути їх не можна - лише почати нову гру з рівня 1. «Почати рівень заново» після поразки коштує 500 очок.",
+          "details": "Напис залежить від ситуації. Поки ви граєте, написано «Нова гра», і кнопка починає зовсім нову гру з рівня 1, з нульовими рахунком і ходами, не питаючи. Після виходу написано «Наступний рівень», і кнопка переходить на наступне поле. Якщо вас спіймали, написано «Почати рівень заново», і кнопка пробує той самий рівень ще раз на новому полі.",
+          "undo": "«Нова гра» викидає рівень, рахунок і ходи гри, що триває, і повернути їх не можна - лише почати нову гру з рівня 1. «Почати рівень заново» після поразки коштує 500 очок.",
           "shortcut": "Enter / Space / D-pad center"
         },
         "restart-level": {

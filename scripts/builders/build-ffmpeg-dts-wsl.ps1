@@ -5,8 +5,8 @@
 .NOTES
     Exit codes:
       0  the AAR was built, or the build script succeeded.
-      1  WSL2 is unavailable, or Phase 1 setup has not been run.
-      *  any other code is the WSL build script's own, forwarded unchanged.
+      1  WSL2 is unavailable, Phase 1 setup has not been run, or the WSL build script failed with 1.
+      2  could not verify: wsl or the build script ended with any other non-zero code.
 #>
 
 # build-ffmpeg-dts-wsl.ps1
@@ -113,5 +113,7 @@ else {
     Write-Host "         - Run Phase 1 setup: temp\wsl2-phase1-setup.sh"
     Write-Host "         - Check NDK path in build-ffmpeg-dts.sh (ANDROID_NDK var)"
     Write-Host "         - Check disk space: wsl df -h /"
-    exit $exitCode
+    # CHECK-VERDICT 2.15: wsl 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+    if ($exitCode -eq 1) { exit 1 }
+    exit 2
 }

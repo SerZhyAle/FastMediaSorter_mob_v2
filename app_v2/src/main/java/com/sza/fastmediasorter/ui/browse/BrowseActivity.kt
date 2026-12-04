@@ -26,6 +26,7 @@ import com.sza.fastmediasorter.core.memory.MemoryCheckpoint
 import com.sza.fastmediasorter.core.memory.MemoryProbe
 import com.sza.fastmediasorter.core.memory.MemoryProfileCoordinator
 import com.sza.fastmediasorter.core.memory.MemoryScenario
+import com.sza.fastmediasorter.core.security.SourcePinProofHost
 import com.sza.fastmediasorter.core.storage.RestrictedTreeTargetPolicy
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.core.util.AnimationPolicy
@@ -62,6 +63,7 @@ import com.sza.fastmediasorter.ui.browse.managers.BrowseUiHooks
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferCoordinator
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationaleShort
 import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
+import com.sza.fastmediasorter.ui.main.helpers.SourcePinPromptManager
 import com.sza.fastmediasorter.utils.UserActionLogger
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.Lazy
@@ -74,7 +76,7 @@ import javax.inject.Inject
 import kotlin.LazyThreadSafetyMode
 
 @AndroidEntryPoint
-class BrowseActivity : BaseActivity<ActivityBrowseBinding>() {
+class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost {
 
     private val viewModel: BrowseViewModel by viewModels()
     private lateinit var passwordManager: ResourcePasswordManager
@@ -315,15 +317,16 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>() {
             onVideoCaptured = { fileName -> onVideoCaptured(fileName) },
             onUploadFile = { tempFile, name, resource ->
                 val sourceUri = Uri.fromFile(tempFile)
-                val destUri = Uri.parse(resource.path.trimEnd('/') + '/' + Uri.encode(name))
+                // The strategies read Uri.toString() undecoded, so the name goes in raw.
+                val destUri = Uri.parse(resource.path.trimEnd('/') + '/' + name)
                 when (resource.type) {
-                    ResourceType.FTP -> localToFtpStrategy.copy(sourceUri, destUri, true, null, null)
-                    ResourceType.SMB -> localToSmbStrategy.copy(sourceUri, destUri, true, null, null)
-                    ResourceType.SFTP -> localToSftpStrategy.copy(sourceUri, destUri, true, null, null)
+                    ResourceType.FTP -> localToFtpStrategy.copy(sourceUri, destUri, false, null, null)
+                    ResourceType.SMB -> localToSmbStrategy.copy(sourceUri, destUri, false, null, null)
+                    ResourceType.SFTP -> localToSftpStrategy.copy(sourceUri, destUri, false, null, null)
                     ResourceType.CLOUD -> cloudOperationStrategyProvider().copyFile(
                         tempFile.absolutePath,
                         resource.path.trimEnd('/') + '/' + name,
-                        true, null
+                        false, null
                     ).isSuccess
                     else -> false
                 }
@@ -354,15 +357,16 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>() {
             },
             onUploadFile = { tempFile, name, resource ->
                 val sourceUri = Uri.fromFile(tempFile)
-                val destUri = Uri.parse(resource.path.trimEnd('/') + '/' + Uri.encode(name))
+                // The strategies read Uri.toString() undecoded, so the name goes in raw.
+                val destUri = Uri.parse(resource.path.trimEnd('/') + '/' + name)
                 when (resource.type) {
-                    ResourceType.FTP -> localToFtpStrategy.copy(sourceUri, destUri, true, null, null)
-                    ResourceType.SMB -> localToSmbStrategy.copy(sourceUri, destUri, true, null, null)
-                    ResourceType.SFTP -> localToSftpStrategy.copy(sourceUri, destUri, true, null, null)
+                    ResourceType.FTP -> localToFtpStrategy.copy(sourceUri, destUri, false, null, null)
+                    ResourceType.SMB -> localToSmbStrategy.copy(sourceUri, destUri, false, null, null)
+                    ResourceType.SFTP -> localToSftpStrategy.copy(sourceUri, destUri, false, null, null)
                     ResourceType.CLOUD -> cloudOperationStrategyProvider().copyFile(
                         tempFile.absolutePath,
                         resource.path.trimEnd('/') + '/' + name,
-                        true, null
+                        false, null
                     ).isSuccess
                     else -> false
                 }
@@ -376,9 +380,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>() {
         memoryProbe.record(MemoryCheckpoint.BROWSE_OPENED)
     }
 
-    override fun getViewBinding(): ActivityBrowseBinding {
-        return ActivityBrowseBinding.inflate(layoutInflater)
-    }
+    override fun getViewBinding(): ActivityBrowseBinding = ActivityBrowseBinding.inflate(layoutInflater)
 
     // S1398 §6.2: the S1227 text strip already reports a backgrounded transfer here, with the
     // percent in figures and a tap that brings the dialog back, so the hairline bar would be a
@@ -387,10 +389,8 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>() {
 
     // S0230 Phase 02 - TV initial focus on the file list so the first D-pad press lands on a row.
     // S0289: when list is empty, fall back to btnBack so D-pad has a visible target.
-    override fun getInitialFocusView(): android.view.View {
-        val state = viewModel.state.value
-        return if (state.mediaFiles.isNotEmpty()) binding.rvMediaFiles else binding.btnBack
-    }
+    override fun getInitialFocusView(): android.view.View =
+        if (viewModel.state.value.mediaFiles.isNotEmpty()) binding.rvMediaFiles else binding.btnBack
 
     /** S0289 Phase 08: route mouse wheel through the shared activity helper. */
     override fun getMouseScrollTargetView(): android.view.View? = binding.rvMediaFiles
@@ -540,7 +540,11 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>() {
         }
     }
 
+    override fun sourcePinProofFor(resourceId: Long): String? =
+        viewModel.sourcePinSession.sourcePinProofFor(resourceId)
+
     override fun observeData() {
+        SourcePinPromptManager(this, viewModel.sourcePinSession).attach()
         if (mediaCapabilities.supportsMicRecording) {
             collectOnLifecycle(viewModel.settings.map { it.micRecordingEnabled }.distinctUntilChanged()) { showMic ->
                 binding.btnMicRecord?.isVisible = showMic

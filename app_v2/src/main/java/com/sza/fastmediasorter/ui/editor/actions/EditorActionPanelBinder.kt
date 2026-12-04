@@ -7,7 +7,6 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.ui.editor.dirty.DirtyToolbarTinter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
-import timber.log.Timber
 
 /**
  * S0189 (Phase 09): default [EditorActionPanel] implementation.
@@ -44,7 +43,6 @@ class EditorActionPanelBinder(
     override fun setup(callbacks: EditorActionCallbacks) {
         this.callbacks = callbacks
         buttons.save.setOnClickListener {
-            Timber.d("S4864: editor toolbar save tapped")
             callbacks.onSave()
         }
         buttons.saveClose.setOnClickListener { callbacks.onSaveAndClose() }

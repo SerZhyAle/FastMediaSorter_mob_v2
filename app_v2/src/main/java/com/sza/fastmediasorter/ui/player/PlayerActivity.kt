@@ -27,6 +27,8 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
 import com.sza.fastmediasorter.core.input.GamepadInputManager
 import com.sza.fastmediasorter.core.network.NetworkStateMonitor
+import com.sza.fastmediasorter.core.security.SourcePinProofHost
+import com.sza.fastmediasorter.core.security.SourcePinProofs
 import com.sza.fastmediasorter.core.storage.RestrictedTreeTargetPolicy
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.core.ui.SelfManagedScreenOrientation
@@ -47,6 +49,7 @@ import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.domain.repository.ResumeStateRepository
 import com.sza.fastmediasorter.ui.common.input.PhysicalKeyboardDetector
+import com.sza.fastmediasorter.ui.main.helpers.SourcePinPromptManager
 import com.sza.fastmediasorter.ui.player.contracts.PlayerActionHost
 import com.sza.fastmediasorter.ui.player.contracts.PlayerHostCapabilities
 import com.sza.fastmediasorter.ui.player.contracts.VideoPlayerHandle
@@ -551,6 +554,7 @@ class PlayerActivity :
             ?: intent.getStringExtra(EXTRA_WINDOW_ID)
             ?: ResumeStateRepository.WINDOW_ID_MAIN
         super.onCreate(savedInstanceState)
+        SourcePinPromptManager(this, viewModel.sourcePinSession).attach()
         broadcastEnd.bind(this)
         lifecycleManager = com.sza.fastmediasorter.ui.player.helpers.PlayerLifecycleManager(
             activity = this,
@@ -823,8 +827,7 @@ class PlayerActivity :
             showCommandPanel = showCommandPanel,
             isExplicitFullscreenMode = isExplicitFullscreenMode,
             settings = currentSettings,
-            isDocumentFullscreen = _pdfViewerManager?.isInFullscreenMode() == true ||
-                _epubViewerManager?.isInFullscreenMode() == true,
+            isDocumentFullscreen = _pdfViewerManager?.isInFullscreenMode() == true,
             isMediaSlideshow = viewModel.state.value.isPhotoSlideshowActive,
             isAudioSlideshowPhotoMode = audioSlideshowPhotoModeManager.isActive,
             topCommandPanel = binding.topCommandPanel
@@ -953,8 +956,6 @@ class PlayerActivity :
     internal fun syncDrawOverlayCurrentFile() = playerDrawingSaveHelper.syncDrawOverlayCurrentFile()
 
     internal fun setupDrawOverlayActionCallbacks() = playerDrawingSaveHelper.setupDrawOverlayActionCallbacks()
-
-    internal fun setupDrawOverlayInPlaceSaveCallback() = playerDrawingSaveHelper.setupDrawOverlayInPlaceSaveCallback()
 
     internal fun setupDrawOverlaySaveCallback() = playerDrawingSaveHelper.setupDrawOverlaySaveCallback()
 
@@ -1179,6 +1180,9 @@ class PlayerActivity :
             altEngineFallbackManager.release()
         }
         lifecycleManager.onDestroy()
+        // Exits that bypass the finish funnel (direct finish, PiP close, system) still apply the
+        // cleanup mode; ASK keeps the copy because no screen is left to ask on.
+        if (isFinishing) viewModel.requestCleanupIfNeeded(allowPrompt = false)
         super.onDestroy()
     }
 
@@ -1501,6 +1505,9 @@ class PlayerActivity :
                 detectedStereoMode?.let { putExtra(EXTRA_DETECTED_STEREO_MODE, it.name) }
                 windowId?.let { putExtra(EXTRA_WINDOW_ID, it) }
                 if (enterFullscreen) putExtra(EXTRA_ENTER_FULLSCREEN, true)
+                // A screen already let into this source vouches for it, so the PIN is asked once per session.
+                (context as? SourcePinProofHost)?.sourcePinProofFor(resourceId)
+                    ?.let { putExtra(SourcePinProofs.EXTRA_PROOF, it) }
             }
         }
 

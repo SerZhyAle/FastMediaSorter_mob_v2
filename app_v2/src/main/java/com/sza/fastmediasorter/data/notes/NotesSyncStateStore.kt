@@ -39,6 +39,7 @@ data class NotesSyncState(
     val entryIdentity: String?,
     val notesRevision: Long,
     val notes: Map<String, SyncedNote>,
+    val capacityRejectedDigests: Map<String, String> = emptyMap(),
 ) {
     companion object {
         val EMPTY = NotesSyncState(entryIdentity = null, notesRevision = 0L, notes = emptyMap())
@@ -92,6 +93,12 @@ class NotesSyncStateStore(private val file: File) {
             KEY_NOTES,
             JsonObject().apply { state.notes.forEach { (fileName, note) -> add(fileName, noteJson(note)) } },
         )
+        if (state.capacityRejectedDigests.isNotEmpty()) {
+            val rejected = JsonObject().apply {
+                state.capacityRejectedDigests.forEach { (fileName, digest) -> addProperty(fileName, digest) }
+            }
+            add(KEY_CAPACITY_REJECTED, rejected)
+        }
     }
 
     private fun noteJson(note: SyncedNote): JsonObject = JsonObject().apply {
@@ -114,8 +121,17 @@ class NotesSyncStateStore(private val file: File) {
             entryIdentity = json.get(KEY_ENTRY)?.takeUnless(JsonElement::isJsonNull)?.asString,
             notesRevision = json.get(KEY_NOTES_REVISION)?.asLong ?: 0L,
             notes = notes,
+            capacityRejectedDigests = capacityRejectedDigestsOf(json),
         )
     }
+
+    private fun capacityRejectedDigestsOf(json: JsonObject): Map<String, String> =
+        json.get(KEY_CAPACITY_REJECTED)?.takeIf(JsonElement::isJsonObject)?.asJsonObject
+            ?.entrySet().orEmpty()
+            .mapNotNull { (fileName, value) ->
+                if (value.isJsonPrimitive && value.asJsonPrimitive.isString) fileName to value.asString else null
+            }
+            .toMap()
 
     private fun noteOf(json: JsonObject): SyncedNote? = runCatching {
         SyncedNote(
@@ -137,6 +153,7 @@ class NotesSyncStateStore(private val file: File) {
         const val KEY_ENTRY = "entryIdentity"
         const val KEY_NOTES_REVISION = "notesRevision"
         const val KEY_NOTES = "notes"
+        const val KEY_CAPACITY_REJECTED = "capacityRejectedDigests"
         const val KEY_NOTE_ID = "noteId"
         const val KEY_REVISION = "revision"
         const val KEY_SHA256 = "syncedSha256"

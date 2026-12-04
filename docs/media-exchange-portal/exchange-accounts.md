@@ -1,11 +1,11 @@
 ---
 layout: doc
-title: "Accounts, invitations and passwords"
+title: "Media Exchange Server: Accounts, invitations and passwords"
 description: "How an account on an exchange server is created from an invitation, what you type at the first connection, how to give a folder to a guest or by a link with a password, and how to change a password, sign out or deal with a lost device."
 category: "Media exchange"
 permalink: /docs/media-exchange-portal/exchange-accounts.html
 ---
-<sub class="doc-stamp">26.11.23 11:22</sub>
+<sub class="doc-stamp">26.11.26 11:06</sub>
 
 # Accounts, invitations and passwords
 

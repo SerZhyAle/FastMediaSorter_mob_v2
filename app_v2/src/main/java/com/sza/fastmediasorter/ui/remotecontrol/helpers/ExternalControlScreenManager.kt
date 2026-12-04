@@ -36,7 +36,6 @@ import com.sza.fastmediasorter.utils.collectOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import java.util.concurrent.TimeUnit
 
 internal class ExternalControlScreenManager(
@@ -276,7 +275,6 @@ internal class ExternalControlScreenManager(
     }
 
     private fun setFullLog(full: Boolean) {
-        Timber.d("S4817: external control full log open=%b", full)
         fullLog = full
         logBack.isEnabled = full
         sections.btnExternalControlFullLog.isVisible = !full

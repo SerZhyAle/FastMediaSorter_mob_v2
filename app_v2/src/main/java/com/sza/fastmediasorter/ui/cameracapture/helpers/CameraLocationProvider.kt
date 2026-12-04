@@ -65,6 +65,10 @@ class CameraLocationProvider {
     /** Freshest cached fix, or null when the source is not warmed or no fix has arrived. */
     fun lastKnownLocation(): Location? = lastLocation
 
+    /** S5107: what a shot taken now gets, from the opt-in flag, the grant and the warmed fix. */
+    fun geotagFor(context: Context, optedIn: Boolean): PhotoGeotag =
+        PhotoGeotagWriter.resolve(optedIn, PermissionHelper.hasLocationPermission(context), lastKnownLocation())
+
     fun stop() {
         locationManager?.let { manager ->
             runCatching { manager.removeUpdates(listener) }

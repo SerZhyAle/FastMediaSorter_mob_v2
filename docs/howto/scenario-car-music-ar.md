@@ -3,11 +3,13 @@ layout: doc
 title: "مشغل الموسيقى في السيارة (وحدة رأس Android) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-car-music-ar.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="ar" dir="rtl" markdown="1">
 
-# 🚗 مشغل الموسيقى في السيارة (وحدة رأس Android)
+<a id="-مشغل-الموسيقى-في-السيارة-وحدة-رأس-android"></a>
+
+# مشغل الموسيقى في السيارة (وحدة رأس Android)
 
 > **المستوى:** مبتدئ &bull; **الوقت:** ~10 دقائق &bull; **الإصدار:** Standard وLegacy وVR وnoLegal (يشغّل Lite الصوت المحلي لكن بلا تشغيل في الخلفية وبلا بث؛ لا يحتوي Photos على صوت)
 

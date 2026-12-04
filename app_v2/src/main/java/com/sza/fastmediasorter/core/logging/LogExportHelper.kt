@@ -1,15 +1,11 @@
 package com.sza.fastmediasorter.core.logging
 
-import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.debug.StrictModeHelper
 import com.sza.fastmediasorter.core.security.PrivateDiagnosticValues
-import com.sza.fastmediasorter.util.queryIntentActivitiesCompat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,6 +14,7 @@ import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
+import java.io.IOException
 import java.io.OutputStream
 import java.io.RandomAccessFile
 import java.util.zip.ZipEntry
@@ -29,7 +26,6 @@ import java.util.zip.ZipOutputStream
 object LogExportHelper {
 
     sealed class ExportResult {
-        data object Success : ExportResult()
         data object SaveSuccess : ExportResult()
         data object NoLogs : ExportResult()
         data class Error(val message: String) : ExportResult()
@@ -42,34 +38,33 @@ object LogExportHelper {
     private const val ARCHIVE_TAIL_BYTES = 7 * MIB
     private const val REDACTED_COPY_PREFIX = "redacted_"
     private const val LINE_END = "\n"
-
-    /**
-     * Package all log files into a ZIP and share via Intent. The ZIP is built on [Dispatchers.IO];
-     * the chooser starts on the caller's context, so call it from Main.
-     */
-    suspend fun exportLogs(context: Context): ExportResult {
-        val zipFile = withContext(Dispatchers.IO) { buildLogsZip(context) } ?: return ExportResult.NoLogs
-        return shareZipFile(context, zipFile)
-    }
+    private const val UNREADABLE_MARKER = "\n[Diag] ENTRY UNREADABLE | the rest of this file could not be read\n"
 
     /**
      * Package all log files into the cache ZIP and return a shareable content:// URI, or null when
      * there are no logs or packaging failed. Performs disk I/O - call off the main thread.
      */
     fun buildLogsZipUri(context: Context, extraFiles: List<File> = emptyList()): Uri? {
-        val zipFile = buildLogsZip(context, extraFiles) ?: return null
-        return try {
-            FileProvider.getUriForFile(context, "${context.packageName}$AUTHORITY_SUFFIX", zipFile)
-        } catch (e: IllegalArgumentException) {
-            Timber.e(e, "LogExportHelper: failed to resolve FileProvider URI for log ZIP")
-            null
-        }
+        val archive = buildArchive(context, extraFiles) ?: return null
+        return shareableUri(context, archive.file)
     }
 
-    private fun buildLogsZip(
+    /** The content:// URI another app reads [file] through, or null when the provider does not cover it. */
+    fun shareableUri(context: Context, file: File): Uri? = try {
+        FileProvider.getUriForFile(context, "${context.packageName}$AUTHORITY_SUFFIX", file)
+    } catch (e: IllegalArgumentException) {
+        Timber.e(e, "LogExportHelper: failed to resolve FileProvider URI for log ZIP")
+        null
+    }
+
+    /**
+     * Package all log files into the cache ZIP and return it with its inventory, or null when there are no
+     * logs or packaging failed. Performs disk I/O - call off the main thread.
+     */
+    fun buildArchive(
         context: Context,
         extraFiles: List<File> = emptyList()
-    ): File? = StrictModeHelper.allowDiskIO {
+    ): LogArchive? = StrictModeHelper.allowDiskIO {
         try {
             // Extra files sit beside the phone's own set rather than replacing it, and an empty phone
             // log set no longer means an empty zip - a watch report is worth sending on its own.
@@ -85,10 +80,10 @@ object LogExportHelper {
             deleteStaleArchives(context.cacheDir)
             val cacheZip = File(context.cacheDir, DiagnosticArchive.fileName())
 
-            ZipOutputStream(FileOutputStream(cacheZip)).use { zos: ZipOutputStream ->
+            val entries = ZipOutputStream(FileOutputStream(cacheZip)).use { zos: ZipOutputStream ->
                 writeEntries(zos, logFiles, context)
             }
-            cacheZip
+            LogArchive(cacheZip, entries)
         } catch (e: Exception) {
             Timber.e(e, "LogExportHelper: failed to build ZIP")
             null
@@ -126,27 +121,51 @@ object LogExportHelper {
     }
 
     /** The environment summary leads the archive so a reader finds the build facts before any log line. */
-    private fun writeEntries(zos: ZipOutputStream, files: List<File>, context: Context) {
+    private fun writeEntries(zos: ZipOutputStream, files: List<File>, context: Context): List<LogArchiveEntry> {
+        val summary = DiagnosticArchive.environmentSummary(context).toByteArray(Charsets.UTF_8)
         zos.putNextEntry(ZipEntry(DiagnosticArchive.ENVIRONMENT_ENTRY))
-        zos.write(DiagnosticArchive.environmentSummary(context).toByteArray(Charsets.UTF_8))
+        zos.write(summary)
         zos.closeEntry()
-        files.filter { it.exists() }.forEach { file ->
-            zos.putNextEntry(ZipEntry(file.name))
-            writeRedacted(file, zos, context.cacheDir)
-            zos.closeEntry()
+        val environment = LogArchiveEntry(
+            DiagnosticArchive.ENVIRONMENT_ENTRY,
+            summary.size.toLong(),
+            LogEntryState.INCLUDED
+        )
+        return listOf(environment) + files.map { file -> writeEntry(zos, file, context.cacheDir) }
+    }
+
+    /**
+     * DIAGNOSTIC-REPORT 0.16 item 1: one file that cannot be read is named in the inventory instead of failing
+     * the whole archive, and a file that vanished between listing and packing is named instead of skipped.
+     * A read that breaks part-way leaves the bytes already packed and a marker after them.
+     */
+    private fun writeEntry(zos: ZipOutputStream, file: File, scratchDir: File): LogArchiveEntry {
+        val sourceBytes = file.length()
+        if (!file.isFile || !file.canRead()) {
+            Timber.w("LogExportHelper: %s is missing or unreadable, named in the inventory", file.name)
+            return LogArchiveEntry(file.name, sourceBytes, LogEntryState.UNREADABLE)
         }
+        zos.putNextEntry(ZipEntry(file.name))
+        val state = try {
+            if (writeRedacted(file, zos, scratchDir)) LogEntryState.TRUNCATED else LogEntryState.INCLUDED
+        } catch (e: IOException) {
+            Timber.w(e, "LogExportHelper: %s could not be read, packed up to the failure", file.name)
+            zos.write(UNREADABLE_MARKER.toByteArray(Charsets.UTF_8))
+            LogEntryState.UNREADABLE
+        }
+        zos.closeEntry()
+        return LogArchiveEntry(file.name, sourceBytes, state)
     }
 
     /**
      * DIAGNOSTIC-REPORT section 10 redacts the exchange account values again at export: a line written before
      * a value became known to [PrivateDiagnosticValues] still carries it. The redacted copy is cut by
      * [writeBounded] afterwards, because section 8 C puts redaction before truncation; with nothing
-     * registered the file is packed as it is.
+     * registered the file is packed as it is. Returns true when the entry was truncated.
      */
-    internal fun writeRedacted(file: File, out: OutputStream, scratchDir: File) {
+    internal fun writeRedacted(file: File, out: OutputStream, scratchDir: File): Boolean {
         if (PrivateDiagnosticValues.isEmpty) {
-            writeBounded(file, out)
-            return
+            return writeBounded(file, out)
         }
         val copy = File(scratchDir, REDACTED_COPY_PREFIX + file.name)
         try {
@@ -158,7 +177,7 @@ object LogExportHelper {
                     }
                 }
             }
-            writeBounded(copy, out)
+            return writeBounded(copy, out)
         } finally {
             copy.delete()
         }
@@ -167,7 +186,7 @@ object LogExportHelper {
     /**
      * DIAGNOSTIC-REPORT rule 4, archive size guard: a file above [ceilingBytes] is packed as its
      * head and tail around a `[Diag] LOG TRUNCATED` marker, so the startup context and the recent
-     * failure both survive while the entry stays bounded.
+     * failure both survive while the entry stays bounded. Returns true when the file was cut.
      */
     internal fun writeBounded(
         file: File,
@@ -175,11 +194,11 @@ object LogExportHelper {
         ceilingBytes: Long = ARCHIVE_FILE_CEILING_BYTES,
         headBytes: Long = ARCHIVE_HEAD_BYTES,
         tailBytes: Long = ARCHIVE_TAIL_BYTES
-    ) {
+    ): Boolean {
         val length = file.length()
         if (length <= ceilingBytes) {
             FileInputStream(file).use { fis -> fis.copyTo(out) }
-            return
+            return false
         }
         val dropped = length - headBytes - tailBytes
         RandomAccessFile(file, "r").use { raf ->
@@ -189,6 +208,7 @@ object LogExportHelper {
             out.write(marker.toByteArray(Charsets.UTF_8))
             copyRange(raf, length - tailBytes, tailBytes, out)
         }
+        return true
     }
 
     private fun copyRange(raf: RandomAccessFile, start: Long, count: Long, out: OutputStream) {
@@ -200,40 +220,6 @@ object LogExportHelper {
             if (read < 0) break
             out.write(buffer, 0, read)
             remaining -= read
-        }
-    }
-
-    private fun shareZipFile(context: Context, zipFile: File): ExportResult {
-        return try {
-            val uri: Uri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}$AUTHORITY_SUFFIX",
-                zipFile
-            )
-
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "application/zip"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.export_logs_subject))
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-
-            if (context.packageManager.queryIntentActivitiesCompat(intent, 0).isEmpty()) {
-                return ExportResult.Error(context.getString(R.string.export_logs_no_share_target))
-            }
-
-            val chooser = Intent.createChooser(intent, context.getString(R.string.title_export_logs_chooser))
-            if (context !is Activity) {
-                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(chooser)
-            ExportResult.Success
-        } catch (e: ActivityNotFoundException) {
-            Timber.w(e, "LogExportHelper: no app can handle log sharing")
-            ExportResult.Error(context.getString(R.string.export_logs_no_share_target))
-        } catch (e: Exception) {
-            Timber.e(e, "LogExportHelper: failed to share ZIP")
-            ExportResult.Error(context.getString(R.string.export_logs_failed))
         }
     }
 }

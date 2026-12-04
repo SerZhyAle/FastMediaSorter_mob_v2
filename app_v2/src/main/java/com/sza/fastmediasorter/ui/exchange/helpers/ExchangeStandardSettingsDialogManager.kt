@@ -53,6 +53,22 @@ class ExchangeStandardSettingsDialogManager(
         built.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
             performRead(entry, view, built)
         }
+        showDisclosure(entry, view)
+    }
+
+    // Item HB / EN: the text is chosen before the action, so it names what Save will do for this entry.
+    private fun showDisclosure(entry: DeviceExchangeAccountEntry, view: DialogExchangeStandardSettingsBinding) {
+        scope.launch {
+            val sealed = viewModel.standardSettingsSealed(entry)
+            view.textStandardSettingsDisclosure.setText(
+                if (sealed) {
+                    R.string.exchange_standard_settings_disclosure_sealed
+                } else {
+                    R.string.exchange_standard_settings_disclosure_plain
+                }
+            )
+            view.textStandardSettingsDisclosure.isVisible = true
+        }
     }
 
     private fun getSelectedGroups(view: DialogExchangeStandardSettingsBinding): Set<String> {
@@ -95,6 +111,7 @@ class ExchangeStandardSettingsDialogManager(
                     view.textStandardSettingsStatus.isVisible = true
                     view.textStandardSettingsStatus.text = refusalText(result.reason)
                 }
+                is ExchangeSettingsSaveResult.NotSent -> showStatus(view, messageText(result.message))
                 is ExchangeSettingsSaveResult.Error -> {
                     view.textStandardSettingsStatus.isVisible = true
                     view.textStandardSettingsStatus.text = result.cause.message
@@ -126,6 +143,7 @@ class ExchangeStandardSettingsDialogManager(
                     view.textStandardSettingsStatus.isVisible = true
                     view.textStandardSettingsStatus.text = refusalText(result.reason)
                 }
+                is ExchangeSettingsGetResult.Unreadable -> showStatus(view, messageText(result.message))
                 is ExchangeSettingsGetResult.Error -> {
                     view.textStandardSettingsStatus.isVisible = true
                     view.textStandardSettingsStatus.text = result.cause.message
@@ -135,8 +153,14 @@ class ExchangeStandardSettingsDialogManager(
     }
 
     // Item EO: the server's `message` is diagnostic English and never shown; the row of item EP is.
-    private fun refusalText(reason: String): String =
-        ExchangeMessageText.twoParts(activity, ExchangeMessage.ofSettings(reason))
+    private fun refusalText(reason: String): String = messageText(ExchangeMessage.ofSettings(reason))
+
+    private fun messageText(message: ExchangeMessage): String = ExchangeMessageText.twoParts(activity, message)
+
+    private fun showStatus(view: DialogExchangeStandardSettingsBinding, text: String) {
+        view.textStandardSettingsStatus.isVisible = true
+        view.textStandardSettingsStatus.text = text
+    }
 
     fun dismiss() {
         dialog?.dismiss()

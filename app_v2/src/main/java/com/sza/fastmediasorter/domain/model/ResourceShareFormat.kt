@@ -14,4 +14,7 @@ object ResourceShareFormat {
     const val ROOT_TAG = "media-resources"
     const val RESOURCE_TAG = "resource"
     const val ATTR_VERSION = "version"
+
+    /** "true" on a PIN-protected resource, so a file without the PIN still imports it locked. */
+    const val ATTR_PIN_REQUIRED = "pinRequired"
 }

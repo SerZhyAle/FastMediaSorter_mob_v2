@@ -2,19 +2,28 @@ package com.sza.fastmediasorter.ui.sos
 
 import android.content.Context
 import android.media.AudioManager
+import android.media.AudioTrack
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkConstructor
 import io.mockk.slot
+import io.mockk.unmockkAll
 import io.mockk.verify
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import android.media.AudioAttributes.Builder as AttributesBuilder
+import android.media.AudioFormat.Builder as FormatBuilder
+import android.media.AudioTrack.Builder as TrackBuilder
 
 /**
  * S3333: the alarm channel is the siren's volume, and the owner heard it below full.
  *
- * The audio track itself cannot be built in a JVM test, and does not need to be: [SosSoundGenerator]
- * raises the channel before it opens the track and restores it after releasing one, so the volume
- * contract is reachable through the public surface with the track half failing harmlessly.
+ * The audio track cannot be built in a JVM test, and mostly does not need to be: [SosSoundGenerator]
+ * raises the channel before it opens the track, so the raise is reachable through the public surface with
+ * the track half failing harmlessly. A failed open gives the channel back at once (S5141), so the restore
+ * that [SosSoundGenerator.stop] owns is reachable only through a stand-in track that does open.
  */
 class SosSoundGeneratorTest {
 
@@ -23,11 +32,16 @@ class SosSoundGeneratorTest {
         every { getSystemService(Context.AUDIO_SERVICE) } returns audioManager
     }
 
+    @After
+    fun tearDown() {
+        unmockkAll()
+    }
+
     @Test
     fun `raises the alarm channel to its maximum`() {
         givenChannel(max = 7, startingAt = 2)
 
-        SosSoundGenerator().start(context)
+        SosSoundGenerator(SosSignalClock()).start(context)
 
         verify { audioManager.setStreamVolume(AudioManager.STREAM_ALARM, 7, 0) }
     }
@@ -43,7 +57,7 @@ class SosSoundGeneratorTest {
             audioManager.adjustStreamVolume(AudioManager.STREAM_ALARM, AudioManager.ADJUST_RAISE, any())
         } answers { current = (current + 1).coerceAtMost(max) }
 
-        SosSoundGenerator().start(context)
+        SosSoundGenerator(SosSignalClock()).start(context)
 
         assertEquals(max, current)
     }
@@ -52,7 +66,7 @@ class SosSoundGeneratorTest {
     fun `stops stepping when the channel refuses to move`() {
         givenChannel(max = 5, startingAt = 1)
 
-        SosSoundGenerator().start(context)
+        SosSoundGenerator(SosSignalClock()).start(context)
 
         // Bounded by the channel maximum rather than looping while the value stays put.
         verify(atMost = 5) {
@@ -63,8 +77,10 @@ class SosSoundGeneratorTest {
     @Test
     fun `restores the volume the device had before the siren`() {
         givenChannel(max = 7, startingAt = 3)
-        val generator = SosSoundGenerator()
+        givenAlarmTrackOpens()
+        val generator = SosSoundGenerator(SosSignalClock())
         generator.start(context)
+        assertTrue(generator.isPlaying)
         val restored = slot<Int>()
         every {
             audioManager.setStreamVolume(AudioManager.STREAM_ALARM, capture(restored), any())
@@ -83,8 +99,8 @@ class SosSoundGeneratorTest {
         every { audioManager.setStreamVolume(AudioManager.STREAM_ALARM, any(), any()) } answers {
             current = secondArg()
         }
-        val generator = SosSoundGenerator()
-        // The track cannot open in a JVM test, so each start leaves the channel raised and no track held.
+        val generator = SosSoundGenerator(SosSignalClock())
+        // The track cannot open in a JVM test, so each start gives the channel back itself and holds no track.
         generator.start(context)
         generator.start(context)
 
@@ -96,5 +112,31 @@ class SosSoundGeneratorTest {
     private fun givenChannel(max: Int, startingAt: Int) {
         every { audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM) } returns max
         every { audioManager.getStreamVolume(AudioManager.STREAM_ALARM) } returns startingAt
+    }
+
+    /**
+     * The android.jar builders answer null on the JVM, so each step of the chain hands its own builder back
+     * and the last one a track that takes the whole cycle, loops and plays.
+     */
+    private fun givenAlarmTrackOpens() {
+        val track: AudioTrack = mockk(relaxed = true) {
+            every { state } returns AudioTrack.STATE_INITIALIZED
+            every { write(any<ShortArray>(), any(), any()) } answers { thirdArg() }
+            every { setLoopPoints(any(), any(), any()) } returns AudioTrack.SUCCESS
+            every { playState } returns AudioTrack.PLAYSTATE_PLAYING
+        }
+        mockkConstructor(AttributesBuilder::class, FormatBuilder::class, TrackBuilder::class)
+        every { anyConstructed<AttributesBuilder>().setUsage(any()) } answers { self as AttributesBuilder }
+        every { anyConstructed<AttributesBuilder>().setContentType(any()) } answers { self as AttributesBuilder }
+        every { anyConstructed<AttributesBuilder>().build() } returns mockk(relaxed = true)
+        every { anyConstructed<FormatBuilder>().setEncoding(any()) } answers { self as FormatBuilder }
+        every { anyConstructed<FormatBuilder>().setSampleRate(any()) } answers { self as FormatBuilder }
+        every { anyConstructed<FormatBuilder>().setChannelMask(any()) } answers { self as FormatBuilder }
+        every { anyConstructed<FormatBuilder>().build() } returns mockk(relaxed = true)
+        every { anyConstructed<TrackBuilder>().setAudioAttributes(any()) } answers { self as TrackBuilder }
+        every { anyConstructed<TrackBuilder>().setAudioFormat(any()) } answers { self as TrackBuilder }
+        every { anyConstructed<TrackBuilder>().setTransferMode(any()) } answers { self as TrackBuilder }
+        every { anyConstructed<TrackBuilder>().setBufferSizeInBytes(any()) } answers { self as TrackBuilder }
+        every { anyConstructed<TrackBuilder>().build() } returns track
     }
 }

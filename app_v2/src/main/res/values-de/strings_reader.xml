@@ -34,7 +34,6 @@
     <string name="epub_controls_hidden">Bedienelemente ausgeblendet. Nach oben wischen, um sie anzuzeigen.</string>
     <string name="epub_display_error">Diese EPUB-Datei konnte nicht angezeigt werden. Bitte versuchen Sie es erneut.</string>
     <string name="epub_e">EPUB (E)</string>
-    <string name="epub_exit_fullscreen">Vollbildmodus beendet</string>
     <string name="epub_file_not_found">Diese EPUB-Datei ist nicht mehr verfügbar.</string>
     <string name="epub_go_to_chapter_cancel">Abbrechen</string>
     <string name="epub_go_to_chapter_hint">Kapitelnummer (1-%1$d)</string>
@@ -83,4 +82,18 @@
     <string name="text_page_indicator_estimated">Seite %1$d / ~%2$d</string>
     <string name="text_size_limit">Beschränkung der Textdateigröße (interner Viewer)</string>
     <string name="text_t">Text (T)</string>
+    <string name="pdf_export_selected_to_jpg">Ausgewählte Seiten als JPG exportieren</string>
+    <string name="pdf_export_pages_hint">Seiten, zum Beispiel 1-3, 5</string>
+    <string name="pdf_export_pages_invalid">Gib Seitenzahlen von 1 bis %1$d ein, zum Beispiel 1-3, 5</string>
+    <string name="pdf_links_need_android_15">Links in PDF-Seiten lassen sich ab Android 15 öffnen</string>
+    <string name="search_options">Suchoptionen anpassen</string>
+    <string name="search_option_regex">Regulärer Ausdruck</string>
+    <string name="search_option_whole_word">Nur ganze Wörter</string>
+    <string name="search_option_invalid_regex">Ungültiges Muster</string>
+    <string name="text_file_binary_refused">Diese Datei sieht nach Binärdaten aus und wird deshalb nicht als Text geöffnet.</string>
+    <string name="text_encoding_guessed">Kodierung nicht erkannt. Die Datei wird als %1$s angezeigt.</string>
+    <string name="text_unreadable_bytes">Einige Zeichen lassen sich nicht als %1$s lesen und werden als Ersatzzeichen angezeigt.</string>
+    <string name="pdf_search_scanning_page">Seite %1$d..</string>
+    <string name="pdf_search_document_no_text">In diesem Dokument wurde kein Text gefunden</string>
+    <string name="text_note_save_success_remote">In %1$s gespeichert.</string>
 </resources>

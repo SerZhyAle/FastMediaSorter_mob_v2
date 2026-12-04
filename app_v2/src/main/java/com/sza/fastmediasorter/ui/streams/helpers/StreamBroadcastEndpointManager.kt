@@ -54,7 +54,7 @@ class StreamBroadcastEndpointManager @Inject constructor(
                 context.getString(R.string.stream_broadcast_trust_refused, playback.server),
                 Toast.LENGTH_LONG,
             ).show()
-            Playback.Unreachable ->
+            Playback.Unreachable, Playback.Ended ->
                 Toast.makeText(context, R.string.stream_broadcast_ended, Toast.LENGTH_LONG).show()
             // S4247: a row from a link to a broadcast that has not started waits instead of reading as ended.
             is Playback.NotStarted -> onWaiting()

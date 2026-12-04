@@ -36,7 +36,6 @@ class SettingsSearchAdapter(
                 R.string.settings_search_section_format,
                 binding.root.context.getString(settingsSearchSectionResId(item.sectionId))
             )
-            binding.descriptionText.text = item.keywords.joinToString(separator = ", ")
 
             binding.root.setOnClickListener {
                 onItemClicked(item)

@@ -3,11 +3,13 @@ layout: doc
 title: "হোম সিনেমা ও ভিআর স্ট্রিমিং - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-home-cinema-bn.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="bn" dir="ltr" markdown="1">
 
-# 🍿 হোম সিনেমা ও ভিআর স্ট্রিমিং
+<a id="-হোম-সিনেমা-ও-ভিআর-স্ট্রিমিং"></a>
+
+# হোম সিনেমা ও ভিআর স্ট্রিমিং
 
 > **স্তর:** শিক্ষানবিস &bull; **সময়:** ~১৫ মিনিট &bull; **ফ্লেভার:** Standard, Legacy, VR, noLegal (Lite-এ নেটওয়ার্ক সোর্স নেই, Photos-এ ভিডিও নেই)
 

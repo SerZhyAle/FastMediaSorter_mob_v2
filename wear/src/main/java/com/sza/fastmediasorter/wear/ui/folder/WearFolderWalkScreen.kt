@@ -44,6 +44,7 @@ import com.sza.fastmediasorter.wear.ui.common.WearScreenScaffold
 import com.sza.fastmediasorter.wear.ui.common.WearStateBlock
 import com.sza.fastmediasorter.wear.ui.common.WearStateKind
 import com.sza.fastmediasorter.wear.ui.common.rememberWearListState
+import com.sza.fastmediasorter.wear.ui.common.wearListRowWidth
 import com.sza.fastmediasorter.wear.util.GridColumnFit
 import timber.log.Timber
 
@@ -133,7 +134,7 @@ private fun FolderWalkList(
     onLoadMore: () -> Unit
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val columns = GridColumnFit.columnsFor(viewMode, maxWidth.value.toInt())
+        val columns = GridColumnFit.columnsFor(viewMode, wearListRowWidth(maxWidth).value.toInt())
         WearListColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState

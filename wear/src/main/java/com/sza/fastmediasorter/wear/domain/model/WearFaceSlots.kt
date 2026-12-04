@@ -1,12 +1,13 @@
 package com.sza.fastmediasorter.wear.domain.model
 
-/** S3558: the system values and screens a face slot can show besides the app's own content. */
+/** S3558 / S4944: the system values and screens a face slot can show besides the app's own content. */
 enum class WearFaceSystemItem {
     BATTERY,
     DATE,
     NEXT_ALARM,
     ALARMS,
-    TIMER
+    TIMER,
+    SCREEN_OFF
 }
 
 /**
@@ -75,14 +76,19 @@ data class WearFaceSlots(
     fun optionFor(slot: Int): WearFaceSlotOption = options.getOrNull(slot - 1) ?: WearFaceSlotOption.None
 
     companion object {
-        const val SLOT_COUNT = 4
+        const val SLOT_COUNT = 6
 
-        /** ADR-5: the face as it looked before the phone could choose - three app providers, slot 4 empty. */
+        /**
+         * ADR-5 / S4944: the six visible face slots - bottom three app providers, bottom outer-right
+         * and top-left empty, top-right screen off.
+         */
         val DEFAULT_OPTIONS: List<WearFaceSlotOption> = listOf(
             WearFaceSlotOption.AppData(WearComplicationKind.FAVOURITES_COUNT),
             WearFaceSlotOption.AppData(WearComplicationKind.LAST_RESOURCE),
             WearFaceSlotOption.AppData(WearComplicationKind.NOW_PLAYING),
-            WearFaceSlotOption.None
+            WearFaceSlotOption.None,
+            WearFaceSlotOption.None,
+            WearFaceSlotOption.System(WearFaceSystemItem.SCREEN_OFF)
         )
 
         val DEFAULT = WearFaceSlots(DEFAULT_OPTIONS, sentAt = 0L)

@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.24 15:18</sub>
+<sub class="doc-stamp">26.12.03 03:23</sub>
 
 # scripts/release - Operator Handbook
 
@@ -11,20 +11,21 @@ Operating procedures for FastMediaSorter releases on Google Play and GitHub Rele
 | Script | Purpose |
 |--------|---------|
 | `assert-sweep-verdicts.ps1` | Release-point read of the phone and watch pre-release verdicts - each must exist, pass and be newer than the source group it judged (S4249, S4498). |
+| `report-derived-port-drift.ps1` | `/spec-prerelease` step 0.11: what the products derived from this one have not carried, and their untriaged reverse-port notices; advisory (S5135, contract `PORT-LEDGER` rule 11). |
 | `release-campaign.ps1` | Open, mark, report and close a release campaign - the record and phase journal under `temp/metrics/` that every gate and sweep step writes its duration to (S4413). |
 | `run-ci-parity.ps1` | `/skill-release` Step 6b: runs locally the checks GitHub CI runs (whole-tree static gates, lint of both modules, lint-detector tests, both unit suites), every step even after a red, before the first push. |
 | `assert-ci-verdict.ps1` | `/skill-release` Step 7b: dispatches the release workflows on the pushed DEBUG head and reads GitHub CI's verdict - every run green and the Quality Gate present, or the release stops before the merge and the tag. |
 | `assert-fgs-types-vs-previous.ps1` | Release assessment check: the merged standard-release manifest's foreground-service types against the newest confirmed `fgs-types.json` snapshot, or the registry's standard rows until one exists; unconfirmed `fgs-types.pending.json` files are never a baseline (S4413, S4499). |
 | `assert-play-target-api-floor.ps1` | Release assessment check: the targetSdk of the phone app, the watch app and the watch face against the Play floors in `play-target-api-floors.json`, printed with the date they were read; stale floors are an advisory (S4668, contract `GOOGLE-PLAY` rule 8). |
-| `assert-required-features-vs-previous.ps1` | Pre-upload check: the required-feature set of a release bundle's universal APK against the previous release's; fails on a feature the previous release did not require, naming the implied-feature trigger (S4668, contract `GOOGLE-PLAY` rule 9). |
-| `confirm-fgs-snapshot.ps1` | Promote a release's `fgs-types.pending.json` to `fgs-types.json` once Play production carries its versionCode. `publish-play-release.ps1` calls it after a completed, not held production commit; run it by hand after held changes were sent (S4499). |
+| `assert-required-features-vs-previous.ps1` | Pre-upload check: a phone, watch app or watch face bundle must require no device feature its previous release did not (S4668, S4937, S4952, contract `GOOGLE-PLAY` rule 9). |
+| `confirm-fgs-snapshot.ps1` | Confirm a release's pending snapshots (FGS types, required features) of one artifact once Play production carries its versionCode (S4499, S4937, S4952). |
 | `apply-github-store-metadata.ps1` | Apply repo `description`, `topics`, `homepage` from `PLAN/S0214_github-store-publication/DECISIONS.md` to GitHub via REST. Idempotent. |
 | `publish-github-release.ps1` | Publish a stable release: discover prebuilt APKs, stage them with deterministic names, create a GitHub Release tag from `main`, attach release notes from `docs/WHATS_NEW.md`, upload both APKs as assets. |
 | `publish-play-release.ps1` | Plan an AAB release and stage the tracks and listing changes for one application. See [current client eligibility](#current-local-clients) before use. |
 | `measure-wear-change.ps1` | Read-only: the watch source change since the `wear:production` release - shipping and test files changed from the last commit before that release; `/skill-release-wear` Step 0 reads it to decide whether the watch goes (S4799, contract `GOOGLE-PLAY` rule 31). |
 | `read-play-tracks.ps1` | Read-only: what each Play track **holds** - versionName, versionCode and status for `production`, `wear:production`, `internal`, `beta`, `alpha`. Needs `.venv` and `.secrets/play-console-key.json`. A track's `completed` status is not proof the release is served or that it passed review - a rejected release keeps reporting `completed`. |
 | `refresh-play-publishing-state.ps1` | The only writer of the measured half of `docs/PLAY_PUBLISHING_STATE.md`: runs both readers and rewrites the two `s2272:measured:*` regions, touching nothing outside them. `-Check` makes it a non-writing staleness probe (exit 1 = out of date). The `Policy status` block stays the owner's - the API serves no policy surface, so the script only reports how old that transcription is. Run it at every release and at every Play verdict. |
-| `clear-play-track-release.ps1` | One-way write, gated by `-Confirm` (dry run without it): removes the draft releases of one named Play track. It refuses any track holding a non-draft release - Play's empty-release update leaves that record in place; the header has the measurements and the route that works. Read the result back with `read-play-tracks.ps1`. |
+| `clear-play-track-release.ps1` | One-way write, gated by `-Confirm` (dry run without it) and [the owner's go](#the-owners-go): removes the draft releases of one named Play track. It refuses any track holding a non-draft release - Play's empty-release update leaves that record in place; the header has the measurements and the route that works. Read the result back with `read-play-tracks.ps1`. |
 | `read-play-vitals.ps1` | Read-only: Android vitals from the Play Developer Reporting API (S2917) - user-perceived crash, ANR and low-memory-kill rates over 28 days by versionCode and device model, both February-2027 memory sets, the top grouped error issues with their console links and Google's own anomalies. A separate Google service from the publishing API: it needs enabling on the service account's Cloud project and a Play Console permission, and its exit 2 names whichever is missing. |
 | `watch-play-vitals.ps1` | The Play vitals watch (`.\a.ps1 pv`, S2917): read -> judge against Google's published bands -> rewrite block 4 of `docs/PLAY_PUBLISHING_STATE.md` and section 3.2 of `dev/PLAY_QUALITY_THRESHOLDS_2027.md` -> file one Draft ticket per red finding through the catalog CLI. No model takes part. `-Check` writes nothing (exit 1 = out of date); a failed read writes nothing. |
 | `register-play-vitals-task.ps1` | Register, remove or inspect the daily Windows scheduled task that runs the watch with no session open. Not registered by default; `-WhatIf` prints the definition. Logs and `last-exit.json` land in `temp/play-vitals/`. |
@@ -101,6 +102,7 @@ pwsh -NoProfile -File scripts/quality/assert-deobfuscation-retained.ps1
 | `-Status <status>` | Track release status. Default: `completed`. A live call commits both `completed` and `draft` edits. |
 | `-Batch <file>` | JSON plan for one application. List each track, its AAB, version and notes. Include `listingRoot` to stage the listing in the same edit. |
 | `-Preflight <file>` | Approved operation list and release evidence. Required before opening a publishing edit. |
+| `-Go <Sxxxx or file>` | Release ticket or plan file carrying [the owner's go](#the-owners-go). Required for a publication. |
 | `-WhatIf` | Resolve the local release inputs and exit before opening a Play edit. |
 
 ### `retain-deobfuscation.ps1`
@@ -123,6 +125,8 @@ pwsh -NoProfile -File scripts/quality/assert-deobfuscation-retained.ps1
 | `-Variant <name>` | Which variant to fetch. Default `standard`. |
 | `-List` | Print every retained release and exit. An empty archive is an answer, exit 0. |
 | `-Verify` | Read the payload back and recheck its SHA-256. Extracts nothing. |
+| `-Symbol <a,b>` | Print what each symbol Play names is in the shipped bundle's mapping. Extracts nothing. `NOT IN MAPPING` is an answer, exit 0. |
+| `-Bundle <aab>` | With `-Symbol`: read the mapping out of this `.aab`. Required for a payload stored from the build output, as for `wear`; the archive is refused there with exit 1. |
 | `-Destination <path>` | Extraction root. Default `temp/deobfuscation`. |
 
 ### `watch-play-vitals.ps1`
@@ -166,14 +170,22 @@ Until then the watch exits 2 with that instruction and writes nothing. Two value
 
 ## Google Play publishing procedure
 
-Apply the SZA canon's `CHANNEL_MATRIX` and `store-publish` Google Play reference, section 7, together with [GOOGLE-PLAY](../../docs/contracts/GOOGLE-PLAY.md), including amendment 0.4. The procedure applies per application id for Android phone, Wear OS and watch-face releases. Read section 7 from the canon checkout if the installed plugin predates it.
+Apply the SZA canon's `CHANNEL_MATRIX` and `store-publish` Google Play reference, section 7, together with [GOOGLE-PLAY](../../docs/contracts/GOOGLE-PLAY.md), including amendments 0.4 and 0.6. The procedure applies per application id for Android phone, Wear OS and watch-face releases. Read section 7 from the canon checkout if the installed plugin predates it.
 
-1. **Bind the release.** Record the owner's order, the pre-flight PASS for each artifact, signed AAB path, application id, upload signer, version code and name, localized notes, and the exact app and track. Apply the current target-API and required-feature checks. Confirm the service account can upload and commit for each app. Point `SZA_PLAY_SERVICE_ACCOUNT_JSON` at a key file outside all repositories for the shared probe and updated publishers.
+1. **Bind the release.** Record the owner's order as [the owner's go](#the-owners-go), the pre-flight PASS for each artifact, signed AAB path, application id, upload signer, version code and name, localized notes, and the exact app and track. Apply the current target-API and required-feature checks. Confirm the service account can upload and commit for each app. Point `SZA_PLAY_SERVICE_ACCOUNT_JSON` at a key file outside all repositories for the shared probe and updated publishers. For a FastMediaSorter publication that is the publisher key, `$HOME/.sza/secrets/play-publisher.json` (the copy of `.secrets/play-console-key.json` kept outside the repositories), set for the call: the user-level variable may name the read-only ledger key, which passes the upload and is refused with HTTP 403 at validate. A publisher refused with 403 prints the service account it used.
 2. **Confirm publisher eligibility.** The client must send `changesInReviewBehavior=ERROR_IF_IN_REVIEW` on both commit modes and stage all tracks and changed listing material for the intended same-app batch in one edit. Stop before the first publishing edit if it lacks either capability. [Current local clients](#current-local-clients).
 3. **Verify first-use prerequisites.** Find an accepted prior artifact for the exact app. Missing evidence stops API upload and commit. Google's edits guide describes a first APK in Console. First-AAB acceptance through the API remains unverified. Compare the merged release manifest to the prior release and confirm every required new foreground-service declaration is saved in App content before upload. An unavailable form stops the API write sequence. Close any active edit before a Console write. Use draft and held commits only after the first-use checks pass. A Console bootstrap or continuation needs a documented procedure and separate owner authorization for the exact upload, Console save, commit or review submission. [Edits guide](https://developers.google.com/android-publisher/edits), [FGS declarations](https://support.google.com/googleplay/android-developer/answer/13392821).
-4. **Serialize and select the batch.** Coordinate publishers, Console writes and readers that open edits by application id. Finish and delete track-discovery edits before opening the publishing edit. Review the pending items in Publishing overview and stop if they differ from the authorized batch. FMS phone and Wear share `com.sza.fastmediasorter`. Apply rules 28-31 to their separate release cadence. Any authorized joint batch for the same id uses one edit and one successful commit. The watch face has its own app id and review batch. [Play edit concurrency](https://developers.google.com/android-publisher/concurrency-considerations).
+4. **Serialize and select the batch.** Coordinate publishers, Console writes and readers that open edits by application id. Finish and delete track-discovery edits before opening the publishing edit. Review the pending items in Publishing overview and stop if they differ from the authorized batch. FMS phone and Wear share `com.sza.fastmediasorter`. A phone release that carries the watch sends the phone track, `wear:production` and the changed listing in one edit with one successful commit, never as submissions in a row (rules 28 and 31). A watch release between phone releases is its own submission, sent while the app is clear of review. The watch face has its own app id and review batch, committed in the same sitting right after. [Play edit concurrency](https://developers.google.com/android-publisher/concurrency-considerations).
 5. **Stage and commit.** In one edit, attach each artifact to its verified track with that artifact's notes and include any listing changes in the same release. Verify the identity of an existing bundle before reuse. Validate the edit when supported. Before each commit, confirm Publishing overview is clear of app-wide review and the pending batch matches the release. Use the guard on the automatic request and again on the held fallback. Add `changesNotSentForReview=true` only for the documented refusal naming that parameter. Stop on `CHANGES_ALREADY_IN_REVIEW` or unknown review state. After an indeterminate commit, reconcile via independent read-back before any subsequent write. Record the landed commit mode and result. [Commit API](https://developers.google.com/android-publisher/api-ref/rest/v3/edits/commit).
 6. **Read back and prove.** After the publishing edit ends, check package, exact track, version, rollout status and notes languages. Record the track lifecycle and observation time if the [release lifecycle GET](https://developers.google.com/android-publisher/api-ref/rest/v3/applications.tracks.releases/list) is available. Confirm the app-wide batch in Publishing overview and declarations in App content. Verify public serving against the store page and the served artifact. Check an update over a prior install where applicable. A held commit requires the separately authorized Console review action.
+7. **Read the release page for the boot foreground-service flag** (`GOOGLE-PLAY` section 12 item A). Open the release page of every track that received a bundle with code and look for "Restricted foreground service types: `BOOT_COMPLETED` receivers". The flag blocks neither the save nor the review submission. When it is there, resolve each symbol it names against the shipped bundle, never against a local build:
+
+   ```powershell
+   pwsh -NoProfile -File scripts/release/fetch-deobfuscation.ps1 -VersionCode <code> -Symbol "<symbol>"   # phone
+   pwsh -NoProfile -File scripts/release/fetch-deobfuscation.ps1 -Bundle <published watch .aab> -Symbol "<symbol>"   # watch
+   ```
+
+   Then read whether a boot receiver really starts that service in source, and add one row per track to [the boot foreground-service flag record](../../docs/PLAY_PUBLISHING_STATE.md#boot-foreground-service-flag-s5112), the row of a page without the flag included. A real path gets its own ticket.
 
 ### Current local clients
 
@@ -209,7 +221,30 @@ pwsh -NoProfile -File scripts/release/publish-play-release.ps1 -Batch batch.json
 pwsh -NoProfile -File scripts/release/publish-play-listing.ps1 -WhatIf
 ```
 
-For an authorized live operation, set `SZA_PLAY_SERVICE_ACCOUNT_JSON` to a key file outside all repositories and supply `-Preflight`. In that JSON, include `packageName` and copy the exact array printed after `Planned operations:` into `operations`. The hashes bind the AABs, notes, listing texts and supplied image slots to the plan. Include these evidence fields.
+### The owner's go
+
+Every run that can commit takes `-Go <Sxxxx or file>`: the id of the release ticket (its spec under `PLAN/` or `PLAN/archive/`) or the path of a release plan file. That file carries this line, outside any code block, one per application:
+
+```text
+Owner go: <package> | <targets> | <yyyy-MM-dd> | <the owner's words>
+```
+
+| Planned operation | Target |
+|-------------------|--------|
+| A release on a track | `<track>@<versionCode>` |
+| A listing change | `listing` |
+| `clear-play-track-release.ps1` | `clear:<track>` |
+| `clear-play-listing-images.ps1` | `clear-images:<imageType>` |
+
+- `-WhatIf`, and a cleanup run without `-Confirm`, print the exact line for the planned batch.
+- Record only a go the owner gave, in the session or in the ticket, in the owner's own words. The agent writes the line; the owner runs and types nothing.
+- The line must name every target of the batch. Another version, track or application needs its own go.
+- A run without a matching line stops before it opens a Play edit and prints the line to add. The matched line and its file go into the commit record.
+- `-WhatIf`, a cleanup dry run and `publish-play-listing.ps1 -Mode validate` publish nothing and take no `-Go`.
+
+### Authorized live operation
+
+Set `SZA_PLAY_SERVICE_ACCOUNT_JSON` to a key file outside all repositories and supply `-Preflight` and `-Go`. In the preflight JSON, include `packageName` and copy the exact array printed after `Planned operations:` into `operations`. The hashes bind the AABs, notes, listing texts and supplied image slots to the plan. Include these evidence fields.
 
 | Field | Evidence |
 |-------|----------|
@@ -218,11 +253,17 @@ For an authorized live operation, set `SZA_PLAY_SERVICE_ACCOUNT_JSON` to a key f
 | `manifestComparison` | Reference to the merged-manifest comparison for the affected bundles. For listing-only edits, record that the batch carries no bundle. |
 | `newForegroundServices` | Object mapping every new foreground-service type to dated evidence of its saved App content declaration. Use `{}` when the comparison found no new types. |
 
-During an authorized run, inspect Publishing overview in the app and type the exact application, edit id and mode requested by the publisher. Repeat the inspection if Play specifically requires the held mode. A review refusal stops the run. A draft changes the track status and still commits the edit. Use listing-only commit only for its own authorized batch.
+Before each commit request the publisher asks for a Publishing overview confirmation: the exact application, edit id and mode, written into an answer file. It reads no console, so the agent that publishes answers it:
 
-The publishers, cleanup utilities and `read-play-tracks.ps1` share an application lock across worktrees under the same OS user. Coordinate other users, other workstations and Console writes separately. A failed edit cleanup blocks the next insert until the old edit closes. The track reader refuses to open a new edit while an unresolved commit's edit is still open. The cleanup utilities require `-Preflight` with `-Confirm`.
+1. Start the publisher in the background and wait for its line naming the challenge and the answer file. The publisher clears the file before it prints the line.
+2. Read Publishing overview for that application.
+3. Write the exact challenge into the file. Another text stops the run, and so does no answer within 15 minutes.
 
-An uncertain commit leaves a `.pending.json` record at the path reported by the publisher and stops later writes for that application. Read Publishing overview and the applicable track or listing independently. After the outcome is established, record it locally from the project virtual environment.
+The answer file is `%LOCALAPPDATA%\sza\play-publishing\<package>.confirm.txt`; `SZA_PLAY_CONFIRM_FILE` moves it, for example to `temp/scratch/play-confirm.txt`. Repeat the inspection if Play specifically requires the held mode. A review refusal stops the run. A draft changes the track status and still commits the edit. Use listing-only commit only for its own authorized batch.
+
+The publishers, cleanup utilities and `read-play-tracks.ps1` share an application lock across worktrees under the same OS user. Coordinate other users, other workstations and Console writes separately. A failed edit cleanup blocks the next insert until the old edit closes. The track reader refuses to open a new edit while an unresolved commit's edit is still open. The cleanup utilities require `-Preflight` and `-Go` with `-Confirm`.
+
+An uncertain commit leaves a `.pending.json` record at the path reported by the publisher, which also names the underlying error, and stops later writes for that application. Read Publishing overview and the applicable track or listing independently. After the outcome is established, record it locally from the project virtual environment.
 
 ```powershell
 & .venv/Scripts/python.exe scripts/release/play_publishing.py reconcile --package com.sza.fastmediasorter --edit-id EDIT_ID --outcome committed --evidence "Dated Play read-back record"

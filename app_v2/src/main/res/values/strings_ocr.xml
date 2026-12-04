@@ -30,4 +30,6 @@
     <string name="translation_started">Translation started..</string>
     <string name="translation_target_language">Translate To</string>
     <string name="ocr_language_assumed_unreadable">The text is in a script the recognizer was not set up for, so no translation is drawn over the picture. Choose the Original Language in the translation settings.</string>
+    <string name="translation_ocr_language">Text recognition language</string>
+    <string name="translation_ocr_language_follow_source">Same as original language</string>
 </resources>

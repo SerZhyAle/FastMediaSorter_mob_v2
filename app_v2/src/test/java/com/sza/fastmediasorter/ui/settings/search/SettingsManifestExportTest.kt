@@ -34,7 +34,7 @@ class SettingsManifestExportTest {
     private val context: Context = RuntimeEnvironment.getApplication()
 
     private val localizedResources: Map<String, Resources> =
-        SupportedSearchLocales.tags.associateWith { tag ->
+        SupportedSearchLocales.authoredTags.associateWith { tag ->
             val base = Configuration(context.resources.configuration)
             base.setLocales(LocaleList(Locale.forLanguageTag(tag)))
             context.createConfigurationContext(base).resources
@@ -45,7 +45,7 @@ class SettingsManifestExportTest {
         val entries = mutableListOf<SettingsManifestEntry>()
         for (raw in source.collect()) {
             val assignment = SettingsSearchTabMapping.assignmentFor(raw.layoutResId) ?: continue
-            val titles = SupportedSearchLocales.tags.associateWith { tag ->
+            val titles = SupportedSearchLocales.authoredTags.associateWith { tag ->
                 resolveTitle(raw, localizedResources.getValue(tag))
             }
             if (titles.values.all { it.isBlank() }) continue
@@ -65,7 +65,7 @@ class SettingsManifestExportTest {
         // time so each surface's own sectionId/destination applies, not the search-scope mapping.
         for (surface in SettingsDocScopeCatalog.surfaces) {
             for (raw in source.collect(listOf(surface.layoutResId))) {
-                val titles = SupportedSearchLocales.tags.associateWith { tag ->
+                val titles = SupportedSearchLocales.authoredTags.associateWith { tag ->
                     resolveTitle(raw, localizedResources.getValue(tag))
                 }
                 if (titles.values.all { it.isBlank() }) continue

@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.15 15:22</sub>
+<sub class="doc-stamp">26.11.26 20:02</sub>
 
 # Document Registry Guide
 
@@ -39,11 +39,13 @@ Under `docs/` and `dev/` the gate judges files, not directories (S4653):
 
 - Every `.md` file there is matched by a record glob itself, or named by a baseline row: a file (`dev/foo.md`), a file glob (`dev/TASK_*.md`) or its directory.
 - A file row naming no file fails as stale.
-- The gitignored `dev/DOCUMENT_REGISTRY.jsonl` is read when present, and each of its globs must match a file.
+- The gitignored `dev/DOCUMENT_REGISTRY.jsonl` is read when present: its globs name files for the coverage set. The record rules of both registries are the validator's (next section).
 
-A record with `generated` true names two more fields (DOC-INTERNAL-QUALITY item W):
+Both registries are judged by `scripts/document_registry/validate.ps1`, which reads the local one through the `paths.localDocumentRegistry` key of `.sza-profile.json` (S4924): every glob matches a file, a local record is never published, an id is unique across both registries, and a record with `generated` true names two more fields (DOC-INTERNAL-QUALITY item W):
 
 - `generator` - the command that rewrites the files, for example `pwsh -NoProfile -File scripts/utils/help.ps1 -Generate`.
-- `check` - the drift check that fails while a committed file differs from what the generator writes, for example `pwsh -NoProfile -File scripts/quality/assert-script-cheatsheet-sync.ps1`; `none` when no check exists yet, which the gate prints as an advisory on every run.
+- `check` - the drift check that fails while a committed file differs from what the generator writes, for example `pwsh -NoProfile -File scripts/quality/assert-script-cheatsheet-sync.ps1`; `none` when no check exists yet, which the validator prints as an advisory on every run.
+
+The release scope runs the validator with `-Strict` through the coverage gate, so there a generated record naming neither field is refused.
 
 When the gate refuses, register the directory or add a baseline row. Registering is the better answer; a baseline row records that this repository agreed to stop maintaining that tree as documentation.

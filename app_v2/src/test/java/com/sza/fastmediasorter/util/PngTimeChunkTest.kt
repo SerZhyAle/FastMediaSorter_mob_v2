@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.util
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.nio.ByteBuffer
 import java.util.Calendar
@@ -73,6 +74,19 @@ class PngTimeChunkTest {
         val zone = TimeZone.getTimeZone("Asia/Tokyo")
         val result = PngTimeChunk.insertAfterIhdr(minimalPng(), millisOf(zone), zone)
         assertEquals(23, result[8 + 12 + 13 + 8 + 4].toInt())
+    }
+
+    @Test
+    fun `an EXIF date-time becomes tIME data field for field`() {
+        val expected = byteArrayOf(0x07, 0xEA.toByte(), 10, 7, 23, 45, 59)
+
+        assertArrayEquals(expected, PngTimeChunk.timeDataOfExif("2026:10:07 23:45:59"))
+    }
+
+    @Test
+    fun `a blank or impossible EXIF date-time gives no tIME data`() {
+        assertNull(PngTimeChunk.timeDataOfExif("0000:00:00 00:00:00"))
+        assertNull(PngTimeChunk.timeDataOfExif("    :  :     :  :  "))
     }
 
     @Test(expected = IllegalArgumentException::class)

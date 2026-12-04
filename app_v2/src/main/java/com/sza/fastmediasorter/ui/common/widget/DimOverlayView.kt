@@ -145,6 +145,18 @@ class DimOverlayView @JvmOverloads constructor(
         return true
     }
 
+    // A host that leaves input to the view tree delivers it here while this view holds focus, so the
+    // clock above restores on a key or a pointer motion just as it does on a touch.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) onUserActivity?.invoke()
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        onUserActivity?.invoke()
+        return super.dispatchGenericMotionEvent(event)
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE) {
             onExit?.invoke()

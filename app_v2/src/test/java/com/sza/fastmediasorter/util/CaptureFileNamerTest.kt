@@ -38,6 +38,8 @@ class CaptureFileNamerTest {
             CaptureKind.SCREEN_VIDEO to "screen_video_260821_123456.mp4",
             CaptureKind.AUDIO to "audio_260821_123456.m4a",
             CaptureKind.VIDEO_FRAME to "video_frame_260821_123456.jpg",
+            CaptureKind.DRAWING to "drawing_260821_123456.jpg",
+            CaptureKind.TEXT to "text_260821_123456.txt",
             CaptureKind.OCR_TEXT to "ocr_text_260821_123456.txt",
             CaptureKind.TRANSLATION to "translation_260821_123456.txt",
             CaptureKind.BROADCAST to "broadcast_260821_123456.fmsbcast",
@@ -70,6 +72,18 @@ class CaptureFileNamerTest {
         assertEquals("photo_260821_123456.jpg", namer.allocate(CaptureKind.PHOTO, ".jpg", timestamp))
         assertEquals("photo_260821_123456 (2).jpg", namer.allocate(CaptureKind.PHOTO, ".jpg", timestamp))
         assertEquals("photo_260821_123456 (3).jpg", namer.allocate(CaptureKind.PHOTO, ".jpg", timestamp))
+    }
+
+    @Test
+    fun `names a drawing canvas in its PNG form too`() {
+        assertEquals("drawing_260821_123456.png", CaptureFileNamer().allocate(CaptureKind.DRAWING, ".png", timestamp))
+    }
+
+    @Test
+    fun `nameAt gives one instant the same unsuffixed name every time`() {
+        repeat(2) {
+            assertEquals("text_260821_123456.txt", CaptureFileNamer.nameAt(CaptureKind.TEXT, "txt", timestamp))
+        }
     }
 
     @Test

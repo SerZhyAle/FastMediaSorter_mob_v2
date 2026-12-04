@@ -2,7 +2,11 @@ package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.data.local.db.FavoritesEntity
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
+import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.usecase.streams.ObserveStreamSourcesUseCase
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
@@ -43,10 +47,36 @@ class MaterializeFavoritesUseCaseTest {
         identityKey = identityKey,
     )
 
-    private fun useCaseWith(rows: List<StreamSourceEntity>): MaterializeFavoritesUseCase {
+    private fun useCaseWith(
+        rows: List<StreamSourceEntity>,
+        resources: List<MediaResource> = emptyList(),
+    ): MaterializeFavoritesUseCase {
         val observe = mockk<ObserveStreamSourcesUseCase>()
         every { observe() } returns flowOf(rows)
-        return MaterializeFavoritesUseCase(observe)
+        val repository = mockk<ResourceRepository>()
+        coEvery { repository.getAllResourcesSync() } returns resources
+        return MaterializeFavoritesUseCase(observe, repository)
+    }
+
+    private fun fileFavorite(path: String, resourceId: Long) = FavoritesEntity(
+        uri = path,
+        resourceId = resourceId,
+        displayName = path.substringAfterLast('/'),
+        mediaType = 0,
+        size = 0L,
+        lastKnownPath = path,
+        dateModified = 0L,
+    )
+
+    @Test
+    fun `a favourite of a PIN-protected source is left out`() = runTest {
+        val locked = MediaResource(id = 3L, name = "locked", path = "/l", type = ResourceType.LOCAL, accessPin = "1234")
+        val open = MediaResource(id = 4L, name = "open", path = "/o", type = ResourceType.LOCAL)
+        val useCase = useCaseWith(emptyList(), listOf(locked, open))
+
+        val files = useCase.toMediaFiles(listOf(fileFavorite("/l/a.jpg", 3L), fileFavorite("/o/b.jpg", 4L)))
+
+        assertEquals(listOf("/o/b.jpg"), files.map { it.path })
     }
 
     @Test

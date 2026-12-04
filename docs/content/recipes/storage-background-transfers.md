@@ -61,7 +61,7 @@ steps:
       shot_id: storage.share-in-destination
       device_profile: phone
       screen_state: receive-share-destination-dialog
-      alt: The Fast Media Sorter & Organizer copy window opened over a messenger after sharing a photo, with destination buttons and Select Folder
+      alt: The Fast Media Sorter & Organizer copy window opened over a gallery app after sharing a photo, with a destination button, Select Folder and Cancel
       caption: "Photos shared from another app, ready to be filed."
       title: "Screenshot: Receiving a shared photo"
       desc: A photo shared from the gallery app, destination dialog over it.
@@ -79,7 +79,7 @@ steps:
     id: fallback
     title: A new file is never lost
     text: |
-      When the app saves a new file - a photo from its camera, a voice note, a download - into a network folder or the cloud, and that place cannot be reached, it saves the file on the phone instead and tells you where: "Saved to DCIM/Camera - Home PC is unavailable". Photos go to the camera folder, videos to Movies, other files to the matching standard folder. Move them to their place later - see [Photos, videos and voice notes into a folder](page:storage.capture-to-destination).
+      When the app saves a new file - a photo from its camera, a voice note, a download - into a network folder or the cloud, and that place cannot be reached, it saves the file on the phone instead and tells you where: "Saved to DCIM/Camera - Home PC is unavailable". Camera photos and videos go to the camera folder, other files to the matching standard folder. Move them to their place later - see [Photos, videos and voice notes into a folder](page:storage.capture-to-destination).
 outcome: |
   The two hundred videos arrived on the home computer while you kept sorting photos, the notification told you when they were done, and nothing got lost on the way - not even when the Wi-Fi dropped for a moment.
 tips:
@@ -104,6 +104,6 @@ next_recipes:
     description: The other direction - send files from the app to others.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.03 05:59</sub>
 
 What happens while a big copy or move runs in the background - the notification, the thin progress line at the bottom of every screen, files shared into the app, unreachable servers, expired cloud sign-ins, and new files saved on the phone when their destination is out of reach.

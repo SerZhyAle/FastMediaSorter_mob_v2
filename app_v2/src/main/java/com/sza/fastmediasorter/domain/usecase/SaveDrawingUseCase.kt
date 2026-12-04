@@ -3,6 +3,8 @@ package com.sza.fastmediasorter.domain.usecase
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry
 import com.sza.fastmediasorter.domain.files.FileNameConflictResolver
+import com.sza.fastmediasorter.domain.files.FreeNameCopy
+import com.sza.fastmediasorter.domain.files.copyUnderFreeName
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.stats.EditKind
 import com.sza.fastmediasorter.domain.stats.StatsEvent
@@ -147,54 +149,70 @@ class SaveDrawingUseCase @Inject constructor(
         val workingFile = prepareWorkingFile(currentLocalFile, normalizedName)
         workingFile.writeBytes(imageBytes)
 
-        val credentialsId = resourceRepository.getResourceById(stagedEntry.targetResourceId)?.credentialsId
-        val copyOp = FileOperation.Copy(
-            sources = listOf(workingFile),
-            destination = File(stagedEntry.targetParentPath),
-            overwrite = false,
-            sourceCredentialsId = credentialsId,
-        )
-
-        val result = fileOperationUseCase.execute(copyOp)
+        val upload = upload(workingFile, normalizedName, stagedEntry)
+        val writtenFile = upload.file
+        val writtenName = writtenFile.name
         val oldEntry = stagingRegistry.unregister(currentLocalFile)
-        if (result is FileOperationResult.Success) {
+        if (upload.isCopied) {
             if (keepEditableCopy) {
                 stagingRegistry.register(
-                    file = workingFile,
+                    file = writtenFile,
                     targetResourceId = stagedEntry.targetResourceId,
                     targetParentPath = stagedEntry.targetParentPath,
-                    intendedName = normalizedName,
+                    intendedName = writtenName,
                     kind = stagedEntry.kind,
                     location = stagedEntry.location,
+                    uploadedName = writtenName,
                 )
             } else {
-                cleanupWorkingFile(workingFile)
+                cleanupWorkingFile(writtenFile)
             }
             return SaveOutcome(
-                finalName = normalizedName,
-                renamedDueToConflict = false,
+                finalName = writtenName,
+                renamedDueToConflict = writtenName != normalizedName,
                 isLocalSaveOnly = false,
-                finalPath = "${stagedEntry.targetParentPath}/$normalizedName",
-                editableLocalPath = if (keepEditableCopy) workingFile.absolutePath else null,
+                finalPath = "${stagedEntry.targetParentPath}/$writtenName",
+                editableLocalPath = if (keepEditableCopy) writtenFile.absolutePath else null,
             )
         }
 
         stagingRegistry.register(
-            file = workingFile,
+            file = writtenFile,
             targetResourceId = stagedEntry.targetResourceId,
             targetParentPath = stagedEntry.targetParentPath,
             intendedName = normalizedName,
             kind = oldEntry?.kind ?: stagedEntry.kind,
             location = stagedEntry.location,
+            uploadedName = stagedEntry.uploadedName,
         )
         return SaveOutcome(
-            finalName = normalizedName,
+            finalName = writtenName,
             renamedDueToConflict = false,
             isLocalSaveOnly = true,
-            remoteFailureMessage = result.toString(),
-            finalPath = workingFile.absolutePath,
-            editableLocalPath = workingFile.absolutePath,
+            remoteFailureMessage = upload.result.toString(),
+            finalPath = writtenFile.absolutePath,
+            editableLocalPath = writtenFile.absolutePath,
         )
+    }
+
+    // Only the file this session uploaded itself may be replaced; any other one keeps its name.
+    private suspend fun upload(
+        workingFile: File,
+        normalizedName: String,
+        stagedEntry: LocalStagingRegistry.StagedEntry,
+    ): FreeNameCopy {
+        val credentialsId = resourceRepository.getResourceById(stagedEntry.targetResourceId)?.credentialsId
+        val destination = File(stagedEntry.targetParentPath)
+        if (stagedEntry.uploadedName != normalizedName) {
+            return fileOperationUseCase.copyUnderFreeName(workingFile, destination, normalizedName, credentialsId)
+        }
+        val replaceOp = FileOperation.Copy(
+            sources = listOf(workingFile),
+            destination = destination,
+            overwrite = true,
+            sourceCredentialsId = credentialsId,
+        )
+        return FreeNameCopy(workingFile, fileOperationUseCase.execute(replaceOp))
     }
 
     private fun resolveLocalTarget(currentLocalFile: File, normalizedName: String): Pair<File, Boolean> {

@@ -8,12 +8,22 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.sza.fastmediasorter.databinding.ItemTicketRowBinding
 
-/** S4554: one composer row - an attachment or an outbox packet; [removeLabel] is its TalkBack action. */
-data class TicketRow(val id: String, val title: String, val subtitle: String?, val removeLabel: String)
+/** S4554/S5090: one composer row - an attachment or an outbox packet; [removeLabel] is its TalkBack action. */
+data class TicketRow(
+    val id: String,
+    val title: String,
+    val subtitle: String?,
+    val removeLabel: String,
+    val retryLabel: String? = null,
+    val restoreLabel: String? = null
+)
 
-/** S4554: the attachment list and the outbox list of the ticket composer. */
-class TicketRowAdapter(private val onRemove: (TicketRow) -> Unit) :
-    ListAdapter<TicketRow, TicketRowAdapter.Holder>(Diff) {
+/** S4554/S5090: the attachment list and the outbox list of the ticket composer. */
+class TicketRowAdapter(
+    private val onRetry: ((TicketRow) -> Unit)? = null,
+    private val onOpen: ((TicketRow) -> Unit)? = null,
+    private val onRemove: (TicketRow) -> Unit
+) : ListAdapter<TicketRow, TicketRowAdapter.Holder>(Diff) {
 
     class Holder(val binding: ItemTicketRowBinding) : RecyclerView.ViewHolder(binding.root)
 
@@ -27,6 +37,29 @@ class TicketRowAdapter(private val onRemove: (TicketRow) -> Unit) :
         holder.binding.tvTicketRowSubtitle.isVisible = !row.subtitle.isNullOrEmpty()
         holder.binding.btnTicketRowRemove.contentDescription = row.removeLabel
         holder.binding.btnTicketRowRemove.setOnClickListener { onRemove(row) }
+        val retryAction = onRetry
+        val canRetry = row.retryLabel != null && retryAction != null
+        holder.binding.btnTicketRowRetry.isVisible = canRetry
+        if (canRetry) {
+            holder.binding.btnTicketRowRetry.contentDescription = row.retryLabel
+            holder.binding.btnTicketRowRetry.tooltipText = row.retryLabel
+            holder.binding.btnTicketRowRetry.setOnClickListener { retryAction?.invoke(row) }
+        } else {
+            holder.binding.btnTicketRowRetry.setOnClickListener(null)
+        }
+        val openAction = onOpen
+        val canRestore = row.restoreLabel != null && openAction != null
+        holder.binding.ticketRowContent.apply {
+            isClickable = canRestore
+            isFocusable = canRestore
+            tooltipText = if (canRestore) row.restoreLabel else null
+            contentDescription = if (canRestore) {
+                listOfNotNull(row.title, row.subtitle, row.restoreLabel).joinToString(", ")
+            } else {
+                null
+            }
+            if (canRestore) setOnClickListener { openAction?.invoke(row) } else setOnClickListener(null)
+        }
     }
 
     private object Diff : DiffUtil.ItemCallback<TicketRow>() {

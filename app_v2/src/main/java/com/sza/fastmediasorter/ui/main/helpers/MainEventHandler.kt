@@ -7,6 +7,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.error.ErrorSeverity
+import com.sza.fastmediasorter.core.security.SourcePinProofs
 import com.sza.fastmediasorter.core.util.AnimationPolicy
 import com.sza.fastmediasorter.databinding.ActivityMainBinding
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -52,6 +53,7 @@ internal class MainEventHandler(
             )
             is MainEvent.NavigateToBrowse -> navigateSlideAnim(
                 BrowseActivity.createIntent(activity, event.resourceId, event.skipAvailabilityCheck)
+                    .putExtra(SourcePinProofs.EXTRA_PROOF, event.pinProof)
             )
             is MainEvent.NavigateToFavorites -> navigateSlideAnim(
                 BrowseActivity.createIntent(activity, -100L /* FAVORITES_RESOURCE_ID */, true)
@@ -59,7 +61,10 @@ internal class MainEventHandler(
             is MainEvent.NavigateToPlayerSlideshow -> {
                 val intent = PlayerActivity.createPanelIntent(
                     activity, event.resourceId, initialIndex = 0, skipAvailabilityCheck = true,
-                ).apply { putExtra("slideshow_mode", true) }
+                ).apply {
+                    putExtra("slideshow_mode", true)
+                    putExtra(SourcePinProofs.EXTRA_PROOF, event.pinProof)
+                }
                 onRecordLastPlayed(event.resourceId)
                 navigateSlideAnim(intent)
             }
@@ -74,7 +79,7 @@ internal class MainEventHandler(
             }
             is MainEvent.NavigateToEditResource -> {
                 val resource = viewModel.state.value.resources.find { it.id == event.resourceId }
-                if (resource != null && !resource.accessPin.isNullOrBlank()) {
+                if (resource?.isPinProtected == true) {
                     passwordManager.checkResourcePinForEdit(resource)
                 } else {
                     activity.startActivity(ResourceEditorActivity.createEditIntent(activity, event.resourceId))
@@ -86,7 +91,7 @@ internal class MainEventHandler(
             is MainEvent.NavigateToAddResourceCopy -> {
                 val resource = viewModel.state.value.resources.find { it.id == event.copyResourceId }
                 val intent = ResourceEditorActivity.createCopyIntent(activity, resourceId = event.copyResourceId)
-                if (resource != null && !resource.accessPin.isNullOrBlank()) {
+                if (resource?.isPinProtected == true) {
                     passwordManager.checkResourcePin(resource) { activity.startActivity(intent) }
                 } else {
                     activity.startActivity(intent)

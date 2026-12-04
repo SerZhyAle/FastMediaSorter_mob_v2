@@ -1,13 +1,17 @@
 package com.sza.fastmediasorter.data.ticket
 
+import android.content.Context
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.cloud.CloudFile
 import com.sza.fastmediasorter.data.cloud.CloudResult
 import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
+import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketPacketCodec
 import com.sza.fastmediasorter.domain.model.ticket.TicketPacketManifest
 import com.sza.fastmediasorter.domain.model.ticket.TicketPacketRefusal
 import com.sza.fastmediasorter.domain.model.ticket.TicketPacketResult
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
@@ -31,22 +35,59 @@ sealed interface TicketInboxVerdict {
  */
 @Singleton
 class GoogleDriveTicketInboxDataSource @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val drive: GoogleDriveRestClient
 ) {
 
     suspend fun ensureSignedIn(): Boolean = drive.isAuthenticated() || drive.tryRestoreFromStorage()
 
-    /** Upload the packet in [folder] into `new/<packetId>/`: payload files first, manifest last. */
+    /**
+     * Upload the packet in [folder] into `new/<packetId>/`: payload files first, manifest last.
+     *
+     * S4909: an account can count as signed in while its token still needs user consent; the client then
+     * fails with its localized re-auth line, rethrown here as [TicketOutboxEntry.NOT_SIGNED_IN_FAILURE] so
+     * the outbox row offers the Drive grant instead of showing a generic error.
+     */
     suspend fun upload(folder: File, manifest: TicketPacketManifest) {
+        try {
+            uploadPacket(folder, manifest)
+        } catch (error: IOException) {
+            if (error.message != reauthRequiredMessage()) throw error
+            throw IOException(TicketOutboxEntry.NOT_SIGNED_IN_FAILURE, error)
+        }
+    }
+
+    private suspend fun uploadPacket(folder: File, manifest: TicketPacketManifest) {
+        verifyLocalPayloads(folder, manifest)
         val inbox = folderId(drive.ensureFolderExists(INBOX_DIR, folderId(drive.ensureFolderExists(ROOT_DIR))))
         val spool = folderId(drive.ensureFolderExists(NEW_DIR, inbox))
         val packet = folderId(drive.ensureFolderExists(manifest.packetId, spool))
         val existing = children(packet)
-        val names = manifest.fileNames + TicketPacketManifest.MANIFEST_FILE_NAME
-        names.forEach { name ->
+        manifest.fileNames.forEach { name ->
             existing.filter { it.name == name }.forEach { drive.deleteFile(it.id) }
             uploadOne(File(folder, name), packet, mimeTypeOf(manifest, name))
         }
+        if (manifest.fileNames.isNotEmpty()) {
+            val uploadedNames = children(packet).map { it.name }.toSet()
+            val missing = manifest.fileNames.filterNot { it in uploadedNames }
+            if (missing.isNotEmpty()) {
+                throw IOException("Drive did not list uploaded payload: ${missing.joinToString(", ")}")
+            }
+        }
+        val manifestName = TicketPacketManifest.MANIFEST_FILE_NAME
+        existing.filter { it.name == manifestName }.forEach { drive.deleteFile(it.id) }
+        uploadOne(File(folder, manifestName), packet, MANIFEST_MIME)
+    }
+
+    private fun verifyLocalPayloads(folder: File, manifest: TicketPacketManifest) {
+        manifest.files.forEach { entry ->
+            val file = File(folder, entry.name)
+            if (!file.isFile || file.length() != entry.size) {
+                throw IOException("staged payload file ${entry.name} is missing or incomplete")
+            }
+        }
+        val manifestFile = File(folder, TicketPacketManifest.MANIFEST_FILE_NAME)
+        if (!manifestFile.isFile) throw IOException("staged manifest.json is missing")
     }
 
     /** `projects.json` of the inbox root, null when the inbox or the file is absent or unreadable. */
@@ -107,6 +148,10 @@ class GoogleDriveTicketInboxDataSource @Inject constructor(
 
     private fun mimeTypeOf(manifest: TicketPacketManifest, name: String): String =
         manifest.files.firstOrNull { it.name == name }?.mimeType ?: MANIFEST_MIME
+
+    // Same resource and argument as GoogleDriveRestClient's null-token error, so the two always match.
+    private fun reauthRequiredMessage(): String =
+        context.getString(R.string.cloud_auth_required, context.getString(R.string.google_drive))
 
     private fun folderId(result: CloudResult<CloudFile>): String = when (result) {
         is CloudResult.Success -> result.data.id

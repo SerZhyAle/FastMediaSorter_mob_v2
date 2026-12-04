@@ -7,7 +7,6 @@ import com.sza.fastmediasorter.data.local.LocalMediaScanner.Companion.VIRTUAL_PA
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceType
-import timber.log.Timber
 
 /**
  * S2369: what a local resource can still deliver on a build that never declares all-files access.
@@ -44,9 +43,6 @@ object LimitedStorageReach {
         // cheap halves decide first and a resource nothing could narrow never reaches the platform.
         val narrowable = isNarrowable(resource.type, resource.path, promisedTypes(resource))
         val notesFolder = narrowable && NotesFolderPolicy.isNotesDirectory(resource.path)
-        if (notesFolder) {
-            Timber.d("S4717: notes folder exempt from the reach limit")
-        }
         return narrowable && !notesFolder && !StoragePermissionRule.isAllFilesAccessHeld(context)
     }
 

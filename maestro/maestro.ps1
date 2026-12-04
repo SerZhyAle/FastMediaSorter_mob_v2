@@ -69,6 +69,8 @@ if ($LASTEXITCODE -eq 0) {
 }
 else {
     Write-Host "FAILED: Tests failed with exit code $LASTEXITCODE"
-    exit $LASTEXITCODE
+    # CHECK-VERDICT 2.15: maestro 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+    if ($LASTEXITCODE -eq 1) { exit 1 }
+    exit 2
 }
 Write-Host ""

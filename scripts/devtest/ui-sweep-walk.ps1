@@ -386,12 +386,13 @@ function Get-ResourceValue {
 }
 
 function Resolve-StepLabel {
-    param([string]$Label)
+    param([string]$Label, [string]$Arg)
     if (-not $Label) { return $null }
     if ($Label.StartsWith('@string/')) {
         $name = $Label.Substring(8)
         $resolved = Get-ResourceValue -Folder $script:lang.resFolder -Name $name
         if (-not $resolved) { $resolved = Get-ResourceValue -Folder 'values' -Name $name }
+        if ($resolved -and $Arg) { $resolved = $resolved -replace '%(?:1\$)?s', $Arg }
         return $resolved
     }
     return $Label
@@ -491,6 +492,9 @@ function Invoke-FastTap {
     # path is unavailable; a node that is simply not on screen answers exit 8 at once.
     param([string]$ResourceId, [string]$Label, [switch]$Exact, [int]$Index = 1)
     $dump = Read-UiDumpFast
+    if ($dump -and (Dismiss-ImmersiveClingIfPresent -DumpFile $dump.file)) {
+        $dump = Read-UiDumpFast
+    }
     if (-not $dump) {
         if ($ResourceId) {
             $verbArgs = @('tap-id', '-ResourceId', $ResourceId, '-Exact')
@@ -503,6 +507,7 @@ function Invoke-FastTap {
     }
     $xmlText = Get-Content -LiteralPath $dump.file -Raw -Encoding UTF8
     $hits = [System.Collections.Generic.List[object]]::new()
+    $disabledHit = $false
     foreach ($m in [regex]::Matches($xmlText, '<node [^>]*>')) {
         $tag = $m.Value
         $bounds = [regex]::Match($tag, 'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
@@ -522,6 +527,7 @@ function Invoke-FastTap {
             }
         }
         if (-not $match) { continue }
+        if ($tag -match ' enabled="false"') { $disabledHit = $true; continue }
         $l = [int]$bounds.Groups[1].Value; $t = [int]$bounds.Groups[2].Value
         $r = [int]$bounds.Groups[3].Value; $b = [int]$bounds.Groups[4].Value
         if ($r -le $l -or $b -le $t) { continue }
@@ -529,6 +535,9 @@ function Invoke-FastTap {
     }
     $what = if ($ResourceId) { "the resource-id '$ResourceId'" } else { "the label '$Label'" }
     if ($hits.Count -lt $Index) {
+        if ($disabledHit) {
+            return [pscustomobject]@{ Exit = 8; Output = "FAIL (8) - node carrying $what is disabled - nothing was tapped. The tree is at $($dump.file)" }
+        }
         return [pscustomobject]@{ Exit = 8; Output = "FAIL (8) - no visible node carries $what - nothing was tapped. The tree is at $($dump.file)" }
     }
     $hit = $hits[$Index - 1]
@@ -551,7 +560,7 @@ function Invoke-TapOnce {
         # A per-row opener: the resource card's overflow button carries no distinguishing id, only a
         # description naming its row, and the first overflow on Main belongs to a virtual resource
         # whose menu has no Edit item.
-        $via = Invoke-FastTap -Label (Resolve-StepLabel -Label $Record.viaLabel) -Exact
+        $via = Invoke-FastTap -Label (Resolve-StepLabel -Label $Record.viaLabel -Arg ([string]$Record.viaLabelArg)) -Exact
         if ($via.Exit -ne 0) { return $via }
         Start-Sleep -Milliseconds $SettleMs
     }
@@ -669,6 +678,11 @@ function Invoke-ReachRecord {
         $sectionReason = Set-SectionState -HeaderId ([string]$Record.section) -ContainerId ([string]$Record.sectionContainer) -Open $true
         if ($sectionReason) { return [pscustomobject]@{ Exit = 8; Output = $sectionReason } }
     }
+    if ($Record.enableToggle) {
+        Set-SweepDevicePrep -Package $pkg
+        $toggleReason = Invoke-SetToggleRow -RowId ([string]$Record.enableToggle) -Want $true
+        if ($toggleReason) { return [pscustomobject]@{ Exit = 8; Output = $toggleReason } }
+    }
     if (Test-SectionRecord $Record) {
         $openReason = Set-SectionState -HeaderId ([string]$Record.resourceId) -ContainerId ([string]$Record.containerId) -Open $true
         if ($openReason) { return [pscustomobject]@{ Exit = 8; Output = $openReason } }
@@ -706,17 +720,15 @@ function Push-Level {
 function Pop-RealLevels {
     # Press BACK once per real level popped; silent levels ride along without a press.
     param([int]$Count)
-    $back = 0
     while ($Count -gt 0 -and $script:pos.Count -gt 0) {
         $top = $script:pos[$script:pos.Count - 1]
         $script:pos.RemoveAt($script:pos.Count - 1)
         if ($top.real) {
             Invoke-AdbVerb -Arguments @('key', '-Key', 'BACK') | Out-Null
-            $back++
+            Start-Sleep -Milliseconds $SettleMs
             $Count--
         }
     }
-    if ($back -gt 0) { Start-Sleep -Milliseconds $SettleMs }
 }
 
 function Pop-UntilId {
@@ -793,7 +805,10 @@ function Get-ForeignWindowPackage {
     $dump = Invoke-Shell 'dumpsys window'
     if ($dump.Exit -ne 0) { return $null }
     $m = [regex]::Match($dump.Output, 'mCurrentFocus=Window\{[^}]*u0?\s([\w.]+)/')
-    if (-not $m.Success) { return $null }
+    if (-not $m.Success) {
+        if ($dump.Output -match 'mCurrentFocus=Window\{[^}]*ImmersiveModeConfirmation') { return 'android:ImmersiveModeConfirmation' }
+        return $null
+    }
     $pkg = $m.Groups[1].Value
     if ($pkg.StartsWith($APP_PACKAGE)) { return $null }
     return $pkg
@@ -1006,6 +1021,7 @@ function Invoke-CombinationState {
     $rotReason = Set-Orientation -UserRotation ([int]$Combo.orientation.userRotation)
     if ($rotReason) { return $rotReason }
     Read-ScreenSize
+    Set-SweepDevicePrep -Package $pkg
     return $null
 }
 
@@ -1284,6 +1300,7 @@ function Invoke-Setup {
     # bench that swipe starts below the screen, scrolls nothing, and every setup row reads as absent
     # (emulator-5560, 2026-09-24, rowSecureSensitiveScreens and headerStreams both).
     Read-ScreenSize
+    Set-SweepDevicePrep -Package $pkg
     # Setup reaches tabs and rows by label, so the app is put in the language those labels are
     # resolved in before anything is tapped. Without it setup inherited whatever locale an earlier
     # run or a person left behind: the app stood in Russian and setup looked for 'General'
@@ -1612,14 +1629,15 @@ function Invoke-WalkScreen {
     # Hunt for the marker the way the tap hunts for its control: a marker chosen to belong to the
     # destination can sit below the fold, and judging by the visible slice is how a present screen
     # reads as failed.
-    if (-not $Lean -and -not $present -and $dump) {
+    if (-not $Lean -and -not $present -and $dump -and $Screen.scrollPass -ne $false) {
         $found = $false
         for ($pass = 0; $pass -lt 2 -and -not $found; $pass++) {
             for ($i = 0; $i -lt $MaxScrolls -and -not $found; $i++) {
                 if ($pass -eq 0) { Invoke-ScrollDown } else { Invoke-ScrollUp }
                 Start-Sleep -Milliseconds $settleMs
-                $dump = Read-UiDump
-                if (-not $dump) { continue }
+                $huntDump = Read-UiDump
+                if (-not $huntDump) { continue }
+                $dump = $huntDump
                 $haystack = Get-Haystack $dump
                 foreach ($mk in $markers) { if (Test-HaystackHasToken $haystack $mk) { $present = $true; break } }
                 if ($present) { $found = $true }
@@ -1769,6 +1787,9 @@ function Invoke-WalkScreen {
     # Climb out by the declared count, popping one real level per BACK.
     $backAfter = if ($null -ne $Screen.backAfter) { [int]$Screen.backAfter } else { 1 }
     if ($backAfter -gt 0) { Pop-RealLevels -Count $backAfter }
+    if ($Screen.enableToggle) {
+        $null = Invoke-SetToggleRow -RowId ([string]$Screen.enableToggle) -Want $false
+    }
 }
 
 # --- run -----------------------------------------------------------------------------------------

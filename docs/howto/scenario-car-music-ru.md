@@ -3,9 +3,11 @@ layout: doc
 title: "Музыка в автомобиле (Android-магнитола) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-car-music-ru.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 🚗 Музыка в автомобиле (Android-магнитола)
+<a id="-музыка-в-автомобиле-android-магнитола"></a>
+
+# Музыка в автомобиле (Android-магнитола)
 
 > **Уровень:** Начинающий &bull; **Время:** ~10 минут &bull; **Версия:** Standard, Legacy, VR, noLegal (Lite играет локальное аудио, но без фонового воспроизведения и без Трансляций; в Photos аудио нет)
 

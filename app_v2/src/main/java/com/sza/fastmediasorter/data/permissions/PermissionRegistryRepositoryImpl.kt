@@ -287,6 +287,7 @@ class PermissionRegistryRepositoryImpl @Inject constructor(
             taskAddenda = mapOf(
                 PermissionTask.SCREEN_RECORDING to R.string.perm_addendum_post_notifications_screen_recording,
                 PermissionTask.SCHEDULED_OPERATIONS to R.string.perm_addendum_post_notifications_scheduled_ops,
+                PermissionTask.WATCH_NOTICES to R.string.perm_addendum_post_notifications_watch,
             ),
         ),
         // SYSTEM
@@ -403,6 +404,7 @@ class PermissionRegistryRepositoryImpl @Inject constructor(
             optional = true,
             minSdk = 33,
             buildGates = setOf("SUPPORT_NETWORK_MONITOR"),
+            rationaleRes = R.string.perm_rationale_nearby_wifi_devices,
         ),
         PermissionEntry(
             id = "bluetooth_connect",
@@ -413,6 +415,7 @@ class PermissionRegistryRepositoryImpl @Inject constructor(
             optional = true,
             minSdk = 31,
             buildGates = setOf("SUPPORT_NETWORK_MONITOR"),
+            rationaleRes = R.string.perm_rationale_bluetooth_connect,
         ),
         // S0241: VR group entries (hand_tracking, headset_camera) removed with the OpenXR stack.
     )

@@ -49,13 +49,14 @@ class SaveFallbackNotifier @Inject constructor(
         }
     }
 
-    fun notifyForeground(folderLabel: String, resourceName: String) {
-        val text = context.getString(R.string.save_fallback_resource_unavailable, folderLabel, resourceName)
+    /** [resourceName] is null or blank when the chosen folder no longer exists, so there is no name to report. */
+    fun notifyForeground(folderLabel: String, resourceName: String?) {
+        val text = fallbackText(context, folderLabel, resourceName)
         mainHandler.post { Toast.makeText(context, text, Toast.LENGTH_LONG).show() }
     }
 
     fun notifyBackground(folderLabel: String, resourceName: String) {
-        val text = context.getString(R.string.save_fallback_resource_unavailable, folderLabel, resourceName)
+        val text = fallbackText(context, folderLabel, resourceName)
         ensureChannel()
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(NotificationIcons.STATUS_BAR)
@@ -86,8 +87,16 @@ class SaveFallbackNotifier @Inject constructor(
         )
     }
 
-    private companion object {
-        const val CHANNEL_ID = "save_fallback"
-        const val BASE_NOTIFICATION_ID = NotificationIds.SAVE_FALLBACK_BASE
+    companion object {
+        private const val CHANNEL_ID = "save_fallback"
+        private const val BASE_NOTIFICATION_ID = NotificationIds.SAVE_FALLBACK_BASE
+
+        /** The one sentence for a redirected save, also for a screen that shows it on its own surface. */
+        fun fallbackText(context: Context, folderLabel: String, resourceName: String?): String =
+            if (resourceName.isNullOrBlank()) {
+                context.getString(R.string.save_fallback_folder_unavailable, folderLabel)
+            } else {
+                context.getString(R.string.save_fallback_resource_unavailable, folderLabel, resourceName)
+            }
     }
 }

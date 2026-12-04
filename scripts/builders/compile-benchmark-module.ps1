@@ -7,7 +7,8 @@
 # Exit codes:
 #   0 - the module's Kotlin compiled
 #   1 - gradle failed (compile error, or the variant does not exist - gradle names the candidates)
-#   2 - refused: the Build.Phone domain is held by another session (Enter-BuildLockOrExit exits on its own)
+#   2 - refused: the Build.Phone domain is held by another session (Enter-BuildLockOrExit exits on its
+#       own), or gradle ended with a code other than 0 or 1
 
 param(
     # Measured 2026-09-19, the module offers exactly three Kotlin compile variants -
@@ -47,7 +48,12 @@ if ($DryRun) {
 }
 
 & "$projectRoot\gradlew.bat" @gradleCommand
-exit $LASTEXITCODE
+$gradleExit = $LASTEXITCODE
+if ($gradleExit -eq 0) { exit 0 }
+Write-Host "compile-benchmark-module: gradle exited $gradleExit." -ForegroundColor Red
+# CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+if ($gradleExit -eq 1) { exit 1 }
+exit 2
 
 }
 finally {

@@ -1,15 +1,16 @@
 ---
 layout: doc
 title: "Fast Media Sorter & Organizer"
+description: "Fast Media Sorter & Organizer لنظام Android: واجهة للشاشة الرئيسية ومشغّل وسائط ومدير ملفات للتخزين المحلي وSMB وSFTP وFTP والحسابات السحابية."
 permalink: /docs/README-ar.html
 ---
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.12.01 18:01</sub>
 
 <div lang="ar" dir="rtl" markdown="1">
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
-# Fast Media Sorter & Organizer 🚀 {#fastmediasorter-v2-}
+# Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
@@ -119,9 +120,9 @@ permalink: /docs/README-ar.html
 
 | الشاشة الرئيسية | إجراءات الملفات | الإعدادات |
 |:-----------:|:------------:|:--------:|
-| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200"></a> |
+| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200" alt="صفحة الترحيب في جولة التشغيل الأول مع قائمة بما يفعله التطبيق"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200" alt="صفحة من جولة التشغيل الأول تشرح إيماءات التحكم في المشغّل"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200" alt="صفحة من جولة التشغيل الأول تشرح المصادر ومجلدات الوجهة السريعة"></a> |
 | **عرض المشغّل** | | |
-| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200"></a> | | |
+| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200" alt="صفحة الجولة على جهاز لوحي تعرض مناطق اللمس التسع في المشغّل"></a> | | |
 
 صور بالحجم الكامل:
 
@@ -323,7 +324,7 @@ permalink: /docs/README-ar.html
 - 🌟 **[بوابة Wear OS على الويب](wear/index.md)** - عرض كامل للميزات، ولقطات شاشة، وتنزيلات من متاجر التطبيقات
 - [البدء السريع مع Wear OS](WEAR_OS_QUICK_START.md) - دليل خطوة بخطوة للاقتران والإعداد
 - [إعداد Wear OS](WEAR_OS_SETUP.md) - بنية الوحدة وإعداد جسر الرفيق
-- [قسم Wear OS في الميزات](FEATURES.md#16-settings--navigation)
+- [قسم Wear OS في الميزات](FEATURES.md#6-a-companion-on-the-watch)
 
 ## تعليمات البناء {#build-instructions}
 
@@ -448,7 +449,7 @@ Remove-Item install.ps1  # External: Maestro installer
 - **الوسائط**: ExoPlayer (Media3 1.2.1)
 - **تحميل الصور**: Glide 5.0.9 مع NetworkFileModelLoader مخصّص
 - **بروتوكولات الشبكة**:
-  - SMB: SMBJ 0.12.1 مع BouncyCastle (تبعية انتقالية)
+  - SMB: SMBJ 0.15.0 مع BouncyCastle (تبعية انتقالية)
   - SFTP: JSch 0.2.26 (نسخة com.github.mwiede المتفرعة، مع Ed25519 مدمج)
   - FTP: Apache Commons Net 3.10.0
 - **السحابة**: Google Drive API، وOneDrive (MSAL)، وDropbox API مع OAuth 2.0

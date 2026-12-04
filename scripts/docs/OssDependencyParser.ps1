@@ -26,7 +26,8 @@
     Three declaration shapes carry no Maven coordinate and are skipped: a
     variable (implementation(composeBom)), a project or file dependency
     (lintChecks(project(":lint-rules")), "vrImplementation"(files("libs/x.aar"))),
-    and a platform() BOM, which contributes version constraints rather than code.
+    and a platform() BOM or constraints { ... } block, which contribute version
+    constraints rather than code (and may carry because("...") metadata calls).
     The bundled AAR is a shipped artifact and is carried by an explicit entry in
     scripts/docs/oss-licenses.psd1 instead.
 
@@ -157,6 +158,8 @@ function Get-OssDependencies {
 
     $lines = Get-Content -LiteralPath $GradleFile
     $inBlock = $false
+    $inConstraints = $false
+    $constraintsStartDepth = 0
     $depth = 0
     $found = $false
     $results = [System.Collections.Generic.List[object]]::new()
@@ -171,6 +174,8 @@ function Get-OssDependencies {
         if (-not $inBlock) {
             if ($line -match '^\s*dependencies\s*\{') {
                 $inBlock = $true
+                $inConstraints = $false
+                $constraintsStartDepth = 0
                 $found = $true
                 $depth = 1
             }
@@ -179,6 +184,21 @@ function Get-OssDependencies {
 
         $opens = ([regex]::Matches($line, '\{')).Count
         $closes = ([regex]::Matches($line, '\}')).Count
+
+        if (-not $inConstraints -and $line -match '^\s*constraints\s*\{') {
+            $inConstraints = $true
+            $constraintsStartDepth = $depth
+            $depth += $opens - $closes
+            if ($depth -le $constraintsStartDepth) { $inConstraints = $false }
+            if ($depth -le 0) { $inBlock = $false; $inConstraints = $false }
+            continue
+        }
+        if ($inConstraints) {
+            $depth += $opens - $closes
+            if ($depth -le $constraintsStartDepth) { $inConstraints = $false }
+            if ($depth -le 0) { $inBlock = $false; $inConstraints = $false }
+            continue
+        }
 
         if ($line -match $rxDeclaration) {
             $configuration = if ($Matches['q']) { $Matches['q'] } else { $Matches['b'] }
@@ -222,7 +242,7 @@ function Get-OssDependencies {
         }
 
         $depth += $opens - $closes
-        if ($depth -le 0) { $inBlock = $false }
+        if ($depth -le 0) { $inBlock = $false; $inConstraints = $false }
     }
 
     if (-not $found) {

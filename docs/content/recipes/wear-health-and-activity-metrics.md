@@ -78,8 +78,8 @@ steps:
       shot_id: wear.system-info-environment
       device_profile: watch
       screen_state: wear-system-info-environment-section
-      alt: The watch System information Environment section listing live light, pressure and magnetic-field readings with a status word for each sensor
-      caption: "System information's Environment section, one reading and one status per sensor."
+      alt: The watch System information Environment section listing live Light, Pressure and Magnetic field readings
+      caption: "System information's Environment section, one reading per sensor."
       title: "Screenshot: Environment readings"
       desc: Round watch, System information, Environment section expanded, light/pressure/magnetic-field rows each with a status word.
 outcome: |
@@ -107,6 +107,6 @@ next_recipes:
     description: Set up the watch, and the full sideload edition these readings need.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.01 13:02</sub>
 
 Your watch already carries a heart-rate sensor and an accelerometer against your skin. This page checks your pulse, estimates blood pressure, reads the Motion Monitor [program](term:program)'s movement sensors and steps, and shows light, pressure and magnetic-field readings - general-wellbeing numbers, not a medical device.

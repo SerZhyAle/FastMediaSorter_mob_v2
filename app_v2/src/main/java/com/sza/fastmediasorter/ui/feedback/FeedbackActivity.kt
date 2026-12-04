@@ -1,8 +1,10 @@
 package com.sza.fastmediasorter.ui.feedback
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
@@ -26,10 +28,11 @@ import com.sza.fastmediasorter.ui.settings.ticket.TicketRowAdapter
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketAttachmentPickerManager
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketVoiceRecordManager
 import com.sza.fastmediasorter.ui.share.SendToMenuManager
-import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
+import com.sza.fastmediasorter.utils.applySystemBarAndKeyboardInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
 
@@ -76,9 +79,12 @@ class FeedbackActivity : AppCompatActivity() {
         ColorThemePrefs.applyThemeOverlay(this)
         binding = ActivityFeedbackBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        binding.root.applySystemBarInsetPadding()
+        binding.root.applySystemBarAndKeyboardInsetPadding()
         images = FeedbackImageInputManager(this)
         voice = TicketVoiceRecordManager(this)
+        // The camera result can arrive after a recreation that happened while the camera app was in front;
+        // without the restored target that photo would be dropped.
+        pendingPhoto = savedInstanceState?.getString(KEY_PENDING_PHOTO)?.let { File(it) }
 
         val inputs = binding.feedbackInputs
         val attachments = TicketRowAdapter { row -> viewModel.removeAttachment(row.id) }
@@ -88,6 +94,12 @@ class FeedbackActivity : AppCompatActivity() {
         inputs.feedbackPasteButton.setOnClickListener { pasteImage() }
         inputs.feedbackPickButton.setOnClickListener {
             pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }
+        val hasCamera = packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+        inputs.feedbackPhotoButton.isEnabled = hasCamera
+        if (!hasCamera) {
+            val reason = getString(R.string.camera_capture_error_no_camera_app)
+            TooltipCompat.setTooltipText(inputs.feedbackPhotoButton, reason)
         }
         inputs.feedbackPhotoButton.setOnClickListener { startPhoto() }
         inputs.feedbackVoiceButton.isVisible = voice.isAvailable()
@@ -130,6 +142,11 @@ class FeedbackActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        pendingPhoto?.let { outState.putString(KEY_PENDING_PHOTO, it.absolutePath) }
+    }
+
     private fun pasteImage() {
         lifecycleScope.launch {
             val source = images.fromClipboard()
@@ -145,7 +162,13 @@ class FeedbackActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val (file, uri) = images.newPhotoTarget()
             pendingPhoto = file
-            takePhoto.launch(uri)
+            try {
+                takePhoto.launch(uri)
+            } catch (error: ActivityNotFoundException) {
+                Timber.w(error, "Feedback camera capture: no camera app handles the photo intent")
+                pendingPhoto = null
+                viewModel.notify(FeedbackNotice.NoCamera)
+            }
         }
     }
 
@@ -179,12 +202,15 @@ class FeedbackActivity : AppCompatActivity() {
             FeedbackNotice.Queued -> getString(R.string.feedback_queued)
             FeedbackNotice.NoLogs -> getString(R.string.feedback_no_logs)
             FeedbackNotice.LogsFailed -> getString(R.string.feedback_logs_failed)
+            FeedbackNotice.NoCamera -> getString(R.string.camera_capture_error_no_camera_app)
             is FeedbackNotice.StageFailed -> getString(R.string.feedback_stage_failed, notice.reason)
         }
         Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
     }
 
     companion object {
+        private const val KEY_PENDING_PHOTO = "feedback_pending_photo"
+
         fun createIntent(context: Context): Intent = Intent(context, FeedbackActivity::class.java)
     }
 }

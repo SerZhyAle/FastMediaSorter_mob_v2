@@ -16,11 +16,6 @@
 .claude/commands/spec-sweep.md :: device.ps1
 .claude/commands/spec-test-device.md :: device.ps1
 .claude/commands/verify.md :: device.ps1
-AGENTS.md :: foo.ps1
-AGENTS.md :: guard-bash.ps1
-CLAUDE.md :: foo.ps1
-CLAUDE.md :: guard-bash.ps1
-CLAUDE.md :: guard-fire-and-forget.ps1
 dev/AGENT_PROCESS_AUDIT_2026-07-31.md :: guard-find-command.ps1
 dev/AGENT_PROCESS_AUDIT_2026-07-31.md :: guard-ps1-in-bash.ps1
 dev/claude_audit.md :: agent_bootstrap.ps1

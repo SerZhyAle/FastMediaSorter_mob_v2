@@ -304,6 +304,8 @@ function Find-UnresolvedTokens {
         for ($i = 0; $i -lt $lines.Count; $i++) {
             if ($lines[$i] -notlike '*.ps1*') { continue }
             foreach ($m in $tokenPattern.Matches($lines[$i])) {
+                # A glob such as '*.tests.ps1' describes a family of files, not one script to resolve.
+                if ($m.Index -gt 0 -and $lines[$i][$m.Index - 1] -eq '*') { continue }
                 $token = $m.Value
                 $cut = $token.LastIndexOfAny([char[]]@('/', '\'))
                 $leaf = if ($cut -lt 0) { $token } else { $token.Substring($cut + 1) }

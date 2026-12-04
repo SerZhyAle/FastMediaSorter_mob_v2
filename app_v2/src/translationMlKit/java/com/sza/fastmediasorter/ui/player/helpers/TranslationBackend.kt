@@ -164,6 +164,10 @@ class TranslationBackend(
         }
 
         try {
+            if (!confirmPairModels(actualSourceLang, targetLang)) {
+                Timber.d("Translation model download declined by user")
+                return null
+            }
             // Check if direct translation is supported
             if (!isDirectTranslationSupported(actualSourceLang, targetLang)) {
                 Timber.d("Direct translation $actualSourceLang→$targetLang not supported. Using two-step via English.")
@@ -225,26 +229,8 @@ class TranslationBackend(
 
                 translator = Translation.getClient(options)
 
-                // Check if model is downloaded, prompt user if not
-                val targetModel = TranslateRemoteModel.Builder(targetLang).build()
-                val isModelDownloaded = modelManager.isModelDownloaded(targetModel).await()
-
-                if (!isModelDownloaded) {
-                    // Wait (race-free) for the user to confirm the download in the prompt dialog.
-                    if (!awaitModelDownloadConfirmation(targetLang)) {
-                        Timber.d("Translation model download declined by user")
-                        resetTranslator()
-                        return null
-                    }
-
-                    // Download model and wait for completion (no WiFi-only restriction)
-                    Timber.d("Starting translation model download: $targetLang")
-                    val conditions = DownloadConditions.Builder().build()
-                    translator?.downloadModelIfNeeded(conditions)?.await()
-                    Timber.i("Translation model download completed: $targetLang")
-                }
-
-                // Always ensure model is ready before use (even if isModelDownloaded=true, model might be loading)
+                // translate() already had the user confirm every missing model of the pair; this fetches
+                // the source and target of this step and waits for a model that may still be loading.
                 Timber.d("Ensuring translation model is ready: $targetLang")
                 val ensureConditions = DownloadConditions.Builder().build()
                 translator?.downloadModelIfNeeded(ensureConditions)?.await()
@@ -284,7 +270,7 @@ class TranslationBackend(
             Timber.i("Deleted corrupted translation model: $targetLang")
 
             // Prompt for re-download and wait (race-free) for the user's decision.
-            if (!awaitModelDownloadConfirmation(targetLang)) {
+            if (!awaitModelDownloadConfirmation(TranslationTextUtils.getLanguageName(targetLang))) {
                 Timber.d("Translation model re-download declined by user")
                 resetTranslator()
                 return Result.success(null)
@@ -307,6 +293,29 @@ class TranslationBackend(
     }
 
     /**
+     * OCR-OVERLAY rule 3: one prompt names every model the pair still lacks - target, source and, for a pair
+     * that goes through English, the English pivot - instead of the target alone.
+     *
+     * @return true when nothing is missing or the user confirmed the download.
+     */
+    private suspend fun confirmPairModels(sourceLang: String, targetLang: String): Boolean {
+        val needed = linkedSetOf(targetLang, sourceLang)
+        if (!isDirectTranslationSupported(sourceLang, targetLang)) needed.add(TranslateLanguage.ENGLISH)
+        val missing = needed.filterNot { code ->
+            modelManager.isModelDownloaded(TranslateRemoteModel.Builder(code).build()).await()
+        }
+        if (missing.isEmpty()) return true
+        val targetName = TranslationTextUtils.getLanguageName(targetLang)
+        val others = missing.filter { it != targetLang }.map { TranslationTextUtils.getLanguageName(it) }
+        val label = if (others.isEmpty()) {
+            targetName
+        } else {
+            context.getString(R.string.translation_models_download_list, targetName, others.joinToString(", "))
+        }
+        return awaitModelDownloadConfirmation(label)
+    }
+
+    /**
      * Suspend until the user confirms or declines downloading a translation model.
      *
      * A continuation resumes reliably from any thread, and cancelling the enclosing scope
@@ -314,11 +323,10 @@ class TranslationBackend(
      *
      * @return true if the user confirmed the download, false if declined/cancelled.
      */
-    private suspend fun awaitModelDownloadConfirmation(targetLang: String): Boolean =
+    private suspend fun awaitModelDownloadConfirmation(modelsLabel: String): Boolean =
         kotlinx.coroutines.suspendCancellableCoroutine { cont ->
-            val languageName = TranslationTextUtils.getLanguageName(targetLang)
             callback.showModelDownloadPrompt(
-                languageName,
+                modelsLabel,
                 onConfirm = { if (cont.isActive) cont.resume(true) },
                 onCancel = { if (cont.isActive) cont.resume(false) }
             )

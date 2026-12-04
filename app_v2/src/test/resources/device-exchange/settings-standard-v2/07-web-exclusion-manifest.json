@@ -1,0 +1,42 @@
+{
+  "contract": "DEVICE-EXCHANGE",
+  "topic": "web-sealed-settings-standard",
+  "appId": "fms_web",
+  "product": "fms-web",
+  "mandatoryLocalExclusions": [
+    "device_key",
+    "private_key",
+    "auth_tokens",
+    "passwords",
+    "hardware_paths",
+    "drive_letters",
+    "port_bindings",
+    "loopback_ip",
+    "window_bounds",
+    "window_state",
+    "screen_dpi",
+    "deviceKey",
+    "accountCredentials",
+    "serverConnections",
+    "cachedPins",
+    "folderHandles",
+    "appTrash",
+    "localHistory"
+  ],
+  "exchangeableSettingGroups": [
+    "preferences",
+    "local-settings",
+    "local-view",
+    "slideshow",
+    "input-bindings",
+    "storage-settings"
+  ],
+  "localStoreGroupMap": {
+    "preferences": "preferences",
+    "localSettings": "local-settings",
+    "localView": "local-view",
+    "slideshow": "slideshow",
+    "inputBindings": "input-bindings",
+    "storageSettings": "storage-settings"
+  }
+}

@@ -185,6 +185,14 @@ try {
         $e2.Code -eq 0 -and $e2.Text -match 'actual: 0 untracked' -and $e2.Text -notmatch '_plan-lib'
     ) "exit $($e2.Code): $($e2.Text)"
 
+    # E3. naming that consumer in -ChangedFiles must give the same verdict as the walk: the closure
+    # addresses files directly, and dev/CATALOG consumers of an unstaged helper were refused there
+    # while the release walk passed the same tree (S0484).
+    $e3 = Invoke-Gate @('-Gate', '-Root', $sandbox, '-GitRoot', $sandbox, '-ChangedFiles', 'PLAN/S0000_fixture/attachments/plan-consumer.ps1')
+    Assert-That 'E3. a named consumer under an excluded tree is not judged' (
+        $e3.Code -eq 0 -and $e3.Text -notmatch '_plan-lib' -and $e3.Text -match 'in 0 script\(s\)'
+    ) "exit $($e3.Code): $($e3.Text)"
+
     # F. -ChangedFiles narrows the CONSUMERS: naming only the clean consumer must not surface the
     # loose one's target, which is what makes the per-ticket half refuse its own author and nobody
     # else's work in flight.

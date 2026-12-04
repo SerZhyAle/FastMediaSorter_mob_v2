@@ -15,11 +15,13 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.databinding.ActivityWearCompanionBinding
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
+import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
 import com.sza.fastmediasorter.ui.common.input.UiSurface
 import com.sza.fastmediasorter.ui.settings.fragments.WearSyncSettingsFragment
 import com.sza.fastmediasorter.ui.wear.helpers.WearCompanionHeaderHost
+import com.sza.fastmediasorter.ui.wear.helpers.WearNotificationRecoveryManager
 import dagger.hilt.android.AndroidEntryPoint
-import timber.log.Timber
+import javax.inject.Inject
 
 /**
  * S1735: the window the Wear companion opens in, so it can be a sub-program like the calculator.
@@ -46,6 +48,9 @@ class WearCompanionActivity : AppCompatActivity(), WearCompanionHeaderHost {
 
     private lateinit var binding: ActivityWearCompanionBinding
 
+    @Inject
+    lateinit var notificationRecovery: WearNotificationRecoveryManager
+
     // S3185: the toolbar's sync views are handed to the fragment, which owns the view model they drive.
     override val headerSyncButton: Button get() = binding.wearPushSettings
     override val headerSyncCaption: TextView get() = binding.wearSyncSettingsStatus
@@ -58,12 +63,12 @@ class WearCompanionActivity : AppCompatActivity(), WearCompanionHeaderHost {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        Timber.d("S4879: WearCompanionActivity onCreate with enableEdgeToEdge")
         binding = ActivityWearCompanionBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.toolbar.setUpNavigation(this)
+        notificationRecovery.bind(this, binding)
         if (savedInstanceState == null) {
             supportFragmentManager.commit {
                 add(R.id.wearCompanionContainer, WearSyncSettingsFragment(), COMPANION_TAG)
@@ -75,6 +80,7 @@ class WearCompanionActivity : AppCompatActivity(), WearCompanionHeaderHost {
     // own route instead of the BaseActivity one - same help map, same surface id.
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_help_action, menu)
+        HelpToolbarEntryManager.tintHelpAction(binding.toolbar, menu)
         return true
     }
 

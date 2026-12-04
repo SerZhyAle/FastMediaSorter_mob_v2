@@ -8,6 +8,7 @@ import com.sza.fastmediasorter.domain.model.PlaybackOrderMode
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.ui.player.PlayerViewModel
 import com.sza.fastmediasorter.ui.player.render.RenderPriority
+import com.sza.fastmediasorter.ui.player.state.PlayerImageEditMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -57,13 +58,10 @@ class PlayerNavigationCoordinator(
     }
 
     fun jumpToIndex(index: Int, manual: Boolean = false) {
+        if (isHeldByDrawEditor("jumpToIndex")) return
         val currentState = stateFlow.value
-        if (index !in currentState.files.indices) {
-            Timber.d("jumpToIndex: ABORT invalid index=$index for size=${currentState.files.size}")
-            return
-        }
-        if (index == currentState.currentIndex) {
-            Timber.d("jumpToIndex: ABORT target index matches current index=$index")
+        if (index !in currentState.files.indices || index == currentState.currentIndex) {
+            Timber.d("jumpToIndex: ABORT index=$index at ${currentState.currentIndex} of ${currentState.files.size}")
             return
         }
 
@@ -206,6 +204,7 @@ class PlayerNavigationCoordinator(
             Timber.d("skipDocuments: $skipDocuments, manual: $manual")
         }
 
+        if (isHeldByDrawEditor("nextFile")) return
         val currentState = stateFlow.value
         if (currentState.files.isEmpty()) {
             Timber.d("nextFile: ABORT: No files to navigate")
@@ -293,6 +292,7 @@ class PlayerNavigationCoordinator(
             Timber.d("skipDocuments: $skipDocuments, manual: $manual")
         }
 
+        if (isHeldByDrawEditor("previousFile")) return
         val currentState = stateFlow.value
         if (currentState.files.isEmpty()) {
             Timber.d("previousFile: ABORT: No files to navigate")
@@ -350,6 +350,13 @@ class PlayerNavigationCoordinator(
         if (currentState.resource != null && prevIndex < currentState.files.size) {
             saveLastViewedFileDebounced(currentState.files[prevIndex].path)
         }
+    }
+
+    // The draw editor keeps its file: the slideshow timer, end of playback and every other caller are held.
+    private fun isHeldByDrawEditor(caller: String): Boolean {
+        val held = stateFlow.value.imageEditMode == PlayerImageEditMode.DRAW
+        if (held) Timber.d("$caller: ABORT: the draw editor is open")
+        return held
     }
 
     /**

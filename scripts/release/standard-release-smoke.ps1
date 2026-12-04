@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   S0553 - standardRelease smoke: detect R8/shrink/signing/auth breakage on the
   minified release artifact (the only build that exposes R8/shrink failures).
@@ -109,9 +109,26 @@ if ($CheckSeams) {
     } else { $results += 'OK   release does not use the debug Dropbox key' }
 
     # 4. MSAL (OneDrive OAuth) dependency present.
-    if ($raw -match 'com\.microsoft\.identity\.client:msal') {
+    if ($raw -match 'com\.microsoft\.identity\.client:msal' -or $raw -match 'libs\.msal\b') {
         $results += 'OK   MSAL (OneDrive OAuth) dependency present'
     } else { $results += 'MISSING MSAL dependency'; $ok = $false }
+
+    # 5. S4935: defaultConfig declares Play app-signing + upload MSAL hashes, disjoint from debug.
+    $playMsalPath = '/iRMe/7fhUe3Plj8y2z5NIOOXsZ8='
+    $uploadMsalPath = '/rk9B49kRMWq5OZ+1ZF76MAavAIg='
+    $dbgStart = $raw.IndexOf("`n        debug {")
+    $dbgBlock = if ($dbgStart -ge 0 -and $relStart -gt $dbgStart) { $raw.Substring($dbgStart, $relStart - $dbgStart) } else { '' }
+    if ($raw -match ('manifestPlaceholders\["msalSignaturePathPrimary"\]\s*=\s*"' + [regex]::Escape($playMsalPath) + '"') -and
+        $raw -match ('manifestPlaceholders\["msalSignaturePathSecondary"\]\s*=\s*"' + [regex]::Escape($uploadMsalPath) + '"')) {
+        $results += 'OK   release MSAL signature paths cover Play app signing key and upload key in defaultConfig'
+    } else {
+        $results += 'MISSING release MSAL signature paths (Play app signing key / upload key) in defaultConfig'; $ok = $false
+    }
+    if ($dbgBlock -and ($dbgBlock -match [regex]::Escape($playMsalPath) -or $dbgBlock -match [regex]::Escape($uploadMsalPath))) {
+        $results += 'MISSING debug build type reuses a release MSAL signature path (breaks side-by-side install)'; $ok = $false
+    } else {
+        $results += 'OK   debug MSAL signature paths are disjoint from release paths'
+    }
 
     # Note: release signing fingerprint vs production OAuth registration is a manual
     # operator check (recorded in the evidence pack), not statically assertable here.

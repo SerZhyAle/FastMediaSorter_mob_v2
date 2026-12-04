@@ -7,7 +7,6 @@ import android.provider.Settings
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
-import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -90,10 +89,7 @@ class EdgeGestureConfigManager(
             if (isUpdatingFromSettings()) return@setOnCheckedChangeListener
             viewModel.updateSettings { it.copy(copyScreenshotToClipboard = isChecked) }
         }
-        // S0842: icon-only "select resource" button; tooltip backports the label (S0810 pattern).
-        val destBtn = binding.btnSelectScreenshotDestination
-        TooltipCompat.setTooltipText(destBtn, destBtn.contentDescription)
-        binding.btnSelectScreenshotDestination.setOnClickListener {
+        binding.rowScreenshotDestination.setOnRowClickListener {
             pickDestination(LocalFolderReceiver.SCREENSHOT)
         }
         setupZones()
@@ -121,7 +117,7 @@ class EdgeGestureConfigManager(
         refreshLabel(
             settings.screenshotDestinationResourceId,
             R.string.setting_screenshot_destination_default
-        ) { binding.tvScreenshotDestination.text = it }
+        ) { binding.rowScreenshotDestination.setValue(it) }
         binding.edgeGestureSchema.setState(buildSchemaState(settings))
     }
 

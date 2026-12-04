@@ -37,7 +37,7 @@
     <string name="import_fav_result_skipped">Пропущено: %d</string>
     <string name="import_fav_result_unresolved">Не найдено: %d</string>
     <string name="import_fav_success_title">Импорт завершён</string>
-    <string name="import_file_not_found">Файл не найден. Поместите файл FastMediaSorter_export.xml в каталог Downloads</string>
+    <string name="import_file_not_found">Файл не найден. Поместите файл FastMediaSorter_backup.json в каталог Downloads</string>
     <string name="import_method_title">Импорт настроек</string>
     <string name="import_settings">Загрузить настройки из файла</string>
     <string name="import_settings_confirm_message">Импорт перезапишет текущие значения настроек. Продолжить?</string>
@@ -49,16 +49,15 @@
     <string name="export_fav_share_failed">Не удалось поделиться файлом избранного</string>
     <string name="export_fav_success_message">Избранное успешно экспортировано</string>
     <string name="export_fav_success_title">Экспорт завершён</string>
-    <string name="export_import_file_info">Используется файл: Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_import_file_info">Используется файл: Downloads/FastMediaSorter_backup.json</string>
     <string name="export_logs">Экспорт журналов отладки</string>
-    <string name="export_logs_failed">Не удалось экспортировать логи</string>
     <string name="export_logs_no_files">Нет файлов логов для экспорта</string>
     <string name="export_logs_no_share_target">Нет приложения для отправки архива логов</string>
     <string name="export_logs_subject">Отладочные логи Fast Media Sorter &amp; Organizer</string>
     <string name="export_settings">Выгрузить все настройки в файл</string>
-    <string name="export_settings_confirm_message">Создать файл экспорта с текущими настройками?</string>
+    <string name="export_settings_confirm_message">Создать файл экспорта с текущими настройками? Пароли сетевых ресурсов, SSH-ключи, авторизации на сайтах и PIN-коды источников в файл не попадают - после восстановления их нужно будет ввести заново.</string>
     <string name="export_settings_confirm_title">Экспорт настроек</string>
-    <string name="export_success">Настройки экспортированы в Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_success">Настройки экспортированы в Downloads/FastMediaSorter_backup.json</string>
     <string name="delete">Удалить</string>
     <string name="delete_action_cannot_be_undone_title">Это действие нельзя отменить</string>
     <string name="delete_by_size_analyze">Анализ</string>
@@ -141,4 +140,17 @@
     <string name="undo_folder_copy_done">Копии удалены.</string>
     <string name="undo_mixed_move_started">Переносим папки обратно, восстанавливаем файлов: %1$d..</string>
     <string name="undo_mixed_copy_done">Копии удалены: файлов %1$d, папок %2$d.</string>
+    <string name="export_replace_confirm_title">Заменить существующую копию?</string>
+    <string name="export_replace_confirm_message">В Downloads уже есть FastMediaSorter_backup.json. Экспорт заменит его, и прежнюю копию нельзя будет вернуть.</string>
+    <string name="export_replace_confirm_action">Заменить</string>
+    <string name="restore_preview_message">Копия от: %1$s\nУстройство: %2$s\nРесурсы: %3$d\nИзбранное: %4$d\nНастройки, которые это устройство пропустит: %5$d\n\nРесурсы и избранное добавятся к вашим.\n\nЗаменить: все настройки и раскладка главного экрана берутся из копии.</string>
+    <string name="restore_preview_merge">Объединить: меняются только настройки, сохранённые в копии. Раскладка главного экрана остаётся вашей.</string>
+    <string name="restore_mode_merge">Объединить</string>
+    <string name="import_previous_settings">Настройки до последнего восстановления или сброса</string>
+    <string name="restore_error_too_large">Файл копии слишком большой. Ничего не изменилось.</string>
+    <string name="restore_error_damaged">Файл копии повреждён. Ничего не изменилось.</string>
+    <string name="restore_error_newer_version">Эта копия создана в более новой версии приложения. Обновите приложение и попробуйте ещё раз.</string>
+    <string name="restore_error_snapshot">Не получилось сначала сохранить текущие настройки, поэтому ничего не изменилось. Освободите место и попробуйте ещё раз.</string>
+    <string name="restore_error_rollback">Изменение не удалось, часть настроек могла измениться. Чтобы вернуть их, выберите при импорте настройки до последнего восстановления.</string>
+    <string name="restore_preview_secrets_excluded">Не восстанавливаются: пароли сетевых ресурсов, SSH-ключи, авторизации на сайтах и PIN-коды источников. Введите их заново; защищённый источник остаётся запертым, пока не задан его PIN.</string>
 </resources>

@@ -52,15 +52,22 @@ class WearExchangeLoopbackBridgeTest {
     }
 
     @Test
-    fun anUpstreamRefusalClosesTheAcceptedConnection() {
+    fun anUpstreamRefusalResetsTheAcceptedConnection() {
         val bridge = WearExchangeLoopbackBridge("test") { throw IOException("refused") }.also(closeables::add)
 
-        val read = Socket(WearExchangeRelayEndpoint.LOOPBACK_HOST, bridge.port).use { client ->
+        // S4902: a graceful close would read as the producer's end; the player must see a load error instead.
+        val outcome = Socket(WearExchangeRelayEndpoint.LOOPBACK_HOST, bridge.port).use { client ->
             client.soTimeout = TIMEOUT_MS
-            client.getInputStream().read()
+            runCatching { client.getInputStream().read() }
         }
 
-        assertEquals("the player must see a closed stream, never a hang", -1, read)
+        val failure = outcome.exceptionOrNull()
+        assertEquals("the player must see a reset, never a clean end", null, outcome.getOrNull())
+        assertEquals(
+            "the player must see a reset, never a hang",
+            false,
+            failure is java.net.SocketTimeoutException,
+        )
     }
 
     @Test

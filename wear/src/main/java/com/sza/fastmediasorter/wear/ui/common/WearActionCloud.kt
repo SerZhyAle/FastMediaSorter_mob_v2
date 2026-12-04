@@ -45,6 +45,7 @@ data class WearAction(
     val icon: (@Composable () -> Unit)? = null,
     val primary: Boolean = false,
     val enabled: Boolean = true,
+    val destructive: Boolean = false,
     val onClick: () -> Unit
 )
 
@@ -72,7 +73,11 @@ fun WearActionButton(
         },
         icon = action.icon?.let { iconLambda -> { iconLambda() } },
         modifier = modifier.semantics { contentDescription = action.label },
-        colors = if (action.primary) ChipDefaults.primaryChipColors() else ChipDefaults.secondaryChipColors()
+        colors = when {
+            action.destructive -> wearDestructiveChipColors()
+            action.primary -> ChipDefaults.primaryChipColors()
+            else -> ChipDefaults.secondaryChipColors()
+        }
     )
 }
 

@@ -38,6 +38,7 @@ class UnifiedCloudAuthManager @Inject constructor(
 
     // Tracks which provider is currently undergoing an interactive authentication flow
     private var activeProvider: CloudProvider? = null
+    private var priorAuthState: CloudAuthStateMachine.AuthState = CloudAuthStateMachine.AuthState.Idle
 
     // Per-attempt subscription job - cancelled by a new startInteractiveSignIn or on
     // result/timeout to guarantee a single observer per attempt across rapid re-clicks.
@@ -64,6 +65,7 @@ class UnifiedCloudAuthManager @Inject constructor(
         subscriptionJob?.cancel()
         subscriptionJob = null
         StructuredLogger.d("Interactive cloud auth begin", "provider" to provider.name)
+        priorAuthState = authStateMachine.stateOf(provider).value
         activeProvider = provider
         val plugin = plugins[provider]
         if (plugin == null) {
@@ -121,13 +123,12 @@ class UnifiedCloudAuthManager @Inject constructor(
     private fun processPluginResult(provider: CloudProvider, result: AuthResult) {
         when (result) {
             is AuthResult.Success -> {
-                // The State Machine's authenticateOrRestore is for silent auth,
-                // but since we already got Success here, we conceptually bypass it.
-                // However, StateMachine state must be updated.
-                // Since there is no public setter for Authenticated, we just let AddResourceActivity
-                // proceed. In a perfect world, StateMachine would have a method `onInteractiveAuthSuccess`.
-                // For now, we emit the UI event.
-                StructuredLogger.i("Unified interactive auth succeeded", "provider" to provider.name, "account" to result.accountName)
+                authStateMachine.onAuthenticated(provider, result.accountName)
+                StructuredLogger.i(
+                    "Unified interactive auth succeeded",
+                    "provider" to provider.name,
+                    "account" to result.accountName
+                )
                 _authEvents.tryEmit(AuthEvent.Success(provider, result.accountName))
                 activeProvider = null
                 subscriptionJob = null
@@ -137,7 +138,8 @@ class UnifiedCloudAuthManager @Inject constructor(
             }
             is AuthResult.Cancelled -> {
                 StructuredLogger.i("Unified interactive auth cancelled", "provider" to provider.name)
-                // Do not show an error dialog for intentional cancellations, just clear state
+                // Do not show an error dialog for intentional cancellations, restore prior state
+                authStateMachine.onAuthCancelled(provider, priorAuthState)
                 activeProvider = null
                 subscriptionJob = null
             }

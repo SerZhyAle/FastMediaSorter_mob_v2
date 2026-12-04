@@ -27,7 +27,6 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ViewSettingsInputRowBinding
-import timber.log.Timber
 
 /**
  * Canonical reusable labelled input row for settings surfaces.
@@ -56,12 +55,14 @@ class SettingsInputRow @JvmOverloads constructor(
     private val iconView: ImageView = binding.sirIcon
     private val titleView: TextView = binding.sirTitle
     private val helpIcon: ImageButton = binding.sirIconHelp
-    private val help = HelpRowDelegate(helpIcon, "SettingsInputRow")
+    private val helpSlot: View = binding.sirHelpSlot
+    private val help = HelpRowDelegate(helpIcon, "SettingsInputRow", helpSlot) { syncCaptionLineFloor(it) }
     private val inputLayout: TextInputLayout = binding.sirInputLayout
     private val editText: TextInputEditText = binding.sirInput
     private val titleLine: LinearLayout = binding.sirTitleLine
     private val titleLineSpacer: View = binding.sirTitleLineSpacer
     private val inlineTailSpacer: View = binding.sirInlineTailSpacer
+    private val helpTarget = HelpTargetPlacer(this, helpIcon, helpSlot) { listOf(inputLayout) }
 
     /**
      * `true` when the optional help icon is visible.
@@ -219,6 +220,32 @@ class SettingsInputRow @JvmOverloads constructor(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         if (inlineLayout && labelColumnWidthPx <= 0) capInlineTitleLine(widthMeasureSpec)
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        applyHelpHeightFloor(heightMeasureSpec)
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        helpTarget.place()
+    }
+
+    /**
+     * S5185: the help target needs 48 dp inside the row. An inline row grows to it; a stacked row grows
+     * its caption line instead ([syncCaptionLineFloor]), because the field directly below is a control.
+     */
+    private fun applyHelpHeightFloor(heightMeasureSpec: Int) {
+        if (orientation == VERTICAL) return
+        val floor = helpTarget.heightFloor()
+        if (measuredHeight < floor) {
+            setMeasuredDimension(measuredWidth, resolveSize(floor, heightMeasureSpec))
+        }
+    }
+
+    private fun syncCaptionLineFloor(helpVisible: Boolean) {
+        titleLine.minimumHeight = if (helpVisible && orientation == VERTICAL) {
+            resources.getDimensionPixelSize(R.dimen.touch_target_min_height)
+        } else {
+            0
+        }
     }
 
     private fun capInlineTitleLine(widthMeasureSpec: Int) {
@@ -238,7 +265,6 @@ class SettingsInputRow @JvmOverloads constructor(
         titleLine.measure(unbounded, unbounded)
         if (titleLine.measuredWidth > available) {
             params.width = available.coerceAtLeast(0)
-            Timber.d("S4711: SettingsInputRow caps title line %d -> %d px", titleLine.measuredWidth, params.width)
         }
     }
 
@@ -408,9 +434,9 @@ class SettingsInputRow @JvmOverloads constructor(
             width += resources.getDimensionPixelSize(R.dimen.settings_help_icon_size) +
                 resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)
         }
-        if (helpIcon.visibility == View.VISIBLE) {
-            helpIcon.measure(unbounded, unbounded)
-            width += helpIcon.measuredWidth + resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)
+        if (helpSlot.visibility == View.VISIBLE) {
+            width += resources.getDimensionPixelSize(R.dimen.settings_help_icon_size) +
+                resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)
         }
         return width
     }

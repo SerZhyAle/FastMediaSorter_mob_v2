@@ -251,7 +251,8 @@ class SmbOperationsUseCaseTest {
 
     @Test
     fun `saveSftpCredentials preserves existing SSH key and passphrase when privateKey null (S0987)`() = runTest {
-        coEvery { credentialsRepository.getByTypeServerAndPort("SFTP", "sftp.host", 22) } returns sftpKeyCred()
+        coEvery { credentialsRepository.getAllByTypeServerAndPort("SFTP", "sftp.host", 22) } returns
+            listOf(sftpKeyCred())
         val captured = mutableListOf<NetworkCredentialsEntity>()
         coEvery { credentialsRepository.update(capture(captured)) } returns Unit
 
@@ -266,7 +267,7 @@ class SmbOperationsUseCaseTest {
     @Test
     fun `saveSftpCredentials preserves stored password when incoming password blank (S0987)`() = runTest {
         val pwCred = sftpKeyCred().copy(sshPrivateKey = null, encryptedPassword = "enc-pw")
-        coEvery { credentialsRepository.getByTypeServerAndPort("SFTP", "sftp.host", 22) } returns pwCred
+        coEvery { credentialsRepository.getAllByTypeServerAndPort("SFTP", "sftp.host", 22) } returns listOf(pwCred)
         val captured = mutableListOf<NetworkCredentialsEntity>()
         coEvery { credentialsRepository.update(capture(captured)) } returns Unit
 
@@ -275,6 +276,76 @@ class SmbOperationsUseCaseTest {
         assertTrue(result.isSuccess)
         assertEquals("enc-pw", captured.first().encryptedPassword)
         assertEquals(null, captured.first().sshPrivateKey)
+    }
+
+    // S5186: a blank password never reaches the keystore, so the insert branch stays JVM-testable too.
+
+    @Test
+    fun `saveSftpCredentials gives another user on the same host a row of its own`() = runTest {
+        coEvery { credentialsRepository.getAllByTypeServerAndPort("SFTP", "sftp.host", 22) } returns
+            listOf(sftpKeyCred())
+        val inserted = mutableListOf<NetworkCredentialsEntity>()
+        coEvery { credentialsRepository.insert(capture(inserted)) } returns 3L
+
+        val result = useCase.saveSftpCredentials("sftp.host", 22, "other", password = "")
+
+        assertTrue(result.isSuccess)
+        coVerify(exactly = 0) { credentialsRepository.update(any()) }
+        assertEquals("other", inserted.single().username)
+        assertEquals(result.getOrThrow(), inserted.single().credentialId)
+        assertTrue(result.getOrThrow() != "sftp1")
+    }
+
+    @Test
+    fun `saveSftpCredentials finds the same user's row behind another user's row`() = runTest {
+        val otherUser = sftpKeyCred().copy(credentialId = "sftp0", username = "other")
+        coEvery { credentialsRepository.getAllByTypeServerAndPort("SFTP", "sftp.host", 22) } returns
+            listOf(otherUser, sftpKeyCred())
+        val captured = mutableListOf<NetworkCredentialsEntity>()
+        coEvery { credentialsRepository.update(capture(captured)) } returns Unit
+
+        val result = useCase.saveSftpCredentials("sftp.host", 22, "u", password = "")
+
+        assertEquals("sftp1", result.getOrThrow())
+        assertEquals("sftp1", captured.single().credentialId)
+        coVerify(exactly = 0) { credentialsRepository.insert(any()) }
+    }
+
+    @Test
+    fun `saveFtpCredentials keeps the stored password of the same user on a blank input`() = runTest {
+        val ftpCred = sftpKeyCred().copy(
+            credentialId = "ftp1",
+            type = "FTP",
+            port = 21,
+            encryptedPassword = "enc-ftp",
+            sshPrivateKey = null,
+        )
+        coEvery { credentialsRepository.getAllByTypeServerAndPort("FTP", "sftp.host", 21) } returns listOf(ftpCred)
+        val captured = mutableListOf<NetworkCredentialsEntity>()
+        coEvery { credentialsRepository.update(capture(captured)) } returns Unit
+
+        val result = useCase.saveFtpCredentials("sftp.host", 21, "u", password = "")
+
+        assertEquals("ftp1", result.getOrThrow())
+        assertEquals("enc-ftp", captured.single().encryptedPassword)
+    }
+
+    @Test
+    fun `saveCredentials matches the SMB user case-insensitively and keeps password and domain`() = runTest {
+        val stored = smbCred().copy(
+            username = "User",
+            encryptedPassword = "enc-smb",
+            domain = "WORKGROUP",
+        )
+        coEvery { credentialsRepository.getAllByTypeServerAndPort("SMB", "host", 445) } returns listOf(stored)
+        val captured = mutableListOf<NetworkCredentialsEntity>()
+        coEvery { credentialsRepository.update(capture(captured)) } returns Unit
+
+        val result = useCase.saveCredentials("host", "share/sub", "user", password = "", domain = "", port = 445)
+
+        assertEquals("c1", result.getOrThrow())
+        assertEquals("enc-smb", captured.single().encryptedPassword)
+        assertEquals("WORKGROUP", captured.single().domain)
     }
 
     // S4232: the scheduled run's reachability probe rides this use case, and the resolve() call is

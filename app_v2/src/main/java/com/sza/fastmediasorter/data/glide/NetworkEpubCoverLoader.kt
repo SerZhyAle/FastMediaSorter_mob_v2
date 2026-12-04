@@ -191,7 +191,8 @@ private class NetworkEpubDataFetcher(
         val credentials = if (data.credentialsId != null) {
             credentialsRepository.getByCredentialId(data.credentialsId)
         } else {
-            credentialsRepository.getByTypeServerAndPort("SMB", server, port)
+            credentialsRepository.getByResourcePath(data.path)
+                ?: credentialsRepository.getByTypeServerAndPort("SMB", server, port)
         }
 
         if (credentials == null) throw IOException("No credentials found for SMB: $server")
@@ -250,7 +251,8 @@ private class NetworkEpubDataFetcher(
         val credentials = if (data.credentialsId != null) {
             credentialsRepository.getByCredentialId(data.credentialsId)
         } else {
-            credentialsRepository.getByTypeServerAndPort("SFTP", server, port)
+            credentialsRepository.getByResourcePath(data.path)
+                ?: credentialsRepository.getByTypeServerAndPort("SFTP", server, port)
         }
 
         if (credentials == null) throw IOException("No credentials found for SFTP: $server")
@@ -296,7 +298,8 @@ private class NetworkEpubDataFetcher(
         val credentials = if (data.credentialsId != null) {
             credentialsRepository.getByCredentialId(data.credentialsId)
         } else {
-            credentialsRepository.getByTypeServerAndPort("FTP", server, port)
+            credentialsRepository.getByResourcePath(data.path)
+                ?: credentialsRepository.getByTypeServerAndPort("FTP", server, port)
         }
 
         if (credentials == null) throw IOException("No credentials found for FTP: $server")

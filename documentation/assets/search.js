@@ -7,27 +7,31 @@
     var activeIndex = -1;
     var previousOverflow = '';
     var inertState = [];
-    var lang = document.documentElement.lang === 'ua' ? 'uk' : document.documentElement.lang;
-    if (['en', 'ru', 'uk'].indexOf(lang) < 0) lang = 'en';
+    // pageLang names the page (label, current mark); lang only picks the UI strings, which exist in en/ru/uk.
+    var pageLang = document.documentElement.lang === 'ua' ? 'uk' : (document.documentElement.lang || 'en');
+    var lang = ['en', 'ru', 'uk'].indexOf(pageLang) < 0 ? 'en' : pageLang;
     var messages = {
         en: { title: 'Search documentation', placeholder: 'Search guides, controls, and features...',
             prompt: 'Enter a feature, control, or question.', loading: 'Loading documentation...',
             error: 'Documentation search could not be loaded.', retry: 'Retry', empty: 'No guides match “{query}”.',
             emptyIndex: 'Browse the subject index',
             close: 'Close search', navigate: 'Navigate', select: 'Open', fallback: 'Other language',
-            language: 'Documentation language', menu: 'Documentation navigation' },
+            language: 'Documentation language', menu: 'Documentation navigation',
+            toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
         ru: { title: 'Поиск по документации', placeholder: 'Найти руководство, кнопку или функцию...',
             prompt: 'Введите функцию, название кнопки или вопрос.', loading: 'Загрузка документации...',
             error: 'Не удалось загрузить поиск по документации.', retry: 'Повторить', empty: 'Нет руководств по запросу «{query}».',
             emptyIndex: 'Открыть предметный указатель',
             close: 'Закрыть поиск', navigate: 'Выбрать', select: 'Открыть', fallback: 'Другой язык',
-            language: 'Язык документации', menu: 'Навигация по документации' },
+            language: 'Язык документации', menu: 'Навигация по документации',
+            toLight: 'Переключить на светлую тему', toDark: 'Переключить на тёмную тему' },
         uk: { title: 'Пошук у документації', placeholder: 'Знайти посібник, кнопку або функцію...',
             prompt: 'Введіть функцію, назву кнопки або запитання.', loading: 'Завантаження документації...',
             error: 'Не вдалося завантажити пошук у документації.', retry: 'Повторити', empty: 'Немає посібників за запитом «{query}».',
             emptyIndex: 'Відкрити предметний покажчик',
             close: 'Закрити пошук', navigate: 'Вибрати', select: 'Відкрити', fallback: 'Інша мова',
-            language: 'Мова документації', menu: 'Навігація документації' }
+            language: 'Мова документації', menu: 'Навігація документації',
+            toLight: 'Перемкнути на світлу тему', toDark: 'Перемкнути на темну тему' }
     };
     var text = messages[lang];
     function getDocRelativePrefix() {
@@ -241,7 +245,7 @@
         if (drawerOpener) drawerOpener.focus();
     }
     function setupNavigation() {
-        document.documentElement.setAttribute('data-lang', lang === 'uk' ? 'ua' : lang);
+        document.documentElement.setAttribute('data-lang', pageLang === 'uk' ? 'ua' : pageLang);
         var languageButton = document.getElementById('langBtn');
         var languageMenu = document.getElementById('langMenu');
         if (languageButton && languageMenu) {
@@ -249,8 +253,10 @@
             // PAGE-STYLE 3.1 item 1: a shipped `lang` wins, else a shipped legacy `l`; anything else is ignored.
             var query = new URLSearchParams(window.location.search);
             var shippedLink = function (code) {
-                return ['en', 'ru', 'uk'].indexOf(code) >= 0 ?
-                    languageMenu.querySelector('a[data-lang="' + code + '"]') : null;
+                if (['en', 'ru', 'uk'].indexOf(code) < 0) return null;
+                // A menu may key its Ukrainian entry `ua`, the family's switcher key (PAGE-STYLE 4.2).
+                return languageMenu.querySelector('a[data-lang="' + code + '"]') ||
+                    (code === 'uk' ? languageMenu.querySelector('a[data-lang="ua"]') : null);
             };
             var legacy = query.get('lang');
             var legacyLink = shippedLink(legacy);
@@ -271,7 +277,7 @@
             languageButton.setAttribute('aria-expanded', 'false');
             languageButton.setAttribute('aria-controls', 'langMenu');
             languageButton.setAttribute('aria-label', text.language);
-            languageButton.textContent = lang.toUpperCase();
+            languageButton.textContent = pageLang === 'uk' ? 'UA' : pageLang.split('-')[0].toUpperCase();
             languageMenu.removeAttribute('role');
             languageButton.addEventListener('click', function (e) {
                 e.stopImmediatePropagation();
@@ -280,12 +286,15 @@
                 if (show) languageMenu.querySelector('a[href]').focus();
             }, true);
             languageMenu.querySelectorAll('a[data-lang]').forEach(function (link) {
-                link.classList.toggle('active', link.dataset.lang === lang);
-                if (link.dataset.lang === lang) link.setAttribute('aria-current', 'page');
+                var code = link.dataset.lang === 'ua' ? 'uk' : link.dataset.lang;
+                link.classList.toggle('active', code === pageLang);
+                if (code === pageLang) link.setAttribute('aria-current', 'page');
                 else link.removeAttribute('aria-current');
                 link.addEventListener('click', function (e) {
                     e.stopImmediatePropagation();
-                    try { localStorage.setItem('sza-lang', link.dataset.lang === 'uk' ? 'ua' : link.dataset.lang); }
+                    // PAGE-STYLE 4.2: only RU / EN / UA are remembered; a further locale is never stored.
+                    if (['en', 'ru', 'uk'].indexOf(code) < 0) return;
+                    try { localStorage.setItem('sza-lang', code === 'uk' ? 'ua' : code); }
                     catch (ignore) { /* Navigation works when storage is unavailable. */ }
                 }, true);
             });
@@ -296,12 +305,21 @@
             });
         }
         var themeButton = document.getElementById('themeBtn');
-        if (themeButton) themeButton.addEventListener('click', function (e) {
-            e.stopImmediatePropagation();
-            var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-            document.documentElement.dataset.theme = next;
-            try { localStorage.setItem('sza-theme', next); } catch (ignore) { /* Theme still changes. */ }
-        }, true);
+        if (themeButton) {
+            function syncThemeLabel(theme) {
+                var label = theme === 'light' ? text.toDark : text.toLight;
+                themeButton.setAttribute('aria-label', label);
+                themeButton.setAttribute('title', label);
+            }
+            syncThemeLabel(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+            themeButton.addEventListener('click', function (e) {
+                e.stopImmediatePropagation();
+                var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+                document.documentElement.dataset.theme = next;
+                syncThemeLabel(next);
+                try { localStorage.setItem('sza-theme', next); } catch (ignore) { /* Theme still changes. */ }
+            }, true);
+        }
         drawer = document.querySelector('.doc-sidebar');
         menuButton = document.getElementById('mobileMenuBtn');
         backdrop = document.getElementById('docSidebarBackdrop');

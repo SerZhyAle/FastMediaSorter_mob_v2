@@ -28,8 +28,8 @@ class RemoteCommandReply(val envelope: DeviceExchangeEnvelope, val afterAnswer: 
 
 /**
  * One `command-request` frame (DEVICE-EXCHANGE 1.18 item GC) from box to sealed answer. The box is opened under
- * `command:<requestId>` of the frame it came in; the controller is the opened `from`, never the clear `fromDeviceId`,
- * which only names the sender of a box that did not open (REMOTE-CONTROL rule 4).
+ * `command:<requestId>` of the frame it came in. The opened `from` is the only controller identity
+ * available to the target (REMOTE-CONTROL rule 4).
  */
 @Singleton
 class RemoteCommandAnswerManager internal constructor(
@@ -58,7 +58,7 @@ class RemoteCommandAnswerManager internal constructor(
             null
         }
         if (opened == null || requestId == null || self == null) {
-            repository.appendLog(sealedFailed(envelope.string(KEY_FROM_DEVICE_ID)))
+            repository.appendLog(sealedFailed())
             return null
         }
         val decision = decision(requestId, opened, sealing)
@@ -122,10 +122,10 @@ class RemoteCommandAnswerManager internal constructor(
         return RemoteDecision(answer)
     }
 
-    private fun sealedFailed(clearFrom: String?) = RemoteCommandLogEntry(
+    private fun sealedFailed() = RemoteCommandLogEntry(
         timeMillis = now(),
         controllerName = null,
-        deviceId = clearFrom?.take(MAX_LOGGED_ID_LENGTH).orEmpty(),
+        deviceId = "",
         verified = false,
         verb = null,
         riskClass = null,
@@ -151,7 +151,6 @@ class RemoteCommandAnswerManager internal constructor(
         private const val KEY_ARGS = "args"
         private const val KEY_ISSUED_AT = "issuedAt"
         private const val KEY_TTL_SECONDS = "ttlSeconds"
-        private const val MAX_LOGGED_ID_LENGTH = 64
         private val REQUEST_ID = Regex("[A-Za-z0-9_-]{1,64}")
 
         /** Null for any member missing, mistyped or out of range; an unknown member is the decider's to refuse. */

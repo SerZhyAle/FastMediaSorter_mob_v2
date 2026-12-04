@@ -53,6 +53,7 @@ import com.sza.fastmediasorter.wear.ui.common.WearStateKind
 import com.sza.fastmediasorter.wear.ui.common.playerRouteFor
 import com.sza.fastmediasorter.wear.ui.common.rememberWearListState
 import com.sza.fastmediasorter.wear.ui.common.rememberWearRenameInput
+import com.sza.fastmediasorter.wear.ui.common.wearListRowWidth
 import com.sza.fastmediasorter.wear.ui.navigation.WearRoutes
 import com.sza.fastmediasorter.wear.util.GridColumnFit
 
@@ -137,7 +138,7 @@ fun FavouritesScreen(
 
             is FavouritesUiState.Content -> {
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    val columns = GridColumnFit.columnsFor(viewMode, maxWidth.value.toInt())
+                    val columns = GridColumnFit.columnsFor(viewMode, wearListRowWidth(maxWidth).value.toInt())
                     WearListColumn(modifier = Modifier.fillMaxSize(), state = listState) {
                         favouritesHeader(unopenableNotice = openRequest is FavouriteOpenRequest.Unopenable)
                         recordItems(

@@ -7,7 +7,6 @@
 <meta name="color-scheme" content="light dark">
 <title>Справка - Настройки: Управление</title>
 <link rel="stylesheet" href="../help.css">
-<link rel="icon" type="image/png" href="../img/product-mark.png">
 </head>
 <body class="help">
 <main class="container">
@@ -15,8 +14,10 @@
 <a href="index.html">Оглавление справки</a><span class="sep" aria-hidden="true">/</span><span>Настройки: Управление</span>
 </nav>
 <header class="hero">
-<img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter">
+<div class="title-line">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../img/product-mark-dark.png"><img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter &amp; Organizer"></picture>
 <h1>Настройки: Управление</h1>
+</div>
 </header>
 <h2>Для чего этот экран</h2>
 <p class="lead">На вкладке «Управление» вы настраиваете, как копируются, перемещаются и удаляются файлы, какие ресурсы служат назначениями быстрой сортировки, что приложение записывает и делает в фоне и какие дополнительные программы и жесты включены.</p>
@@ -73,7 +74,7 @@
 </div>
 </details>
 <details class="el" id="confirm-delete">
-<summary><span class="mk">7</span><span><span class="name">Подтверждать удаление</span><span class="one">Спрашивает подтверждение перед удалением файлов.</span></span></summary>
+<summary><span class="mk">7</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9,16.17L4.83,12l-1.42,1.41L9,19 21,7l-1.41,-1.41z" fill="currentColor"/></svg>Подтверждать удаление</span><span class="one">Спрашивает подтверждение перед удалением файлов.</span></span></summary>
 <div class="full">
 <p>У вкладки «Плеер» есть свой переключатель для удаления внутри плеера.</p>
 </div>
@@ -117,7 +118,7 @@
 </details>
 <h3>Запланированные операции по расписанию</h3>
 <details class="el" id="scheduled-ops">
-<summary><span class="mk">13</span><span><span class="name">Использовать операции по расписанию</span><span class="one">Включает и выключает запуск по расписанию.</span></span></summary>
+<summary><span class="mk">13</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11.99,2C6.47,2 2,6.48 2,12s4.47,10 9.99,10C17.52,22 22,17.52 22,12S17.52,2 11.99,2ZM12,20c-4.42,0 -8,-3.58 -8,-8s3.58,-8 8,-8 8,3.58 8,8 -3.58,8 -8,8ZM12.5,7H11v6l5.25,3.15 0.75,-1.23 -4.5,-2.67z" fill="currentColor"/></svg>Использовать операции по расписанию</span><span class="one">Включает и выключает запуск по расписанию.</span></span></summary>
 <div class="full">
 <p>Пока параметр выключен, ничего не запускается по расписанию, но ваши операции сохраняются. Включите, и они продолжат работу.</p>
 </div>
@@ -149,66 +150,66 @@
 </details>
 <h3>Фотографирование</h3>
 <details class="el" id="camera-photo">
-<summary><span class="mk">18</span><span><span class="name">Включить съёмку фото</span><span class="one">Показывает команду камеры в браузере файлов.</span></span></summary>
+<summary><span class="mk">18</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9,2L7.17,4H4C2.9,4 2,4.9 2,6v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2h-3.17L15,2H9zm3,15c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5z" fill="currentColor"/><path d="M12,12m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" fill="currentColor"/></svg>Включить съёмку фото</span><span class="one">Показывает команду камеры в браузере файлов.</span></span></summary>
 <div class="full">
 <p>Новые фото сохраняются в ресурс, который вы просматриваете. Рядом есть параметры: спрашивать имя файла, открывать фото для правки, копировать его в буфер обмена, добавлять геометку и выбрать другое место сохранения.</p>
 </div>
 </details>
 <h3>Видеосъёмка</h3>
 <details class="el" id="video-recording">
-<summary><span class="mk">19</span><span><span class="name">Включить запись видео</span><span class="one">Показывает команду записи видео прямо в текущий ресурс.</span></span></summary>
+<summary><span class="mk">19</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17,10.5V7c0,-0.55 -0.45,-1 -1,-1H4c-0.55,0 -1,0.45 -1,1v10c0,0.55 0.45,1 1,1h12c0.55,0 1,-0.45 1,-1v-3.5l4,4v-11l-4,4z" fill="currentColor"/></svg>Включить запись видео</span><span class="one">Показывает команду записи видео прямо в текущий ресурс.</span></span></summary>
 <div class="full">
 <p>Дополнительный параметр открывает готовое видео в плеере, а ещё можно выбрать другую папку для сохранения.</p>
 </div>
 </details>
 <h3>Диктофон</h3>
 <details class="el" id="mic-recording">
-<summary><span class="mk">20</span><span><span class="name">Включить запись с микрофона</span><span class="one">Показывает кнопку микрофона в браузере файлов.</span></span></summary>
+<summary><span class="mk">20</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(13 12.5) translate(-12 -12)"><path d="M12,14c1.66,0 3,-1.34 3,-3V5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v6C9,12.66 10.34,14 12,14zM17.91,11c0,3 -2.54,5.1 -5.91,5.1S6.09,14 6.09,11H4c0,3.41 2.72,6.23 6,6.72V21h2v-3.28c3.28,-0.49 6,-3.31 6,-6.72H17.91z" fill="currentColor"/></g></svg>Включить запись с микрофона</span><span class="one">Показывает кнопку микрофона в браузере файлов.</span></span></summary>
 <div class="full">
 <p>Звук записывается в выбранный ресурс или в папку Downloads. Можно также включить вопрос об имени файла при каждой записи.</p>
 </div>
 </details>
 <h3>Запись видео с экрана</h3>
 <details class="el" id="screen-recording">
-<summary><span class="mk">21</span><span><span class="name">Видеозапись экрана</span><span class="one">Записывает весь экран в видеофайл со звуком с микрофона.</span></span></summary>
+<summary><span class="mk">21</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20,3H4c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h6v2H8v2h8v-2h-2v-2h6c1.1,0 2,-0.9 2,-2V5C22,3.9 21.1,3 20,3zM20,15H4V5h16V15z" fill="currentColor"/></svg>Видеозапись экрана</span><span class="one">Записывает весь экран в видеофайл со звуком с микрофона.</span></span></summary>
 <div class="full">
 <p>Во время записи появляются кнопка остановки и таймер. Место сохранения видео можно выбрать.</p>
 </div>
 </details>
 <h3>Wear-компаньон</h3>
 <details class="el" id="wear-companion">
-<summary><span class="mk">22</span><span><span class="name">Wear-компаньон</span><span class="one">Показывает Wear-компаньон в панели программ и в меню.</span></span></summary>
+<summary><span class="mk">22</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) scale(0.917 0.917) translate(-12 -12)"><path d="M20,12c0,-2.54 -1.19,-4.81 -3.04,-6.27L16,0L8,0l-0.96,5.73C5.19,7.19 4,9.46 4,12s1.19,4.81 3.04,6.27L8,24h8l0.96,-5.73C18.81,16.81 20,14.54 20,12zM6,12c0,-3.31 2.69,-6 6,-6s6,2.69 6,6 -2.69,6 -6,6 -6,-2.69 -6,-6z" fill="currentColor"/><path d="M12.5,12L12.5,8.5L11.5,8.5L11.5,12.5L15,12.5L15,11.5z" fill="currentColor"/></g></svg>Wear-компаньон</span><span class="one">Показывает Wear-компаньон в панели программ и в меню.</span></span></summary>
 <div class="full">
 <p>Включите, если у вас есть часы с Wear OS. Компаньон открывается оттуда и решает, чем этот телефон делится с часами.</p>
 </div>
 </details>
 <h3>Дополнительные программы и сценарии</h3>
 <details class="el" id="camera-ocr">
-<summary><span class="mk">23</span><span><span class="name">Быстрый перевод с камеры</span><span class="one">Включает быстрый сценарий: фото, распознавание текста и перевод.</span></span></summary>
+<summary><span class="mk">23</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(11 11.5) translate(-12 -12)"><path d="M3,9 C3,7.9 3.9,7 5,7 L18,7 C19.1,7 20,7.9 20,9 V19 C20,20.1 19.1,21 18,21 L5,21 C3.9,21 3,20.1 3,19 Z M8.5,14 m-4,0 a4,4 0,1,0 8,0 a4,4 0,1,0 -8,0 M8.5,14 m-2,0 a2,2 0,1,0 4,0 a2,2 0,1,0 -4,0" fill="currentColor" fill-rule="evenodd"/><path d="M20,11 H23 V17 H20 Z" fill="currentColor"/><path d="M7,4 H17 V7 H7 Z" fill="currentColor"/></g></svg>Быстрый перевод с камеры</span><span class="one">Включает быстрый сценарий: фото, распознавание текста и перевод.</span></span></summary>
 <div class="full">
 <p>Сделайте снимок, и приложение распознает текст и переведёт его. Дополнительный параметр пропускает перевод и показывает распознанный текст как есть.</p>
 </div>
 </details>
 <details class="el" id="calculator">
-<summary><span class="mk">24</span><span><span class="name">Калькулятор</span><span class="one">Добавляет программу «Калькулятор».</span></span></summary>
+<summary><span class="mk">24</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19,3H5C3.9,3 3,3.9 3,5v14c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2zM7,7h10v3H7V7zM8,13h2v2H8v-2zM8,16h2v2H8v-2zM11,13h2v2h-2v-2zM11,16h2v2h-2v-2zM14,13h2v5h-2v-5z" fill="currentColor"/></svg>Калькулятор</span><span class="one">Добавляет программу «Калькулятор».</span></span></summary>
 <div class="full">
 <p>Она появляется в меню программ, на панели быстрого доступа и на рабочем столе лаунчера.</p>
 </div>
 </details>
 <details class="el" id="stopwatch">
-<summary><span class="mk">25</span><span><span class="name">Секундомер</span><span class="one">Добавляет программу «Секундомер».</span></span></summary>
+<summary><span class="mk">25</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15,1H9v2h6V1zM11,14h2V8h-2V14zM19.03,7.39l1.42,-1.42c-0.43,-0.51 -0.9,-0.99 -1.41,-1.41l-1.42,1.42C16.07,4.74 14.12,4 12,4c-4.97,0 -9,4.03 -9,9s4.02,9 9,9 9,-4.03 9,-9c0,-2.12 -0.74,-4.07 -1.97,-5.61zM12,20c-3.87,0 -7,-3.13 -7,-7s3.13,-7 7,-7 7,3.13 7,7 -3.13,7 -7,7z" fill="currentColor"/></svg>Секундомер</span><span class="one">Добавляет программу «Секундомер».</span></span></summary>
 <div class="full">
 <p>Она появляется в меню программ, на панели быстрого доступа и на рабочем столе лаунчера. Её настройки - строкой ниже.</p>
 </div>
 </details>
 <details class="el" id="network-monitor">
-<summary><span class="mk">26</span><span><span class="name">Сетевой монитор</span><span class="one">Добавляет диагностическую программу для сети.</span></span></summary>
+<summary><span class="mk">26</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12,2a3,3 0,1 0,0 6a3,3 0,0 0,0 -6zM5,16a3,3 0,1 0,0 6a3,3 0,0 0,0 -6zM19,16a3,3 0,1 0,0 6a3,3 0,0 0,0 -6zM10.5,7.6L6.4,16.4l1.8,0.8l4.1,-8.8zM13.5,7.6l-1.8,0.8l4.1,8.8l1.8,-0.8z" fill="currentColor"/></svg>Сетевой монитор</span><span class="one">Добавляет диагностическую программу для сети.</span></span></summary>
 <div class="full">
 <p>Она показывает соединение, уровень сигнала и сведения о сети.</p>
 </div>
 </details>
 <details class="el" id="system-info-program">
-<summary><span class="mk">27</span><span><span class="name">Сведения о системе</span><span class="one">Показывает сведения о системе в панели программ и в меню.</span></span></summary>
+<summary><span class="mk">27</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" fill="currentColor"/></svg>Сведения о системе</span><span class="one">Показывает сведения о системе в панели программ и в меню.</span></span></summary>
 <div class="full">
 <p>Включите, чтобы открывать их, не заходя в настройки.</p>
 </div>
@@ -221,13 +222,13 @@
 </div>
 </details>
 <details class="el" id="link-autodownload">
-<summary><span class="mk">29</span><span><span class="name">При получении ссылки - скачать</span><span class="one">Скачивает файл по ссылке, присланной в приложение.</span></span></summary>
+<summary><span class="mk">29</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) scale(0.917 0.917) translate(-12 -12)"><path d="M19.35,10.04C18.67,6.59 15.64,4 12,4 9.11,4 6.6,5.64 5.35,8.04 2.34,8.36 0,10.91 0,14c0,3.31 2.69,6 6,6h13c2.76,0 5,-2.24 5,-5 0,-2.64 -2.05,-4.78 -4.65,-4.96zM17,13l-5,5 -5,-5h3V9h4v4h3z" fill="currentColor"/></g></svg>При получении ссылки - предложить скачать</span><span class="one">Предлагает скачать файл по ссылке, присланной в приложение.</span></span></summary>
 <div class="full">
-<p>Когда вы делитесь с Fast Media Sorter &amp; Organizer ссылкой http(s), файл по ссылке загружается в выбранный ресурс. Дополнительный параметр сразу открывает его во встроенном плеере после успешной загрузки; иначе вы увидите короткое сообщение.</p>
+<p>Когда вы делитесь с Fast Media Sorter &amp; Organizer ссылкой http(s), приложение показывает ссылку и место сохранения и скачивает файл только после вашего подтверждения. Ссылка, набранная в пункте загрузки по ссылке, скачивается сразу. Дополнительный параметр сразу открывает его во встроенном плеере после успешной загрузки; иначе вы увидите короткое сообщение.</p>
 </div>
 </details>
 <details class="el" id="home-widget">
-<summary><span class="mk">30</span><span><span class="name">Добавить виджет на домашний экран Android..</span><span class="one">Позволяет поместить виджет приложения на домашний экран Android.</span></span></summary>
+<summary><span class="mk">30</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" fill="currentColor"/></svg>Добавить виджет на домашний экран Android..</span><span class="one">Позволяет поместить виджет приложения на домашний экран Android.</span></span></summary>
 <div class="full">
 <p>Выберите виджет и разместите его на домашнем экране.</p>
 </div>
@@ -240,7 +241,7 @@
 </details>
 <h3>Жесты с краёв экрана</h3>
 <details class="el" id="gesture-overlay">
-<summary><span class="mk">32</span><span><span class="name">Оверлей жестов</span><span class="one">Показывает тонкие полосы жестов по краям экрана поверх других приложений.</span></span></summary>
+<summary><span class="mk">32</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) translate(-12.3 -13.5)"><path d="M9,11.24V7.5C9,6.12 10.12,5 11.5,5S14,6.12 14,7.5v3.74c1.21,-0.81 2,-2.18 2,-3.74C16,5.01 13.99,3 11.5,3S7,5.01 7,7.5c0,1.56 0.79,2.93 2,3.74zM18.84,15.87l-4.54,-2.26c-0.17,-0.07 -0.35,-0.11 -0.54,-0.11H13v-6C13,6.67 12.33,6 11.5,6S10,6.67 10,7.5v10.74l-3.43,-0.72c-0.08,-0.01 -0.15,-0.03 -0.24,-0.03 -0.31,0 -0.59,0.13 -0.79,0.33l-0.79,0.8 4.94,4.94c0.27,0.27 0.65,0.44 1.06,0.44h6.79c0.75,0 1.33,-0.55 1.44,-1.28l0.75,-5.27c0.01,-0.07 0.02,-0.14 0.02,-0.2 0,-0.62 -0.38,-1.16 -0.92,-1.4z" fill="currentColor"/></g></svg>Оверлей жестов</span><span class="one">Показывает тонкие полосы жестов по краям экрана поверх других приложений.</span></span></summary>
 <div class="full">
 <p>До четырёх полос, по две с каждой стороны. Свайп от полосы запускает назначенное действие: скриншот, камеру, фонарик, громкость или яркость, открытие приложения. Нужно разрешение «Поверх других приложений».</p>
 </div>
@@ -253,14 +254,14 @@
 </details>
 <h3>Управление и клавиши</h3>
 <details class="el" id="keybindings">
-<summary><span class="mk">34</span><span><span class="name">Управление и клавиши</span><span class="one">Открывает переназначение клавиш и кнопок для управления медиа.</span></span></summary>
+<summary><span class="mk">34</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 8h7v8H2zM4 10v4h3v-4zM15 8h7v8h-7zM17 10v4h3v-4zM11.25 10h1.5v1.25H14v1.5h-1.25V14h-1.5v-1.25H10v-1.5h1.25z" fill="currentColor" fill-rule="evenodd"/></svg>Управление и клавиши</span><span class="one">Открывает переназначение клавиш и кнопок для управления медиа.</span></span></summary>
 <div class="full">
 <p>Любую команду можно назначить на кнопку D-pad, кнопку геймпада, клавишу клавиатуры или кнопку мыши.</p>
 </div>
 </details>
 <h3>Сброс</h3>
 <details class="el" id="reset-operations">
-<summary><span class="mk">35</span><span><span class="name">Сбросить настройки управления</span><span class="one">Возвращает к значениям по умолчанию только эту вкладку.</span></span></summary>
+<summary><span class="mk">35</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g transform="translate(12 12) translate(-10.55 -12)"><path d="M14,12c0,-1.1 -0.9,-2 -2,-2s-2,0.9 -2,2 0.9,2 2,2 2,-0.9 2,-2zM12,3c-4.97,0 -9,4.03 -9,9L0,12l4,4 4,-4L5,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.51,0 -2.91,-0.49 -4.06,-1.3l-1.42,1.44C8.04,20.3 9.94,21 12,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9z" fill="currentColor"/></g></svg>Сбросить настройки управления</span><span class="one">Возвращает к значениям по умолчанию только эту вкладку.</span></span></summary>
 <div class="full">
 <p>Настройки на других вкладках сохраняются. Перед сбросом приложение просит подтвердить действие.</p>
 </div>
@@ -281,7 +282,7 @@
 <li><a href="index.html"><b>Оглавление справки</b></a></li>
 </ul>
 <footer class="help-foot">
-<span>Fast Media Sorter, 2026-11-24</span>
+<span>Fast Media Sorter &amp; Organizer</span>
 <a href="index.html">Оглавление справки</a>
 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">Задать вопрос или сообщить о проблеме</a>
 </footer>

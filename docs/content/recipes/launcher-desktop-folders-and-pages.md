@@ -53,7 +53,7 @@ steps:
     text: |
       A [section](term:section) is a heading with the rows under it, such as **Main**, **Apps** or **App functions**. Tap a heading to fold its rows away; tap it again and every square comes back to exactly where it was. A small arrow beside the name shows whether the section is folded, so a folded section is never mistaken for an empty one. Folding is remembered separately for the upright and the sideways screen and survives a restart.
 
-      Touch and hold a heading to open **Section Actions**: **Rename Section**, **Re-sort Section** or **Delete Section**. Deleting asks first, and removes the heading together with the shortcuts under it - you can add them again later. While arranging, the same menu opens from the button on the heading, and holding the heading drags the whole section.
+      Touch and hold a heading to open **Section Actions**: **Rename Section**, **Re-sort Section** or **Delete Section**. Deleting asks first, and removes the heading together with the shortcuts under it - you can add them again later. While arranging, the same menu opens from the button on the heading and also offers **Remove Header Only**, which takes the heading off and keeps the shortcuts under it. Holding the heading drags the whole section.
 
       To start a new section, choose **Create a section..** when adding an item and give it a name, for example "Work".
     image_bookmark:
@@ -83,11 +83,11 @@ steps:
     id: swipes
     title: Choose what each swipe does
     text: |
-      Open the launcher settings - **Launcher settings** in the long-press menu - and find the **Gestures** group. Tap **Swipe up**, **Swipe down**, **Swipe left** or **Swipe right** and pick an action from the list: the same actions the edge gestures offer, plus the launcher's own **All apps**, **Next screen** and **Previous screen**. For **Open app** or **Open URL**, the row **App to launch** below it asks which app or web address.
+      Open the launcher settings - **Launcher settings** in the long-press menu - and find the **Gestures** group. Tap **Swipe up**, **Swipe down**, **Swipe left** or **Swipe right** and pick an action from the list: the same actions the edge gestures offer, plus the launcher's own **All apps**, **Next screen** and **Previous screen**. For **Launch a chosen app** or **Open a web address**, the row **App to launch** below it asks which app or web address.
 
       At the start, swiping up opens [All apps](term:all-apps) - once you have reached the bottom of the desktop - and swiping down opens the Android notification shade. Left and right show **Switch screens**: they turn the pages of a desktop with several screens.
 
-      Left and right always turn the page first. An action you give **Swipe left** runs only on the last screen, and one you give **Swipe right** only on the first; on a desktop with a single screen it runs straight away. **Lock screen** locks the device, or blacks the screen out where the device lock is not available.
+      Left and right always turn the page first. An action you give **Swipe left** runs only on the last screen, and one you give **Swipe right** only on the first; on a desktop with a single screen it runs straight away. **Black screen** blacks the screen out.
 
       When swiping down opens the shade, where the swipe starts decides what you get: from the left half of the screen the notifications, from the right half Quick Settings.
 
@@ -145,6 +145,6 @@ next_recipes:
     description: What a long press offers on apps, channels and gadgets.
 ---
 
-<sub class="doc-stamp">26.11.10 13:31</sub>
+<sub class="doc-stamp">26.12.03 10:20</sub>
 
 Once the [desktop](term:desktop) holds the things you use, arranging them is a matter of a few long presses. This page covers moving and resizing squares, sections you can fold, several screens, the four swipes and the lock that keeps it all in place.

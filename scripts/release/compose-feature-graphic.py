@@ -54,6 +54,9 @@ if '--help' in sys.argv or '-h' in sys.argv:
     sys.exit(0)
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+sys.path.insert(0, os.path.join(REPO_ROOT, 'scripts', 'identity'))
+from composed_stamps import stamp  # noqa: E402
+
 LISTING_ROOT = os.path.join(REPO_ROOT, 'play', 'listing')
 CAPTIONS_PATH = os.path.join(LISTING_ROOT, 'captions.json')
 ICON_PATH = os.path.join(REPO_ROOT, 'store_assets', 'icon_512.png')
@@ -348,6 +351,7 @@ def main():
     ordinal = mockup_ordinal()
 
     written = 0
+    stamped = []
     for locale in locales_with_images():
         headline = HEADLINES.get(locale)
         if headline is None:
@@ -362,13 +366,17 @@ def main():
         graphic = compose(locale, headline, icon, mockup, bold_path, regular_path, background)
         out_path = os.path.join(LISTING_ROOT, locale, 'images', 'featureGraphic.png')
         graphic.save(out_path)
+        stamped.append(out_path)
         written += 1
         print(f"  {locale}: {os.path.relpath(out_path, REPO_ROOT)} ({graphic.width}x{graphic.height})")
         if locale == 'en-US':
             graphic.save(FASTLANE_GRAPHIC)
+            stamped.append(FASTLANE_GRAPHIC)
             print(f"  {locale}: {os.path.relpath(FASTLANE_GRAPHIC, REPO_ROOT)} (same artwork)")
     if written == 0:
         raise CompositionError('no locale composed - play/listing carries no images/ folder')
+    # PRODUCT-IDENTITY rule 35: the identity manifest records which master these graphics were drawn from.
+    stamp(stamped)
     print(f"compose-feature-graphic: {written} locale(s) composed")
 
 

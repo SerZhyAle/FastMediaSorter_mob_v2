@@ -3,11 +3,13 @@ layout: doc
 title: "पीसी पर शेड्यूल्ड कैमरा बैकअप - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-camera-backup-hi.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="hi" dir="ltr" markdown="1">
 
-# 📷 पीसी पर शेड्यूल्ड कैमरा बैकअप
+<a id="-पीसी-पर-शेड्यूल्ड-कैमरा-बैकअप"></a>
+
+# पीसी पर शेड्यूल्ड कैमरा बैकअप
 
 > **लेवल:** शुरुआती &bull; **समय:** ~15 मिनट सेटअप &bull; **एडिशन:** Standard, Photos, Legacy, VR, noLegal (नेटवर्क सोर्स चाहिए - Lite में कोई नहीं है)
 

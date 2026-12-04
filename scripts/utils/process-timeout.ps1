@@ -13,10 +13,15 @@
 
     Dot-source it:  . (Join-Path $repoRoot 'scripts/utils/process-timeout.ps1')
 
+    S4900: the process is started through Invoke-WithoutHandleInheritance, so a Gradle daemon born
+    under it holds none of the caller's pipes.
+
 .NOTES
     Pure .NET process handling - no jobs, no runspaces, so it works the same inside a
     background job as it does at the top level.
 #>
+
+. (Join-Path $PSScriptRoot 'spawn-handle-isolation.ps1')
 
 <#
 .SYNOPSIS
@@ -58,7 +63,7 @@ function Invoke-ProcessWithTimeout {
         if ($ArgumentList.Count -gt 0) { $startArgs.ArgumentList = $ArgumentList }
         if ($WorkingDirectory) { $startArgs.WorkingDirectory = $WorkingDirectory }
 
-        $proc = Start-Process @startArgs
+        $proc = Invoke-WithoutHandleInheritance -Spawn { Start-Process @startArgs }
         if (-not $proc.WaitForExit($TimeoutSeconds * 1000)) {
             $timedOut = $true
             # Kill the tree, not just the launcher: gradlew.bat spawns java, and killing only

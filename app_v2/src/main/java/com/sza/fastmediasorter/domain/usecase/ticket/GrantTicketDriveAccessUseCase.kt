@@ -6,7 +6,6 @@ import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
 import com.sza.fastmediasorter.domain.identity.GoogleScope
 import com.sza.fastmediasorter.domain.identity.IdentitySignInResult
 import com.sza.fastmediasorter.domain.identity.PrimaryGoogleAccountState
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -35,7 +34,6 @@ class GrantTicketDriveAccessUseCase @Inject constructor(
         if (identityRepository.state.value is PrimaryGoogleAccountState.Bound) {
             identityRepository.grantScopes(activityContext, driveScopes)
         } else {
-            Timber.d("S4814: ticket sign-in forces the account chooser")
             identityRepository.signInPrimary(activityContext, signInScopes, preferAccountChooser = true)
         }
 

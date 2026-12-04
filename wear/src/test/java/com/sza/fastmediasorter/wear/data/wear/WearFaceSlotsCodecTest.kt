@@ -27,7 +27,7 @@ class WearFaceSlotsCodecTest {
     fun `a full payload decodes slot by slot`() {
         val json = """
             {"slot1":"dest:CALCULATOR","slot2":"sys:BATTERY","slot3":"none",
-             "slot4":"data:NOW_PLAYING","sentAt":1234}
+             "slot4":"data:NOW_PLAYING","slot5":"dest:TOURIST","slot6":"sys:SCREEN_OFF","sentAt":1234}
         """.trimIndent()
 
         val slots = WearFaceSlotsCodec.decodeEnvelope(packet(json))
@@ -38,7 +38,9 @@ class WearFaceSlotsCodecTest {
                     WearFaceSlotOption.Destination(WearDestinationId.CALCULATOR),
                     WearFaceSlotOption.System(WearFaceSystemItem.BATTERY),
                     WearFaceSlotOption.None,
-                    WearFaceSlotOption.AppData(WearComplicationKind.NOW_PLAYING)
+                    WearFaceSlotOption.AppData(WearComplicationKind.NOW_PLAYING),
+                    WearFaceSlotOption.Destination(WearDestinationId.TOURIST),
+                    WearFaceSlotOption.System(WearFaceSystemItem.SCREEN_OFF)
                 ),
                 sentAt = 1234L
             ),
@@ -53,7 +55,9 @@ class WearFaceSlotsCodecTest {
                 WearFaceSlotOption.System(WearFaceSystemItem.TIMER),
                 WearFaceSlotOption.Destination(WearDestinationId.SOS),
                 WearFaceSlotOption.AppData(WearComplicationKind.LAST_RESOURCE),
-                WearFaceSlotOption.System(WearFaceSystemItem.NEXT_ALARM)
+                WearFaceSlotOption.System(WearFaceSystemItem.NEXT_ALARM),
+                WearFaceSlotOption.Destination(WearDestinationId.STREAMS),
+                WearFaceSlotOption.System(WearFaceSystemItem.SCREEN_OFF)
             ),
             sentAt = 77L
         )
@@ -64,7 +68,7 @@ class WearFaceSlotsCodecTest {
     @Test
     fun `an unknown id falls back to that slot's own default`() {
         val json = """
-            {"slot1":"dest:NOT_A_SCREEN","slot2":"sys:WEATHER","slot3":"data:","slot4":"bogus"}
+            {"slot1":"dest:NOT_A_SCREEN","slot2":"sys:WEATHER","slot3":"data:","slot4":"bogus","slot5":"bad","slot6":"?"}
         """.trimIndent()
 
         val slots = requireNotNull(WearFaceSlotsCodec.decodeEnvelope(packet(json)))
@@ -82,6 +86,8 @@ class WearFaceSlotsCodecTest {
         assertEquals(WearFaceSlotOption.Destination(WearDestinationId.STOPWATCH), slots.optionFor(2))
         assertEquals(WearFaceSlots.DEFAULT_OPTIONS[2], slots.optionFor(3))
         assertEquals(WearFaceSlotOption.None, slots.optionFor(4))
+        assertEquals(WearFaceSlotOption.None, slots.optionFor(5))
+        assertEquals(WearFaceSlotOption.System(WearFaceSystemItem.SCREEN_OFF), slots.optionFor(6))
         assertEquals(99L, slots.sentAt)
     }
 

@@ -542,7 +542,10 @@ class SmbOperationStrategy @Inject constructor(
     }
     
     private suspend fun getConnectionInfo(pathInfo: SmbPathUtils.SmbPathInfo): SmbConnectionInfo {
-        val credentials = resolveSmbCredentials(pathInfo.connectionInfo.server, pathInfo.connectionInfo.shareName)
+        val info = pathInfo.connectionInfo
+        val lookupPath = "smb://${info.server}:${info.port}/${info.shareName}/${pathInfo.remotePath}"
+        val credentials = credentialsRepository.getByResourcePath(lookupPath)
+            ?: resolveSmbCredentials(info.server, info.shareName)
         return credentials?.let {
             pathInfo.connectionInfo.copy(username = it.username, password = it.password, domain = it.domain)
         } ?: pathInfo.connectionInfo

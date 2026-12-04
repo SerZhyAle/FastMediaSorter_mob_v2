@@ -22,17 +22,24 @@ import androidx.media3.session.MediaSessionService
 import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.core.notification.NotificationIcons
 import com.sza.fastmediasorter.wear.core.notification.WearNotificationIds
+import com.sza.fastmediasorter.wear.domain.model.WearBroadcastPlayback
+import com.sza.fastmediasorter.wear.domain.model.WearBroadcastRoute
 import com.sza.fastmediasorter.wear.domain.playback.WEAR_PLAYBACK_STALL_TIMEOUT_MS
 import com.sza.fastmediasorter.wear.domain.playback.WearBackgroundSession
 import com.sza.fastmediasorter.wear.domain.playback.WearBackgroundSessionState
 import com.sza.fastmediasorter.wear.domain.playback.WearPlaybackStallPolicy
 import com.sza.fastmediasorter.wear.domain.playback.WearPlaybackStallWatchdog
+import com.sza.fastmediasorter.wear.domain.playback.WearStreamFailure
 import com.sza.fastmediasorter.wear.domain.repository.PlaybackSetManager
+import com.sza.fastmediasorter.wear.domain.repository.WearNetworkChannelMonitor
 import com.sza.fastmediasorter.wear.domain.repository.WearNowPlayingRepository
 import com.sza.fastmediasorter.wear.domain.usecase.PublishPlaybackStateUseCase
+import com.sza.fastmediasorter.wear.domain.usecase.WalkWearBroadcastEndpointsUseCase
 import com.sza.fastmediasorter.wear.service.helpers.WearPlaybackSetPlayer
 import com.sza.fastmediasorter.wear.ui.player.common.PlaybackProgressTicker
+import com.sza.fastmediasorter.wear.ui.player.common.streamFailure
 import com.sza.fastmediasorter.wear.ui.player.common.wearPlaybackStatePayload
+import com.sza.fastmediasorter.wear.ui.player.helpers.BroadcastEndpointWalkManager
 import com.sza.fastmediasorter.wear.ui.player.helpers.StreamPlaybackSessionFactory
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -79,7 +86,26 @@ class WearPlaybackService : MediaSessionService() {
     @Inject
     lateinit var nowPlayingRepository: WearNowPlayingRepository
 
+    @Inject
+    lateinit var walkBroadcastEndpoints: WalkWearBroadcastEndpointsUseCase
+
+    @Inject
+    lateinit var networkChannelMonitor: WearNetworkChannelMonitor
+
     private var player: ExoPlayer? = null
+
+    /**
+     * S4902: the broadcast endpoint playing now, null for anything else. With one held, a failure or an end walks
+     * the broadcast's endpoints (LIVE-BROADCAST 12, DEVICE-EXCHANGE 7.7) instead of ending the session, because a
+     * screen that went dark is the common way to listen and a link blip must not end it.
+     */
+    private var broadcastRoute: WearBroadcastRoute? = null
+
+    /** DEVICE-EXCHANGE item DY: only a walk after a broadcast that sounded asks the after-end reconnect. */
+    private var broadcastPlayed = false
+
+    /** Built with the first broadcast, so a file or a cast never starts the network collector it carries. */
+    private var broadcastWalk: BroadcastEndpointWalkManager? = null
     private var mediaSession: MediaSession? = null
     private var isStopping = false
 
@@ -118,7 +144,9 @@ class WearPlaybackService : MediaSessionService() {
      */
     private val playerListener = object : Player.Listener {
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE) {
+            if (broadcastRoute != null) {
+                onBroadcastPlaybackState(playbackState)
+            } else if (playbackState == Player.STATE_ENDED || playbackState == Player.STATE_IDLE) {
                 stopPlaybackAndSelf()
                 return
             }
@@ -131,13 +159,19 @@ class WearPlaybackService : MediaSessionService() {
          * anyway; ending here means the battery does not pay for the timeout first.
          */
         override fun onPlayerError(error: PlaybackException) {
+            if (broadcastRoute != null) {
+                Timber.w(error, "WearPlaybackService: broadcast endpoint failed, walking on")
+                walkBroadcast(error.streamFailure())
+                return
+            }
             Timber.w(error, "WearPlaybackService: playback error, ending the background session")
             stopPlaybackAndSelf()
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             val file = playbackSetManager.currentSet.value?.current
-            if (file != null && mediaItem != null) {
+            // S4902: a broadcast is outside the set, and a walk's own item swap must not rename its session.
+            if (file != null && mediaItem != null && broadcastRoute == null) {
                 backgroundSessionState.start(
                     WearBackgroundSession(
                         fileId = file.id,
@@ -231,6 +265,11 @@ class WearPlaybackService : MediaSessionService() {
             return
         }
         val exoPlayer = player ?: return
+        val handed = backgroundSessionState.takeHandedBroadcast(uri)
+        broadcastWalk?.cancel()
+        broadcastRoute = handed?.route
+        broadcastPlayed = handed?.played == true
+        if (handed != null && broadcastWalk == null) broadcastWalk = createBroadcastWalk()
         val streamMediaKind = intent.getStringExtra(EXTRA_STREAM_MEDIA_KIND)
         // Only a direct stream carries a kind; a local file and a downloaded copy need no channel at
         // all, and prepare() on a null kind would claim one for a file already on disk.
@@ -242,7 +281,8 @@ class WearPlaybackService : MediaSessionService() {
                 mediaUri = uri,
                 streamMediaKind = streamMediaKind,
                 positionMs = positionMs,
-                isPlaying = true
+                isPlaying = true,
+                broadcastRoute = broadcastRoute
             )
         )
         // A handed title names an item outside the playback set - a cast broadcast - so the set's current file,
@@ -269,6 +309,53 @@ class WearPlaybackService : MediaSessionService() {
     }
 
     private fun currentPositionMs(): Long = player?.currentPosition?.coerceAtLeast(0) ?: 0L
+
+    /**
+     * S4902: an idle state is a walk's own `stop()` or an error that [Player.Listener.onPlayerError] already
+     * walks, so with a broadcast held it ends nothing by itself. A live source has no last second, so an end is a
+     * producer that stopped or a link that broke, and only the walk and its after-end question can tell them apart.
+     */
+    private fun onBroadcastPlaybackState(playbackState: Int) {
+        when (playbackState) {
+            Player.STATE_READY -> {
+                broadcastPlayed = true
+                broadcastWalk?.markPlayed()
+            }
+            Player.STATE_ENDED -> walkBroadcast(WearStreamFailure.ENDED)
+            else -> Unit
+        }
+    }
+
+    private fun walkBroadcast(failure: WearStreamFailure) {
+        val route = broadcastRoute?.takeIf { !isStopping } ?: return
+        broadcastWalk?.walk(route, fromTop = false, failure = failure, afterPlay = broadcastPlayed)
+    }
+
+    private fun createBroadcastWalk() = BroadcastEndpointWalkManager(
+        scope = serviceScope,
+        walkEndpoints = walkBroadcastEndpoints,
+        networkChannel = networkChannelMonitor.channel,
+        reconnectRoute = { broadcastRoute?.takeIf { player?.playWhenReady == true && !isStopping } },
+        onMoved = ::moveToBroadcastEndpoint,
+        onExhausted = { failure ->
+            Timber.i("WearPlaybackService: no endpoint of the broadcast plays (%s), ending the session", failure)
+            stopPlaybackAndSelf()
+        },
+    )
+
+    /** The item keeps its title and artwork; only the address moves, and the session follows it for the screen. */
+    private fun moveToBroadcastEndpoint(next: WearBroadcastPlayback.Playable) {
+        val exoPlayer = player
+        val route = next.route
+        if (exoPlayer == null || route == null || isStopping) return
+        broadcastRoute = route
+        val item = exoPlayer.currentMediaItem?.buildUpon()?.setUri(next.url)?.build() ?: MediaItem.fromUri(next.url)
+        exoPlayer.stop()
+        exoPlayer.setMediaItem(item)
+        exoPlayer.prepare()
+        exoPlayer.playWhenReady = true
+        backgroundSessionState.moveBroadcast(next.url, route)
+    }
 
     /**
      * S2848: read straight off the player rather than from the callback's argument - a stall is a
@@ -328,6 +415,9 @@ class WearPlaybackService : MediaSessionService() {
         progressTicker = null
         stallWatchdog?.cancel()
         stallWatchdog = null
+        broadcastWalk?.cancel()
+        broadcastWalk = null
+        broadcastRoute = null
         backgroundSessionState.clear()
         streamPlaybackSession.clear()
         // The scope outlives this callback by exactly one write. Cancelling it here instead would

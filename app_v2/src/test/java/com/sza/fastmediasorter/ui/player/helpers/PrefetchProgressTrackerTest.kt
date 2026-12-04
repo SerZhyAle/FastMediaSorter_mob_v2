@@ -10,6 +10,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -53,6 +54,28 @@ class PrefetchProgressTrackerTest {
         )
     )
 
+    private fun buildTarget(requiredMs: Int = 5_000, sourceLabel: String = "SMB") =
+        BufferingTarget(sourceLabel) { requiredMs }
+
+    private fun buildPlayer(
+        state: Int = Player.STATE_BUFFERING,
+        bufferedMs: Long = 2_000L,
+        positionMs: Long = 0L,
+        playWhenReady: Boolean = true
+    ): Player {
+        val player = mockk<Player>(relaxed = true)
+        every { player.playbackState } returns state
+        every { player.bufferedPosition } returns bufferedMs
+        every { player.currentPosition } returns positionMs
+        every { player.playWhenReady } returns playWhenReady
+        return player
+    }
+
+    private fun TestScope.waitPastShowDelay() {
+        advanceTimeBy(PrefetchProgressTracker.SHOW_DELAY_MS)
+        runCurrent()
+    }
+
     @Test
     fun `initial state has zero stalls and empty progress`() = runTest {
         val tracker = PrefetchProgressTracker(backgroundScope)
@@ -81,15 +104,10 @@ class PrefetchProgressTrackerTest {
     fun `soft escalation fires at stall count 2`() = runTest {
         val tracker = PrefetchProgressTracker(backgroundScope)
         val plan = buildPlan(viability = StreamViabilityState.VIABLE, ratio = 0.3)
-        val player = mockk<Player>(relaxed = true)
-        every { player.bufferedPosition } returns 0L
-        every { player.currentPosition } returns 0L
-        every { player.playbackState } returns Player.STATE_READY
-        tracker.attach(player, plan)
+        tracker.attach(buildPlayer(state = Player.STATE_READY), plan, buildTarget())
 
         // Subscribe before emitting: escalation is a replay=0 SharedFlow, so events fired before
-        // a collector exists are lost. Collecting after the fact would suspend forever while the
-        // markReady poll loop keeps the virtual clock busy, spinning the scheduler into an OOM.
+        // a collector exists are lost.
         val events = mutableListOf<EscalationEvent>()
         backgroundScope.launch { tracker.escalation.collect { events += it } }
         runCurrent() // let the collector subscribe before any event is emitted
@@ -113,7 +131,7 @@ class PrefetchProgressTrackerTest {
     @Test
     fun `hard escalation fires at stall count 4 with 0_2 inflation`() = runTest {
         val tracker = PrefetchProgressTracker(backgroundScope)
-        tracker.attach(mockk<Player>(relaxed = true), buildPlan(ratio = 0.3))
+        tracker.attach(mockk<Player>(relaxed = true), buildPlan(ratio = 0.3), buildTarget())
 
         val events = mutableListOf<EscalationEvent>()
         backgroundScope.launch { tracker.escalation.collect { events += it } }
@@ -132,31 +150,17 @@ class PrefetchProgressTrackerTest {
     @Test
     fun `escalation monotonic - inflation never re-emits at same level`() = runTest {
         val tracker = PrefetchProgressTracker(backgroundScope)
-        tracker.attach(mockk<Player>(relaxed = true), buildPlan(ratio = 0.3))
+        tracker.attach(mockk<Player>(relaxed = true), buildPlan(ratio = 0.3), buildTarget())
+
+        val events = mutableListOf<EscalationEvent>()
+        backgroundScope.launch { tracker.escalation.collect { events += it } }
+        runCurrent()
 
         tracker.markReady()
-        tracker.recordStall() // 1: no event
-        tracker.recordStall() // 2: soft event
-        tracker.recordStall() // 3: still soft - no new event
+        repeat(5) { tracker.recordStall() }
+        runCurrent()
 
-        // replayCache is empty (replay=0), so we inspect via take with a soft timeout pattern.
-        // After a soft event and a third stall, only one event should have been emitted.
-        val events = mutableListOf<EscalationEvent>()
-        // Drain what's in the buffer without blocking forever.
-        while (true) {
-            val maybe = tracker.escalation.replayCache
-            if (maybe.isEmpty()) break
-            events += maybe
-            break
-        }
-        // Use a different approach: collect with timeout via runTest's virtual time.
-        // Since replay=0, we can't inspect post-hoc; instead, crossing hard must trigger
-        // exactly one additional event (not two).
-        tracker.recordStall() // 4: hard
-        tracker.recordStall() // 5: still hard - no new event
-        // The test above ("hard escalation fires at stall count 4") already asserts
-        // exactly two events are produced for stalls 1..4. Here, we just assert that
-        // a fifth stall does not corrupt the counter.
+        assertEquals(2, events.size)
         assertEquals(5, tracker.stallCount.value)
     }
 
@@ -166,7 +170,8 @@ class PrefetchProgressTrackerTest {
         // Base ratio 0.85 → adding 0.1 pushes over 0.9.
         tracker.attach(
             mockk<Player>(relaxed = true),
-            buildPlan(viability = StreamViabilityState.MARGINAL, ratio = 0.85)
+            buildPlan(viability = StreamViabilityState.MARGINAL, ratio = 0.85),
+            buildTarget()
         )
 
         val events = mutableListOf<EscalationEvent>()
@@ -183,52 +188,105 @@ class PrefetchProgressTrackerTest {
     }
 
     @Test
-    fun `attach seeds progress with plan target and label`() = runTest {
+    fun `without a plan stalls are counted but nothing escalates`() = runTest {
         val tracker = PrefetchProgressTracker(backgroundScope)
-        val plan = buildPlan(
-            viability = StreamViabilityState.MARGINAL,
-            ratio = 0.8,
-            targetSec = 22,
-            sourceLabel = "Cloud"
-        )
-        tracker.attach(mockk<Player>(relaxed = true), plan)
+        tracker.attach(mockk<Player>(relaxed = true), null, buildTarget())
 
-        val progress = tracker.prefetchProgress.value
-        assertEquals(22, progress.targetSec)
-        assertEquals("Cloud", progress.sourceLabel)
-        assertEquals(StreamViabilityState.MARGINAL, progress.viability)
-        assertEquals(0, progress.cachedSec)
+        val events = mutableListOf<EscalationEvent>()
+        backgroundScope.launch { tracker.escalation.collect { events += it } }
+        runCurrent()
+
+        tracker.markReady()
+        repeat(4) { tracker.recordStall() }
+        runCurrent()
+
+        assertEquals(4, tracker.stallCount.value)
+        assertTrue(events.isEmpty())
     }
 
     @Test
-    fun `updatePlan updates progress target without resetting stalls`() = runTest {
+    fun `buffering player is reported against the load control requirement`() = runTest {
         val tracker = PrefetchProgressTracker(backgroundScope)
-        tracker.attach(mockk<Player>(relaxed = true), buildPlan(targetSec = 10))
+        tracker.attach(
+            buildPlayer(bufferedMs = 3_000L, positionMs = 1_000L),
+            null,
+            buildTarget(requiredMs = 8_000, sourceLabel = "Cloud")
+        )
+        waitPastShowDelay()
+
+        val progress = tracker.prefetchProgress.value
+        assertTrue(progress.isBuffering)
+        assertEquals(2, progress.cachedSec)
+        assertEquals(8, progress.targetSec)
+        assertEquals("Cloud", progress.sourceLabel)
+        assertEquals(StreamViabilityState.VIABLE, progress.viability)
+    }
+
+    @Test
+    fun `short wait is not shown`() = runTest {
+        val tracker = PrefetchProgressTracker(backgroundScope)
+        tracker.attach(buildPlayer(), null, buildTarget())
+        runCurrent()
+
+        assertFalse(tracker.prefetchProgress.value.isBuffering)
+    }
+
+    @Test
+    fun `paused wait is not shown`() = runTest {
+        val tracker = PrefetchProgressTracker(backgroundScope)
+        tracker.attach(buildPlayer(playWhenReady = false), null, buildTarget())
+        waitPastShowDelay()
+
+        assertFalse(tracker.prefetchProgress.value.isBuffering)
+    }
+
+    @Test
+    fun `ready player is not sampled`() = runTest {
+        val tracker = PrefetchProgressTracker(backgroundScope)
+        tracker.attach(buildPlayer(state = Player.STATE_READY), buildPlan(), buildTarget())
+        waitPastShowDelay()
+
+        assertEquals(PrefetchProgress.EMPTY, tracker.prefetchProgress.value)
+    }
+
+    @Test
+    fun `ready callback ends the sample`() = runTest {
+        val tracker = PrefetchProgressTracker(backgroundScope)
+        tracker.attach(buildPlayer(), null, buildTarget())
+        waitPastShowDelay()
+
+        tracker.onPlaybackStateChanged(Player.STATE_READY)
+
+        assertEquals(PrefetchProgress.EMPTY, tracker.prefetchProgress.value)
+    }
+
+    @Test
+    fun `late plan supplies viability without resetting stalls`() = runTest {
+        val tracker = PrefetchProgressTracker(backgroundScope)
+        tracker.attach(buildPlayer(), null, buildTarget(requiredMs = 5_000))
         tracker.markReady()
         tracker.recordStall()
 
-        tracker.updatePlan(buildPlan(targetSec = 30, sourceLabel = "SFTP"))
+        tracker.updatePlan(buildPlan(viability = StreamViabilityState.MARGINAL, targetSec = 30))
+        waitPastShowDelay()
 
+        val progress = tracker.prefetchProgress.value
         assertEquals(1, tracker.stallCount.value)
-        assertEquals(30, tracker.prefetchProgress.value.targetSec)
-        assertEquals("SFTP", tracker.prefetchProgress.value.sourceLabel)
+        assertEquals(StreamViabilityState.MARGINAL, progress.viability)
+        assertEquals(5, progress.targetSec)
     }
 
     @Test
-    fun `detach stops polling and clears listener`() = runTest {
+    fun `detach ends sampling and resets the ready flag`() = runTest {
         val tracker = PrefetchProgressTracker(backgroundScope)
-        val player = mockk<Player>(relaxed = true)
-        every { player.bufferedPosition } returns 5_000L
-        every { player.currentPosition } returns 0L
-        every { player.playbackState } returns Player.STATE_READY
-
-        tracker.attach(player, buildPlan(targetSec = 10))
+        tracker.attach(buildPlayer(), null, buildTarget())
         tracker.markReady()
-        advanceTimeBy(500L) // give the poll loop a chance to tick
+        waitPastShowDelay()
 
         tracker.detach()
+        waitPastShowDelay()
 
-        // After detach, recordStall is a no-op (hasReachedReady was reset).
+        assertEquals(PrefetchProgress.EMPTY, tracker.prefetchProgress.value)
         tracker.recordStall()
         assertEquals(0, tracker.stallCount.value)
     }
@@ -236,7 +294,7 @@ class PrefetchProgressTrackerTest {
     @Test
     fun `onPlaybackStateChanged routes READY and BUFFERING`() = runTest {
         val tracker = PrefetchProgressTracker(backgroundScope)
-        tracker.attach(mockk<Player>(relaxed = true), buildPlan())
+        tracker.attach(mockk<Player>(relaxed = true), buildPlan(), buildTarget())
 
         // BUFFERING before READY must be ignored (startup-buffering is not a stall).
         tracker.onPlaybackStateChanged(Player.STATE_BUFFERING)
@@ -248,56 +306,15 @@ class PrefetchProgressTrackerTest {
     }
 
     @Test
-    fun `polling loop samples buffered position and emits progress`() = runTest {
-        val tracker = PrefetchProgressTracker(backgroundScope)
-        val player = mockk<Player>(relaxed = true)
-        // Simulate 5 seconds buffered ahead of the playhead.
-        every { player.bufferedPosition } returns 5_000L
-        every { player.currentPosition } returns 0L
-        every { player.playbackState } returns Player.STATE_READY
-
-        tracker.attach(player, buildPlan(targetSec = 10))
-        tracker.markReady()
-
-        // Advance past at least one poll interval (250ms).
-        advanceTimeBy(300L)
-
-        val progress = tracker.prefetchProgress.value
-        assertEquals(5, progress.cachedSec)
-        assertEquals(10, progress.targetSec)
-        assertFalse("not buffering when STATE_READY", progress.isBuffering)
-    }
-
-    @Test
-    fun `polling reports isBuffering when player state is STATE_BUFFERING`() = runTest {
-        val tracker = PrefetchProgressTracker(backgroundScope)
-        val player = mockk<Player>(relaxed = true)
-        every { player.bufferedPosition } returns 2_000L
-        every { player.currentPosition } returns 1_000L
-        every { player.playbackState } returns Player.STATE_BUFFERING
-
-        tracker.attach(player, buildPlan(targetSec = 10))
-        tracker.markReady()
-        advanceTimeBy(300L)
-
-        val progress = tracker.prefetchProgress.value
-        assertEquals(1, progress.cachedSec)
-        assertTrue("isBuffering should be true", progress.isBuffering)
-    }
-
-    @Test
-    fun `negative buffered position clamps to zero`() = runTest {
-        val tracker = PrefetchProgressTracker(backgroundScope)
-        val player = mockk<Player>(relaxed = true)
+    fun `buffered amount is clamped between zero and the target`() = runTest {
+        val behind = PrefetchProgressTracker(backgroundScope)
         // Odd but legal ExoPlayer intermediate state: buffered < current.
-        every { player.bufferedPosition } returns 1_000L
-        every { player.currentPosition } returns 5_000L
-        every { player.playbackState } returns Player.STATE_READY
+        behind.attach(buildPlayer(bufferedMs = 1_000L, positionMs = 5_000L), null, buildTarget())
+        val ahead = PrefetchProgressTracker(backgroundScope)
+        ahead.attach(buildPlayer(bufferedMs = 20_000L), null, buildTarget(requiredMs = 5_000))
+        runCurrent()
 
-        tracker.attach(player, buildPlan(targetSec = 10))
-        tracker.markReady()
-        advanceTimeBy(300L)
-
-        assertEquals(0, tracker.prefetchProgress.value.cachedSec)
+        assertEquals(0, behind.prefetchProgress.value.cachedSec)
+        assertEquals(5, ahead.prefetchProgress.value.cachedSec)
     }
 }

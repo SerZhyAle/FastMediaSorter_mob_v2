@@ -59,7 +59,7 @@
         <receiver
             android:name="com.sza.fastmediasorter.widget.BroadcastEntryWidgetProvider"
             android:exported="true"
-            android:icon="@drawable/ic_live_broadcast"
+            android:icon="@drawable/ic_widget_live_broadcast_accent"
             android:label="@string/widget_broadcast_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

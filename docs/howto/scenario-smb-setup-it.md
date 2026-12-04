@@ -3,11 +3,13 @@ layout: doc
 title: "Collegati a NAS / condivisione Windows (SMB) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-smb-setup-it.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="it" dir="ltr" markdown="1">
 
-# 🖥️ Collegati a NAS di casa / condivisione Windows (SMB)
+<a id="️-collegati-a-nas-di-casa--condivisione-windows-smb"></a>
+
+# Collegati a NAS di casa / condivisione Windows (SMB)
 
 > **Livello:** Principiante &bull; **Edizione:** Standard, Photos, Legacy, VR, noLegal (Lite non ha fonti di rete)
 

@@ -223,6 +223,10 @@ class VideoPlayerViewModel @Inject constructor(
                     }
                     refreshStationFormat()
                     publishPlaybackState()
+                    networkSelection?.broadcastRoute?.let {
+                        playedBroadcastId = it.record.broadcastId
+                        broadcastWalk.markPlayed()
+                    }
                 }
                 Player.STATE_ENDED -> {
                     // S1838: a finished video advances only while the slideshow is on - the rule the
@@ -232,7 +236,13 @@ class VideoPlayerViewModel @Inject constructor(
                     // A set of one is excluded, because restarting the only file is the endless loop
                     // S0902 removed below.
                     val setSize = playbackSetManager.currentSet.value?.files?.size ?: 0
-                    if (_uiState.value.playbackMode == WearPlaybackMode.LOOP) {
+                    if (networkSelection?.isDirectStream == true) {
+                        // S4929: a live source has no last second to finish on, so its end is the
+                        // producer stopping and is worded the same way the audio player words it
+                        // (S4473, contract LIVE-BROADCAST item U); rewinding to 0:00 would hide it.
+                        // The endpoint walk answers a broken source, not a clean stop.
+                        showWalkExhausted(WearStreamFailure.ENDED)
+                    } else if (_uiState.value.playbackMode == WearPlaybackMode.LOOP) {
                         exoPlayer.seekTo(0)
                         exoPlayer.play()
                     } else if (isSlideshowEnabled && setSize > 1) {
@@ -296,7 +306,12 @@ class VideoPlayerViewModel @Inject constructor(
             val route = networkSelection?.broadcastRoute
             if (route != null && isHostVisible) {
                 loadJob?.cancel()
-                broadcastWalk.walk(route, fromTop = false, failure = error.streamFailure())
+                broadcastWalk.walk(
+                    route,
+                    fromTop = false,
+                    failure = error.streamFailure(),
+                    afterPlay = playedBroadcastId == route.record.broadcastId,
+                )
                 return
             }
             _uiState.update {
@@ -310,6 +325,12 @@ class VideoPlayerViewModel @Inject constructor(
 
     /** S4629: whether the screen is in front; a walk swaps the player's endpoint only under a visible screen. */
     private var isHostVisible = true
+
+    /**
+     * DEVICE-EXCHANGE item DY: the broadcast that reached READY since its walk was last exhausted. Only a walk after
+     * a broadcast that played asks the after-end reconnect; one that never showed a picture is merely unreachable.
+     */
+    private var playedBroadcastId: String? = null
 
     private val broadcastWalk = BroadcastEndpointWalkManager(
         scope = viewModelScope,
@@ -336,6 +357,7 @@ class VideoPlayerViewModel @Inject constructor(
      * rather than growing a failure screen of its own.
      */
     private fun showWalkExhausted(failure: WearStreamFailure) {
+        playedBroadcastId = null
         exoPlayer.pause()
         streamPlaybackSession.stop()
         val messageRes = when (failure) {

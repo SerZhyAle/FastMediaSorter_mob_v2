@@ -17,12 +17,12 @@ import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import timber.log.Timber
-import java.io.BufferedInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -51,6 +51,11 @@ class OneDriveRestClientImpl @Inject constructor(
     override val provider = CloudProvider.ONEDRIVE
 
     private val auth = OneDriveAuthCoordinator(context, networkCredentialsRepository, applicationScope)
+    private val transferHelper by lazy {
+        OneDriveTransferHelper(context, GRAPH_API_BASE) { url, method, token, body ->
+            makeAuthenticatedRequest(url, method, token, body)
+        }
+    }
 
     override fun isAuthenticated(): Boolean = auth.isAuthenticated()
 
@@ -69,13 +74,7 @@ class OneDriveRestClientImpl @Inject constructor(
 
         // Real Graph item ids contain '!' and are at least this long; a shorter string is a folder name.
         private const val GRAPH_ITEM_ID_MIN_LENGTH = 32
-
-        // 64KB buffer for better network throughput
-        private const val TRANSFER_BUFFER_BYTES = 65_536
-
-        // Upper bounds of Graph's "small" and "medium" thumbnail sizes; anything larger asks for "large".
-        private const val THUMBNAIL_SMALL_MAX_PX = 96
-        private const val THUMBNAIL_MEDIUM_MAX_PX = 176
+        private const val MAX_LIST_PAGES = 100
 
         private val HTTP_SUCCESS_CODES = HttpURLConnection.HTTP_OK until HttpURLConnection.HTTP_MULT_CHOICE
     }
@@ -118,12 +117,8 @@ class OneDriveRestClientImpl @Inject constructor(
                 }
                 CloudResult.Success(true)
             } else {
-                CloudResult.Error(
-                    context.getString(
-                        R.string.onedrive_connection_test_failed,
-                        response.errorMessage ?: context.getString(R.string.error_reason_unknown)
-                    )
-                )
+                val reason = classifyHttpError(context, response.httpCode)
+                CloudResult.Error(context.getString(R.string.onedrive_connection_test_failed, reason))
             }
         }
     }
@@ -171,9 +166,14 @@ class OneDriveRestClientImpl @Inject constructor(
             val token = auth.accessToken ?: return@withContext CloudResult.Error(oneDriveReauthRequiredMessage())
             val resolvedFolderId = resolveOrEnsureFolder(folderId)
 
-            val endpoint = resolvedFolderId
+            val baseEndpoint = resolvedFolderId
                 ?.let { "$GRAPH_API_BASE/me/drive/items/$it/children?\$expand=thumbnails" }
                 ?: "$GRAPH_API_BASE/me/drive/root/children?\$expand=thumbnails"
+            val endpoint = when {
+                pageToken.isNullOrBlank() -> baseEndpoint
+                pageToken.startsWith(GRAPH_API_BASE) -> pageToken
+                else -> "$baseEndpoint&\$skiptoken=${Uri.encode(pageToken)}"
+            }
 
             val url = URL(endpoint)
             val response = makeAuthenticatedRequest(url, "GET", token)
@@ -183,10 +183,10 @@ class OneDriveRestClientImpl @Inject constructor(
                 val items = json.getJSONArray("value")
                 val cloudFiles = parseItems(items, folderId ?: "root")
 
-                val nextLink: String? = json.optString("@odata.nextLink").takeIf { it.isNotEmpty() }
-                val nextToken = nextLink?.substringAfterLast("skiptoken=")
+                val nextLink: String? = json.optString("@odata.nextLink")
+                    .takeIf { it.startsWith(GRAPH_API_BASE) }
 
-                CloudResult.Success(cloudFiles to nextToken)
+                CloudResult.Success(cloudFiles to nextLink)
             } else {
                 CloudResult.Error(context.getString(R.string.cloud_list_files_failed))
             }
@@ -199,22 +199,26 @@ class OneDriveRestClientImpl @Inject constructor(
         recoverGraphFailure("Failed to list folders", R.string.cloud_list_folders_failed) {
             val token = auth.accessToken ?: return@withContext CloudResult.Error(oneDriveReauthRequiredMessage())
 
-            val endpoint = parentFolderId?.let { "$GRAPH_API_BASE/me/drive/items/$it/children?\$filter=folder ne null" }
+            var nextEndpoint: String? = parentFolderId
+                ?.let { "$GRAPH_API_BASE/me/drive/items/$it/children?\$filter=folder ne null" }
                 ?: "$GRAPH_API_BASE/me/drive/root/children?\$filter=folder ne null"
+            val allFolders = mutableListOf<CloudFile>()
+            var pageCount = 0
 
-            val url = URL(endpoint)
-            val response = makeAuthenticatedRequest(url, "GET", token)
-
-            if (response.isSuccess && response.data != null) {
+            while (nextEndpoint != null && pageCount < MAX_LIST_PAGES) {
+                ensureActive()
+                val response = makeAuthenticatedRequest(URL(nextEndpoint), "GET", token)
+                if (!response.isSuccess || response.data == null) {
+                    return@withContext CloudResult.Error(context.getString(R.string.cloud_list_folders_failed))
+                }
                 val json = JSONObject(response.data)
                 val items = json.getJSONArray("value")
-                val folders = parseItems(items, parentFolderId ?: "root")
-                    .filter { it.isFolder }
-
-                CloudResult.Success(folders)
-            } else {
-                CloudResult.Error(context.getString(R.string.cloud_list_folders_failed))
+                allFolders += parseItems(items, parentFolderId ?: "root").filter { it.isFolder }
+                nextEndpoint = json.optString("@odata.nextLink").takeIf { it.startsWith(GRAPH_API_BASE) }
+                pageCount++
             }
+
+            CloudResult.Success(allFolders)
         }
     }
 
@@ -242,7 +246,10 @@ class OneDriveRestClientImpl @Inject constructor(
                 CloudResult.Success(parseItem(json, parentId))
             } else {
                 Timber.e("OneDrive.getFileMetadata: FAILED - ${response.errorMessage}")
-                CloudResult.Error(context.getString(R.string.cloud_metadata_failed))
+                CloudResult.Error(
+                    context.getString(R.string.cloud_metadata_failed),
+                    isNotFound = response.httpCode == HttpURLConnection.HTTP_NOT_FOUND
+                )
             }
         }
     }
@@ -274,19 +281,12 @@ class OneDriveRestClientImpl @Inject constructor(
             Timber.i("OneDrive.downloadFile: Metadata retrieved - fileName='$fileName', size=$size bytes")
 
             if (downloadUrl.isEmpty()) return@withContext CloudResult.Error(oneDriveDownloadFailedMessage())
-            val connection = URL(downloadUrl).openConnection() as HttpURLConnection
-            connection.applyTimeouts(HttpTimeouts.STREAM_READ_MS)
-            connection.requestMethod = "GET"
-
-            try {
-                val inputStream = BufferedInputStream(connection.inputStream)
-                val totalBytes = copyWithProgress(inputStream, outputStream, size, progressCallback)
-                outputStream.flush()
-                Timber.i("OneDrive.downloadFile: SUCCESS - Downloaded $totalBytes bytes for '$fileName'")
-                CloudResult.Success(true)
-            } finally {
-                connection.disconnect()
-            }
+            transferHelper.downloadFromUrl(
+                downloadUrl = downloadUrl,
+                outputStream = outputStream,
+                size = size,
+                progressCallback = progressCallback
+            )
         }
     }
 
@@ -297,14 +297,47 @@ class OneDriveRestClientImpl @Inject constructor(
         parentFolderId: String?,
         fileSize: Long,
         progressCallback: ((TransferProgress) -> Unit)?
+    ): CloudResult<CloudFile> = uploadFile(
+        inputStream = inputStream,
+        fileName = fileName,
+        mimeType = mimeType,
+        parentFolderId = parentFolderId,
+        fileSize = fileSize,
+        overwrite = false,
+        progressCallback = progressCallback
+    )
+
+    override suspend fun uploadFile(
+        inputStream: InputStream,
+        fileName: String,
+        mimeType: String,
+        parentFolderId: String?,
+        fileSize: Long,
+        overwrite: Boolean,
+        progressCallback: ((TransferProgress) -> Unit)?
     ): CloudResult<CloudFile> = withContext(Dispatchers.IO) {
         recoverGraphFailure("Failed to upload file", R.string.cloud_upload_failed) {
             val token = auth.accessToken ?: return@withContext CloudResult.Error(oneDriveReauthRequiredMessage())
-
             val resolvedParentId = resolveOrEnsureFolder(parentFolderId)
+            val useSession = OneDriveRestClientUtils.shouldUseUploadSession(fileSize)
+            Timber.d("S5091: onedrive upload session=$useSession overwrite=$overwrite size=$fileSize")
+            if (useSession) {
+                return@withContext transferHelper.uploadViaSession(
+                    token = token,
+                    parentFolderId = resolvedParentId,
+                    fileName = fileName,
+                    fileSize = fileSize,
+                    inputStream = inputStream,
+                    overwrite = overwrite,
+                    progressCallback = progressCallback
+                )
+            }
+
             val encodedName = Uri.encode(fileName)
-            val endpoint = resolvedParentId?.let { "$GRAPH_API_BASE/me/drive/items/$it:/$encodedName:/content" }
+            val conflictBehavior = OneDriveRestClientUtils.buildConflictBehavior(overwrite)
+            val baseEndpoint = resolvedParentId?.let { "$GRAPH_API_BASE/me/drive/items/$it:/$encodedName:/content" }
                 ?: "$GRAPH_API_BASE/me/drive/root:/$encodedName:/content"
+            val endpoint = "$baseEndpoint?@microsoft.graph.conflictBehavior=$conflictBehavior"
 
             val url = URL(endpoint)
             val connection = url.openConnection() as HttpURLConnection
@@ -327,6 +360,8 @@ class OneDriveRestClientImpl @Inject constructor(
                     val json = JSONObject(responseData)
                     val parentId = json.optJSONObject("parentReference")?.optString("id", "root") ?: "root"
                     CloudResult.Success(parseItem(json, parentId))
+                } else if (responseCode == HttpURLConnection.HTTP_CONFLICT) {
+                    CloudResult.Error(context.getString(R.string.error_reason_already_exists))
                 } else {
                     val error = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: "Unknown error"
                     Timber.e("Failed to upload file: HTTP $responseCode: $error")
@@ -412,8 +447,10 @@ class OneDriveRestClientImpl @Inject constructor(
                 Timber.i("OneDrive.deleteFile: SUCCESS for fileId='$fileId'")
                 CloudResult.Success(true)
             } else {
-                Timber.e("OneDrive.deleteFile: FAILED - ${response.errorMessage}")
-                CloudResult.Error(context.getString(R.string.error_delete_failed))
+                Timber.e("OneDrive.deleteFile: FAILED - HTTP ${response.httpCode}")
+                val msg = mappedOneDriveError(context, response.httpCode)
+                    ?: context.getString(R.string.error_delete_failed)
+                CloudResult.Error(msg)
             }
         }
     }
@@ -433,8 +470,10 @@ class OneDriveRestClientImpl @Inject constructor(
                 Timber.i("OneDrive.renameFile: SUCCESS - renamed to '$newName'")
                 CloudResult.Success(parseItem(json, parentId))
             } else {
-                Timber.e("OneDrive.renameFile: FAILED - ${response.errorMessage}")
-                CloudResult.Error(context.getString(R.string.rename_failed_generic))
+                Timber.e("OneDrive.renameFile: FAILED - HTTP ${response.httpCode}")
+                val msg = mappedOneDriveError(context, response.httpCode)
+                    ?: context.getString(R.string.rename_failed_generic)
+                CloudResult.Error(msg)
             }
         }
     }
@@ -457,7 +496,9 @@ class OneDriveRestClientImpl @Inject constructor(
                 val json = JSONObject(response.data)
                 CloudResult.Success(parseItem(json, newParentId))
             } else {
-                CloudResult.Error(context.getString(R.string.error_move_failed))
+                val msg = mappedOneDriveError(context, response.httpCode)
+                    ?: context.getString(R.string.error_move_failed)
+                CloudResult.Error(msg)
             }
         }
     }
@@ -478,25 +519,19 @@ class OneDriveRestClientImpl @Inject constructor(
             val actualFileId = fileId.removePrefix("cloud://onedrive/")
             val url = URL("$GRAPH_API_BASE/me/drive/items/$actualFileId/copy")
             val response = makeAuthenticatedRequest(url, "POST", token, requestBody)
+            val fallbackName = newName ?: actualFileId.substringAfterLast('/')
 
-            if (response.isSuccess) {
-                // Copy is async, returns 202 Accepted with Location header
-                // For now, return success without waiting for completion
-                CloudResult.Success(
-                    CloudFile(
-                        id = fileId,
-                        name = newName ?: "copying...",
-                        path = newParentId,
-                        isFolder = false,
-                        size = 0,
-                        modifiedDate = System.currentTimeMillis(),
-                        mimeType = null,
-                        thumbnailUrl = null,
-                        webViewUrl = null
+            when {
+                response.httpCode == HttpURLConnection.HTTP_ACCEPTED && !response.locationHeader.isNullOrBlank() ->
+                    transferHelper.pollCopyMonitor(
+                        monitorUrl = response.locationHeader,
+                        newParentId = newParentId,
+                        fallbackName = fallbackName,
+                        fetchMetadata = { id -> getFileMetadata(id) }
                     )
-                )
-            } else {
-                CloudResult.Error(context.getString(R.string.error_copy_failed))
+                response.isSuccess && !response.data.isNullOrBlank() ->
+                    CloudResult.Success(parseItem(JSONObject(response.data), newParentId))
+                else -> CloudResult.Error(context.getString(R.string.error_copy_failed))
             }
         }
     }
@@ -507,27 +542,29 @@ class OneDriveRestClientImpl @Inject constructor(
         recoverGraphFailure("Failed to check file existence", R.string.cloud_check_failed) {
             val token = auth.accessToken ?: return@withContext CloudResult.Error(oneDriveReauthRequiredMessage())
 
-            val endpoint = if (parentId == "root" || parentId.isEmpty()) {
-                "$GRAPH_API_BASE/me/drive/root/children"
-            } else {
-                "$GRAPH_API_BASE/me/drive/items/$parentId/children"
-            }
+            // S5196: asked by path rather than by a children filter - Graph then answers 404 for a free
+            // name, and a parent given by name is answered without being created.
+            val response = makeAuthenticatedRequest(childItemUrl(fileName, parentId), "GET", token)
 
-            // OData string literals escape a single quote by doubling it.
-            val filter = "name eq '${fileName.replace("'", "''")}'"
-            val encodedFilter = java.net.URLEncoder.encode(filter, "UTF-8")
-            val url = URL("$endpoint?\$filter=$encodedFilter")
-
-            val response = makeAuthenticatedRequest(url, "GET", token)
-
-            if (response.isSuccess && response.data != null) {
-                val json = JSONObject(response.data)
-                val items = json.getJSONArray("value")
-                CloudResult.Success(items.length() > 0)
-            } else {
-                CloudResult.Error(context.getString(R.string.cloud_check_failed))
+            when {
+                response.isSuccess -> CloudResult.Success(true)
+                response.httpCode == HttpURLConnection.HTTP_NOT_FOUND -> CloudResult.Success(false)
+                else -> CloudResult.Error(context.getString(R.string.cloud_check_failed))
             }
         }
+    }
+
+    /** The address of the child [fileName]; [parentId] is root, an item id or a folder path. */
+    private fun childItemUrl(fileName: String, parentId: String): URL {
+        val name = Uri.encode(fileName)
+        val isItemId = !parentId.contains('/') &&
+            (parentId.contains('!') || parentId.length >= GRAPH_ITEM_ID_MIN_LENGTH)
+        val address = when {
+            parentId.isEmpty() || parentId == "root" -> "root:/$name"
+            isItemId -> "items/$parentId:/$name"
+            else -> "root:/${parentId.trim('/').split('/').joinToString("/") { Uri.encode(it) }}/$name"
+        }
+        return URL("$GRAPH_API_BASE/me/drive/$address")
     }
 
     override suspend fun searchFiles(query: String, mimeType: String?): CloudResult<List<CloudFile>> = withContext(
@@ -556,32 +593,7 @@ class OneDriveRestClientImpl @Inject constructor(
     ) {
         recoverGraphFailure("Failed to get thumbnail", R.string.cloud_thumbnail_failed) {
             val token = auth.accessToken ?: return@withContext CloudResult.Error(oneDriveReauthRequiredMessage())
-
-            val thumbnailSize = when {
-                size <= THUMBNAIL_SMALL_MAX_PX -> "small"
-                size <= THUMBNAIL_MEDIUM_MAX_PX -> "medium"
-                else -> "large"
-            }
-
-            val url = URL("$GRAPH_API_BASE/me/drive/items/$fileId/thumbnails/0/$thumbnailSize/content")
-            val connection = url.openConnection() as HttpURLConnection
-            connection.applyTimeouts()
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("Authorization", "Bearer $token")
-
-            try {
-                val responseCode = connection.responseCode
-                if (responseCode in HTTP_SUCCESS_CODES) {
-                    val bytes = connection.inputStream.readBytes()
-                    CloudResult.Success(bytes.inputStream())
-                } else {
-                    val error = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: "Unknown error"
-                    Timber.e("Failed to get thumbnail: HTTP $responseCode: $error")
-                    CloudResult.Error(context.getString(R.string.cloud_thumbnail_failed))
-                }
-            } finally {
-                connection.disconnect()
-            }
+            transferHelper.downloadThumbnail(token, fileId, size, context.getString(R.string.cloud_thumbnail_failed))
         }
     }
 
@@ -694,23 +706,12 @@ class OneDriveRestClientImpl @Inject constructor(
         block = block
     )
 
-    private fun copyWithProgress(
+    private suspend fun copyWithProgress(
         input: InputStream,
         output: OutputStream,
         totalSize: Long,
         progressCallback: ((TransferProgress) -> Unit)?
-    ): Long {
-        val buffer = ByteArray(TRANSFER_BUFFER_BYTES)
-        var totalBytes = 0L
-        var bytesRead = input.read(buffer)
-        while (bytesRead != -1) {
-            output.write(buffer, 0, bytesRead)
-            totalBytes += bytesRead
-            progressCallback?.invoke(TransferProgress(totalBytes, totalSize))
-            bytesRead = input.read(buffer)
-        }
-        return totalBytes
-    }
+    ): Long = transferHelper.copyStreamWithProgress(input, output, totalSize, progressCallback)
 
     private suspend fun makeAuthenticatedRequest(
         url: URL,
@@ -730,3 +731,35 @@ class OneDriveRestClientImpl @Inject constructor(
 // ApiResponse moved to OneDriveRestClientUtils.ApiResponse - top-level alias so the rest of
 // OneDriveRestClient keeps using the unqualified name without churn.
 private typealias ApiResponse = OneDriveRestClientUtils.ApiResponse
+
+private const val HTTP_CODE_UNAUTHORIZED = 401
+private const val HTTP_CODE_FORBIDDEN = 403
+private const val HTTP_CODE_NOT_FOUND = 404
+private const val HTTP_CODE_CONFLICT = 409
+private const val HTTP_CODE_TOO_MANY_REQUESTS = 429
+private const val HTTP_CODE_INSUFFICIENT_STORAGE = 507
+private const val HTTP_CODE_SERVER_MIN = 500
+private const val HTTP_CODE_SERVER_MAX = 599
+
+private fun mappedOneDriveError(context: Context, httpCode: Int?): String? = when (httpCode) {
+    HTTP_CODE_UNAUTHORIZED,
+    HTTP_CODE_FORBIDDEN,
+    HTTP_CODE_NOT_FOUND,
+    HTTP_CODE_CONFLICT,
+    HTTP_CODE_TOO_MANY_REQUESTS,
+    HTTP_CODE_INSUFFICIENT_STORAGE -> classifyHttpError(context, httpCode)
+    else -> null
+}
+
+private fun classifyHttpError(context: Context, httpCode: Int?): String = when {
+    httpCode == HTTP_CODE_UNAUTHORIZED ->
+        context.getString(R.string.cloud_auth_required, context.getString(R.string.onedrive))
+    httpCode == HTTP_CODE_FORBIDDEN -> context.getString(R.string.error_reason_permission)
+    httpCode == HTTP_CODE_NOT_FOUND -> context.getString(R.string.error_reason_not_found)
+    httpCode == HTTP_CODE_CONFLICT -> context.getString(R.string.error_reason_already_exists)
+    httpCode == HTTP_CODE_TOO_MANY_REQUESTS -> context.getString(R.string.error_reason_timeout)
+    httpCode == HTTP_CODE_INSUFFICIENT_STORAGE -> context.getString(R.string.error_reason_disk_space)
+    httpCode != null && httpCode in HTTP_CODE_SERVER_MIN..HTTP_CODE_SERVER_MAX ->
+        context.getString(R.string.error_reason_network)
+    else -> context.getString(R.string.error_reason_unknown)
+}

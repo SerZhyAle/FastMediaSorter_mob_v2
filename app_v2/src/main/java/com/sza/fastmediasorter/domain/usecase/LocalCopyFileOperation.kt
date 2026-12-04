@@ -2,14 +2,18 @@ package com.sza.fastmediasorter.domain.usecase
 
 import android.content.Context
 import android.net.Uri
+import androidx.documentfile.provider.DocumentFile
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.InputStreamExt.copyToWithProgress
+import com.sza.fastmediasorter.data.transfer.TempFileNamingStrategy
 import com.sza.fastmediasorter.domain.transfer.FileOperationError
 import com.sza.fastmediasorter.utils.SafHelper
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 
 internal class LocalCopyFileOperation(
     private val context: Context,
@@ -60,13 +64,6 @@ internal class LocalCopyFileOperation(
                         return@forEachIndexed
                     }
 
-                    val destDoc = SafHelper.getOrCreateWritableChildFile(
-                        context = context,
-                        treeUriString = normalizedTreeUri,
-                        displayName = fileName,
-                        overwrite = operation.overwrite
-                    ) ?: throw IOException("Failed to create destination SAF document")
-
                     val sourceInput = if (isContentUri) {
                         val normalizedUri = if (sourcePath.startsWith("content://")) sourcePath
                         else sourcePath.replaceFirst("content:/", "content://")
@@ -79,13 +76,14 @@ internal class LocalCopyFileOperation(
                     } ?: throw IOException("Failed to open source stream")
 
                     val startTime = System.currentTimeMillis()
-                    discardPartialOnCancel(discard = { destDoc.delete() }) {
-                        sourceInput.use { input ->
-                            context.contentResolver.openOutputStream(destDoc.uri, "w")?.use { output ->
-                                input.copyToWithProgress(output, progressCallback = progressCallback)
-                            } ?: throw IOException("Failed to open destination SAF stream")
-                        }
-                    }
+                    val destDoc = copyIntoSafTree(
+                        context = context,
+                        input = sourceInput,
+                        treeUri = normalizedTreeUri,
+                        fileName = fileName,
+                        overwrite = operation.overwrite,
+                        progressCallback = progressCallback
+                    )
 
                     val duration = System.currentTimeMillis() - startTime
                     copiedPaths.add(destDoc.uri.toString())
@@ -111,11 +109,9 @@ internal class LocalCopyFileOperation(
                     }
 
                     val startTime = System.currentTimeMillis()
-                    discardPartialOnCancel(discard = { destFile.delete() }) {
+                    writeFileAtomically(destFile) { output ->
                         context.contentResolver.openInputStream(uri)?.use { input ->
-                            destFile.outputStream().use { output ->
-                                input.copyToWithProgress(output, progressCallback = progressCallback)
-                            }
+                            input.copyToWithProgress(output, progressCallback = progressCallback)
                         } ?: throw IOException("Failed to open SAF URI")
                     }
 
@@ -197,37 +193,97 @@ internal class LocalCopyFileOperation(
             }
         }
     }
+
 }
 
 /**
- * Runs [block]; if the coroutine is cancelled meanwhile, removes the partly written destination
- * via [discard] before the cancellation propagates, so an interrupted transfer never leaves a
- * truncated file that looks like a finished one.
+ * Copies [input] into the document tree under [fileName] via a pending `*.temp_copy` document that
+ * is renamed only after the last byte, because a process kill runs no cleanup and would otherwise
+ * leave a truncated file under the real name that a retry then skips as "already exists".
+ * A provider that cannot rename gets the previous direct write.
+ *
+ * [input] must already be open: no destination document exists until the source is known to be
+ * readable, and any failure or cancel after that removes the document again.
  */
-internal suspend fun <T> discardPartialOnCancel(discard: () -> Boolean, block: suspend () -> T): T =
+internal suspend fun copyIntoSafTree(
+    context: Context,
+    input: InputStream,
+    treeUri: String,
+    fileName: String,
+    overwrite: Boolean,
+    progressCallback: ByteProgressCallback?
+): DocumentFile = input.use { source ->
+    val pending = SafHelper.createPendingChildFile(context, treeUri, TempFileNamingStrategy.getTempPath(fileName))
+    val target = pending ?: SafHelper.getOrCreateWritableChildFile(
+        context = context,
+        treeUriString = treeUri,
+        displayName = fileName,
+        overwrite = overwrite
+    ) ?: throw IOException("Failed to create destination SAF document")
+    var committed = false
     try {
-        block()
-    } catch (e: CancellationException) {
-        val removed = discard()
-        Timber.i("discardPartialOnCancel: transfer cancelled, partial destination removed=$removed")
-        throw e
+        streamIntoDocument(context, source, target, progressCallback)
+        val finished = if (pending != null) {
+            SafHelper.commitPendingChildFile(context, treeUri, pending, fileName, overwrite)
+                ?: throw IOException("Failed to rename pending SAF document to $fileName")
+        } else {
+            target
+        }
+        committed = true
+        finished
+    } finally {
+        if (!committed) {
+            Timber.i("copyIntoSafTree: transfer did not finish, partial removed=${target.delete()}")
+        }
     }
+}
+
+private suspend fun streamIntoDocument(
+    context: Context,
+    source: InputStream,
+    target: DocumentFile,
+    progressCallback: ByteProgressCallback?
+) {
+    context.contentResolver.openOutputStream(target.uri, "w")?.use { output ->
+        source.copyToWithProgress(output, progressCallback = progressCallback)
+    } ?: throw IOException("Failed to open destination SAF stream")
+}
 
 /**
  * Cancellable replacement for [File.copyTo] (which never checks the coroutine): overwrites
- * [destFile], creating its parent, and removes the partial file on cancel.
+ * [destFile], creating its parent, and never leaves a partial file under its name.
  */
 internal suspend fun copyFileCancellable(
     source: File,
     destFile: File,
     progressCallback: ByteProgressCallback?
 ) {
-    destFile.parentFile?.mkdirs()
-    discardPartialOnCancel(discard = { destFile.delete() }) {
+    writeFileAtomically(destFile) { output ->
         source.inputStream().use { input ->
-            destFile.outputStream().use { output ->
-                input.copyToWithProgress(output, source.length(), progressCallback)
-            }
+            input.copyToWithProgress(output, source.length(), progressCallback)
+        }
+    }
+}
+
+/**
+ * Runs [write] against a `*.temp_copy` sibling of [destFile] and renames it onto [destFile] only
+ * after [write] returned. A failure, a cancel or a process kill therefore leaves either the old
+ * [destFile] untouched or a recognisable temp file - never a truncated file under the real name.
+ * `File.renameTo` replaces an existing [destFile] in one step, so an overwrite has no gap without a file.
+ */
+internal suspend fun writeFileAtomically(destFile: File, write: suspend (OutputStream) -> Unit) {
+    destFile.parentFile?.mkdirs()
+    val temp = File(destFile.parentFile, TempFileNamingStrategy.getTempPath(destFile.name))
+    var committed = false
+    try {
+        temp.outputStream().use { output -> write(output) }
+        if (!temp.renameTo(destFile)) {
+            throw IOException("Failed to move ${temp.name} to ${destFile.name}")
+        }
+        committed = true
+    } finally {
+        if (!committed) {
+            Timber.i("writeFileAtomically: transfer did not finish, partial removed=${temp.delete()}")
         }
     }
 }

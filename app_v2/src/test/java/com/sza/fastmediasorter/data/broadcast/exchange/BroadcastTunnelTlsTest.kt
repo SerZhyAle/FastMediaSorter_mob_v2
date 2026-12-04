@@ -5,32 +5,31 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.nio.file.Files
+import java.nio.file.Path
 import java.security.KeyStore
 import java.security.cert.X509Certificate
+import java.util.concurrent.TimeUnit
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 import kotlin.concurrent.thread
 
 /**
- * A P-256 leaf from `device-exchange/tunnel-test.p12`, standing in for the per-broadcast Keystore identity that a
- * JVM test cannot make (contract DEVICE-EXCHANGE 27 item DM).
+ * The JVM suite shares one fresh P-256 leaf so its pin and server key agree without using Android Keystore.
  */
 object TunnelTestIdentity {
-    private const val RESOURCE = "device-exchange/tunnel-test.p12"
+    private const val ALIAS = "tunnel"
+    private const val KEYTOOL_TIMEOUT_SECONDS = 15L
     private val PASSWORD = "changeit".toCharArray()
 
-    private val store: KeyStore by lazy {
-        KeyStore.getInstance("PKCS12").apply {
-            val resource = TunnelTestIdentity::class.java.classLoader?.getResourceAsStream(RESOURCE)
-            requireNotNull(resource) { "missing test resource $RESOURCE" }.use { load(it, PASSWORD) }
-        }
-    }
+    private val store: KeyStore by lazy(::createStore)
 
-    val leaf: X509Certificate get() = store.getCertificate(store.aliases().nextElement()) as X509Certificate
+    val leaf: X509Certificate get() = store.getCertificate(ALIAS) as X509Certificate
 
     val pin: String get() = BroadcastTunnelTls.pinOf(leaf)
 
@@ -39,6 +38,58 @@ object TunnelTestIdentity {
             init(store, PASSWORD)
         }
         return SSLContext.getInstance("TLS").apply { init(keys.keyManagers, null, null) }
+    }
+
+    private fun createStore(): KeyStore {
+        val directory = Files.createTempDirectory("tunnel-test-identity")
+        val storePath = directory.resolve("identity.p12")
+        try {
+            generateIdentity(storePath)
+            return KeyStore.getInstance("PKCS12").apply {
+                Files.newInputStream(storePath).use { load(it, PASSWORD) }
+            }
+        } finally {
+            Files.deleteIfExists(storePath)
+            Files.delete(directory)
+        }
+    }
+
+    private fun generateIdentity(storePath: Path) {
+        val executable = if (File.separatorChar == '\\') "keytool.exe" else "keytool"
+        val keytool = Path.of(System.getProperty("java.home"), "bin", executable)
+        val process = ProcessBuilder(
+            keytool.toString(),
+            "-genkeypair",
+            "-alias",
+            ALIAS,
+            "-keyalg",
+            "EC",
+            "-groupname",
+            "secp256r1",
+            "-dname",
+            "CN=localhost",
+            "-validity",
+            "1",
+            "-storetype",
+            "PKCS12",
+            "-keystore",
+            storePath.toString(),
+            "-storepass",
+            String(PASSWORD),
+            "-noprompt",
+        ).redirectErrorStream(true)
+            // Unit tests compile against android.jar, whose ProcessBuilder has no Redirect.DISCARD; this
+            // is the same null device the desktop JDK uses for it.
+            .redirectOutput(File(if (File.separatorChar == '\\') "NUL" else "/dev/null"))
+            .start()
+        try {
+            check(process.waitFor(KEYTOOL_TIMEOUT_SECONDS, TimeUnit.SECONDS)) { "keytool timed out" }
+            check(process.exitValue() == 0) { "keytool exited with ${process.exitValue()}" }
+        } finally {
+            if (process.isAlive) {
+                process.destroyForcibly().waitFor()
+            }
+        }
     }
 }
 

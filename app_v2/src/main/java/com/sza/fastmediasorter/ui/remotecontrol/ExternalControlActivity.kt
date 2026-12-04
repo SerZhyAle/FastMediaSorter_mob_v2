@@ -10,6 +10,7 @@ import androidx.activity.viewModels
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityExternalControlBinding
+import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlScreenManager
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -45,6 +46,7 @@ class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_help_action, menu)
+        HelpToolbarEntryManager.tintHelpAction(binding.toolbar, menu)
         return true
     }
 

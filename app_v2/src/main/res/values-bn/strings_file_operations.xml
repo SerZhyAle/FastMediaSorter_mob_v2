@@ -39,7 +39,7 @@
     <string name="import_fav_result_skipped">বাদ দেওয়া হয়েছে: %d</string>
     <string name="import_fav_result_unresolved">অমীমাংসিত: %d</string>
     <string name="import_fav_success_title">আমদানি সম্পূর্ণ</string>
-    <string name="import_file_not_found">ফাইলটি খুঁজে পাওয়া যায়নি। অনুগ্রহ করে FastMediaSorter_export.xml ফাইলটি ডাউনলোডস ফোল্ডারে রাখুন।</string>
+    <string name="import_file_not_found">ফাইল পাওয়া যায়নি। অনুগ্রহ করে FastMediaSorter_backup.json ডাউনলোডস ফোল্ডারে রাখুন</string>
     <string name="import_method_title">সেটিংস আমদানি করুন</string>
     <string name="import_settings">ফাইল থেকে সেটিংস আমদানি করুন</string>
     <string name="import_settings_confirm_message">ইম্পোর্ট করার ফলে বর্তমান সেটিংসের মানগুলো মুছে যাবে। চালিয়ে যাবেন?</string>
@@ -51,16 +51,15 @@
     <string name="export_fav_share_failed">পছন্দের ফাইল শেয়ার করতে ব্যর্থ হয়েছে</string>
     <string name="export_fav_success_message">পছন্দের তালিকা সফলভাবে রপ্তানি করা হয়েছে</string>
     <string name="export_fav_success_title">রপ্তানি সম্পন্ন</string>
-    <string name="export_import_file_info">ব্যবহৃত ফাইল: Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_import_file_info">ব্যবহৃত ফাইল: Downloads/FastMediaSorter_backup.json</string>
     <string name="export_logs">ডিবাগ লগ রপ্তানি করুন</string>
-    <string name="export_logs_failed">লগ রপ্তানি করতে ব্যর্থ হয়েছে</string>
     <string name="export_logs_no_files">রপ্তানির জন্য কোনো লগ ফাইল উপলব্ধ নেই</string>
     <string name="export_logs_no_share_target">লগ আর্কাইভ শেয়ার করার জন্য কোনো অ্যাপ উপলব্ধ নেই।</string>
     <string name="export_logs_subject">Fast Media Sorter &amp; Organizer ডিবাগ লগ</string>
     <string name="export_settings">সমস্ত সেটিংস ফাইলে রপ্তানি করুন</string>
-    <string name="export_settings_confirm_message">বর্তমান সেটিংস দিয়ে একটি এক্সপোর্ট ফাইল তৈরি করবেন?</string>
+    <string name="export_settings_confirm_message">বর্তমান সেটিংস দিয়ে একটি রপ্তানি ফাইল তৈরি করবেন? নেটওয়ার্ক পাসওয়ার্ড, SSH কী, সাইটের সাইন-ইন এবং উৎসের PIN এতে থাকে না - পুনরুদ্ধারের পরে সেগুলি আবার লিখতে হবে।</string>
     <string name="export_settings_confirm_title">রপ্তানি সেটিংস</string>
-    <string name="export_success">সেটিংস Downloads/FastMediaSorter_export.xml-এ রপ্তানি করা হয়েছে।</string>
+    <string name="export_success">সেটিংস Downloads/FastMediaSorter_backup.json-এ রপ্তানি করা হয়েছে</string>
     <string name="delete">মুছে ফেলুন</string>
     <string name="delete_action_cannot_be_undone_title">এই কাজটি পূর্বাবস্থায় ফেরানো যাবে না।</string>
     <string name="delete_by_size_analyze">বিশ্লেষণ করুন</string>
@@ -139,4 +138,17 @@
     <string name="undo_folder_copy_done">কপিগুলি মুছে ফেলা হয়েছে।</string>
     <string name="undo_mixed_move_started">ফোল্ডারগুলি ফিরিয়ে নেওয়া হচ্ছে, %1$d ফাইল পুনরুদ্ধার করা হচ্ছে..</string>
     <string name="undo_mixed_copy_done">কপি মুছে ফেলা হয়েছে: %1$d ফাইল, %2$d ফোল্ডার।</string>
+    <string name="export_replace_confirm_title">বিদ্যমান ব্যাকআপটি প্রতিস্থাপন করবেন?</string>
+    <string name="export_replace_confirm_message">ডাউনলোডসে আগে থেকেই FastMediaSorter_backup.json আছে। রপ্তানি করলে সেটি প্রতিস্থাপিত হবে, এবং পুরনো কপিটি আর ফেরত আনা যাবে না।</string>
+    <string name="export_replace_confirm_action">প্রতিস্থাপন করুন</string>
+    <string name="restore_preview_message">ব্যাকআপের তারিখ: %1$s\nডিভাইস: %2$s\nরিসোর্স: %3$d\nপছন্দসমূহ: %4$d\nযে সেটিংস এই ডিভাইস বাদ দেবে: %5$d\n\nরিসোর্স ও পছন্দসমূহ আপনার বিদ্যমানগুলির সঙ্গে যোগ হবে।\n\nপ্রতিস্থাপন: সব সেটিংস ও হোম স্ক্রিনের বিন্যাস ব্যাকআপ থেকে আসবে।</string>
+    <string name="restore_preview_merge">একত্র করুন: শুধু ব্যাকআপে সংরক্ষিত সেটিংস বদলায়। আপনার হোম স্ক্রিনের বিন্যাস যেমন আছে থাকে।</string>
+    <string name="restore_mode_merge">একত্র করুন</string>
+    <string name="import_previous_settings">শেষ পুনরুদ্ধার বা রিসেটের আগের সেটিংস</string>
+    <string name="restore_error_too_large">এই ব্যাকআপ ফাইলটি খুব বড়। কিছুই বদলানো হয়নি।</string>
+    <string name="restore_error_damaged">এই ব্যাকআপ ফাইলটি ক্ষতিগ্রস্ত। কিছুই বদলানো হয়নি।</string>
+    <string name="restore_error_newer_version">অ্যাপের নতুন সংস্করণে এই ব্যাকআপ তৈরি হয়েছে। অ্যাপ আপডেট করে আবার চেষ্টা করুন।</string>
+    <string name="restore_error_snapshot">আগে আপনার বর্তমান সেটিংস সংরক্ষণ করা যায়নি, তাই কিছুই বদলানো হয়নি। কিছু জায়গা খালি করে আবার চেষ্টা করুন।</string>
+    <string name="restore_error_rollback">পরিবর্তন ব্যর্থ হয়েছে, এবং কিছু সেটিংস এখন আলাদা হতে পারে। সেগুলি ফিরে পেতে, শেষ পুনরুদ্ধারের আগের সেটিংস আমদানি করুন।</string>
+    <string name="restore_preview_secrets_excluded">পুনরুদ্ধার হয়নি: নেটওয়ার্ক পাসওয়ার্ড, SSH কী, সাইটের সাইন-ইন এবং উৎসের PIN। সেগুলি আবার লিখুন; সুরক্ষিত উৎসের PIN সেট না হওয়া পর্যন্ত সেটি লক থাকে।</string>
 </resources>

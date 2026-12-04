@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import java.io.File
 
 /** Enter / exit / save lifecycle for the text-editor in [TextViewerManager]. Extracted to keep the host class under the 1000-LOC budget. */
@@ -52,6 +51,7 @@ internal class TextEditorModeController(
     private val getUndoRedoManager: () -> TextUndoRedoManager?,
     private val setUndoRedoManager: (TextUndoRedoManager?) -> Unit,
     private val applyLineNumbers: (String, Boolean, Int) -> String,
+    private val onFileSaved: suspend (String) -> Unit,
     private val showError: (String) -> Unit,
     private val ioDispatcher: CoroutineDispatcher,
     // S0704: non-null only in the unified player; null in standalone (direct progressBar write).
@@ -79,7 +79,6 @@ internal class TextEditorModeController(
     }
 
     fun enterEditMode(autoOpen: Boolean = false) {
-        Timber.d("S4580: enterEditMode reads the draft on IO before showEditor")
         val pager = getTextFilePager()
         if (pager != null && !pager.isSinglePage()) {
             Toast.makeText(context, R.string.text_editing_large_file, Toast.LENGTH_SHORT).show()
@@ -151,7 +150,6 @@ internal class TextEditorModeController(
      * dirty tracker, so text that was unsaved before the rotation stays marked unsaved.
      */
     fun reattachEditor(text: String, selectionStart: Int, selectionEnd: Int) {
-        Timber.d("S4714: reattachEditor re-opens the editor with the carried buffer")
         safeViews.etTextContent.setText(text)
         showEditorViews()
         editContentFlow.value = text
@@ -163,7 +161,6 @@ internal class TextEditorModeController(
     }
 
     private fun showEditorViews() {
-        Timber.d("S4722: showEditorViews editor panel shown below the file-name plate inset")
         safeViews.textScrollView.isVisible = false
         safeViews.btnCopyTextCmd.isVisible = false
         safeViews.btnEditTextCmd.isVisible = false
@@ -189,7 +186,6 @@ internal class TextEditorModeController(
             val cutoutBottom = insets.getInsets(WindowInsetsCompat.Type.displayCutout()).bottom
             val overlap = (maxOf(keyboardBottom, cutoutBottom) - barsBottom).coerceAtLeast(0)
             if (view.paddingBottom != overlap) {
-                Timber.d("S4862: editor bottom padding follows the keyboard")
                 view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, overlap)
                 if (overlap > 0) revealCursorLine()
             }
@@ -233,7 +229,6 @@ internal class TextEditorModeController(
                 it.attach()
                 it.reset()
                 TextFontScalePrefs.get(context, filePath)?.let { remembered ->
-                    Timber.d("S4863: editor adopts the remembered font size")
                     it.lockToSize(remembered)
                 }
             }
@@ -293,7 +288,6 @@ internal class TextEditorModeController(
         }
         return coroutineScope.launch {
             val saved = documentSaveManager.save(source, content, pager, canOverwrite, allowCopy, isCurrent, showError)
-            Timber.d("S4839: SAF text commit finished, outcome=%s", saved)
             if (saved == null) return@launch
             if (!isCurrent()) return@launch
             if (saved == TextDocumentSaveManager.Destination.ORIGINAL) {
@@ -354,6 +348,7 @@ internal class TextEditorModeController(
                 }
                 withContext(Dispatchers.Main) {
                     setTextSaveSpinner(false)
+                    if (getCurrentFile()?.path == fileToSave.path) onFileSaved(newText)
                 }
                 val settings = settingsRepository.getSettings().first() // C-3 fix: read settings on IO, not Main.
                 withContext(Dispatchers.Main) {

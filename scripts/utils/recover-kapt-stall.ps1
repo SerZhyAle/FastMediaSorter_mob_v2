@@ -131,7 +131,9 @@ try {
         Write-Host "If the retry stalled again rather than failing, abort it and run:" -ForegroundColor Yellow
         Write-Host "    pwsh -File scripts/builders/clean-gradle-caches.ps1" -ForegroundColor Yellow
         Write-Host "Then retry the original command." -ForegroundColor Yellow
-        exit $retryExit
+        # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+        if ($retryExit -eq 1) { exit 1 }
+        exit 2
     }
 }
 finally {

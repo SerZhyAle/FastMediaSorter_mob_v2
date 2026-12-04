@@ -3,11 +3,13 @@ layout: doc
 title: "下载整理器（快速分类）- Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-download-organizer-zh-hans.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="zh-Hans" dir="ltr" markdown="1">
 
-# 🧹 下载整理器 - 一键分类文件
+<a id="-下载整理器---一键分类文件"></a>
+
+# 下载整理器 - 一键分类文件
 
 > **难度：** 入门 &bull; **版本：** 任意版本（Standard、Lite、Photos、Legacy、VR、noLegal）
 

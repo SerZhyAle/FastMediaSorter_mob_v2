@@ -53,7 +53,7 @@ steps:
       shot_id: wear.refine-menu-sheet
       device_profile: watch
       screen_state: wear-refine-menu-sort-and-filter
-      alt: The Refine list screen on the watch with Sort and Show only groups listed as full-label rows
+      alt: The Refine list screen on the watch at the end of the Sort group and the start of the Show only group, with All types selected
       caption: "One screen for sorting and filtering, in full words."
       title: "Screenshot: Refine list"
       desc: Round watch, Refine list menu, Sort group and Show only group expanded.
@@ -100,7 +100,7 @@ steps:
       shot_id: wear.local-storage-browse-entry
       device_profile: watch
       screen_state: wear-local-storage-browse-folder-walk
-      alt: The watch's own storage list with a Browse entry above six flat categories, opened one level into a folder
+      alt: The watch's own storage opened through Browse into the Pictures folder, with a Holiday subfolder and two photos
       caption: "Browse walks folders one level at a time."
       title: "Screenshot: Browse"
       desc: Round watch, local storage Browse entry, one folder opened showing subfolders and files.
@@ -174,6 +174,6 @@ next_recipes:
     description: Pin your favorite network folder one swipe from the watch face.
 ---
 
-<sub class="doc-stamp">26.10.10 14:45</sub>
+<sub class="doc-stamp">26.12.01 13:02</sub>
 
 Browse your [phone](term:phone)'s folders and your [network resources](term:network-resource) right from the watch, add a new one by hand, and copy, move or send a file between the two devices - or add the watch itself as a resource on the phone.

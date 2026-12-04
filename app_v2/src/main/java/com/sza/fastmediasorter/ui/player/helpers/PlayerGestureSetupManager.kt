@@ -393,21 +393,23 @@ class PlayerGestureSetupManager(
             override fun onDoubleTapEvent(e: MotionEvent): Boolean = false
         })
 
-        // Handle fling (swipe) gestures - ONLY for PDF (vertical swipes for page navigation)
-        // For IMAGES: fling is DISABLED to avoid conflict with onSingleTapConfirmed
-        // (GestureDetector cannot reliably distinguish between quick tap and slow swipe)
+        // GestureDetector reports a fling only for a pointer that left the tap region, so a fling
+        // never competes with onSingleTapConfirmed. PhotoView itself withholds the callback above
+        // scale 1.0, which keeps a swipe on a zoomed picture a pan.
         photoView.setOnSingleFlingListener(
-            OnSingleFlingListener { e1, e2, velocityX, _ ->
+            OnSingleFlingListener { e1, e2, velocityX, velocityY ->
                 if (isOverlayBlocking()) return@OnSingleFlingListener false
 
-                // Only handle fling for PDF (horizontal swipe = zoom step; paging is S1273's detector)
-                // For images: fling disabled to prevent conflict with tap zones
+                // PDF: horizontal swipe = zoom step; paging is S1273's detector.
                 if (viewModel.state.value.currentFile?.type == MediaType.PDF) {
-                    activity.pdfViewerManager.handlePdfFling(e1, e2, velocityX)
-                } else {
-                    // IMAGE: fling disabled, return false to let PhotoView handle pan gestures
-                    false
+                    return@OnSingleFlingListener activity.pdfViewerManager.handlePdfFling(e1, e2, velocityX)
                 }
+                // The help promises a swipe on the picture pages like Previous/Next; the zone
+                // resolver works in root coordinates, as the tap path does.
+                val rootDown = e1?.let { toRootCoordinatesEvent(photoView, it) }
+                val handled = touchZoneGestureManager.handleImageFling(rootDown, e2, velocityX, velocityY)
+                rootDown?.recycle()
+                handled
             }
         )
 

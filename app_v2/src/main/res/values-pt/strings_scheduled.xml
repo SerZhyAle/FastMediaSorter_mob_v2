@@ -11,7 +11,7 @@
     <string name="scheduled_op_filter_video">Vídeo</string>
     <string name="scheduled_op_run_now">Corra agora</string>
     <string name="scheduled_op_schedule_label">Agendar</string>
-    <string name="scheduled_op_schedule_summary">Em %1$s · A cada %2$s</string>
+    <string name="scheduled_op_schedule_summary">Às %1$s · A cada %2$s</string>
     <string name="scheduled_op_time_last_day">Último dia</string>
     <string name="scheduled_op_time_last_hour">Última hora</string>
     <string name="scheduled_op_time_since_last">Desde a última corrida</string>

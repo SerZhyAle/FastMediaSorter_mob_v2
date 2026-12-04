@@ -1,10 +1,7 @@
 package com.sza.fastmediasorter.ui.main.helpers
 
 import android.view.View
-import android.view.ViewGroup
 import android.widget.TextView
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
 import com.google.android.material.button.MaterialButton
@@ -12,11 +9,15 @@ import com.sza.fastmediasorter.R
 import timber.log.Timber
 
 /**
- * S0774 rework: shared, non-modal recording indicator - a small corner pill (dot + timer + pause/resume
- * + stop) mounted once in `activity_main.xml`, reused by both [MainScreenRecordingManager] (screen video
- * recording) and [MainVoiceCaptureManager] (quick voice capture) instead of each showing its own
+ * S0774 rework: shared, non-modal recording indicator - a small pill (dot + timer + pause/resume
+ * + stop), reused by [MainScreenRecordingManager] (screen video recording), [MainVoiceCaptureManager]
+ * (quick voice capture) and [MainBroadcastManager] (own broadcast) instead of each showing its own
  * full-screen modal `AlertDialog`. Host-neutral: locates its views via [FragmentActivity.findViewById],
  * so it does not depend on `ActivityMainBinding`'s generated type.
+ *
+ * S5213: every `activity_main` variant mounts it end-aligned in a row of its own at the top of the
+ * content area. It must never float over the top bars - its stop button then covers one of their
+ * commands - and the content area is already inside the safe bounds, so no inset offset is added here.
  *
  * S1259: all view lookups are nullable and every operation degrades to a no-op when the indicator
  * include is absent from the active layout variant - a missed variant must cost the indicator,
@@ -41,8 +42,6 @@ class RecordingIndicatorOverlayManager(private val activity: FragmentActivity) {
     private val stopButton: MaterialButton? by lazy { activity.findViewById(R.id.recordingIndicatorStop) }
     private val cancelButton: MaterialButton? by lazy { activity.findViewById(R.id.recordingIndicatorCancel) }
 
-    private var insetsApplied = false
-
     /**
      * [onCancel]/[cancelCd] are optional - only voice capture offers a discard-without-saving action;
      * screen recording has no equivalent in its own scope, so the button stays hidden for it.
@@ -57,7 +56,6 @@ class RecordingIndicatorOverlayManager(private val activity: FragmentActivity) {
         onTapRoot: (() -> Unit)? = null,
     ) {
         val rootView = root ?: return
-        applySafeBoundsInsetsOnce(rootView)
         rootView.contentDescription = accessibleLabel
         if (onPauseResume != null) {
             pauseResumeButton?.setOnClickListener { onPauseResume() }
@@ -94,25 +92,5 @@ class RecordingIndicatorOverlayManager(private val activity: FragmentActivity) {
 
     fun dismiss() {
         root?.isVisible = false
-    }
-
-    // Mirrors MainActivity.applyEdgeToEdgeInsets(): the indicator sits at the top of a CoordinatorLayout
-    // with a small static margin (XML), so a status-bar/cutout overlap is added on top of that margin
-    // rather than replacing it - keeps the pill inside systemBars/cutout safe bounds in both orientations.
-    private fun applySafeBoundsInsetsOnce(rootView: View) {
-        if (insetsApplied) return
-        insetsApplied = true
-        val baseTopMargin = (rootView.layoutParams as? ViewGroup.MarginLayoutParams)?.topMargin ?: 0
-        ViewCompat.setOnApplyWindowInsetsListener(rootView) { view, insets ->
-            val safeTop = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            ).top
-            (view.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                lp.topMargin = baseTopMargin + safeTop
-                view.layoutParams = lp
-            }
-            insets
-        }
-        ViewCompat.requestApplyInsets(rootView)
     }
 }

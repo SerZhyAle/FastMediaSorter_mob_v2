@@ -20,6 +20,8 @@ class CaptureFileNamer {
         VIDEO("video"),
         SCREEN_VIDEO("screen_video"),
         VIDEO_FRAME("video_frame"),
+        DRAWING("drawing"),
+        TEXT("text"),
         OCR_TEXT("ocr_text"),
         TRANSLATION("translation"),
         BROADCAST("broadcast"),
@@ -35,7 +37,7 @@ class CaptureFileNamer {
         extension: String,
         timestampMillis: Long = System.currentTimeMillis(),
     ): String {
-        val timestamp = SimpleDateFormat(DATE_TIME_PATTERN, Locale.US).format(Date(timestampMillis))
+        val timestamp = stampOf(timestampMillis)
         val previousState = allocationStates[kind]
         val ordinal = if (previousState?.timestamp == timestamp) {
             previousState.ordinal + FIRST_ORDINAL
@@ -44,28 +46,51 @@ class CaptureFileNamer {
         }
         allocationStates[kind] = AllocationState(timestamp, ordinal)
         val suffix = if (ordinal == FIRST_ORDINAL) "" else " ($ordinal)"
-        val normalizedExtension = extension.takeIf { it.startsWith(EXTENSION_SEPARATOR) }
-            ?: "$EXTENSION_SEPARATOR$extension"
-        val fileName = "${kind.prefix}_$timestamp$suffix$normalizedExtension"
-        return fileName
+        return compose(kind, timestamp + suffix, extension)
     }
 
     companion object {
         const val DATE_TIME_PATTERN = "yyMMdd_HHmmss"
-        private const val EXTENSION_SEPARATOR = "."
-        private const val FIRST_ORDINAL = 1
-        private const val SECOND_ORDINAL = 2
-        private val ORDINAL_SUFFIX = Regex(""" \((\d+)\)$""")
+
+        @PublishedApi
+        internal const val EXTENSION_SEPARATOR = "."
+
+        @PublishedApi
+        internal const val FIRST_ORDINAL = 1
+
+        @PublishedApi
+        internal const val SECOND_ORDINAL = 2
+
+        @PublishedApi
+        internal val ORDINAL_SUFFIX = Regex(""" \((\d+)\)$""")
 
         val shared = CaptureFileNamer()
+
+        /**
+         * The rule 3 name for [timestampMillis] that leaves [allocate]'s ordinals untouched: for a name
+         * formed from a past instant, whose caller frees it against the destination itself. [label]
+         * names the source after the stamp, so the destination's ordinal still lands at the end.
+         */
+        fun nameAt(kind: CaptureKind, extension: String, timestampMillis: Long, label: String? = null): String =
+            compose(kind, listOfNotNull(stampOf(timestampMillis), label).joinToString("_"), extension)
+
+        private fun stampOf(timestampMillis: Long): String =
+            SimpleDateFormat(DATE_TIME_PATTERN, Locale.US).format(Date(timestampMillis))
+
+        private fun compose(kind: CaptureKind, stamp: String, extension: String): String {
+            val normalizedExtension = extension.takeIf { it.startsWith(EXTENSION_SEPARATOR) }
+                ?: "$EXTENSION_SEPARATOR$extension"
+            return "${kind.prefix}_$stamp$normalizedExtension"
+        }
 
         /**
          * Returns [fileName] when [isTaken] says it is free, otherwise `<stem> (n)<ext>` with the
          * smallest free n from 2 upwards. A stem ending in ` (k)` whose un-suffixed sibling is also
          * taken is an ordinal already (from [allocate]) and continues from k + 1; a typed name such as
          * `Report (2019)` with no such sibling keeps its parenthesis and gets its own ordinal.
+         * Inline so that a probe which has to ask a remote folder may suspend.
          */
-        fun nextFreeName(fileName: String, isTaken: (String) -> Boolean): String {
+        inline fun nextFreeName(fileName: String, isTaken: (String) -> Boolean): String {
             if (!isTaken(fileName)) return fileName
             val dotIndex = fileName.lastIndexOf(EXTENSION_SEPARATOR)
             val stem = if (dotIndex > 0) fileName.substring(0, dotIndex) else fileName

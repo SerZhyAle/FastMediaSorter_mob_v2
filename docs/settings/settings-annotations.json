@@ -14,6 +14,16 @@
     "ru": "Задаёт объём заранее кэшируемого видео при воспроизведении, чтобы уменьшить буферизацию.",
     "uk": "Задає обсяг заздалегідь кешованого відео під час відтворення, щоб зменшити буферизацію."
   },
+  "actvStreamingCleanup": {
+    "en": "Decides what happens to the cached copy of a streamed video when you leave the player: ask, delete it or keep it.",
+    "ru": "Определяет, что делать с кэшированной копией стримингового видео при выходе из плеера: спрашивать, удалять или оставлять.",
+    "uk": "Визначає, що робити з кешованою копією стримінгового відео під час виходу з плеєра: запитувати, видаляти чи залишати."
+  },
+  "actvStreamingTtl": {
+    "en": "Sets how long cached copies of streamed video are kept before they are removed automatically.",
+    "ru": "Задаёт, как долго хранятся кэшированные копии стримингового видео, прежде чем удаляются автоматически.",
+    "uk": "Задає, як довго зберігаються кешовані копії стримінгового відео, перш ніж видаляються автоматично."
+  },
   "actvSyncInterval": {
     "en": "Sets how often, in minutes, the app checks remote resources during background sync.",
     "ru": "Задаёт, как часто (в минутах) приложение проверяет удалённые ресурсы при фоновой синхронизации.",
@@ -184,6 +194,11 @@
     "ru": "Открывает политику конфиденциальности приложения.",
     "uk": "Відкриває політику конфіденційності застосунку."
   },
+  "btnProductSite": {
+    "en": "Opens the official website of this app.",
+    "ru": "Открывает официальный сайт приложения.",
+    "uk": "Відкриває офіційний сайт застосунку."
+  },
   "btnReleasedTickets": {
     "en": "Lists the tickets included in this debug build, so a tester can see what there is to check.",
     "ru": "Показывает тикеты, вошедшие в эту отладочную сборку, чтобы было понятно, что проверять.",
@@ -229,22 +244,22 @@
     "ru": "Сохраняет текущий журнал отладки в файл на устройстве для отправки или анализа.",
     "uk": "Зберігає поточний журнал налагодження у файл на пристрої для надсилання або аналізу."
   },
-  "btnSelectCameraPhotosDest": {
+  "rowCameraPhotosDest": {
     "en": "Selects the destination resource where camera photos are saved.",
     "ru": "Выбирает ресурс-назначение для сохранения снятых фото.",
     "uk": "Вибирає ресурс призначення для збереження знятих фото."
   },
-  "btnSelectLinkAutodownloadResource": {
+  "rowLinkAutodownloadResource": {
     "en": "Chooses the destination resource where files from incoming links are downloaded automatically.",
     "ru": "Выбирает ресурс назначения, куда автоматически загружаются файлы из входящих ссылок.",
     "uk": "Вибирає ресурс призначення, куди автоматично завантажуються файли з вхідних посилань."
   },
-  "btnSelectMicRecordingDest": {
+  "rowMicRecordingDest": {
     "en": "Selects the destination resource where microphone recordings are saved.",
     "ru": "Выбирает ресурс-назначение для сохранения записей с микрофона.",
     "uk": "Вибирає ресурс призначення для збереження записів із мікрофона."
   },
-  "btnSelectMusicSource": {
+  "rowMusicSource": {
     "en": "Selects the folder or resource used as the music source during slideshow playback.",
     "ru": "Выбирает папку или ресурс, откуда берётся музыка при воспроизведении слайдшоу.",
     "uk": "Вибирає папку або ресурс, звідки береться музика під час відтворення слайдшоу."
@@ -254,22 +269,22 @@
     "ru": "Выбирает папку или ресурс, откуда берутся фото при воспроизведении аудио.",
     "uk": "Вибирає папку або ресурс, звідки беруться фото під час відтворення аудіо."
   },
-  "btnSelectScreenRecordingDest": {
+  "rowScreenRecordingDest": {
     "en": "Selects the destination resource where screen recordings are saved.",
     "ru": "Выбирает ресурс-назначение для сохранения записей экрана.",
     "uk": "Вибирає ресурс призначення для збереження записів екрана."
   },
-  "btnSelectScreenshotDestination": {
+  "rowScreenshotDestination": {
     "en": "Opens a folder picker for where captured screenshots are saved.",
     "ru": "Открывает выбор папки для сохранения сделанных скриншотов.",
     "uk": "Відкриває вибір папки для збереження зроблених скриншотів."
   },
-  "btnSelectSnapshotResource": {
+  "rowSnapshotResource": {
     "en": "Selects the destination resource where video frame snapshots are saved.",
     "ru": "Выбирает ресурс-назначение для сохранения снимков кадров видео.",
     "uk": "Вибирає ресурс призначення для збереження знімків кадрів відео."
   },
-  "btnSelectVideoRecordingDest": {
+  "rowVideoRecordingDest": {
     "en": "Selects the destination resource where video recordings are saved.",
     "ru": "Выбирает ресурс-назначение для сохранения записанных видеофайлов.",
     "uk": "Вибирає ресурс призначення для збереження записаних відеофайлів."
@@ -705,9 +720,9 @@
     "uk": "Автоматично копіює кожне зняте фото в буфер обміну після збереження."
   },
   "rowCameraGeotag": {
-    "en": "Saves your GPS location in the EXIF of photos taken with the built-in camera. Needs location permission and is off by default.",
-    "ru": "Сохраняет ваши GPS-координаты в EXIF фото, снятых встроенной камерой. Требует разрешение на геолокацию; по умолчанию выключено.",
-    "uk": "Зберігає ваші GPS-координати в EXIF фото, знятих вбудованою камерою. Потрібен дозвіл на геолокацію; типово вимкнено."
+    "en": "Saves GPS coordinates in the EXIF of photos taken with the built-in camera; they travel with a photo when you share it. The newest position the device has is used, so it may be old or only approximate. If it cannot be added, the photo is kept and the app says so. Needs location permission and is off by default.",
+    "ru": "Сохраняет GPS-координаты в EXIF фото, снятых встроенной камерой; при отправке фото они уходят вместе с ним. Берётся самое новое положение, известное устройству, поэтому оно может быть старым или лишь приблизительным. Если добавить его не удалось, фото сохраняется, а приложение сообщает об этом. Требует разрешение на геолокацию; по умолчанию выключено.",
+    "uk": "Зберігає GPS-координати в EXIF фото, знятих вбудованою камерою; коли ви ділитеся фото, вони передаються разом із ним. Береться найновіше положення, відоме пристрою, тому воно може бути застарілим або лише приблизним. Якщо додати його не вдалося, фото зберігається, а застосунок повідомляє про це. Потрібен дозвіл на геолокацію; типово вимкнено."
   },
   "rowCameraGrid": {
     "en": "Shows a composition grid overlay in the camera viewfinder.",
@@ -770,9 +785,9 @@
     "uk": "Глобально зменшує відступи і розмір елементів списків, щоб на екрані вміщалося більше елементів."
   },
   "rowConfirmDelete": {
-    "en": "Shows a confirmation dialog before deleting a file from inside the player.",
-    "ru": "Показывает диалог подтверждения перед удалением файла из плеера.",
-    "uk": "Показує діалог підтвердження перед видаленням файлу з плеєра."
+    "en": "Shows a confirmation dialog before deleting a file, in the file list and in the player. Works only while Safe Mode is on.",
+    "ru": "Показывает диалог подтверждения перед удалением файла в списке и в плеере. Работает только при включённом безопасном режиме.",
+    "uk": "Показує діалог підтвердження перед видаленням файлу у списку та в плеєрі. Працює лише за ввімкненого безпечного режиму."
   },
   "rowConfirmMove": {
     "en": "Shows a confirmation dialog before moving a file to a different destination.",
@@ -960,9 +975,9 @@
     "uk": "Відкриває екран операцій над файлами за розкладом - створення, редагування й запуск операцій, перегляд історії запусків."
   },
   "rowEnableStatistics": {
-    "en": "Enables anonymous usage statistics collection to help improve the app.",
-    "ru": "Включает сбор анонимной статистики использования для улучшения приложения.",
-    "uk": "Вмикає збір анонімної статистики використання для вдосконалення застосунку."
+    "en": "Enables anonymous usage statistics collection to help improve the app. It is on by default; switching it off asks first and erases the detailed counters.",
+    "ru": "Включает сбор анонимной статистики использования для улучшения приложения. По умолчанию включено; при выключении сначала спрашивается подтверждение, а подробные счётчики стираются.",
+    "uk": "Вмикає збір анонімної статистики використання для вдосконалення застосунку. За замовчуванням увімкнено; під час вимкнення спочатку запитується підтвердження, а докладні лічильники стираються."
   },
   "rowEnableStopwatch": {
     "en": "Enables a stopwatch within the app, for one run or several in a row.",
@@ -1309,6 +1324,11 @@
     "ru": "Показывает в верхней полосе лаунчера по одному значку на каждое другое приложение с висящими уведомлениями и число этих уведомлений. Заголовок, текст и вложения не читаются. По умолчанию включено и бездействует, пока системный доступ к уведомлениям не выдан.",
     "uk": "Показує у верхній смузі лаунчера по одному значку на кожен інший застосунок із висячими сповіщеннями та їхню кількість. Заголовок, текст і вкладення не читаються. Типово увімкнено і не діє, доки системний доступ до сповіщень не надано."
   },
+  "rowLauncherKeepScreenOnWhileCharging": {
+    "en": "Keeps the desktop lit for as long as a charger is connected, wired or wireless, even when Prevent sleep is off. While it is on, the screen timeout when on charge is not used. Off by default; when the charger is unplugged the usual screen settings apply again.",
+    "ru": "Не даёт рабочему столу погаснуть, пока подключена зарядка - проводная или беспроводная, - даже если выключен запрет сна устройства. Пока переключатель включён, таймаут экрана при зарядке не используется. По умолчанию выключено; после отключения зарядки снова действуют обычные настройки экрана.",
+    "uk": "Не дає робочому столу згаснути, доки підключено заряджання - дротове або бездротове, - навіть якщо вимкнено заборону сну пристрою. Поки перемикач увімкнено, таймаут екрана під час заряджання не використовується. Типово вимкнено; після відключення заряджання знову діють звичайні налаштування екрана."
+  },
   "rowLauncherLockDesktop": {
     "en": "Blocks long-press entry into desktop edit mode; the Start-menu entry stays reachable.",
     "ru": "Блокирует вход в режим редактирования рабочего стола долгим нажатием; вход через меню «Пуск» остаётся доступным.",
@@ -1425,9 +1445,9 @@
     "uk": "Налаштовує прозорість підкладки віджетів на робочому столі лаунчера (від 0% прозоро до 100% непрозоро; за замовчуванням 25%)."
   },
   "rowLinkAutodownloadEnabled": {
-    "en": "Automatically downloads a file when a link is shared into the app.",
-    "ru": "Автоматически скачивает файл при получении ссылки через меню «Поделиться».",
-    "uk": "Автоматично завантажує файл при отриманні посилання через меню «Поділитися»."
+    "en": "Offers to download the file behind a link shared into the app. Every download is confirmed first, with a choice of destination.",
+    "ru": "Предлагает скачать файл по ссылке, присланной через меню «Поделиться». Каждая загрузка сначала подтверждается, с выбором места сохранения.",
+    "uk": "Пропонує завантажити файл за посиланням, надісланим через меню «Поділитися». Кожне завантаження спершу підтверджується, з вибором місця збереження."
   },
   "rowLinkAutodownloadOpenInPlayer": {
     "en": "Opens the downloaded file in the player immediately after the auto-download finishes.",
@@ -2003,6 +2023,16 @@
     "en": "Chooses what the outer button on the right of the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value such as the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
     "ru": "Выбирает, что открывает или показывает внешняя кнопка справа на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, системное значение вроде заряда или следующего будильника, либо ничего. Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
     "uk": "Вибирає, що відкриває або показує зовнішня кнопка праворуч на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, системне значення на кшталт заряду чи наступного будильника, або нічого. Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
+  },
+  "wearFaceSlot5": {
+    "en": "Chooses what the top-left button on the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value or action such as the battery, the next alarm or screen off, or nothing (empty by default). Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
+    "ru": "Выбирает, что открывает или показывает верхняя левая кнопка на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, системное значение или действие вроде заряда, следующего будильника или выключения экрана, либо ничего (по умолчанию пусто). Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
+    "uk": "Вибирає, що відкриває або показує верхня ліва кнопка на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, системне значення чи дію на кшталт заряду, наступного будильника або вимкнення екрана, або нічого (типово порожньо). Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
+  },
+  "wearFaceSlot6": {
+    "en": "Chooses what the top-right button on the watch face opens or shows: a watch section, a watch program, app data such as the favorites count or what is playing, a system value or action such as screen off (the default), the battery or the next alarm, or nothing. Set in the Watch face buttons group of the companion window and sent to the watch at once, without the settings push.",
+    "ru": "Выбирает, что открывает или показывает верхняя правая кнопка на циферблате: раздел часов, программу часов, данные приложения вроде числа избранных или того, что сейчас играет, системное значение или действие вроде выключения экрана (по умолчанию), заряда или следующего будильника, либо ничего. Задаётся в группе «Кнопки циферблата» окна компаньона и сразу уходит на часы, без отправки настроек.",
+    "uk": "Вибирає, що відкриває або показує верхня права кнопка на циферблаті: розділ годинника, програму годинника, дані застосунку на кшталт кількості обраних або того, що зараз грає, системне значення чи дію на кшталт вимкнення екрана (типово), заряду чи наступного будильника, або нічого. Задається в групі «Кнопки циферблата» вікна компаньйона й одразу надходить на годинник, без надсилання налаштувань."
   },
   "wearFileDoOperations": {
     "en": "Adds Encrypt FileDO and Decrypt FileDO to a file's action menu on the watch, for one file at a time, where the watch can write a container beside it - its own files and the Download and Documents folders; both ask for a password. Off by default. A .fd-sec container opens from the file list with its password whether this is on or off.",

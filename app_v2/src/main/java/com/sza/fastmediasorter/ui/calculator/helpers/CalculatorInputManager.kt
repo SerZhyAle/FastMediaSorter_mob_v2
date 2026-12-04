@@ -28,7 +28,6 @@ import com.sza.fastmediasorter.core.share.SharePayload
 import com.sza.fastmediasorter.core.share.SystemShareInvoker
 import com.sza.fastmediasorter.core.ui.DialogAccessibilityHelper
 import com.sza.fastmediasorter.databinding.ActivityCalculatorBinding
-import timber.log.Timber
 import java.io.File
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -42,6 +41,7 @@ class CalculatorInputManager(
     // S2024: showing a DialogFragment needs the Activity's FragmentManager, which this manager only
     // holds a Context for - so the host supplies the action instead of the manager reaching for it.
     private val onSettingsRequested: () -> Unit = {},
+    private val onExportHistory: (String) -> Unit,
 ) {
     private val engine = CalculatorEngine()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -216,7 +216,6 @@ class CalculatorInputManager(
             }
             showHintOn(key, action.hint)
         }
-        Timber.d("S4712: calculator key hints bound at the shared key text size")
     }
 
     /**
@@ -274,7 +273,6 @@ class CalculatorInputManager(
 
     private fun loadPersistedMemory() {
         storageExecutor.executeUnlessShutdown {
-            Timber.d("S4716: calculator memory store opened on the storage worker")
             val stored = memoryStore.loadMemory()
             val expanded = memoryStore.loadRowExpanded()
             mainHandler.post {
@@ -306,7 +304,6 @@ class CalculatorInputManager(
 
     private fun loadPersistedHistory() {
         storageExecutor.executeUnlessShutdown {
-            Timber.d("S4716: calculator history store opened on the storage worker")
             val entries = historyStore.load()
             mainHandler.post {
                 if (!historyReplacedBeforeLoad) {
@@ -587,24 +584,7 @@ class CalculatorInputManager(
             Toast.makeText(context, R.string.calculator_history_empty, Toast.LENGTH_SHORT).show()
             return
         }
-        val appContext = context.applicationContext
-        storageExecutor.executeUnlessShutdown {
-            val result = runCatching {
-                CalculatorHistoryFileWriter.writeToDownloads(appContext, historyText)
-            }
-            mainHandler.post {
-                result.onSuccess { fileName ->
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.calculator_history_saved_to_downloads, fileName),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }.onFailure { error ->
-                    Timber.e(error, "Calculator history save failed")
-                    Toast.makeText(context, R.string.calculator_history_save_failed, Toast.LENGTH_SHORT).show()
-                }
-            }
-        }
+        onExportHistory(historyText)
     }
 
     private fun clearHistory() {

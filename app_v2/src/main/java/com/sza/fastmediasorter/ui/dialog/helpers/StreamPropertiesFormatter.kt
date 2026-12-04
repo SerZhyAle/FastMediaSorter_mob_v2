@@ -5,7 +5,6 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.ui.streams.helpers.StreamCategoryOptionMapper
 import com.sza.fastmediasorter.ui.streams.helpers.StreamTopicRubricCatalog
-import timber.log.Timber
 
 /**
  * S1474: turns a stored channel and a measured transmission into the three groups the "about this
@@ -162,7 +161,6 @@ class StreamPropertiesFormatter(private val resources: StreamInfoResources) {
         OUTCOME_FAIL -> R.string.stream_info_outcome_fail
         OUTCOME_ENDED -> R.string.stream_status_ended
         OUTCOME_UNKNOWN -> {
-            Timber.d("S4754: channel information shows not confirmed")
             R.string.stream_info_outcome_unconfirmed
         }
         else -> R.string.stream_info_outcome_never

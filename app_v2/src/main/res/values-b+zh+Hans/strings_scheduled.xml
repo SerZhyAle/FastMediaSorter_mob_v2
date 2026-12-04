@@ -137,4 +137,5 @@
     <string name="scheduled_op_reason_fill_no_free_space">除系统保留部分外没有可用空间</string>
     <string name="scheduled_op_reason_fill_write_failed">写入因错误而停止；临时文件已删除</string>
     <string name="scheduled_op_reason_fill_cleanup_pending">仍有临时文件。请连接存储，打开“存储空间填充”并点按“删除剩余文件”</string>
+    <string name="scheduled_op_schedule_summary">%1$s 执行 · 每 %2$s</string>
 </resources>

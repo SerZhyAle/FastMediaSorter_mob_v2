@@ -29,7 +29,7 @@ class WearFaceSlotSystemReader @Inject constructor(
         WearFaceSystemItem.BATTERY -> batteryPercent()?.let { "$it%" }
         WearFaceSystemItem.DATE -> LocalDate.now().dayOfMonth.toString()
         WearFaceSystemItem.NEXT_ALARM -> nextAlarmText()
-        WearFaceSystemItem.ALARMS, WearFaceSystemItem.TIMER -> ""
+        WearFaceSystemItem.ALARMS, WearFaceSystemItem.TIMER, WearFaceSystemItem.SCREEN_OFF -> ""
     }
 
     /**

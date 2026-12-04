@@ -27,7 +27,7 @@ class TextEditorAutoSaveManager(
 ) {
 
     companion object {
-        private const val AUTO_SAVE_INTERVAL_MS = 15_000L // 15 seconds
+        private const val AUTO_SAVE_INTERVAL_MS = 5_000L
         private const val DRAFT_PREFIX = "draft_"
         private const val DRAFT_SUFFIX = ".txt"
     }

@@ -18,6 +18,7 @@ import org.gradle.api.artifacts.result.ResolvedComponentResult
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
+import org.gradle.api.provider.Provider
 import org.gradle.api.tasks.CacheableTask
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
@@ -132,6 +133,54 @@ abstract class GenerateBuildStampTask : DefaultTask() {
             if (suffix.isEmpty()) "" else "-$suffix"
         }
         File(target, "build_stamp.txt").writeText(digits + variantSuffix)
+    }
+}
+
+// S5143: static app-icon shortcuts name their target package literally, and the platform does not apply
+// applicationIdSuffix to them - a suffixed variant (every debug build) listed shortcuts that opened nothing.
+// One template, emitted per variant with its real id and only the entries whose destination is compiled in.
+@CacheableTask
+abstract class GenerateStaticShortcutsTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val template: RegularFileProperty
+
+    @get:Input
+    abstract val applicationId: Property<String>
+
+    @get:Input
+    abstract val includeBroadcast: Property<Boolean>
+
+    @get:Input
+    abstract val includeClipboard: Property<Boolean>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        var text = template.get().asFile.readText()
+        text = applyBlock(text, "BROADCAST", includeBroadcast.get())
+        text = applyBlock(text, "CLIPBOARD", includeClipboard.get())
+        text = text.replace("@APPLICATION_ID@", applicationId.get())
+        val leftover = Regex("@[A-Z_]+@").find(text)
+        if (leftover != null) {
+            throw GradleException("shortcuts template: unresolved token ${leftover.value}")
+        }
+        val target = File(outputDir.get().asFile, "xml")
+        target.mkdirs()
+        File(target, "shortcuts.xml").writeText(text)
+    }
+
+    private fun applyBlock(text: String, name: String, keep: Boolean): String {
+        val block = Regex(
+            "[ \\t]*<!-- @IF_$name@ -->\\r?\\n(.*?)[ \\t]*<!-- @END_$name@ -->\\r?\\n",
+            RegexOption.DOT_MATCHES_ALL,
+        )
+        if (block.findAll(text).count() != 1) {
+            throw GradleException("shortcuts template: expected exactly one @IF_$name@ block")
+        }
+        return block.replace(text) { if (keep) Regex.escapeReplacement(it.groupValues[1]) else "" }
     }
 }
 
@@ -607,10 +656,11 @@ android {
         
         // Dropbox App Key - User must provide a valid key
         manifestPlaceholders["dropboxAppKey"] = "dpy64e70kqobr6x"
-        // S3519: MSAL BrowserTabActivity paths = the signature hashes this build type can carry
-        // (Play app-signing key, upload key). The debug build type overrides both, so no two
-        // installed packages ever answer the same msauth redirect URI.
-        manifestPlaceholders["msalSignaturePathPrimary"] = "/FYsxzaNPAAPFK3rigkV29z+r0es="
+        // S3519 / S4935: MSAL BrowserTabActivity paths = the signature hashes this build type can carry:
+        // primary = Google Play app-signing key (SHA-1 89:13:1E:FF:B7:E1:51:ED:CF:96:3F:32:DB:3E:4D:20:E3:97:B1:9F),
+        // secondary = upload / release keystore (SHA-1 AE:4F:41:E3:D9:11:31:6A:B9:39:9F:B5:64:5E:FA:30:06:AF:00:88).
+        // The debug build type overrides both, so no two installed packages ever answer the same msauth redirect URI.
+        manifestPlaceholders["msalSignaturePathPrimary"] = "/iRMe/7fhUe3Plj8y2z5NIOOXsZ8="
         manifestPlaceholders["msalSignaturePathSecondary"] = "/rk9B49kRMWq5OZ+1ZF76MAavAIg="
 
         // === STARTUP DEBUG INFO ===
@@ -732,8 +782,8 @@ android {
             // standard so cloud OAuth/MSAL/Dropbox registrations cover it without per-flavor
             // setup. See policy comment above productFlavors block.
             versionNameSuffix = "-NoLegal"
-            // NewPipeExtractor (noLegal-only dep) drags Rhino + jsoup, which reference
-            // optional JVM classes absent on Android (java.beans.*, com.google.re2j.*).
+            // NewPipeExtractor (noLegal-only dep) drags Rhino, which references optional JVM classes
+            // absent on Android (java.beans.*, javax.script.*). jsoup's re2j rules live in proguard-rules.pro.
             // Flavor-scoped -dontwarn rules keep these warnings out of standard/vr R8.
             proguardFiles("proguard-nolegal.pro")
             // S0174: Chaquopy 17.x Python 3.12 ships wheels only for arm64-v8a and x86_64.
@@ -1676,8 +1726,9 @@ android {
             // Prevents the "Security alert" triggered when debug + release are both installed
             // and both register for the same db-<appKey>:// URI scheme.
             manifestPlaceholders["dropboxAppKey"] = "u43ocp6pqvwaiu1"
-            // S3519: custom debug keystore (debugCustom) and the default Android debug keystore.
-            manifestPlaceholders["msalSignaturePathPrimary"] = "/iRMe/7fhUe3Plj8y2z5NIOOXsZ8="
+            // S3519 / S4935: workstation default Android debug keystore (SHA-1 E8:F8:B9:..:F9:74)
+            // and legacy debug keystore (SHA-1 59:D4:48:..:F5:EB). Disjoint from defaultConfig's release keys.
+            manifestPlaceholders["msalSignaturePathPrimary"] = "/6Pi5ghbtE2pegtMm+rJflIEB+XQ="
             manifestPlaceholders["msalSignaturePathSecondary"] = "/WdRIvjP3wXJ5jte7TPUOqtT59es="
         }
         release {
@@ -1782,11 +1833,10 @@ android {
             // Исключаем дубликаты нативных библиотек BouncyCastle
             pickFirsts += "**/*.so"
             
-            // APK Size Optimization (S0385): drop unused BouncyCastle post-quantum PICNIC
-            // data tables (~1.22 MB of lowmcL1/L3/L5 .bin.properties) and the German locale of
-            // the X.509 cert-path reviewer messages. No code references org.bouncycastle.pqc;
-            // SMB/SFTP use only classical BC crypto, so these data resources are never loaded.
-            excludes += "org/bouncycastle/pqc/crypto/picnic/**"
+            // APK Size Optimization (S0385): drop the German locale of the X.509 cert-path
+            // reviewer messages, a data resource no code path loads. The PICNIC data-table
+            // exclude was dropped with S5103: bcprov 1.85.2 no longer ships
+            // org/bouncycastle/pqc/crypto/picnic at all.
             excludes += "org/bouncycastle/x509/CertPathReviewerMessages_de.properties"
         }
         
@@ -1997,6 +2047,24 @@ androidComponents {
                 GenerateBuildStampTask::outputDir
             )
         }
+
+        // S5143: the flags are read off the variant, so a flavor added later gets the right set with no list here.
+        fun flagOn(name: String): Provider<Boolean> = variant.buildConfigFields?.getting(name)
+            ?.map { it.value.toString() == "true" }
+            ?.orElse(false)
+            ?: providers.provider { false }
+        val generateStaticShortcuts = tasks.register<GenerateStaticShortcutsTask>(
+            "generateStaticShortcuts${variant.name.replaceFirstChar { it.uppercase() }}"
+        ) {
+            template.set(layout.projectDirectory.file("shortcuts/shortcuts.template.xml"))
+            applicationId.set(variant.applicationId)
+            includeBroadcast.set(flagOn("SUPPORT_BROADCAST_SOURCE"))
+            includeClipboard.set(flagOn("SUPPORT_LOCAL_NETWORK"))
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(
+            generateStaticShortcuts,
+            GenerateStaticShortcutsTask::outputDir
+        )
 
         variant.outputs.forEach { output ->
             // S1972: the ABI token is not cosmetic. This name is per-output, and every slice of a
@@ -2524,7 +2592,7 @@ dependencies {
     // S2884: 1.4.3, the newest - un-pinned when the project moved to compileSdk 37 (its AAR
     // declares minCompileSdk=37, re-measured 2026-09-10; the 1.4.1 pin existed for that alone).
     // The `whip` sibling module (WebRTC-HTTP publishing) is excluded: nothing here publishes over
-    // WebRTC, and it is the only path that drags BouncyCastle 1.84 in against the 1.75 pin below,
+    // WebRTC, and it is the only path that drags BouncyCastle 1.84 in against the pin below,
     // which the version guard rejected on the first resolution attempt (measured 2026-09-06).
     "standardImplementation"(libs.rtsp.server) {
         exclude(group = "com.github.pedroSG94.RootEncoder", module = "whip")
@@ -2542,7 +2610,7 @@ dependencies {
     // declared here. Versions match what RTSP-Server 1.4.3 resolves to (library 2.8.1, its POM);
     // bump them together with it.
     // S2884: since library 2.8.1 the whip module also arrives through THIS pair (Gradle module
-    // metadata, not the POM) and drags BouncyCastle 1.84 against the 1.75 pin - the same whip
+    // metadata, not the POM) and drags BouncyCastle 1.84 against the pin - the same whip
     // exclusion as the server block above is repeated on every line here.
     "standardImplementation"(libs.rootencoder.library) {
         exclude(group = "com.github.pedroSG94.RootEncoder", module = "whip")
@@ -2715,6 +2783,8 @@ dependencies {
     // Network - Retrofit for iTunes Search API
     implementation(libs.retrofit.retrofit)
     implementation(libs.retrofit.converter.gson)
+    // S5104: explicit Gson 2.10.1 so GMS-free flavors such as foss never inherit gson < 2.8.9 from Retrofit POM.
+    implementation(libs.gson)
     implementation(libs.okhttp.okhttp)
     debugImplementation(libs.chucker.library)
     "benchmarkImplementation"(libs.chucker.library.no.op)
@@ -2729,6 +2799,17 @@ dependencies {
     "legacyImplementation"(libs.dropbox.dropbox.core.sdk)
     "vrImplementation"(libs.dropbox.dropbox.core.sdk)
     "xrImplementation"(libs.dropbox.dropbox.core.sdk)
+    // S5104: patch dropbox-core-sdk:5.4.5 transitive jackson-core:2.15.0 (3 Dependabot alerts: 2H, 1M).
+    // Scoped to the exact flavors that ship dropbox-core-sdk so foss stays free of Dropbox/Jackson.
+    constraints {
+        "standardImplementation"(libs.jackson.core)
+        "noLegalImplementation"(libs.jackson.core)
+        "liteImplementation"(libs.jackson.core)
+        "photosImplementation"(libs.jackson.core)
+        "legacyImplementation"(libs.jackson.core)
+        "vrImplementation"(libs.jackson.core)
+        "xrImplementation"(libs.jackson.core)
+    }
 
     // Cloud Storage - OneDrive (REST API + MSAL OAuth)
     // S0403: MSAL is proprietary Microsoft code - same exclusion as the Dropbox SDK above.
@@ -2736,7 +2817,17 @@ dependencies {
     "noLegalImplementation"(libs.msal)
     "liteImplementation"(libs.msal)
     "photosImplementation"(libs.msal)
-    "legacyImplementation"(libs.msal)
+    // S5105: MSAL 7+ declares minSdk 24 and legacy ships minSdk 23, so legacy stays on MSAL 6 and
+    // only its vulnerable transitive edges are lifted, to patched releases binary-compatible with it.
+    "legacyImplementation"(libs.msal.legacy)
+    constraints {
+        "legacyImplementation"("org.apache.httpcomponents.core5:httpcore5:5.4.3") {
+            because("CVE fix; MSAL 6.0.1 pulls httpcore5 5.3")
+        }
+        "legacyImplementation"("com.nimbusds:nimbus-jose-jwt:9.37.4") {
+            because("CVE fix; MSAL 6.0.1 pulls nimbus-jose-jwt 9.37.3")
+        }
+    }
     "vrImplementation"(libs.msal)
     "xrImplementation"(libs.msal)
 
@@ -2892,7 +2983,7 @@ dependencies {
 // the APK built green: `.\a.ps1 ch` and `lint-baseline.xml` regeneration were unusable, which
 // is what blocked S1329 step 06.2. Naming lint in a blacklist would have left the next tool
 // configuration (ksp, kapt, detekt, lintChecks) to trip the same wire.
-val expectedBouncyCastleVersion = "1.75"
+val expectedBouncyCastleVersion = "1.85.2"
 
 configurations.matching {
     it.name.endsWith("RuntimeClasspath") && !it.name.contains("test", ignoreCase = true)

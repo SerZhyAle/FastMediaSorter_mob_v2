@@ -1,0 +1,19 @@
+{
+  "format": "sza-settings-backup",
+  "version": {
+    "major": 1,
+    "minor": 0
+  },
+  "producer": "fms-web",
+  "exportedAt": "2026-12-03T12:00:00Z",
+  "settings": {
+    "ui.theme": "dark",
+    "ui.theme": "light"
+  },
+  "extensions": {
+    "fms-web": {
+      "panel": "left",
+      "panel": "right"
+    }
+  }
+}

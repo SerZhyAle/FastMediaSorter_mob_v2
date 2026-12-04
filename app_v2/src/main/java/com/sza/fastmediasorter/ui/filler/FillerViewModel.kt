@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -116,7 +115,6 @@ class FillerViewModel @Inject constructor(
 
     /** Applies one of [FillerUiState.RESERVE_CHOICES_BYTES]; the value belongs to the next run only. */
     fun chooseReserve(bytes: Long) {
-        Timber.d("S4567: chooseReserve bytes=$bytes running=${state.value.running}")
         if (bytes !in FillerUiState.RESERVE_CHOICES_BYTES) return
         mutableState.update {
             if (it.running) {

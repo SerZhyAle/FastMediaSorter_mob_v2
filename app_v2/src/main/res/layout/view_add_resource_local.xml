@@ -30,7 +30,7 @@
         <com.sza.fastmediasorter.ui.common.widget.FormCheckboxRow android:id="@+id/cbLocalReadOnlyMode" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/resource_margin_2dp" android:visibility="gone" app:fcr_title="@string/read_only_mode" app:fcr_subtitle="@string/cb_local_read_only_mode_desc" />
 
         <!-- PIN Code (Optional) -->
-        <com.google.android.material.textfield.TextInputLayout android:id="@+id/tilLocalPinCode" android:layout_width="@dimen/resource_port_width" android:layout_height="wrap_content" android:hint="@string/resource_pin_code" app:helperText="@string/resource_pin_code_hint" app:helperTextEnabled="true" app:helperTextTextAppearance="@style/TextAppearance.FastMediaSorter.HelperText" app:endIconMode="password_toggle" android:layout_marginTop="@dimen/resource_margin_2dp" android:visibility="gone">
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/tilLocalPinCode" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/resource_pin_code" app:helperText="@string/resource_pin_limit_note" app:helperTextEnabled="true" app:helperTextTextAppearance="@style/TextAppearance.FastMediaSorter.HelperText" app:endIconMode="password_toggle" android:layout_marginTop="@dimen/resource_margin_2dp" android:visibility="gone">
 
             <com.google.android.material.textfield.TextInputEditText android:id="@+id/etLocalPinCode" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="numberPassword" android:imeOptions="flagNoExtractUi" android:maxLength="6" android:maxLines="1" />
 

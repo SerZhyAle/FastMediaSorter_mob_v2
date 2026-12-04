@@ -29,8 +29,8 @@ permalink: /docs/wear/ICON_LEGEND-uk.html
 | <img src="../icons/svg/wear/ic_tourist_counter.svg" alt="" width="24" height="24"> | Додати |
 | <img src="../icons/svg/wear/ic_copy.svg" alt="" width="24" height="24"> | Копіювати |
 | <img src="../icons/svg/wear/ic_delete.svg" alt="" width="24" height="24"> | Видалити |
-| <img src="../icons/svg/wear/ic_edit.svg" alt="" width="24" height="24"> | Редагувати |
 | <img src="../icons/svg/wear/ic_move.svg" alt="" width="24" height="24"> | Перемістити |
+| <img src="../icons/svg/wear/ic_rename.svg" alt="" width="24" height="24"> | Перейменувати |
 | <img src="../icons/svg/wear/ic_share.svg" alt="" width="24" height="24"> | Поділитися |
 | <img src="../icons/svg/wear/ic_sort.svg" alt="" width="24" height="24"> | Сортування |
 

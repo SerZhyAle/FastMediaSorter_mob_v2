@@ -1,0 +1,1 @@
+{"format":"sza-settings-backup","version":{"major":1,"minor":0},"settings":{"ui.language":"en"

@@ -42,7 +42,6 @@ class CompanionQrScanActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        Timber.d("S4879: CompanionQrScanActivity onCreate with enableEdgeToEdge")
         binding = ActivityCompanionQrScanBinding.inflate(layoutInflater)
         setContentView(binding.root)
 

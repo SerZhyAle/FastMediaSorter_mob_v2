@@ -22,10 +22,6 @@
 #
 # The gate over the CALLERS does not exist yet. S3386 carries that question with the measurement that
 # makes it a design pass rather than a wider grep.
-app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/access/FtpFileAccess.kt#delete
-app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/access/LocalFileAccess.kt#delete
-app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/access/SftpFileAccess.kt#delete
-app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/access/SmbFileAccess.kt#delete
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/AtomicFileOperationStrategy.kt#deletePath
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/AtomicFileOperationStrategy.kt#moveFile
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/AtomicFileOperationStrategy.kt#renameLocalPath
@@ -35,7 +31,6 @@ app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/BaseFileOperationHand
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/BaseFileOperationHandler.kt#moveFile
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/BaseFileOperationHandler.kt#moveToTrash
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/DirectoryTreeTransferManager.kt#moveTree
-app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/FileAccess.kt#delete
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/FileOperationStrategy.kt#deleteDirectory
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/FileOperationStrategy.kt#deleteFile
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/FileOperationStrategy.kt#moveDirectory
@@ -47,9 +42,6 @@ app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/LocalTransferProvider
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/SmbTransferProvider.kt#deleteFile
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/SmbTransferProvider.kt#moveFile
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/SmbTransferProvider.kt#renameFile
-app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/strategies/FtpToFtpStrategy.kt#move
-app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/strategies/SftpToSftpStrategy.kt#move
-app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/strategies/SmbToSmbStrategy.kt#move
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/strategy/CloudOperationStrategy.kt#deleteDirectory
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/strategy/CloudOperationStrategy.kt#deleteFile
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/strategy/CloudOperationStrategy.kt#moveFile
@@ -77,7 +69,6 @@ app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/strategy/SmbOperation
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/strategy/SmbOperationStrategy.kt#deleteFile
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/strategy/SmbOperationStrategy.kt#moveFile
 app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/strategy/SmbOperationStrategy.kt#renameDirectory
-app_v2/src/main/java/com/sza/fastmediasorter/data/transfer/TransferStrategy.kt#move
 app_v2/src/main/java/com/sza/fastmediasorter/domain/transfer/FileTransferProvider.kt#deleteFile
 app_v2/src/main/java/com/sza/fastmediasorter/domain/transfer/FileTransferProvider.kt#moveFile
 app_v2/src/main/java/com/sza/fastmediasorter/domain/transfer/FileTransferProvider.kt#renameFile

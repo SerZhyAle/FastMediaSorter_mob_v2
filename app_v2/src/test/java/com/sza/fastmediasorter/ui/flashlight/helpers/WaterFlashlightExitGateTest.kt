@@ -94,6 +94,31 @@ class WaterFlashlightExitGateTest {
         assertFalse(press(START_MS + THIRD_PRESS_OFFSET_MS))
     }
 
+    @Test
+    fun `a key from a physical device is identified hardware`() {
+        assertTrue(WaterFlashlightExitGate.isIdentifiedHardwareKey(deviceIsVirtual = false, flags = 0))
+    }
+
+    @Test
+    fun `a key without a device is not identified hardware`() {
+        assertFalse(WaterFlashlightExitGate.isIdentifiedHardwareKey(deviceIsVirtual = null, flags = 0))
+    }
+
+    @Test
+    fun `a key from the virtual keyboard is not identified hardware`() {
+        assertFalse(WaterFlashlightExitGate.isIdentifiedHardwareKey(deviceIsVirtual = true, flags = 0))
+    }
+
+    @Test
+    fun `a key drawn on the glass is not identified hardware`() {
+        assertFalse(
+            WaterFlashlightExitGate.isIdentifiedHardwareKey(
+                deviceIsVirtual = false,
+                flags = KeyEvent.FLAG_VIRTUAL_HARD_KEY,
+            ),
+        )
+    }
+
     private companion object {
         const val START_MS = 10_000L
         const val SECOND_PRESS_OFFSET_MS = 700L

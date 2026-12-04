@@ -8,7 +8,6 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.databinding.ItemDeviceProfileTileBinding
 import com.sza.fastmediasorter.ui.common.DeviceProfileUi
-import timber.log.Timber
 
 /**
  * Grid adapter for the device-profile picker. Renders one pressable tile per profile
@@ -22,6 +21,9 @@ import timber.log.Timber
  * [onReselect] is optional: when set, a tap on the tile that is already selected reports there
  * instead of through [onClick], which lets a host treat the second tap as "confirm". Left null the
  * adapter behaves exactly as before - every tap goes to [onClick].
+ *
+ * [showFullDescriptions] lifts the clamp from every tile. A host that applies the picked profile
+ * right away needs the whole text on screen, because the description is what tells profiles apart.
  */
 class DeviceProfileTileAdapter(
     private val profiles: List<DeviceProfileType>,
@@ -29,6 +31,7 @@ class DeviceProfileTileAdapter(
     private var selected: DeviceProfileType,
     private val onClick: (DeviceProfileType) -> Unit,
     private val onReselect: ((DeviceProfileType) -> Unit)? = null,
+    private val showFullDescriptions: Boolean = false,
 ) : RecyclerView.Adapter<DeviceProfileTileAdapter.TileViewHolder>() {
 
     /** Move the selection highlight to [type], refreshing only the affected tiles. */
@@ -68,7 +71,6 @@ class DeviceProfileTileAdapter(
             binding.tvProfileTileDescription.text = description
 
             val isRecommended = type == recommended
-            Timber.d("S4832: profile tile bound type=$type recommended=$isRecommended")
             binding.tvProfileTileRecommended.visibility = if (isRecommended) View.VISIBLE else View.GONE
             if (isRecommended) {
                 binding.tvProfileTileRecommended.text = context.getString(R.string.launcher_primary_window_recommended)
@@ -88,7 +90,7 @@ class DeviceProfileTileAdapter(
             // Both branches are assigned: RecyclerView hands this holder an already-expanded TextView
             // when the previously-bound tile was the selected one.
             binding.tvProfileTileDescription.maxLines =
-                if (isSelected) Int.MAX_VALUE else COLLAPSED_DESCRIPTION_LINES
+                if (isSelected || showFullDescriptions) Int.MAX_VALUE else COLLAPSED_DESCRIPTION_LINES
 
             binding.cardProfileTile.setOnClickListener {
                 // Compare against the live selection, not the bind-time copy - the host may have

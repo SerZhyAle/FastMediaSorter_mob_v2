@@ -37,7 +37,7 @@
     <string name="import_fav_result_skipped">Skipped: %d</string>
     <string name="import_fav_result_unresolved">Unresolved: %d</string>
     <string name="import_fav_success_title">Import Complete</string>
-    <string name="import_file_not_found">File not found. Please place FastMediaSorter_export.xml in Downloads folder</string>
+    <string name="import_file_not_found">File not found. Please place FastMediaSorter_backup.json in Downloads folder</string>
     <string name="import_method_title">Import Settings</string>
     <string name="import_settings">Import Settings from File</string>
     <string name="import_settings_confirm_message">Import will overwrite current settings values. Continue?</string>
@@ -49,16 +49,15 @@
     <string name="export_fav_share_failed">Failed to share favorites file</string>
     <string name="export_fav_success_message">Favorites exported successfully</string>
     <string name="export_fav_success_title">Export Complete</string>
-    <string name="export_import_file_info">Using file: Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_import_file_info">Using file: Downloads/FastMediaSorter_backup.json</string>
     <string name="export_logs">Export Debug Logs</string>
-    <string name="export_logs_failed">Failed to export logs</string>
     <string name="export_logs_no_files">No log files available for export</string>
     <string name="export_logs_no_share_target">No app available to share log archive</string>
     <string name="export_logs_subject">Fast Media Sorter &amp; Organizer Debug Logs</string>
     <string name="export_settings">Export All Settings to File</string>
-    <string name="export_settings_confirm_message">Create an export file with current settings?</string>
+    <string name="export_settings_confirm_message">Create an export file with current settings? Network passwords, SSH keys, site sign-ins and source PINs are not included - you will enter them again after a restore.</string>
     <string name="export_settings_confirm_title">Export settings</string>
-    <string name="export_success">Settings exported to Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_success">Settings exported to Downloads/FastMediaSorter_backup.json</string>
     <string name="delete">Delete</string>
     <string name="delete_action_cannot_be_undone_title">This action cannot be undone</string>
     <string name="delete_by_size_analyze">Analyze</string>
@@ -141,4 +140,17 @@
     <string name="undo_folder_copy_done">Copies deleted.</string>
     <string name="undo_mixed_move_started">Moving the folders back, restoring %1$d files..</string>
     <string name="undo_mixed_copy_done">Copies deleted: %1$d files, %2$d folders.</string>
+    <string name="export_replace_confirm_title">Replace the existing backup?</string>
+    <string name="export_replace_confirm_message">Downloads already has FastMediaSorter_backup.json. Exporting replaces it, and the old copy cannot be restored.</string>
+    <string name="export_replace_confirm_action">Replace</string>
+    <string name="restore_preview_message">Backup from: %1$s\nDevice: %2$s\nResources: %3$d\nFavorites: %4$d\nSettings this device will skip: %5$d\n\nResources and favorites are added to yours.\n\nReplace: all settings and the home screen layout come from the backup.</string>
+    <string name="restore_preview_merge">Merge: only settings saved in the backup change. Your home screen layout stays.</string>
+    <string name="restore_mode_merge">Merge</string>
+    <string name="import_previous_settings">Settings before the last restore or reset</string>
+    <string name="restore_error_too_large">This backup file is too large. Nothing was changed.</string>
+    <string name="restore_error_damaged">This backup file is damaged. Nothing was changed.</string>
+    <string name="restore_error_newer_version">This backup was made by a newer version of the app. Update the app and try again.</string>
+    <string name="restore_error_snapshot">Your current settings could not be saved first, so nothing was changed. Free up some space and try again.</string>
+    <string name="restore_error_rollback">The change failed, and some settings may be different now. To get them back, import the settings from before the last restore.</string>
+    <string name="restore_preview_secrets_excluded">Not restored: network passwords, SSH keys, site sign-ins and source PINs. Enter them again; a protected source stays locked until its PIN is set.</string>
 </resources>

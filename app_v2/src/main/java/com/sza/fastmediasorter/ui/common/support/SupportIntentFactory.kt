@@ -1,13 +1,11 @@
 package com.sza.fastmediasorter.ui.common.support
 
-import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.core.util.LocaleHelper
-import timber.log.Timber
+import com.sza.fastmediasorter.domain.model.WatchFaceLinks
 
 /**
  * S0118: Builds Android intents for the three canonical S0118 follow-up channels.
@@ -33,6 +31,13 @@ object SupportIntentFactory {
      */
     const val SUPPORT_EMAIL = "sza@ukr.net"
     private const val SUPPORT_MAILTO = "mailto:$SUPPORT_EMAIL"
+
+    /** S4948: the About author credit (ABOUT-PAGE rule 3); the name stays in Latin letters in every locale. */
+    const val AUTHOR_NAME = "Serhii Zhyhunenko"
+    const val AUTHOR_SITE_URL = "https://sza.od.ua"
+
+    /** S4948: this product's own page, its SITE-FAMILY-MAP section 2 row - never a sibling's or the portal. */
+    const val PRODUCT_SITE_URL = "https://serzhyale.github.io/FastMediaSorter_mob_v2/"
     private const val PLAY_MARKET_URI_PREFIX = "market://details?id="
     private const val PLAY_WEB_URI_PREFIX = "https://play.google.com/store/apps/details?id="
     private const val COMPANION_PUBLISH_GUIDE_URL =
@@ -50,6 +55,7 @@ object SupportIntentFactory {
         "https://serzhyale.github.io/FastMediaSorter_mob_v2/docs/wear/index-ru.html"
     private const val WEAR_PORTAL_UK =
         "https://serzhyale.github.io/FastMediaSorter_mob_v2/docs/wear/index-uk.html"
+    private const val WATCH_FACE_ANCHOR = "#watch-face"
     private const val BROADCAST_GUIDE_EN =
         "https://serzhyale.github.io/FastMediaSorter_mob_v2/docs/howto/watch-broadcast.html"
     private const val BROADCAST_GUIDE_RU =
@@ -113,6 +119,17 @@ object SupportIntentFactory {
         "uk" -> BROADCAST_GUIDE_UK
         else -> BROADCAST_GUIDE_EN
     }
+
+    /**
+     * S4949: where the About watch-version line leads (ABOUT-PAGE rule 7) - the Play listing for a build
+     * Google Play installed, the watch app's own page for any other install.
+     */
+    fun watchAppAboutUrl(context: Context, fromPlay: Boolean): String =
+        if (fromPlay) WatchFaceLinks.WATCH_APP_WEB_URL else wearWebPortalUrl(context)
+
+    /** S4949: the same rule for the watch face, whose own page is its section of the watch portal. */
+    fun watchFaceAboutUrl(context: Context, fromPlay: Boolean): String =
+        if (fromPlay) WatchFaceLinks.WEB_URL else wearWebPortalUrl(context) + WATCH_FACE_ANCHOR
 
     /** S2002: locale-aware URL for the Launcher Web Portal. */
     fun launcherWebPortalUrl(context: Context): String = when (LocaleHelper.getLanguage(context)) {
@@ -180,8 +197,8 @@ object SupportIntentFactory {
      * the attachment. The selector means the result MUST be launched directly: [Intent.createChooser]
      * strips the selector.
      *
-     * Callers should not launch this intent themselves - use [launchCrashReport], which keeps the
-     * email-first behavior but falls back to the generic share sheet when no email app is installed.
+     * Callers should not launch this intent themselves - S5133: the log review's handoff ladder
+     * (`LogHandoffManager`) launches it and falls back to the chooser and then to a saved document.
      */
     fun buildCrashReportEmail(
         subject: String,
@@ -199,42 +216,6 @@ object SupportIntentFactory {
             type = "text/plain"
         }
         selector = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
-    }
-
-    /**
-     * Launch the crash-report email with a graceful fallback chain so the report is never lost:
-     * 1. Direct email app via the mailto: selector - keeps the recipient + subject pre-filled.
-     * 2. No email app: strip the selector and open the generic share sheet so the zip can still
-     *    reach Drive, messengers, file managers, etc.
-     *
-     * Returns false only when even the generic share sheet has no target (fully sandboxed/kiosk
-     * device); the caller should then tell the user the report stays saved on internal storage.
-     */
-    fun launchCrashReport(
-        context: Context,
-        subject: String,
-        body: String,
-        attachmentUri: Uri?,
-    ): Boolean {
-        val emailIntent = buildCrashReportEmail(subject, body, attachmentUri)
-        if (context !is Activity) emailIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        try {
-            context.startActivity(emailIntent)
-            return true
-        } catch (e: ActivityNotFoundException) {
-            Timber.i(e, "SupportIntentFactory: no email app, falling back to generic share sheet")
-        }
-        // Drop the mailto selector so any share target (not just email apps) can receive the zip.
-        val shareIntent = buildCrashReportEmail(subject, body, attachmentUri).apply { selector = null }
-        val chooser = Intent.createChooser(shareIntent, subject)
-        if (context !is Activity) chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return try {
-            context.startActivity(chooser)
-            true
-        } catch (e: ActivityNotFoundException) {
-            Timber.w(e, "SupportIntentFactory: no share target available for crash report")
-            false
-        }
     }
 
     /**

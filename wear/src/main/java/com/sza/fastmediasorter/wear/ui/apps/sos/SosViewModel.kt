@@ -37,6 +37,7 @@ import javax.inject.Inject
 class SosViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
     private val soundGenerator: SosSoundGenerator,
+    private val signalClock: SosSignalClock,
     private val syncBus: SosSyncBus,
     private val sendSosCommandToPhone: SendSosCommandToPhoneUseCase,
     @ApplicationScope private val applicationScope: CoroutineScope,
@@ -50,6 +51,9 @@ class SosViewModel @Inject constructor(
 
     /** Whether the cadence is in an engaged span, so the display can flash with the siren. */
     val isLit: StateFlow<Boolean> = litState.asStateFlow()
+
+    /** S5141: false after the siren failed to open; the arming screen names it and withholds sound-only. */
+    val soundAvailable: StateFlow<Boolean> = soundGenerator.available
 
     /** The paired phone asking this watch to stop, which the screen turns into leaving. */
     val stopRequests: SharedFlow<Unit> = syncBus.stopRequests
@@ -87,6 +91,8 @@ class SosViewModel @Inject constructor(
         val wasRunning = runningMode.value != null
         stopCadence()
         soundGenerator.stop(appContext)
+        // S5141: the next signal starts its own cycle rather than inheriting this one's phase.
+        signalClock.reset()
         runningMode.value = null
         if (echoToPhone && wasRunning) {
             applicationScope.launch { sendSosCommandToPhone.stop() }
@@ -102,14 +108,18 @@ class SosViewModel @Inject constructor(
         super.onCleared()
     }
 
+    /**
+     * S5141: each step asks [SosSignalClock] where the signal is and sleeps only for the rest of that
+     * span, so the display joining a running siren - or a siren joining a running display - lands in the
+     * same phase.
+     */
     private fun startCadence() {
         if (cadenceJob != null) return
         cadenceJob = viewModelScope.launch {
             while (true) {
-                for (span in SosMorseCadence.cycle) {
-                    litState.value = span.engaged
-                    delay(span.durationMs)
-                }
+                val phase = SosMorseCadence.phaseAt(signalClock.positionMs())
+                litState.value = phase.engaged
+                delay(phase.remainingMs)
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.wear.ui.apps.waterflashlight
 
+import android.view.KeyEvent
+
 /**
  * Decides whether an input on the water flashlight is the owner leaving or water pressing.
  *
@@ -12,13 +14,13 @@ package com.sza.fastmediasorter.wear.ui.apps.waterflashlight
  *   app at all. The platform's own long-press verdict is deliberately not read: its timeout is shorter
  *   than [EXIT_HOLD_MS], and a hold the wet wrist can produce is what the threshold exists to refuse
  *   (`INPUT-PARITY` section 3.3 pins 1500 ms);
- * - a STREAK of [STREAK_PRESSES_TO_LEAVE] single events inside [STREAK_WINDOW_MS] - backs, or key
- *   releases whose press never arrived.
+ * - a STREAK of [STREAK_PRESSES_TO_LEAVE] single hardware events inside [STREAK_WINDOW_MS] - identified
+ *   hardware backs, or key releases whose press never arrived.
  *
- * The streak is the exit that exists everywhere. Measured on the Galaxy Watch 7 (2026-09-23), neither
- * physical button reaches the app - the top one is power, the system takes both halves of the bottom
- * one (Recents on a press, the wallet on a hold) - and the back gesture is the only input left, and it
- * carries no duration to hold.
+ * S4930: `INPUT-PARITY` 0.9 item K.3 counts a Back only when the delivery identifies a hardware event
+ * ([isIdentifiedHardwareKey]). On a watch whose physical buttons are reserved by the system (measured
+ * on the Galaxy Watch 7, 2026-09-23 and 2026-11-25), the user leaves through a system button, which
+ * stops the activity while the display stays interactive ([isSystemButtonLeave]).
  *
  * The keycode carries no meaning of its own, so no watch model is assumed. The clock is the caller's:
  * every entry point takes the current time, so the rules are testable without a device.
@@ -54,8 +56,8 @@ class WaterFlashlightExitGate {
     }
 
     /**
-     * A back as the navigation dispatcher delivers it - one event per gesture or per press, with no
-     * down half to time - so it can only count towards the streak. True when it completes one.
+     * An identified hardware back release - one event per press, counted towards the streak.
+     * True when it completes one.
      */
     fun onBack(nowMs: Long): Boolean = countStreakPress(nowMs)
 
@@ -78,5 +80,20 @@ class WaterFlashlightExitGate {
         const val EXIT_HOLD_MS = 1500L
         const val STREAK_WINDOW_MS = 2000L
         const val STREAK_PRESSES_TO_LEAVE = 3
+
+        /**
+         * `INPUT-PARITY` 0.9 K.3 counts a physical Back only for an identified hardware event. A missing
+         * device, the virtual keyboard that gesture and on-screen navigation inject through, and a
+         * capacitive key drawn on the glass are not identified - wet glass can raise any of them.
+         */
+        fun isIdentifiedHardwareKey(deviceIsVirtual: Boolean?, flags: Int): Boolean =
+            deviceIsVirtual == false && flags and KeyEvent.FLAG_VIRTUAL_HARD_KEY == 0
+
+        /**
+         * S4930: true when `ON_STOP` comes from the user leaving the activity by a system button
+         * (Home or Recents) rather than from a palm cover, screen-off or configuration change.
+         */
+        fun isSystemButtonLeave(isInteractive: Boolean, isChangingConfigurations: Boolean): Boolean =
+            isInteractive && !isChangingConfigurations
     }
 }

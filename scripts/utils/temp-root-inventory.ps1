@@ -170,6 +170,7 @@ function Get-TempRootInventory {
         'build-failure-digest.json'           # builders/build-failure-digest.ps1, behind .\a.ps1 bf. Overwritten in place.
         'detekt-gate-cache.json'              # quality/assert-detekt.ps1 - the clean-run cache keyed by a fingerprint of the analysed set.
         'standard-surface-snapshot.json'      # release/standard-surface-snapshot.ps1 (-OutFile default), read by release/standard-release-gate.ps1.
+        'release-plan-imported.json'          # canon harness spec_catalog/_plan-ledger.ps1 - fingerprint of the legacy release files already imported into the ledger; the path is fixed to the profile temp dir.
         'RELEASE-FREEZE.json'                 # Rule 36's marker. Omitted by the pre-S3030 copy, so a freeze held past the age cutoff could be swept mid-sweep.
         'RELEASE-FREEZE-FINGERPRINTS.json'    # quality/release-scope-fingerprint.ps1 - the freeze's content half, omitted by the same copy.
         'RELEASE-FREEZE-ENDED.json'           # utils/release-freeze.ps1 - what the last freeze ended as, read by -Verb Status so "no freeze held" can be told apart from "yours ended under you" (S3320). A separate name from the marker on purpose: guard-release-freeze.ps1's hot path is one Test-Path on the marker, and a tombstone there would spawn its child on every Bash call forever.

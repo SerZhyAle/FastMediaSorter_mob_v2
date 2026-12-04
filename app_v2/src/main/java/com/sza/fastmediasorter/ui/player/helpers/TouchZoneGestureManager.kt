@@ -150,7 +150,7 @@ class TouchZoneGestureManager(
      * Called from setOnTouchListener with low priority (after other UI elements).
      */
     fun createImageTouchGestureDetector(context: android.content.Context): GestureDetector {
-        return GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
+        val listener = object : GestureDetector.SimpleOnGestureListener() {
             override fun onDown(e: MotionEvent): Boolean {
                 Timber.d("TOUCH_DEBUG: imageTouchGestureDetector.onDown - x=${e.x.toInt()}, y=${e.y.toInt()}")
                 // Track swipe start position for middle zone detection
@@ -306,11 +306,10 @@ class TouchZoneGestureManager(
             }
         }
         
-        // onFling not overridden: conflicts with onSingleTapConfirmed - GestureDetector
-        // cannot distinguish quick tap from slow swipe (any finger movement triggers
-        // onFling, suppressing onSingleTapConfirmed). Images use tap zones only;
-        // PDF uses PhotoView.setOnSingleFlingListener (see PlayerGestureSetupManager).
-        })
+        // onFling not overridden here: image and PDF swipes arrive through
+        // PhotoView.setOnSingleFlingListener (see PlayerGestureSetupManager -> handleImageFling).
+        }
+        return GestureDetector(context, listener)
     }
     
     /**

@@ -89,6 +89,13 @@ data class DeviceExchangeAccountEntry(
     val offersSettings: Boolean
         get() = features?.contains(FEATURE_SETTINGS) == true
 
+    /**
+     * Whether a standard of this entry is sealed (1.28 items GY and HA): the server lists `settings`, `settings-sealed`
+     * and `sealed` together. Without all three the standard stays `formatVersion` 1.
+     */
+    val offersSealedSettings: Boolean
+        get() = features?.containsAll(listOf(FEATURE_SETTINGS, FEATURE_SETTINGS_SEALED, FEATURE_SEALED)) == true
+
     // DIAGNOSTIC-REPORT section 10: host, login and pin are private; the generated form would print all three.
     override fun toString(): String =
         "DeviceExchangeAccountEntry(host=$REDACTED, port=$port, login=$REDACTED, deviceId=$deviceId, " +
@@ -102,6 +109,7 @@ data class DeviceExchangeAccountEntry(
         const val FEATURE_SEALED = "sealed"
         const val FEATURE_NOTES = "notes"
         const val FEATURE_SETTINGS = "settings"
+        const val FEATURE_SETTINGS_SEALED = "settings-sealed"
         const val FEATURE_COMMAND = "command"
         const val ACCOUNT_KIND_MEMBER = "member"
         const val ACCOUNT_KIND_GUEST = "guest"

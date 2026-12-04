@@ -39,7 +39,7 @@
     <string name="import_fav_result_skipped">Ignoré : %d</string>
     <string name="import_fav_result_unresolved">Non résolu : %d</string>
     <string name="import_fav_success_title">Importation terminée</string>
-    <string name="import_file_not_found">Fichier introuvable. Veuillez placer FastMediaSorter_export.xml dans le dossier Téléchargements.</string>
+    <string name="import_file_not_found">Fichier introuvable. Placez FastMediaSorter_backup.json dans le dossier Téléchargements</string>
     <string name="import_method_title">Paramètres d\'importation</string>
     <string name="import_settings">Importer les paramètres à partir d\'un fichier</string>
     <string name="import_settings_confirm_message">L\'importation écrasera les valeurs des paramètres actuels. Continuer ?</string>
@@ -51,16 +51,15 @@
     <string name="export_fav_share_failed">Impossible de partager le fichier de favoris</string>
     <string name="export_fav_success_message">Les favoris ont été exportés avec succès.</string>
     <string name="export_fav_success_title">Exportation terminée</string>
-    <string name="export_import_file_info">Utilisation du fichier : Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_import_file_info">Fichier utilisé : Downloads/FastMediaSorter_backup.json</string>
     <string name="export_logs">Exporter les journaux de débogage</string>
-    <string name="export_logs_failed">Échec de l\'exportation des journaux</string>
     <string name="export_logs_no_files">Aucun fichier journal disponible pour l\'exportation</string>
     <string name="export_logs_no_share_target">Aucune application disponible pour partager les archives de journaux</string>
     <string name="export_logs_subject">Journaux de débogage de Fast Media Sorter &amp; Organizer</string>
     <string name="export_settings">Exporter tous les paramètres vers un fichier</string>
-    <string name="export_settings_confirm_message">Créer un fichier d\'exportation avec les paramètres actuels ?</string>
+    <string name="export_settings_confirm_message">Créer un fichier d\'exportation avec les paramètres actuels ? Les mots de passe réseau, les clés SSH, les connexions aux sites et les codes PIN des sources ne sont pas inclus - vous devrez les saisir à nouveau après une restauration.</string>
     <string name="export_settings_confirm_title">Paramètres d\'exportation</string>
-    <string name="export_success">Paramètres exportés vers Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_success">Paramètres exportés vers Downloads/FastMediaSorter_backup.json</string>
     <string name="delete">Supprimer</string>
     <string name="delete_action_cannot_be_undone_title">Cette action est irréversible.</string>
     <string name="delete_by_size_analyze">Analyser</string>
@@ -139,4 +138,17 @@
     <string name="undo_folder_copy_done">Copies supprimées.</string>
     <string name="undo_mixed_move_started">Déplacement des dossiers en arrière, restauration de %1$d fichiers..</string>
     <string name="undo_mixed_copy_done">Copies supprimées : %1$d fichiers, %2$d dossiers.</string>
+    <string name="export_replace_confirm_title">Remplacer la sauvegarde existante ?</string>
+    <string name="export_replace_confirm_message">Téléchargements contient déjà FastMediaSorter_backup.json. L\'exportation le remplace et l\'ancienne copie ne pourra pas être récupérée.</string>
+    <string name="export_replace_confirm_action">Remplacer</string>
+    <string name="restore_preview_message">Sauvegarde du : %1$s\nAppareil : %2$s\nRessources : %3$d\nFavoris : %4$d\nParamètres que cet appareil ignorera : %5$d\n\nLes ressources et les favoris s\'ajoutent aux vôtres.\n\nRemplacer : tous les paramètres et la disposition de l\'écran d\'accueil viennent de la sauvegarde.</string>
+    <string name="restore_preview_merge">Fusionner : seuls les paramètres enregistrés dans la sauvegarde changent. La disposition de votre écran d\'accueil est conservée.</string>
+    <string name="restore_mode_merge">Fusionner</string>
+    <string name="import_previous_settings">Paramètres d\'avant la dernière restauration ou réinitialisation</string>
+    <string name="restore_error_too_large">Ce fichier de sauvegarde est trop volumineux. Rien n\'a été modifié.</string>
+    <string name="restore_error_damaged">Ce fichier de sauvegarde est endommagé. Rien n\'a été modifié.</string>
+    <string name="restore_error_newer_version">Cette sauvegarde a été créée par une version plus récente de l\'application. Mettez l\'application à jour et réessayez.</string>
+    <string name="restore_error_snapshot">Vos paramètres actuels n\'ont pas pu être enregistrés au préalable, rien n\'a donc été modifié. Libérez de l\'espace et réessayez.</string>
+    <string name="restore_error_rollback">La modification a échoué et certains paramètres sont peut-être différents. Pour les retrouver, importez les paramètres d\'avant la dernière restauration.</string>
+    <string name="restore_preview_secrets_excluded">Non restaurés : mots de passe réseau, clés SSH, connexions aux sites et codes PIN des sources. Saisissez-les à nouveau ; une source protégée reste verrouillée tant que son code PIN n\'est pas défini.</string>
 </resources>

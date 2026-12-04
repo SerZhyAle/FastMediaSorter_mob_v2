@@ -38,6 +38,10 @@ interface StreamSourceDao {
     suspend fun insertIgnore(source: StreamSourceEntity): Long
 
     /** One-shot read of every stored address, for the normalized duplicate check of a playlist import. */
+    /** S5143: the app-icon recents; a probe never writes the stamp, only a real play does. */
+    @Query("SELECT * FROM stream_sources WHERE lastPlayedAt IS NOT NULL ORDER BY lastPlayedAt DESC LIMIT :limit")
+    suspend fun recentlyPlayed(limit: Int): List<StreamSourceEntity>
+
     @Query("SELECT url FROM stream_sources")
     suspend fun allUrls(): List<String>
 

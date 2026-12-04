@@ -25,6 +25,7 @@
     <dimen name="settings_item_margin_bottom">1dp</dimen>
     <dimen name="settings_switch_margin_end">8dp</dimen>
     <dimen name="settings_help_icon_margin">2dp</dimen>
+    <dimen name="settings_help_target_label_margin">-10dp</dimen>
     <dimen name="settings_nested_margin_start">20dp</dimen>
     <dimen name="settings_padding">6dp</dimen>
     <dimen name="settings_margin_standard">6dp</dimen>

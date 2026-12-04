@@ -1,10 +1,11 @@
 ---
 layout: doc
 title: "Fast Media Sorter & Organizer APK Downloads"
+description: "Where to get the Fast Media Sorter & Organizer APK: GitHub Releases, how the files are named and why Android shows a warning when you install one."
 permalink: /docs/DOWNLOADS.html
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 # Fast Media Sorter & Organizer APK Downloads {#fastmediasorter-apk-downloads}
 

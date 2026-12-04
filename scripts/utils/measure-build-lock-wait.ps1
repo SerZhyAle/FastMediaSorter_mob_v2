@@ -32,14 +32,22 @@
   into the wait percentiles - it held the domain for no time at all, and averaging it in would make
   the queue look calmer the more often checks were turned away.
 
-  Manual tool: run by hand when a change to the queue is being proposed, or when a stall is being
-  diagnosed after the fact. Nothing calls it, it reads only temp/ and it writes nothing.
+  Run by hand when a change to the queue is being proposed or a stall is being diagnosed, and
+  called by measure-process-throughput.ps1, whose short-class P90 on Build.Phone is what a.ps1's
+  lane start is bounded by. It reads only temp/ and it writes nothing.
 
 .PARAMETER LogDir
   Directory holding check_fast_*.log. Default: temp/ at the repository root.
 
 .PARAMETER Since
   Ignore runs requested before this moment. Default: no lower bound.
+
+.PARAMETER Until
+  Ignore runs requested after this moment. Default: no upper bound.
+
+.PARAMETER Domain
+  Count only runs and refusals whose 'Build Domains:' header names this domain, for example
+  Build.Phone. Default: every domain.
 
 .PARAMETER Top
   How many rows to print in each of the two detail lists. Default 10.
@@ -57,6 +65,8 @@
 param(
     [string]$LogDir,
     [datetime]$Since = [datetime]::MinValue,
+    [datetime]$Until = [datetime]::MaxValue,
+    [string]$Domain,
     [int]$Top = 10,
     [switch]$Json
 )
@@ -84,9 +94,12 @@ foreach ($file in Get-ChildItem -LiteralPath $LogDir -Filter 'check_fast_*.log' 
     $mode = $Matches['mode']
     $module = $Matches['module']
     $requested = [datetime]::ParseExact($Matches['stamp'], 'yyyyMMdd_HHmmss', $null)
-    if ($requested -lt $Since) { continue }
+    if ($requested -lt $Since -or $requested -gt $Until) { continue }
 
     $head = Get-Content -LiteralPath $file.FullName -TotalCount 12
+    $domainLine = $head | Where-Object { $_.StartsWith('Build Domains: ') } | Select-Object -First 1
+    $domains = if ($domainLine) { $domainLine.Substring(15).Trim() } else { 'unknown' }
+    if ($Domain -and @($domains -split '\s*,\s*') -notcontains $Domain) { continue }
     $dateLine = $head | Where-Object { $_.StartsWith('Date: ') } | Select-Object -First 1
 
     # S2612: a run refused for queue reasons writes `Queued:` where an acquired run writes `Date:`.
@@ -109,8 +122,6 @@ foreach ($file in Get-ChildItem -LiteralPath $LogDir -Filter 'check_fast_*.log' 
         continue
     }
     $acquired = [datetime]::ParseExact($dateLine.Substring(6).Trim(), 'yyyy-MM-dd HH:mm:ss', $null)
-    $domainLine = $head | Where-Object { $_.StartsWith('Build Domains: ') } | Select-Object -First 1
-    $domains = if ($domainLine) { $domainLine.Substring(15).Trim() } else { 'unknown' }
 
     $runs.Add([pscustomobject]@{
         Mode        = $mode

@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
+import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import com.bumptech.glide.Glide
 import com.sza.fastmediasorter.R
@@ -77,6 +78,7 @@ private class FolderPreviewGadgetView(
         // lastModified is 0L for every network scanner, so "newest" by it would be meaningless.
         when (val result = loadFiles(id, limit = thumbs.size, sortMode = SortMode.DATE_DESC)) {
             is LoadLauncherGadgetFilesUseCase.Result.Unavailable -> showMessage()
+            is LoadLauncherGadgetFilesUseCase.Result.Locked -> showMessage(R.string.source_pin_locked)
             is LoadLauncherGadgetFilesUseCase.Result.Files -> {
                 binding.gadgetPreviewTitle.text = result.resourceName
                 binding.gadgetPreviewMessage.isVisible = false
@@ -133,9 +135,9 @@ private class FolderPreviewGadgetView(
         else -> null
     }
 
-    private fun showMessage() {
+    private fun showMessage(@StringRes messageRes: Int = R.string.launcher_home_cell_unavailable) {
         binding.gadgetPreviewTitle.setText(R.string.launcher_gadget_folder_preview)
-        binding.gadgetPreviewMessage.setText(R.string.launcher_home_cell_unavailable)
+        binding.gadgetPreviewMessage.setText(messageRes)
         binding.gadgetPreviewMessage.isVisible = true
         binding.gadgetPreviewGrid.isVisible = false
     }

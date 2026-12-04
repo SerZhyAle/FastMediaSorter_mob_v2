@@ -3,11 +3,13 @@ layout: doc
 title: "Usar o App como Sua Tela Inicial - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-launcher-mode-pt.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="pt" dir="ltr" markdown="1">
 
-# 🖥️ Usar o App como Sua Tela Inicial
+<a id="️-usar-o-app-como-sua-tela-inicial"></a>
+
+# Usar o App como Sua Tela Inicial
 
 > **Nível:** Iniciante &bull; **Edição:** Standard / noLegal
 

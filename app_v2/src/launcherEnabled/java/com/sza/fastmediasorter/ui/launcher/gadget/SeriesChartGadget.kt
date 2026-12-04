@@ -43,6 +43,12 @@ class SeriesChartGadget(
     override val minSpanW: Int = 2
     override val minSpanH: Int = 1
     override val iconRes: Int = R.drawable.ic_series_chart
+
+    // S5046: both charts draw the one chart glyph, so the quantity rides on a badge.
+    override val iconBadgeRes: Int? = when (seriesId) {
+        SensorSeriesId.SPEED -> R.drawable.ic_speed
+        SensorSeriesId.ALTITUDE_DISTANCE -> R.drawable.ic_altitude
+    }
     override val requiresResourceParam: Boolean = false
 
     /**
@@ -113,7 +119,7 @@ private class SeriesChartGadgetView(
     }
 
     private suspend fun recordSample(reading: MotionReading) {
-        val primary: Double
+        val primary: Double?
         val secondaryDelta: Double?
         when (gadget.seriesId) {
             SensorSeriesId.SPEED -> {
@@ -122,7 +128,9 @@ private class SeriesChartGadgetView(
             }
 
             SensorSeriesId.ALTITUDE_DISTANCE -> {
-                primary = reading.altitudeMeters ?: return
+                // S5060: a fix without altitude plots nothing but still travelled the distance, so the
+                // delta goes on and the use case decides there is no point to draw.
+                primary = reading.altitudeMeters
                 secondaryDelta = reading.distanceDeltaMeters
             }
         }
@@ -139,6 +147,10 @@ private class SeriesChartGadgetView(
         val hasData = binding.gadgetChartSeries.hasData
         binding.gadgetChartSeries.isVisible = hasData
         binding.gadgetChartEmpty.isVisible = !hasData
+        // S5011: with no points there is nothing to reset, and the button's width and the empty value's
+        // line are what cut the hint short in a 2x1 cell.
+        binding.gadgetChartValue.isVisible = hasData
+        binding.gadgetChartReset.isVisible = hasData
         if (!hasData) {
             binding.gadgetChartValue.text = ""
             binding.gadgetChartSecondary.isVisible = false

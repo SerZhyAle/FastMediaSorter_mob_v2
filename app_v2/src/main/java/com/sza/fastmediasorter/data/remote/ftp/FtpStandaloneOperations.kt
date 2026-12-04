@@ -209,14 +209,8 @@ object FtpStandaloneOperations {
         password: String,
         remotePath: String
     ): Result<Boolean> = executeWithNewConnection(host, port, username, password) { client ->
-        try {
-            val files = client.listFiles(remotePath)
-            Result.success(files != null && files.isNotEmpty())
-        } catch (e: Exception) {
-            e.rethrowIfCancellation()
-            Timber.w(e, "FTP exists check failed for $remotePath")
-            Result.success(false)
-        }
+        // S5196: a query the server did not answer surfaces as a failure, never as "absent".
+        Result.success(FtpDirectoryScanner.listForExistence(client, remotePath).isNotEmpty())
     }
 
     suspend fun readFileBytes(

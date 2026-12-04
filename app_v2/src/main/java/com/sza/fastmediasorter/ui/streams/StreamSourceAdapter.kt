@@ -118,7 +118,6 @@ class StreamSourceAdapter(
     /** Marks the active row as paused (or playing again), repainting only that row. */
     fun setPlayingPaused(paused: Boolean) {
         if (playingPaused == paused) return
-        Timber.d("S4749: row paused=$paused id=$playingId")
         playingPaused = paused
         currentList.forEachIndexed { index, item ->
             if (item.id == playingId) notifyItemChanged(index)
@@ -346,7 +345,6 @@ class StreamSourceAdapter(
                 RecordStreamPlayOutcomeUseCase.OUTCOME_ENDED ->
                     Triple(R.drawable.ic_stop, R.color.stream_status_unknown, R.string.stream_status_ended)
                 RecordStreamPlayOutcomeUseCase.OUTCOME_UNKNOWN -> {
-                    Timber.d("S4754: list row bound as not confirmed")
                     Triple(
                         R.drawable.ic_stream_status_unknown,
                         R.color.stream_status_unknown,

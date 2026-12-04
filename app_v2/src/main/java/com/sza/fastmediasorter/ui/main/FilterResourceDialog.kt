@@ -1,9 +1,11 @@
 package com.sza.fastmediasorter.ui.main
 
+import android.app.Dialog
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import androidx.annotation.StringRes
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.DialogFragment
@@ -78,6 +80,14 @@ class FilterResourceDialog : DialogFragment() {
     private inline fun <reified T : Enum<T>> Bundle.toEnumSet(key: String): MutableSet<T> =
         getStringArrayList(key).orEmpty().mapNotNullTo(mutableSetOf()) { name ->
             runCatching { enumValueOf<T>(name) }.getOrNull()
+        }
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
+        super.onCreateDialog(savedInstanceState).also { created ->
+            // Without it the keyboard pans the floating window instead of shrinking it, so the title
+            // leaves the top edge and the ScrollView never gets a bounded height to scroll within.
+            @Suppress("DEPRECATION")
+            created.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         }
 
     override fun onCreateView(

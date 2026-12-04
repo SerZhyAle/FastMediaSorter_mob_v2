@@ -42,7 +42,16 @@ enum class StatsKey {
     STREAMS_AUDIO_PLAYED, STREAMS_VIDEO_PLAYED,
     STREAMS_ADDED, PLAYLISTS_IMPORTED,
     GIF_FRAMES_SAVED,
-    UNDO_OPERATIONS, OCR_SCANS
+    UNDO_OPERATIONS, OCR_SCANS;
+
+    companion object {
+        /**
+         * Counters of the always-on Usage baseline (contract USAGE-STATISTICS 0.1 rule 2): they
+         * accrue while collection is off and survive the switch-off wipe. They stay in the aggregate
+         * store so totals recorded before they left the consent gate are not lost.
+         */
+        val ALWAYS_ON: Set<StatsKey> = setOf(SESSIONS, ACTIVE_MS)
+    }
 }
 
 /** Per-media-type processing counts for the action x type matrix. */
@@ -109,5 +118,5 @@ data class StatsSnapshot(
 
     /** True when no detailed activity has been recorded yet (only baseline present). */
     val hasNoDetailedActivity: Boolean
-        get() = counters.values.all { it == 0L } && byType.isEmpty()
+        get() = counters.all { (key, value) -> key in StatsKey.ALWAYS_ON || value == 0L } && byType.isEmpty()
 }

@@ -11,7 +11,6 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.util.deleteFilesConfirmText
 import com.sza.fastmediasorter.util.deleteGoesToTrash
 import com.sza.fastmediasorter.util.showBoundToHost
-import timber.log.Timber
 
 @android.annotation.SuppressLint("SetTextI18n")
 internal class BrowseDeleteDialogManager(
@@ -77,8 +76,6 @@ internal class BrowseDeleteDialogManager(
             else -> activity.resources.deleteFilesConfirmText(fileCount, toTrash)
         }
 
-        Timber.d("S4770: browse delete confirm shown, fileCount=$fileCount dirCount=$dirCount")
-        Timber.d("S4771: browse delete confirm toTrash=$toTrash")
         MaterialAlertDialogBuilder(
             activity,
             R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive

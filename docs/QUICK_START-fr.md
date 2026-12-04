@@ -1,15 +1,18 @@
 ---
 layout: doc
-title: "🚀 Guide de démarrage rapide - Fast Media Sorter & Organizer"
+title: "Guide de démarrage rapide - Fast Media Sorter & Organizer"
+description: "Guide court pour le premier lancement de Fast Media Sorter & Organizer : choisir l'édition, accorder l'accès, ajouter un dossier ou un partage réseau."
 permalink: /docs/QUICK_START-fr.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="fr" dir="ltr" markdown="1">
 
 <a id="-guide-de-démarrage-rapide---fastmediasorter-v2"></a>
 
-# 🚀 Guide de démarrage rapide - Fast Media Sorter & Organizer
+<a id="-guide-de-démarrage-rapide---fast-media-sorter--organizer"></a>
+
+# Guide de démarrage rapide - Fast Media Sorter & Organizer
 
 *Démarrez en 5 minutes ! Guide simple pour les débutants.*
 

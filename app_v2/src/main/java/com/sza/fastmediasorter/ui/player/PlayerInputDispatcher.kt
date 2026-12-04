@@ -27,10 +27,7 @@ internal class PlayerInputDispatcher(private val activity: PlayerActivity) {
 
     fun dispatchKeyEvent(event: KeyEvent, superHandler: (KeyEvent) -> Boolean): Boolean {
         if (activity.blackScreenOverlayManager.isVisible) {
-            if (event.action == KeyEvent.ACTION_DOWN) {
-                activity.blackScreenOverlayManager.hide()
-            }
-            return true
+            return activity.blackScreenOverlayManager.onHostKeyEvent(event) || superHandler(event)
         }
         // Gamepad buttons intercepted before onKeyDown so input routing stays in one place.
         // BT keyboard / remote keys fall through to super → onKeyDown → keyboardHandler.
@@ -41,7 +38,7 @@ internal class PlayerInputDispatcher(private val activity: PlayerActivity) {
 
     fun dispatchGenericMotionEvent(event: MotionEvent, superHandler: (MotionEvent) -> Boolean): Boolean {
         if (activity.blackScreenOverlayManager.isVisible) {
-            activity.blackScreenOverlayManager.hide()
+            activity.blackScreenOverlayManager.onHostMotionEvent()
             return true
         }
         // S0289 Phase 08: gamepad analog stays player-specific; pointer events fall through to the

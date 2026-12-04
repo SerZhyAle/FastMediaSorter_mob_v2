@@ -1,0 +1,6 @@
+{
+  "type": "refused",
+  "schemaVersion": 2,
+  "reason": "invalid-payload",
+  "message": "formatVersion 2 settingsPayload must be a sealed box wrapper within 122880 bytes and 1..40 keys."
+}

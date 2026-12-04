@@ -1,12 +1,15 @@
 package com.sza.fastmediasorter.data.broadcast.exchange
 
+import com.sza.fastmediasorter.data.broadcast.auth.BroadcastDigest
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeConnection
 import com.sza.fastmediasorter.data.security.e2e.E2eRelayEnd
 import com.sza.fastmediasorter.data.security.e2e.E2eRelayHttp
 import com.sza.fastmediasorter.data.security.e2e.E2eRelayListener
+import com.sza.fastmediasorter.data.security.e2e.E2eRelayStatusException
 import timber.log.Timber
 import java.io.Closeable
 import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -87,11 +90,29 @@ class SealedRelayProxy(
         if (!track(upstream)) throw IOException("proxy closed")
         return try {
             E2eRelayHttp.get(path, host, upstream.output, authorization())
-            val body = E2eRelayHttp.body(upstream.input)
+            val body = openBody(upstream, listener, player)
             listener.pump(body, player) { mediaType -> answerHead(player, mediaType) }
         } finally {
             release(upstream)
         }
+    }
+
+    // LIVE-BROADCAST item M: the player asks for a password only on a real 401 from the address it opened, and the
+    // relay's own answer never reaches it through this proxy. A media head already sent cannot be followed by a status.
+    private fun openBody(upstream: ExchangeConnection, listener: E2eRelayListener, player: OutputStream): InputStream =
+        try {
+            E2eRelayHttp.body(upstream.input)
+        } catch (e: E2eRelayStatusException) {
+            if (e.code == HTTP_UNAUTHORIZED && listener.mediaType == null) answerRefusal(player)
+            throw e
+        }
+
+    private fun answerRefusal(player: OutputStream) {
+        val head = "HTTP/1.1 401 Unauthorized\r\n" +
+            "${BroadcastDigest.HEADER_CHALLENGE}: Basic realm=\"${BroadcastDigest.REALM}\"\r\n" +
+            "Content-Length: 0\r\nCache-Control: no-cache\r\nConnection: close\r\n\r\n"
+        player.write(head.toByteArray(Charsets.US_ASCII))
+        player.flush()
     }
 
     private fun answerHead(player: OutputStream, mediaType: String) {
@@ -154,5 +175,6 @@ class SealedRelayProxy(
 
     private companion object {
         const val ACCEPT_BACKLOG = 8
+        const val HTTP_UNAUTHORIZED = 401
     }
 }

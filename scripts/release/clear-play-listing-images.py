@@ -15,14 +15,15 @@ reversible by re-running publish-play-listing.ps1 when the watch is submitted on
 
 Exit codes:
   0 - the images were deleted and the edit committed
-  2 - could not verify: key file missing, credentials refused, or the API call failed
+  2 - could not verify: key file missing, credentials refused, the API call failed,
+      or a write without the owner's recorded go (--go)
   3 - nothing to do: no image of that type exists in any requested locale
 """
 import argparse
 import json
 import os
 import sys
-from play_publishing import commit_edit, probe_edit, publishing_edit
+from play_publishing import commit_edit, go_line_template, probe_edit, publishing_edit
 
 PACKAGE_NAME = "com.sza.fastmediasorter"
 KEY_PATH = os.path.join(".secrets", "play-console-key.json")
@@ -40,6 +41,7 @@ def parse_args(argv):
     parser.add_argument("--package", default=PACKAGE_NAME)
     parser.add_argument("--key", default=KEY_PATH, help="Legacy key for read-only previews.")
     parser.add_argument("--preflight", help="Approved preflight JSON required for writes.")
+    parser.add_argument("--go", help="Ticket id or release plan file with the owner's go; required for writes.")
     parser.add_argument("--dry-run", action="store_true",
                         help="Report what would be deleted, then delete the edit unchanged.")
     return parser.parse_args(argv)
@@ -73,13 +75,16 @@ def main(argv):
     locales = [tag.strip() for tag in args.locales.split(",") if tag.strip()]
     operations = [{"clearImageType": args.image_type, "locales": locales}]
     print(f"Planned operations: {json.dumps(operations)}")
+    print(f"Owner go line for a commit: {go_line_template(args.package, operations)}")
     try:
         if args.dry_run:
             with probe_edit(args.package, args.key) as (service, edit_id):
                 count = clear_images(service, edit_id, args, locales)
                 print(f"Would delete {count} {args.image_type} image(s).")
                 return 0 if count else 3
-        with publishing_edit(args.package, operations, args.preflight) as (service, edit, root, evidence, http):
+        with publishing_edit(args.package, operations, args.preflight, go=args.go) as (
+            service, edit, root, evidence, http
+        ):
             count = clear_images(service, edit["id"], args, locales)
             if not count:
                 print(f"No {args.image_type} images found.")

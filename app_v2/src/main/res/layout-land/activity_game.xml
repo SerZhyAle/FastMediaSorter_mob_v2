@@ -67,9 +67,14 @@
                 android:id="@+id/btnGameReset"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
-                android:layout_height="@dimen/button_height_small"
+                android:layout_height="wrap_content"
+                android:insetTop="@dimen/dimension_zero"
+                android:insetBottom="@dimen/dimension_zero"
+                android:minHeight="@dimen/button_height_small"
                 android:minWidth="@dimen/button_height"
-                android:text="@string/game_reset" />
+                android:paddingTop="@dimen/padding_small"
+                android:paddingBottom="@dimen/padding_small"
+                android:text="@string/game_new_game" />
         </LinearLayout>
 
         <TextView
@@ -95,17 +100,27 @@
             android:id="@+id/btnGameHelp"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
-            android:layout_height="@dimen/button_height_small"
+            android:layout_height="wrap_content"
             android:layout_gravity="end"
             android:layout_marginTop="@dimen/margin_normal"
+            android:insetTop="@dimen/dimension_zero"
+            android:insetBottom="@dimen/dimension_zero"
+            android:minHeight="@dimen/button_height_small"
+            android:paddingTop="@dimen/padding_small"
+            android:paddingBottom="@dimen/padding_small"
             android:text="@string/game_how_to_play" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGameMode"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
-            android:layout_height="@dimen/button_height_small"
+            android:layout_height="wrap_content"
             android:layout_gravity="end"
+            android:insetTop="@dimen/dimension_zero"
+            android:insetBottom="@dimen/dimension_zero"
+            android:minHeight="@dimen/button_height_small"
+            android:paddingTop="@dimen/padding_small"
+            android:paddingBottom="@dimen/padding_small"
             android:text="@string/game_mode_classic" />
 
         <!-- S1359: shown only while a level is running - in GAME_OVER btnGameReset already carries
@@ -114,9 +129,14 @@
             android:id="@+id/btnGameRestartLevel"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
-            android:layout_height="@dimen/button_height_small"
+            android:layout_height="wrap_content"
             android:layout_gravity="end"
             android:focusable="true"
+            android:insetTop="@dimen/dimension_zero"
+            android:insetBottom="@dimen/dimension_zero"
+            android:minHeight="@dimen/button_height_small"
+            android:paddingTop="@dimen/padding_small"
+            android:paddingBottom="@dimen/padding_small"
             android:nextFocusUp="@id/btnGameMode"
             android:nextFocusRight="@id/btnGameMode"
             android:nextFocusDown="@id/btnGameUp"

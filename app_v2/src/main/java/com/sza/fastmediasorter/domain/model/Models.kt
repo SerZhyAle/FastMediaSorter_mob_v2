@@ -280,7 +280,26 @@ data class MediaResource(
     // producer's resourceId. Both null = not attached from a directory; an edit must carry them through.
     val exchangeAccount: String? = null,
     val exchangeResourceId: String? = null,
+    // S5115, SOURCE-PIN 0.1 rule 3: the protected state, kept apart from the PIN so that a record
+    // which lost its PIN stays locked instead of reading as open.
+    val pinRequired: Boolean = false,
 ) {
+    /** True when opening, listing or playing this resource must be preceded by its PIN. */
+    val isPinProtected: Boolean get() = pinRequired || !accessPin.isNullOrBlank()
+
+    /** Protected, but the PIN to compare with is gone: nothing may open it. */
+    val isPinMissing: Boolean get() = pinRequired && accessPin.isNullOrBlank()
+
+    /**
+     * This imported copy with the PIN state it may impose on [existing] (SOURCE-PIN 0.1 rule 2): a
+     * protected record keeps its own, and an open one is never locked without receiving a PIN.
+     */
+    fun withPinKeptFrom(existing: MediaResource): MediaResource = when {
+        existing.isPinProtected -> copy(accessPin = existing.accessPin, pinRequired = true)
+        accessPin.isNullOrBlank() -> copy(accessPin = existing.accessPin, pinRequired = false)
+        else -> this
+    }
+
     fun isAudioOnly(): Boolean {
         return !allFiles && supportedMediaTypes.size == 1 && supportedMediaTypes.contains(MediaType.AUDIO)
     }

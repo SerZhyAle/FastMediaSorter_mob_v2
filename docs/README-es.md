@@ -1,15 +1,16 @@
 ---
 layout: doc
 title: "Fast Media Sorter & Organizer"
+description: "Fast Media Sorter & Organizer para Android: launcher de inicio, reproductor multimedia y gestor de archivos para almacenamiento local, SMB, SFTP, FTP y nube."
 permalink: /docs/README-es.html
 ---
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.12.01 18:01</sub>
 
 <div lang="es" dir="ltr" markdown="1">
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
-# Fast Media Sorter & Organizer 🚀 {#fastmediasorter-v2-}
+# Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
@@ -119,9 +120,9 @@ Para conocer la disponibilidad exacta de funciones por edición, usa la document
 
 | Pantalla principal | Acciones de archivo | Ajustes |
 |:-----------:|:------------:|:--------:|
-| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200"></a> |
+| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200" alt="Página de bienvenida del recorrido inicial con lo que hace la app"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200" alt="Página del recorrido inicial sobre los gestos del reproductor"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200" alt="Página del recorrido inicial sobre fuentes y carpetas de destino rápido"></a> |
 | **Vista del reproductor** | | |
-| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200"></a> | | |
+| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200" alt="Página del recorrido en tableta con las nueve zonas táctiles del reproductor"></a> | | |
 
 Imágenes a tamaño completo:
 
@@ -322,7 +323,7 @@ Documentación de Wear OS:
 - 🌟 **[Portal web de Wear OS](wear/index.md)** - escaparate completo de funciones, capturas de pantalla y descargas de tiendas de apps
 - [Inicio rápido de Wear OS](WEAR_OS_QUICK_START.md) - guía paso a paso de emparejamiento y configuración
 - [Configuración de Wear OS](WEAR_OS_SETUP.md) - arquitectura del módulo y configuración del puente del companion
-- [Sección de Wear OS en Funciones](FEATURES.md#16-settings--navigation)
+- [Sección de Wear OS en Funciones](FEATURES.md#6-a-companion-on-the-watch)
 
 ## Instrucciones de compilación {#build-instructions}
 
@@ -447,7 +448,7 @@ Las pruebas se ejecutan automáticamente en cada push mediante GitHub Actions. C
 - **Multimedia**: ExoPlayer (Media3 1.2.1)
 - **Carga de imágenes**: Glide 5.0.9 con NetworkFileModelLoader personalizado
 - **Protocolos de red**:
-  - SMB: SMBJ 0.12.1 con BouncyCastle (transitivo)
+  - SMB: SMBJ 0.15.0 con BouncyCastle (transitivo)
   - SFTP: JSch 0.2.26 (fork de com.github.mwiede, con Ed25519 integrado)
   - FTP: Apache Commons Net 3.10.0
 - **Nube**: Google Drive API, OneDrive (MSAL), Dropbox API con OAuth 2.0

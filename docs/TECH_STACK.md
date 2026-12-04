@@ -1,11 +1,12 @@
 ---
 layout: doc
 title: "Technology Stack"
+description: "The technology stack behind Fast Media Sorter: where dependency versions are declared, the build system, modules, key libraries and package identities."
 permalink: /docs/TECH_STACK.html
 lang: en
 ---
 
-<sub class="doc-stamp">26.10.30 11:37</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 # Technology Stack
 
@@ -81,7 +82,7 @@ For the authoritative capability-by-edition grid, read the [generated flavor mat
 - Hilt provides dependency injection; Room provides persistence; WorkManager provides background scheduling.
 - Media3 provides media playback and the optional streaming protocol modules. Casting uses the edition-specific Cast SDK path and a local `nanohttpd:2.3.1` proxy.
 - Glide is used for phone-side image loading; Coil is used in Wear Compose surfaces.
-- SMBJ, JSch and Apache Commons Net provide SMB, SFTP and FTP integrations respectively. `org.bouncycastle:bcprov-jdk18on:1.75` is also explicitly declared in the phone module for the encrypted-container implementation, including editions without network access. The build asserts the resolved crypto version rather than silently forcing it.
+- SMBJ, JSch and Apache Commons Net provide SMB, SFTP and FTP integrations respectively. `org.bouncycastle:bcprov-jdk18on:1.85.2` is also explicitly declared in the phone module for the encrypted-container implementation, including editions without network access. The build asserts the resolved crypto version rather than silently forcing it.
 - Google Drive, Dropbox and OneDrive integrations have separate authentication and provider requirements.
 - Compose BOM is declared as `2024.12.01`; Wear Compose libraries are declared as `1.4.1` in the version catalog. These are separate version families, not the Kotlin compiler version.
 - Chaquopy, Python download integrations and OpenXR dependencies are variant-specific. Presence in `main` does not imply inclusion in the standard Play package.

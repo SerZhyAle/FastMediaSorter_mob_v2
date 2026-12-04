@@ -234,10 +234,23 @@ proguard/
 # Version control
 vcs.xml
 
-# Agents documentation (internal AI instructions)
+# Agents documentation, local engineering and portfolio/harness glue (REPO-LAYOUT 0.12 rule 8, RELEASE-LEDGER 0.3 rule 1)
+CLAUDE.md
 AGENTS.md
 GEMINI.md
-!AGENTS.md
+.agents/
+.codex/
+.gemini/
+memory/
+dev/
+.sza-canon.json
+.sza-profile.json
+docs/contracts/
+docs/DOCUMENT_REGISTRY.jsonl
+docs/releases/
+tools/harness.ps1
+r[0-3smw].ps1
+r[0-3smw].cmd
 
 # Google site verification
 google*.html
@@ -331,3 +344,12 @@ docs/DEVICE_FLEET.md
 # off every commit, so a clean checkout ran their rules with no baseline at all.
 !scripts/quality/anonymous-typetoken-baseline.txt
 !scripts/quality/layout-m2-tokens-baseline.txt
+
+# S4980: out/ and *token* above hid hash-pinned identity assets from git, breaking fresh clones.
+!assets/identity/out/
+!assets/identity/family/tokens.json
+
+# Vendored contract conformance vectors are test input, not archives or credentials; without these two lines a
+# clean checkout lacks them and the unit suites fail only in CI.
+!app_v2/src/test/resources/stream-bank-artwork/*.zip
+!app_v2/src/test/resources/settings-backup/sza-settings-backup-v1/10-hostile-nested-secrets.json

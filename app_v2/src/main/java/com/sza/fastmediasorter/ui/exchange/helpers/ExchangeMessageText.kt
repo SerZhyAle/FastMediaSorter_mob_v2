@@ -61,6 +61,7 @@ object ExchangeMessageText {
         ExchangeMessage.SETTINGS_INVALID_PAYLOAD to R.string.exchange_failure_invalid_payload,
         ExchangeMessage.SETTINGS_APP_ID_MISMATCH to R.string.exchange_failure_app_id_mismatch,
         ExchangeMessage.SETTINGS_VERSION_INCOMPATIBLE to R.string.exchange_failure_version_incompatible,
+        ExchangeMessage.SETTINGS_NOT_ADDRESSED to R.string.exchange_failure_settings_not_addressed,
     )
 
     private val ADMIN_REPLY: Map<ExchangeAdminReplyCode, Int> = mapOf(

@@ -148,10 +148,19 @@ class LedgerTests(unittest.TestCase):
             self.assertEqual(tc.main(argv), 0)
         self.assertIn("a.md (changed)", after.getvalue())
 
-    def test_map_absent_exits_3(self):
+    def test_map_absent_defaults_to_exit_0(self):
+        tmp = temp_dir(self)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = tc.main(["map", "--map", os.path.join(tmp, "none.md"), "--repo-root", tmp])
+        self.assertEqual(code, 0)
+        self.assertIn("no context map yet", out.getvalue())
+
+    def test_map_absent_strict_exits_3(self):
         tmp = temp_dir(self)
         with contextlib.redirect_stdout(io.StringIO()):
-            code = tc.main(["map", "--map", os.path.join(tmp, "none.md"), "--repo-root", tmp])
+            code = tc.main(["map", "--map", os.path.join(tmp, "none.md"), "--repo-root", tmp,
+                            "--strict"])
         self.assertEqual(code, 3)
 
 

@@ -34,7 +34,7 @@ class CloudPathParser @Inject constructor() {
             
             val providerStr = parts[0].uppercase()
             val provider = when (providerStr) {
-                "GOOGLE_DRIVE", "GDRIVE", "GOOGLE" -> CloudProvider.GOOGLE_DRIVE
+                "GOOGLE_DRIVE", "GOOGLEDRIVE", "GDRIVE", "GOOGLE" -> CloudProvider.GOOGLE_DRIVE
                 "DROPBOX" -> CloudProvider.DROPBOX
                 "ONEDRIVE", "MSDRIVE" -> CloudProvider.ONEDRIVE
                 else -> try {

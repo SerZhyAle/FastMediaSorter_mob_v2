@@ -358,7 +358,8 @@ class AudioMetadataLoader @Inject constructor(
             val shareName = pathInfo.connectionInfo.shareName
             val remotePath = pathInfo.remotePath
 
-            val credentials = resolveSmbCredentials(server, shareName) ?: return null
+            val credentials = credentialsRepository.getByResourcePath(path)
+                ?: resolveSmbCredentials(server, shareName) ?: return null
             val connectionInfo = pathInfo.connectionInfo.copy(
                 username = credentials.username,
                 password = credentials.password,
@@ -388,7 +389,8 @@ class AudioMetadataLoader @Inject constructor(
     private suspend fun readSftpPartial(path: String): ByteArray? {
         return try {
             val pathInfo = SftpPathUtils.parseSftpPath(path) ?: return null
-            val credentials = credentialsRepository.getByTypeServerAndPort("SFTP", pathInfo.host, pathInfo.port)
+            val credentials = credentialsRepository.getByResourcePath(path)
+                ?: credentialsRepository.getByTypeServerAndPort("SFTP", pathInfo.host, pathInfo.port)
                 ?: credentialsRepository.getCredentialsByHost(pathInfo.host)
                 ?: return null
 
@@ -419,7 +421,8 @@ class AudioMetadataLoader @Inject constructor(
     private suspend fun readFtpPartial(path: String): ByteArray? {
         return try {
             val pathInfo = FtpPathUtils.parseFtpPath(path) ?: return null
-            val credentials = credentialsRepository.getByTypeServerAndPort("FTP", pathInfo.host, pathInfo.port)
+            val credentials = credentialsRepository.getByResourcePath(path)
+                ?: credentialsRepository.getByTypeServerAndPort("FTP", pathInfo.host, pathInfo.port)
                 ?: credentialsRepository.getCredentialsByHost(pathInfo.host)
                 ?: return null
 

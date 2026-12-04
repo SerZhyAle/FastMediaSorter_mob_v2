@@ -18,11 +18,16 @@ SCOPE = "https://www.googleapis.com/auth/androidpublisher"
 GUARD = "ERROR_IF_IN_REVIEW"
 API_NUM_RETRIES = 5
 LOCK_POLL_SECONDS = 0.25
-# A reader only measures state; waiting this long rides out a short writer instead of failing every measurement.
-PROBE_LOCK_WAIT_SECONDS = 15.0
+CONFIRM_WAIT_SECONDS = 900
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 ERROR_ACCESS_DENIED = 5
 STILL_ACTIVE = 259
+REPO_ROOT = Path(__file__).resolve().parents[2]
+GO_TICKET = re.compile(r"S\d{4}")
+GO_LINE = re.compile(
+    r"^\s*(?:[-*]\s+)?Owner go:\s*(?P<package>[^|\s]+)\s*\|\s*(?P<targets>[^|]+?)\s*\|\s*"
+    r"\d{4}-\d{2}-\d{2}\s*\|\s*(?!<)\S.*$"
+)
 
 
 class PlayStop(Exception):
@@ -207,6 +212,68 @@ def load_preflight(path, package, operations):
     return evidence
 
 
+def go_targets(operations):
+    """Name what each planned operation changes, so a go for one version or channel covers no other."""
+    targets = []
+    for operation in operations:
+        if "track" in operation:
+            targets.append(f"{operation['track']}@{operation['versionCode']}")
+        elif "listing" in operation:
+            targets.append("listing")
+        elif "clearTrack" in operation:
+            targets.append(f"clear:{operation['clearTrack']}")
+        elif "clearImageType" in operation:
+            targets.append(f"clear-images:{operation['clearImageType']}")
+        else:
+            raise PlayStop(f"No go target is defined for the planned operation: {operation}")
+    return targets
+
+
+def go_line_template(package, operations):
+    return f"Owner go: {package} | {' '.join(go_targets(operations))} | <yyyy-MM-dd> | <the owner's words>"
+
+
+def go_files(reference):
+    if GO_TICKET.fullmatch(reference):
+        plan = REPO_ROOT / "PLAN"
+        return sorted([*plan.glob(f"{reference}_*.md"), *plan.glob(f"archive/{reference}_*.md")])
+    path = Path(reference).expanduser().resolve()
+    return [path] if path.is_file() else []
+
+
+def unfenced_lines(text):
+    # A line inside a code block is an example of the format, never the owner's go.
+    fenced = False
+    for line in text.splitlines():
+        if line.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+        elif not fenced:
+            yield line
+
+
+def load_go(reference, package, operations):
+    """Find the owner's go for this application and these targets in a release ticket or plan file."""
+    remedy = f"Record the owner's go there as this line: {go_line_template(package, operations)}"
+    if not has_reference(reference):
+        raise PlayStop("A commit needs the owner's recorded go. Pass -Go <Sxxxx or release plan file>. " + remedy)
+    files = go_files(reference.strip())
+    if not files:
+        raise PlayStop(f"-Go {reference} names no release ticket under PLAN/ and no release plan file. {remedy}")
+    required = set(go_targets(operations))
+    for path in files:
+        try:
+            text = path.read_text(encoding="utf-8-sig")
+        except (OSError, UnicodeDecodeError) as exc:
+            raise PlayStop(f"Cannot read the release record {path}: {exc}") from exc
+        for line in unfenced_lines(text):
+            found = GO_LINE.match(line)
+            if (found and found["package"] == package
+                    and required <= set(re.split(r"[\s,]+", found["targets"]))):
+                return {"file": str(path), "line": line.strip()}
+    searched = ", ".join(str(path) for path in files)
+    raise PlayStop(f"No owner go for {package} covering {' '.join(sorted(required))} in {searched}. {remedy}")
+
+
 def file_sha256(path):
     with open(path, "rb") as stream:
         digest = sha256()
@@ -279,7 +346,11 @@ class SingleRequestHttp:
         url = urlsplit(uri)
         if (url.scheme, url.netloc, method) != ("https", "androidpublisher.googleapis.com", "POST"):
             raise ValueError("Unexpected endpoint for a Google Play commit.")
-        headers = dict(headers or {})
+        # The generated request advertises gzip and this raw connection decompresses nothing: a compressed
+        # answer to an accepted commit failed to parse, and a compressed refusal hid the text that selects
+        # the held mode.
+        headers = {key: value for key, value in (headers or {}).items() if key.lower() != "accept-encoding"}
+        headers["accept-encoding"] = "identity"
         self.credentials.before_request(Request(Http(timeout=120)), method, uri, headers)
         target = url.path + ("?" + url.query if url.query else "")
         connection = HTTPSConnection(url.hostname, timeout=120)
@@ -372,18 +443,48 @@ def validate_edit(service, package, edit_id):
         return False
 
 
-def confirm_console(package, edit_id, mode, evidence):
+def confirm_path(package):
+    target = os.environ.get("SZA_PLAY_CONFIRM_FILE")
+    return Path(target).expanduser().resolve() if target else state_root() / f"{package}.confirm.txt"
+
+
+def read_answer_file(path, challenge):
+    deadline = time.monotonic() + CONFIRM_WAIT_SECONDS
+    while True:
+        try:
+            answer = path.read_text(encoding="utf-8-sig", errors="replace").strip()
+        except OSError:
+            answer = ""
+        # A leading part of the challenge is a write still in progress, not a wrong answer.
+        if answer and (answer == challenge or not challenge.startswith(answer)):
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass  # The next prompt clears the file again and stops if it cannot.
+            return answer
+        if time.monotonic() >= deadline:
+            raise PlayStop(f"No Publishing overview confirmation arrived in {path} within "
+                           f"{format_age(CONFIRM_WAIT_SECONDS)}. This commit request was not sent.")
+        time.sleep(LOCK_POLL_SECONDS)
+
+
+def confirm_overview(package, edit_id, mode, evidence):
+    """Take the exact challenge from the answer file written after reading Publishing overview.
+
+    No console is read: whoever runs the release, an agent included, answers through the file.
+    """
     challenge = f"{package} {edit_id} {mode}"
+    answer_file = confirm_path(package)
+    # Cleared before the prompt, so only an answer written for this request can be read.
+    try:
+        answer_file.unlink(missing_ok=True)
+    except OSError as exc:
+        raise PlayStop(f"Could not clear the confirmation file {answer_file}.") from exc
     sys.stdout.flush()
     print(f"Confirm Publishing overview is clear of review and contains only the approved batch "
-          f"({evidence['authorization']}). Type '{challenge}' to commit.", file=sys.stderr, flush=True)
-    terminal = "CONIN$" if os.name == "nt" else "/dev/tty"
-    try:
-        with open(terminal, "r", encoding="utf-8") as console:
-            answer = console.readline()
-    except OSError as exc:
-        raise PlayStop("An operator must verify Publishing overview immediately before committing.") from exc
-    if answer.strip() != challenge:
+          f"({evidence['authorization']}). Write '{challenge}' into {answer_file} to commit.",
+          file=sys.stderr, flush=True)
+    if read_answer_file(answer_file, challenge) != challenge:
         raise PlayStop("Commit stopped. The Publishing overview confirmation did not match.")
 
 
@@ -439,29 +540,56 @@ def ensure_probe_allowed(service, root, package):
 
 @contextmanager
 def probe_edit(package, legacy_key):
-    with app_lock(package, wait=PROBE_LOCK_WAIT_SECONDS) as root:
+    # GOOGLE-PLAY 0.5 section 9 B: a probe tries the lock once and reports it rather than waiting.
+    with app_lock(package) as root:
         service = connect_reader(legacy_key)
         ensure_probe_allowed(service, root, package)
         with open_edit(service, package, root) as edit:
             yield service, edit["id"]
 
 
+def is_forbidden(exc):
+    # The refusal may arrive wrapped: a failed edit cleanup raises over the original 403.
+    while exc is not None:
+        if status_code(exc) == 403:
+            return True
+        exc = exc.__cause__ or exc.__context__
+    return False
+
+
+def describe_refused_identity(http):
+    account = getattr(getattr(http, "credentials", None), "service_account_email", None) or "unknown"
+    key = os.environ.get("SZA_PLAY_SERVICE_ACCOUNT_JSON") or "not set"
+    return (f"Google Play answered HTTP 403 to service account {account} (SZA_PLAY_SERVICE_ACCOUNT_JSON: {key}). "
+            "A read-only account can pass the upload and be refused later; a missing App content declaration "
+            "answers 403 too, so read the Play message.")
+
+
 @contextmanager
-def publishing_edit(package, operations, preflight, connector=None):
-    evidence = load_preflight(preflight, package, operations)
+def publishing_edit(package, operations, preflight, connector=None, *, go=None, commits=True):
+    approval = load_go(go, package, operations) if commits else None
+    # Assigned after the load: a preflight file can never supply the go that commit_edit requires.
+    evidence = {**load_preflight(preflight, package, operations), "go": approval}
     with app_lock(package) as root:
         ensure_writes_allowed(root, package, evidence)
         service, http = (connector or connect_publisher)(package)
-        with open_edit(service, package, root) as edit:
-            yield service, edit, root, evidence, http
+        try:
+            with open_edit(service, package, root) as edit:
+                yield service, edit, root, evidence, http
+        except Exception as exc:
+            if is_forbidden(exc):
+                print(describe_refused_identity(http), file=sys.stderr, flush=True)
+            raise
 
 
 def commit_edit(service, package, edit, root, evidence, http=None, confirm=None):
-    confirm = confirm or confirm_console
+    if not evidence.get("go"):
+        raise PlayStop("This edit carries no recorded owner go. No commit was sent.")
+    confirm = confirm or confirm_overview
     edit_id = edit["id"]
     pending = pending_path(root, package)
     record = {"packageName": package, "editId": edit_id, **{
-        key: evidence[key] for key in ("authorization", "operations")
+        key: evidence[key] for key in ("authorization", "operations", "go")
     }}
 
     def send(mode):
@@ -489,7 +617,8 @@ def commit_edit(service, package, edit, root, evidence, http=None, confirm=None)
             if is_edit_invalidated(exc) or (status and 400 <= status < 500 and status not in (408, 409, 429)):
                 pending.unlink()
                 raise
-            raise PlayStop(f"Commit outcome unknown for {package}, edit {edit_id}. "
+            raise PlayStop(f"Commit outcome unknown for {package}, edit {edit_id} "
+                           f"({type(exc).__name__}: {exc}). "
                            f"Use independent read-back before any further write. Record: {pending}") from exc
         edit["committed"] = True
         record.update(outcome="committed", committedAt=utc_now())

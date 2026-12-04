@@ -27,19 +27,31 @@ import timber.log.Timber
  * override suppressions.
  */
 internal class PauseAwareLoadControl(
-    private val delegate: DefaultLoadControl
+    private val delegate: DefaultLoadControl,
+    private val playbackThresholdMs: Int,
+    private val rebufferThresholdMs: Int,
 ) : LoadControl, Player.Listener {
 
     @Volatile
     private var isPlayWhenReady = true
+
+    // Written on the playback thread, read by the buffering progress sampler on the main thread.
+    @Volatile
+    private var isRebuffering = false
+
+    /** Buffered duration the player waits for: to start (or after a seek), or to resume after a rebuffer. */
+    val requiredStartBufferMs: Int
+        get() = if (isRebuffering) rebufferThresholdMs else playbackThresholdMs
 
     override fun shouldContinueLoading(parameters: LoadControl.Parameters): Boolean {
         if (!isPlayWhenReady) return false
         return delegate.shouldContinueLoading(parameters)
     }
 
-    override fun shouldStartPlayback(parameters: LoadControl.Parameters): Boolean =
-        delegate.shouldStartPlayback(parameters)
+    override fun shouldStartPlayback(parameters: LoadControl.Parameters): Boolean {
+        isRebuffering = parameters.rebuffering
+        return delegate.shouldStartPlayback(parameters)
+    }
 
     override fun onTracksSelected(
         parameters: LoadControl.Parameters,

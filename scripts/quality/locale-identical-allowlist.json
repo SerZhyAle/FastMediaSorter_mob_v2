@@ -2717,5 +2717,77 @@
     "locales": [
       "fr"
     ]
+  },
+  {
+    "key": "pdf_search_scanning_page",
+    "locales": [
+      "fr"
+    ]
+  },
+  {
+    "key": "about_version_line",
+    "locales": [
+      "de",
+      "fr"
+    ]
+  },
+  {
+    "key": "launcher_app_category_color_orange",
+    "locales": [
+      "de",
+      "fr"
+    ]
+  },
+  {
+    "key": "launcher_app_category_color_indigo",
+    "locales": [
+      "de",
+      "fr"
+    ]
+  },
+  {
+    "key": "launcher_app_category_color_pink",
+    "locales": [
+      "de"
+    ]
+  },
+  {
+    "key": "ticket_inbox_logs_caption",
+    "locales": [
+      "it",
+      "pt"
+    ]
+  },
+  {
+    "key": "ticket_inbox_attach_caption",
+    "locales": [
+      "it"
+    ]
+  },
+  {
+    "key": "receive_share_link_destination_downloads",
+    "locales": [
+      "de",
+      "pt"
+    ]
+  },
+  {
+    "key": "system_info_environment_value_pressure",
+    "locales": [
+      "bn",
+      "de",
+      "es",
+      "fr",
+      "hi",
+      "it",
+      "pt"
+    ]
+  },
+  {
+    "key": "wear_tourist_detail_max_speed",
+    "locales": [
+      "de",
+      "it"
+    ]
   }
 ]

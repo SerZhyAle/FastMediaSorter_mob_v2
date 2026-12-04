@@ -179,7 +179,6 @@ class NowPlayingManager(
             return
         }
         Timber.d("NowPlayingManager: startPlayback files=${files.size} queue=${queue.size} startIndex=$queueStart")
-        Timber.d("S4772: startPlayback audio queue=${queue.size} of files=${files.size}")
         val items = queue.map { file ->
             val mimeType = if (MidiPlaybackPolicy.isMidiPath(file.path)) MimeTypes.AUDIO_MIDI else null
             MediaItemWithMeta(

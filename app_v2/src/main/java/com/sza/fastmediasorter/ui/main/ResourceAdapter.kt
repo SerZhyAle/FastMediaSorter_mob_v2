@@ -16,6 +16,7 @@ import android.view.ViewGroup
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.DrawableCompat
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ListAdapter
@@ -36,13 +37,13 @@ import com.sza.fastmediasorter.ui.common.MediaTypeColorCatalog
 import com.sza.fastmediasorter.ui.common.RowTouchTarget
 import com.sza.fastmediasorter.ui.common.tintIconsFromTheme
 import com.sza.fastmediasorter.ui.icon.ResourceIconComposer
+import com.sza.fastmediasorter.ui.main.helpers.ResourceRowPathPlacementManager
 import com.sza.fastmediasorter.util.LimitedStorageReach
 import com.sza.fastmediasorter.util.VirtualPathUtils
 import com.sza.fastmediasorter.utils.SafHelper
 import com.sza.fastmediasorter.utils.keepLongestWordOnOneLine
 import com.sza.fastmediasorter.utils.setOnClickListenerDebounced
 import com.sza.fastmediasorter.utils.setOnLongClickListenerDebounced
-import timber.log.Timber
 
 /** Callback from the adapter to the host (MainActivity) to start an ItemTouchHelper drag. */
 interface DragStartListener {
@@ -450,6 +451,10 @@ class ResourceAdapter(
             return if (account != null) "${provider.name} ($account)" else "${provider.name} / ${resource.name}"
         }
 
+        /** A predefined virtual resource has no address a user could open; its comment line names it instead. */
+        fun showsAddressInList(resource: MediaResource): Boolean =
+            !VirtualPathUtils.isVirtualPath(resource.path)
+
         fun isQuickSlideshowEligible(resource: MediaResource): Boolean =
             resource.profile == ResourceProfile.AUDIO_LIBRARY ||
                 resource.profile == ResourceProfile.VIDEO_LIBRARY ||
@@ -639,7 +644,6 @@ class ResourceAdapter(
         val moreActionsButton: android.view.View get() = binding.btnMoreActions
 
         init {
-            Timber.d("S4631: resource tile action target ${cardActionButtonPx(binding.root.resources)}px")
             binding.tvResourceName.keepLongestWordOnOneLine(
                 binding.root.resources.getDimension(R.dimen.text_size_tiny)
             )
@@ -719,6 +723,9 @@ class ResourceAdapter(
 
                 this@GridViewHolder.applySelectionVisual(resource, selectedId)
 
+                // SOURCE-PIN 0.1 rule 1: every protected source says so, destinations included.
+                ivPinProtected.isVisible = resource.isPinProtected
+
                 // Writable/Lock indicator - not shown for virtual aggregate paths
                 val isVirtualResource = resource.path.startsWith("virtual://")
                 tvWritableIndicator.visibility = if (!resource.isDestination && !resource.isWritable && !isVirtualResource && resource.id != -100L) {
@@ -781,7 +788,6 @@ class ResourceAdapter(
                 // every tile, the button-less one included, so a recycled holder never keeps a stale height
                 // and neighbouring tiles stay one height.
                 tvMediaTypes.minHeight = cardActionButtonPx(root.resources)
-                Timber.d("S4791: resource tile bottom strip ${tvMediaTypes.minHeight}px")
                 if (resource.id == -100L) {
                     btnMoreActions.visibility = android.view.View.GONE
                 } else {
@@ -821,6 +827,15 @@ class ResourceAdapter(
             listOf(binding.btnEdit, binding.btnCopy, binding.btnMoveUp, binding.btnMoveDown, binding.btnDelete)
         }
 
+        init {
+            ResourceRowPathPlacementManager(
+                binding.rootLayout,
+                binding.tvResourcePath,
+                binding.ivResourceTypeIcon,
+                binding.barrierRight
+            ).attach()
+        }
+
         fun bind(resource: MediaResource, selectedId: Long?) {
             binding.apply {
                 tvResourceName.text = resource.name
@@ -841,8 +856,13 @@ class ResourceAdapter(
                     )
                 }
 
-                tvResourcePath.text = displayPath(resource)
-                Timber.d("S4847: row=${resource.name} path=${tvResourcePath.text} iconId=${resource.iconId}")
+                if (showsAddressInList(resource)) {
+                    tvResourcePath.text = displayPath(resource)
+                    tvResourcePath.visibility = android.view.View.VISIBLE
+                } else {
+                    tvResourcePath.text = ""
+                    tvResourcePath.visibility = android.view.View.GONE
+                }
 
                 if (!resource.comment.isNullOrBlank()) {
                     tvResourceComment.text = resource.comment
@@ -955,6 +975,11 @@ class ResourceAdapter(
                     if (resource.destinationOrder != null) {
                         binding.tvDestinationBadge.visibility = android.view.View.VISIBLE
                         binding.tvDestinationBadge.text = (resource.destinationOrder + 1).toString()
+                        // A bare digit reads as just a number in TalkBack; name what it counts.
+                        binding.tvDestinationBadge.contentDescription = binding.root.context.getString(
+                            R.string.main_destination_badge_description,
+                            resource.destinationOrder + 1,
+                        )
 
                         val badgeDrawable = ContextCompat.getDrawable(
                             binding.root.context,
@@ -969,6 +994,8 @@ class ResourceAdapter(
                     binding.tvDestinationBadge.visibility = android.view.View.GONE
                     binding.viewDestinationBorder.visibility = android.view.View.GONE
                 }
+
+                ivPinProtected.isVisible = resource.isPinProtected
 
                 // Show lock icon only for non-destination, non-virtual resources without write access
                 // Destinations are expected to be writable; virtual paths are aggregate views, not folders
@@ -1069,7 +1096,6 @@ class ResourceAdapter(
                     layoutInlineActions.visibility = android.view.View.GONE
                     ivDragHandle.visibility = android.view.View.GONE
                 } else {
-                    Timber.d("S4631: resource row action target ${cardActionButtonPx(root.resources)}px")
                     val isPredefinedVirtualResource = resource.path in VirtualPathUtils.ALL_VIRTUAL_PATHS
 
                     val showInlineActions = !overflowModeEnabled &&

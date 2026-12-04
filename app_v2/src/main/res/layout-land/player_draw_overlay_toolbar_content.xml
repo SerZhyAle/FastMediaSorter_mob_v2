@@ -50,9 +50,8 @@
                 android:layout_height="32dp"
                 android:layout_marginTop="8dp"
                 android:background="@drawable/draw_color_swatch_selected"
-                android:backgroundTint="@color/draw_swatch_black"
                 android:clickable="true"
-                android:contentDescription="@null"
+                android:contentDescription="@string/draw_color_black_cd"
                 android:focusable="true" />
 
             <View
@@ -62,9 +61,8 @@
                 android:layout_height="32dp"
                 android:layout_marginTop="6dp"
                 android:background="@drawable/draw_color_swatch_selected"
-                android:backgroundTint="@color/draw_swatch_white"
                 android:clickable="true"
-                android:contentDescription="@null"
+                android:contentDescription="@string/draw_color_white_cd"
                 android:focusable="true" />
 
             <View
@@ -74,9 +72,8 @@
                 android:layout_height="32dp"
                 android:layout_marginTop="6dp"
                 android:background="@drawable/draw_color_swatch_selected"
-                android:backgroundTint="@color/draw_swatch_red"
                 android:clickable="true"
-                android:contentDescription="@null"
+                android:contentDescription="@string/draw_color_red_cd"
                 android:focusable="true" />
 
             <View
@@ -86,7 +83,6 @@
                 android:layout_height="32dp"
                 android:layout_marginTop="6dp"
                 android:background="@drawable/draw_color_swatch_selected"
-                android:backgroundTint="@color/draw_swatch_red"
                 android:clickable="true"
                 android:contentDescription="@string/draw_color_custom_cd"
                 android:focusable="true" />
@@ -109,7 +105,7 @@
         android:layout_marginTop="4dp"
         android:contentDescription="@string/text_editor_action_save_close"
         android:padding="8dp"
-        android:src="@drawable/ic_save" />
+        android:src="@drawable/ic_save_close" />
 
     <ImageButton style="@style/Widget.FastMediaSorter.Button.Icon.Overlay" android:id="@+id/btn_draw_overflow"
         android:layout_width="@dimen/player_cmd_button_size"

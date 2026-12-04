@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
+import androidx.activity.OnBackPressedCallback
 import com.sza.fastmediasorter.core.format.QuantityFormatter
 import com.sza.fastmediasorter.core.screencapture.gesture.DeviceActionHandler
 import com.sza.fastmediasorter.core.ui.BaseActivity
@@ -62,6 +63,18 @@ class WaterFlashlightActivity : BaseActivity<ActivityWaterFlashlightBinding>() {
         // Only this window's brightness, never the device setting - closing the program must leave the
         // phone exactly as bright as it was, the same rule the front flashlight follows.
         window.attributes = window.attributes.apply { screenBrightness = MAX_BRIGHTNESS }
+        // With predictive back the gesture and the on-screen Back can arrive without any key event, so
+        // only an enabled dispatcher callback keeps the screen lit against them. Registered here because
+        // setupViews() is deferred past the first frame and the torch is already lit by then.
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    // Swallowed on purpose: only the hardware keys leave this screen.
+                    Timber.d("S4905: water flashlight swallowed a dispatcher Back")
+                }
+            },
+        )
     }
 
     override fun setupViews() {
@@ -110,9 +123,10 @@ class WaterFlashlightActivity : BaseActivity<ActivityWaterFlashlightBinding>() {
     /**
      * Taken at dispatch rather than in `onKeyDown`: [BaseActivity] routes the volume keys through the
      * shared TV key router before a screen would see them, so a later hook would change the volume
-     * instead of leaving. `KEYCODE_BACK` is absent on purpose - under gesture navigation it arrives
-     * from a swipe across the glass and cannot be told apart from the touch this screen ignores
-     * (ADR-2). Every event of an exit key is swallowed, so the exit press does not also move the volume.
+     * instead of leaving. `KEYCODE_BACK` is always swallowed and counts only when it comes from an
+     * identified physical key: under gesture navigation it arrives from a swipe across the glass, the
+     * touch this screen ignores. Every event of an exit key is swallowed, so the exit press does not
+     * also move the volume.
      *
      * What counts as leaving is [WaterFlashlightExitGate]: a hold or three presses, never one release.
      *
@@ -120,13 +134,21 @@ class WaterFlashlightActivity : BaseActivity<ActivityWaterFlashlightBinding>() {
      * keys before the activity receives them. The wet-touch guard still consumes every touch.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode !in EXIT_KEYS) return super.dispatchKeyEvent(event)
+        val isBack = event.keyCode == KeyEvent.KEYCODE_BACK
+        if (!isBack && event.keyCode !in EXIT_KEYS) return super.dispatchKeyEvent(event)
+        Timber.d("S4905: lamp key=%d virtual=%s flags=%d", event.keyCode, event.device?.isVirtual, event.flags)
+        if (!isBack || WaterFlashlightExitGate.isIdentifiedHardwareKey(event.device?.isVirtual, event.flags)) {
+            leaveIfGateAllows(event)
+        }
+        return true
+    }
+
+    private fun leaveIfGateAllows(event: KeyEvent) {
         val leaves = exitGate.shouldLeave(event.action, event.repeatCount, event.downTime, event.eventTime)
         if (leaves && !isFinishing) {
             Timber.d("water flashlight left by hardware key %d", event.keyCode)
             finish()
         }
-        return true
     }
 
     /**

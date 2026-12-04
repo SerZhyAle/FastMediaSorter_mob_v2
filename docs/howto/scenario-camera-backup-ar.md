@@ -3,11 +3,13 @@ layout: doc
 title: "نسخ احتياطي مجدول للكاميرا إلى الكمبيوتر - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-camera-backup-ar.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="ar" dir="rtl" markdown="1">
 
-# 📷 نسخ احتياطي مجدول للكاميرا إلى الكمبيوتر
+<a id="-نسخ-احتياطي-مجدول-للكاميرا-إلى-الكمبيوتر"></a>
+
+# نسخ احتياطي مجدول للكاميرا إلى الكمبيوتر
 
 > **المستوى:** مبتدئ &bull; **الوقت:** ~15 دقيقة للإعداد &bull; **الإصدار:** Standard وPhotos وLegacy وVR وnoLegal (يتطلب مصادر شبكة - لا تتوفر في Lite)
 

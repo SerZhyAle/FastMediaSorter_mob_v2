@@ -1,8 +1,8 @@
-<sub class="doc-stamp">26.11.16 14:43</sub>
+<sub class="doc-stamp">26.12.03 11:46</sub>
 
 # Security posture - what this app can touch and what it can send
 
-**Last reconciled:** 2026-10-15
+**Last reconciled:** 2026-12-02
 **Contract:** canon `rules/SECURITY_AND_PRIVACY.md` section 7 (the permission and network-surface inventories).
 **Checked by:** `scripts/quality/assert-security-posture.ps1`, run in the release scope (`scripts/quality/assert-release-scope-gates.ps1`, step 0.4 of `/spec-prerelease`).
 
@@ -22,12 +22,14 @@ to bind a system service are listed separately in section 2, because the user is
 **Variants** names the build variants that actually merge the declaration; a flavor absent from the cell removes
 the permission through `tools:node="remove"` or never mounts the source set that declares it. **Rationale key** is
 the in-app string shown at the moment of the request; `-` means the user is never asked for it (install-time
-permission), and is legal only where "Shown at request" says `no`. Section 4 lists what is still missing around
+permission), and is legal only where "Shown at request" says `no`. A watch-only permission names the
+`wear_onboarding_*_reason` string of its onboarding step, which lives in the watch module. `HAND_TRACKING` is granted
+by the headset at install, so its request returns without a dialog. Section 4 lists what is still missing around
 the request itself.
 
 | Permission | Declared in | Variants | Consumers | Rationale key | Shown at request |
 |---|---|---|---|---|---|
-| `android.permission.ACCESS_COARSE_LOCATION` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | photo/video geotag - the only grant it asks for (S4670); launcher map and Google Maps Live gadgets (S4504); phone and watch Tourist dashboard approximate position; watch satellite section (accepts either grant) | `perm_rationale_access_coarse_location`, `perm_rationale_access_coarse_location_extended` | yes |
+| `android.permission.ACCESS_COARSE_LOCATION` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | opt-in photo geotag - the only grant it asks for (S4670); launcher map and Google Maps Live gadgets (S4504); phone and watch Tourist dashboard approximate position; watch satellite section (accepts either grant) | `perm_rationale_access_coarse_location`, `perm_rationale_access_coarse_location_extended` | yes |
 | `android.permission.ACCESS_FINE_LOCATION` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | launcher speed, altitude, compass-altitude and trip gadgets; Network Monitor GNSS section and Wi-Fi section (SSID/BSSID); phone and watch Tourist dashboard precise GPS and GNSS; watch satellite section | `perm_rationale_location`, `perm_rationale_location_extended` | yes |
 | `android.permission.ACCESS_LOCAL_NETWORK` | `app_v2/src/main` | standard, noLegal, photos, legacy, vr, foss | SMB, SFTP, FTP and DLNA resources and their discovery | `perm_rationale_access_local_network` | yes |
 | `android.permission.ACCESS_NETWORK_STATE` | `app_v2/src/main` | all seven | connectivity checks before a network resource or a stream is opened | `-` | no |
@@ -35,8 +37,8 @@ the request itself.
 | `android.permission.ACTIVITY_RECOGNITION` | `app_v2/src/noLegal`, `wear/src/noLegal` | noLegal, `wear:noLegal` | launcher steps gadget (S1614 moved it off the store flavors) | `perm_rationale_activity_recognition` | yes |
 | `android.permission.BLUETOOTH` | `app_v2/src/networkMonitor`, `wear/src/main` | standard, noLegal, both watch flavors | Network Monitor Bluetooth section (API <= 30) | `-` | no |
 | `android.permission.BLUETOOTH_ADMIN` | `app_v2/src/networkMonitor`, `wear/src/main` | standard, noLegal, both watch flavors | Network Monitor radio controls (API <= 30) | `-` | no |
-| `android.permission.BLUETOOTH_CONNECT` | `app_v2/src/networkMonitor`, `wear/src/main` | standard, noLegal, both watch flavors | Network Monitor Bluetooth section (API 31+) | `-` | no |
-| `android.permission.BODY_SENSORS` | `wear/src/noLegal` | `wear:noLegal` | watch heart-rate readout (API <= 35) | `-` | no |
+| `android.permission.BLUETOOTH_CONNECT` | `app_v2/src/networkMonitor`, `wear/src/main` | standard, noLegal, both watch flavors | Network Monitor Bluetooth section (API 31+); connected-device count of the launcher status area | `perm_rationale_bluetooth_connect` | yes |
+| `android.permission.BODY_SENSORS` | `wear/src/noLegal` | `wear:noLegal` | watch heart-rate readout (API <= 35) | `wear_onboarding_heart_rate_reason` | yes, on the watch onboarding step |
 | `android.permission.CAMERA` | `app_v2/src/main`, `app_v2/src/broadcastSource` | all seven | in-app photo and video capture, OCR and translation, QR pairing, camera widgets, live video broadcast | `perm_rationale_camera` | yes |
 | `android.permission.CHANGE_NETWORK_STATE` | `wear/src/main` | both watch flavors | wide-band transport request while the watch streams | `-` | no |
 | `android.permission.CHANGE_WIFI_MULTICAST_STATE` | `app_v2/src/main` | all seven | mDNS discovery of `_sftp-fms._tcp` companion servers | `-` | no |
@@ -49,11 +51,11 @@ the request itself.
 | `android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION` | `app_v2/src/screenCapture`, `app_v2/src/broadcastSource` | noLegal, standard, legacy | screen capture and screen recording (standard: when the capture suite is built); the phone-screen broadcast (S4233) | `-` | no |
 | `android.permission.FOREGROUND_SERVICE_MICROPHONE` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | quick voice recorder widget; watch voice recorder | `-` | no |
 | `android.permission.FOREGROUND_SERVICE_SPECIAL_USE` | `app_v2/src/noLegal`, `app_v2/src/standardScreenCapture` | noLegal, standard when the edge overlay is built | edge-gesture overlay host | `-` | no |
-| `android.permission.health.READ_HEART_RATE` | `wear/src/noLegal` | `wear:noLegal` | watch heart-rate readout (Health permission, API 36+) | `-` | no |
+| `android.permission.health.READ_HEART_RATE` | `wear/src/noLegal` | `wear:noLegal` | watch heart-rate readout (Health permission, API 36+) | `wear_onboarding_heart_rate_reason` | yes, on the watch onboarding step |
 | `android.permission.INTERNET` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | every network surface of section 3 | `-` | no |
 | `android.permission.MANAGE_EXTERNAL_STORAGE` | `app_v2/src/noLegal` | noLegal | any-folder browsing, including DCIM and `Android/media` | `perm_rationale_manage_external_storage` | yes, on a system screen |
 | `android.permission.MANAGE_MEDIA` | `app_v2/src/main` | all seven | media moves and deletions without a per-operation system confirmation | `perm_rationale_manage_media` | yes, on a system screen |
-| `android.permission.NEARBY_WIFI_DEVICES` | `app_v2/src/networkMonitor`, `wear/src/main` | standard, noLegal, both watch flavors | Wi-Fi scanning in the Monitor; watch stream transport | `-` | no |
+| `android.permission.NEARBY_WIFI_DEVICES` | `app_v2/src/networkMonitor`, `wear/src/main` | standard, noLegal, both watch flavors | Wi-Fi scanning in the Monitor; watch stream transport | `perm_rationale_nearby_wifi_devices` | yes |
 | `android.permission.POST_NOTIFICATIONS` | `app_v2/src/main`, `app_v2/src/screenCapture`, `wear/src/main` | all seven, both watch flavors (`wear:standard`, `wear:noLegal`) | playback, transfer, recording and capture progress notifications with their stop controls; on the watch also the running stopwatch's ongoing activity (S3555) | `perm_rationale_post_notifications` | yes |
 | `android.permission.READ_CONTACTS` | `app_v2/src/main`, `app_v2/src/standardNoContacts` (removal overlay) | noLegal, standard unless the Play rollback switch `fms.readContacts=off` strips it (S4030) | pinned-contact name and photo on the launcher and the chat lookup of a new messenger shortcut; declared to Google Play in `store_assets/PLAY_CONTACTS_DECLARATION.md` | `perm_rationale_read_contacts` | yes |
 | `android.permission.READ_EXTERNAL_STORAGE` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | media library scan and browse (API <= 32) | `perm_rationale_read_external_storage` | yes |
@@ -61,7 +63,7 @@ the request itself.
 | `android.permission.READ_MEDIA_IMAGES` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | the same access split by media type (API 33+) | `perm_rationale_read_external_storage` | yes |
 | `android.permission.READ_MEDIA_VIDEO` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | the same access split by media type (API 33+) | `perm_rationale_read_external_storage` | yes |
 | `android.permission.READ_PHONE_STATE` | `app_v2/src/launcherEnabled` | standard, noLegal | SIM signal indicator in the launcher status area; per-SIM section of the Network Monitor | `perm_rationale_read_phone_state` | yes |
-| `android.permission.RECEIVE_BOOT_COMPLETED` | `app_v2/src/main` | all seven, debug build type only | scheduled operations after a reboot | `-` | no |
+| `android.permission.RECEIVE_BOOT_COMPLETED` | `app_v2/src/main` | all seven | scheduled and other WorkManager work after a reboot; the flashlight notification shortcut; the stopwatch widget redraw | `-` | no |
 | `android.permission.RECORD_AUDIO` | `app_v2/src/main`, `app_v2/src/screenCapture`, `wear/src/main` | standard, noLegal, lite, legacy, vr, foss, both watch flavors | voice notes, screen-recording sound, live audio broadcast, watch voice recorder | `perm_rationale_record_audio` | yes |
 | `android.permission.REQUEST_DELETE_PACKAGES` | `app_v2/src/launcherEnabled` | standard, noLegal | hands an app picked in the launcher menu to the system uninstall screen | `-` | no |
 | `android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` | `app_v2/src/main` | all seven, debug build type only | keeps scheduled operations on time | `perm_rationale_battery_optimization` | yes, on a system screen |
@@ -71,6 +73,7 @@ the request itself.
 | `android.permission.VIBRATE` | `app_v2/src/main`, `wear/src/main` | all seven, `wear:standard`, `wear:noLegal` | haptic feedback on pairing and beam success | `-` | no |
 | `android.permission.WAKE_LOCK` | `app_v2/src/main`, `wear/src/main` | all seven, `wear:standard`, `wear:noLegal` | background work and playback holding the CPU awake | `-` | no |
 | `android.permission.WRITE_EXTERNAL_STORAGE` | `app_v2/src/main` | all seven | moving and deleting sorted files (API <= 28) | `perm_rationale_read_external_storage` | yes |
+| `com.android.alarm.permission.SET_ALARM` | `wear/src/main` | `wear:standard`, `wear:noLegal` | the face slot's Timer and Alarms zones open the system alarm screens (S5209) | `-` | no |
 | `com.oculus.permission.HAND_TRACKING` | `app_v2/src/vr` | vr, noLegal | hand tracking in the immersive browse surfaces | `-` | no |
 
 **One permission, several consumers.** The location pair is the standing example and the reason the contract
@@ -120,6 +123,7 @@ Every surface that opens a listening port, initiates an outbound connection, or 
 | Clipboard on the exchange server | `app_v2/src/main/.../data/remote/exchange/DeviceExchangeClipboardClient.kt` | every flavor; both watch flavors | no | the user's "send clipboard to server" or "get clipboard from server" action | one transfer; the value lives in the server's memory only, replaced by the next one | one sealed value - text, image or one file, up to the server's limit - to every non-guest account entry the device is signed in to; no preview, history or background read |
 | Google Drive channel between own devices (packet queue, records, clipboard via GD) | `app_v2/src/main/.../domain/model/transfer/CrossDevicePacketCodec.kt`, `DriveChannelMessages.kt` | standard, noLegal, photos, legacy, vr, xr (`SUPPORT_CLOUD`) | no | the user switching the Drive channel on after signing in to Google | while on: a listing every 10 s with a waiting screen, every 60 s in the foreground, every 15 min in the background; files expire after 7 days, the clipboard value is replaced by the next | files, requests and replies, the clipboard value and the directory records, in the hidden `drive.appdata` folder of the user's own Google account, over HTTPS; not sealed (item DO); a broadcast is announced there and never streamed |
 | Watch microphone broadcast and "Send to.." | `wear/src/main/.../service/`, `.../data/exchange/` | both watch flavors | no | the user's tap on the watch | the broadcast or the one transfer | the watch microphone's sound, and files and recordings handed to "Send to..", over the watch's own Wi-Fi or mobile connection to the same places as the phone; Bluetooth carries only the start and the secrets |
+| Website ad loader (Google AdSense), the website and not the app | `index.html` and the language landing pages `index-*.html`; never the documentation or the privacy pages | website | yes | opening a landing page | while the landing page is open | the page view: request data (IP address, browser name and version), the page address and Google advertising cookies, to `pagead2.googlesyndication.com` and the Google addresses its script then contacts (`ep1.adtrafficquality.google`, `ep2.adtrafficquality.google`, `fundingchoicesmessages.google.com`); the public form is `docs/PRIVACY_POLICY.md`, the hosts are kept in `scripts/quality/site-origins.psd1` |
 
 **Born off, dies with its session.** Both servers above ship disabled, start only on a user action, and stop with
 the session that started them; neither publishes its loopback address as an external one - the wire-level form of
@@ -189,7 +193,10 @@ not, so a new gap cannot enter this table silently.
 
 - A permission added to any manifest without a row here fails the gate, and so does a row naming a permission no
   manifest declares.
-- A row naming a `perm_rationale_*` key absent from `app_v2/src/main/res/values/strings.xml` fails the gate.
+- A row naming a `perm_rationale_*` key absent from `app_v2/src/main/res/values/strings.xml`, or a
+  `wear_onboarding_*_reason` key absent from `wear/src/main/res/values/strings.xml`, fails the gate.
+- A runtime permission of the platform (the gate's own list, and every `android.permission.health.*`) whose row
+  names no key or says `no` fails the gate: the user is asked for it, so the row cannot claim otherwise.
 - While `READ_CONTACTS` is declared, the gate also requires `store_assets/PLAY_CONTACTS_DECLARATION.md` and a valid
   state in the contacts block of `docs/PLAY_PUBLISHING_STATE.md`, shows that state on its last line, and refuses
   `rejected` while `fms.readContacts` is not `off`.

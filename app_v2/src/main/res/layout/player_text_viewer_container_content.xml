@@ -205,7 +205,7 @@
                 android:focusable="true"
                 android:clickable="true"
                 android:contentDescription="@string/text_editor_action_save_close"
-                android:src="@drawable/ic_save"
+                android:src="@drawable/ic_save_close"
                 app:tint="@color/selector_player_button_tint" />
 
             <ImageButton

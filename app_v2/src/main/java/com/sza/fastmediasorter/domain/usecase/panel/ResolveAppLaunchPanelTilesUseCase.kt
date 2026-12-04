@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.core.panel.InternalRouteCatalog
 import com.sza.fastmediasorter.core.panel.OsShortcutCatalog
 import com.sza.fastmediasorter.core.panel.ResourceTypeIconMap
 import com.sza.fastmediasorter.core.panel.SubProgramAccentCatalog
+import com.sza.fastmediasorter.domain.icon.ResourceIconProvider
 import com.sza.fastmediasorter.domain.model.APP_LAUNCH_PANEL_SLOT_COUNT
 import com.sza.fastmediasorter.domain.model.AppLaunchPanelTile
 import com.sza.fastmediasorter.domain.model.AppLaunchPanelTileType
@@ -18,6 +19,7 @@ import com.sza.fastmediasorter.domain.radio.RadioControlContract
 import com.sza.fastmediasorter.domain.radio.RadioKind
 import com.sza.fastmediasorter.domain.repository.AppLaunchPanelRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
+import com.sza.fastmediasorter.util.VirtualPathUtils
 import com.sza.fastmediasorter.util.getApplicationInfoCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -25,7 +27,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -38,6 +39,7 @@ class ResolveAppLaunchPanelTilesUseCase @Inject constructor(
     private val resourceRepository: ResourceRepository,
     private val resolveRouteAvailability: ResolvePanelRouteAvailabilityUseCase,
     private val radioControl: RadioControlContract,
+    private val resourceIconProvider: ResourceIconProvider,
     @ApplicationContext private val context: Context,
 ) {
     /**
@@ -55,7 +57,6 @@ class ResolveAppLaunchPanelTilesUseCase @Inject constructor(
         availability: Map<String, ResolvePanelRouteAvailabilityUseCase.Availability>,
     ): List<AppLaunchPanelTileUi> {
         val bySlot = tiles.associateBy { it.slotIndex }
-        Timber.d("S4828: resolving quick-launch slots against current program availability")
         return (0 until APP_LAUNCH_PANEL_SLOT_COUNT).map { slot ->
             val tile = bySlot[slot]
             if (tile == null) emptySlot(slot) else resolveTile(tile, availability) ?: emptySlot(slot)
@@ -154,13 +155,20 @@ class ResolveAppLaunchPanelTilesUseCase @Inject constructor(
             }
             is AppLaunchPanelRouteTarget.Resource -> {
                 val resource = resourceRepository.getResourceById(target.resourceId) ?: return null
+                // S5038: a virtual resource is stored as LOCAL, so its type glyph drew the phone for every one
+                // of them; it takes the icon the launcher desktop draws, which carries its own color.
+                val isVirtual = VirtualPathUtils.isVirtualPath(resource.path)
                 // Resource badges are full-color per source (green/blue/..); only the cast glyph is mono.
-                val iconRes = ResourceTypeIconMap.iconFor(resource.type)
+                val iconRes = if (isVirtual) {
+                    resourceIconProvider.themeIconResFor(resource)
+                } else {
+                    ResourceTypeIconMap.iconFor(resource.type)
+                }
                 tileUi(
                     tile,
                     resource.name,
                     iconRes,
-                    tintable = ResourceTypeIconMap.isMonochrome(resource.type),
+                    tintable = !isVirtual && ResourceTypeIconMap.isMonochrome(resource.type),
                     plateHueRes = IconHueCatalog.forResourceType(resource.type),
                 )
             }

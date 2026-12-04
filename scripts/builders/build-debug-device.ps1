@@ -3,8 +3,9 @@
 #
 # EXIT CODES
 #   0 - built, installed and launched on the resolved device.
-#   1 - APK not found after a successful build, or no unambiguous target device.
-#   other - the exit code of the failing gradle, adb install or adb launch call.
+#   1 - gradle, adb install or adb launch failed, APK not found after a successful build, or no
+#       unambiguous target device.
+#   2 - could not verify: gradle or adb ended with a code other than 0 or 1.
 
 param(
     # S3513: a debug build for device testing keeps the checked-in version, passed as
@@ -66,7 +67,9 @@ else {
 
 if ($LASTEXITCODE -ne 0) {
     Write-Host "`nBuild Failed! Exiting..." -ForegroundColor Red
-    exit $LASTEXITCODE
+    # CHECK-VERDICT 2.15: gradle 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+    if ($LASTEXITCODE -eq 1) { exit 1 }
+    exit 2
 }
 
 # Resolve actual APK path from AGP output metadata
@@ -107,12 +110,16 @@ Write-Host "Installing and launching debug build..." -ForegroundColor Cyan
 & $adb @target install -r -d $apkPath
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Install failed on $targetSerial (exit $LASTEXITCODE)." -ForegroundColor Red
-    exit $LASTEXITCODE
+    # CHECK-VERDICT 2.15: adb 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+    if ($LASTEXITCODE -eq 1) { exit 1 }
+    exit 2
 }
 & $adb @target shell am start -n com.sza.fastmediasorter.debug/com.sza.fastmediasorter.ui.main.MainActivity
 if ($LASTEXITCODE -ne 0) {
     Write-Host "Launch failed on $targetSerial (exit $LASTEXITCODE)." -ForegroundColor Red
-    exit $LASTEXITCODE
+    # CHECK-VERDICT 2.15: adb 1 -> 1 (the step failed), any other non-zero code -> 2 (no verdict).
+    if ($LASTEXITCODE -eq 1) { exit 1 }
+    exit 2
 }
 
 Write-Host "`nDebug build launched successfully on $targetSerial!" -ForegroundColor Green

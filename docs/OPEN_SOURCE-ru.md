@@ -1,6 +1,7 @@
 ---
 layout: doc
 title: "Уведомления об открытом ПО"
+description: "Компоненты с открытым кодом в сборках Fast Media Sorter & Organizer: лицензия каждой библиотеки, сборки, где она есть, и ссылка на исходники."
 permalink: /docs/OPEN_SOURCE-ru.html
 ---
 

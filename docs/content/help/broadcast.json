@@ -14,6 +14,7 @@
     { "id": "screen", "viewId": "btnBroadcastScreen", "labelKey": "broadcast_control_screen_action" },
     { "id": "go-on-air", "viewId": "btnBroadcastPortalStart", "labelKey": "exchange_portal_link_broadcast_start" },
     { "id": "listeners", "viewId": "tvListenerCount" },
+    { "id": "exchange-line", "viewId": "tvExchangeServerStatus" },
     { "id": "feedback", "viewId": "tvFeedbackWarning" },
     { "id": "camera-toggle", "viewId": "btnToggleCamera" },
     { "id": "mic-toggle", "viewId": "btnToggleMic" },
@@ -33,8 +34,7 @@
     { "id": "send-link", "viewId": "btnShareSend", "labelKey": "broadcast_share_send_link" },
     { "id": "guests", "viewId": "btnShareGuests", "labelKey": "broadcast_guests_button" },
     { "id": "viewer-guide", "viewId": "btnBroadcastHelp", "labelKey": "broadcast_share_help" },
-    { "id": "portal", "viewId": "btnBroadcastPortal", "labelKey": "broadcast_portal_help" },
-    { "id": "exchange-line", "viewId": "tvExchangeServerStatus" }
+    { "id": "portal", "viewId": "btnBroadcastPortal", "labelKey": "broadcast_portal_help" }
   ],
   "related": [
     { "help": "main" },
@@ -56,9 +56,9 @@
         "Choose what to send: sound only (3), the camera with sound (4) or the camera alone (5). A camera mode shows the camera picture (2) and, when the phone has several cameras, the list of cameras (6) to pick from.",
         "Adjust the title, the port and the sound quality in the settings card (7) if you need to, then press Start broadcast (8). The first start asks for the microphone, the camera and notifications - allow what the message names.",
         "To send something other than the camera and the microphone, press Broadcast a file (9) and pick an audio or video file, or Broadcast the screen (10) and confirm the system question about showing the screen.",
-        "While you are on air, the number of listeners (12) is shown at the top. Switch the camera (14) and the microphone (15) off and on, change the camera (16), let the screen go to sleep (17) or light the scene (18, 19). Press Stop broadcast (22) when you are done.",
-        "Give the viewers the broadcast: show the QR code (23), copy the link (27), send it on (29) or save it as a file (28). A protected broadcast also shows a password (25), which you tell separately.",
-        "Cast to my devices (21) and Send to watch (20) hand the live broadcast to your own other devices, and Guests (30) gives it to another account. The guide buttons (11, 31, 32) open pages on the site."
+        "While you are on air, the number of listeners (12) is shown at the top. Switch the camera (15) and the microphone (16) off and on, change the camera (17), let the screen go to sleep (18) or light the scene (19, 20). Press Stop broadcast (23) when you are done.",
+        "Give the viewers the broadcast: show the QR code (24), copy the link (28), send it on (30) or save it as a file (29). A protected broadcast also shows a password (26), which you tell separately.",
+        "Cast to my devices (22) and Send to watch (21) hand the live broadcast to your own other devices, and Guests (31) gives it to another account. The guide buttons (11, 32, 33) open pages on the site."
       ],
       "groups": [
         { "title": "Before the broadcast", "elements": ["title", "preview", "mode-audio", "mode-video-audio", "mode-video-only", "lens", "settings-card", "start", "file", "screen", "go-on-air"] },
@@ -68,7 +68,7 @@
       "elements": {
         "title": {
           "summary": "The name of the screen, which has two states: before the broadcast and on air.",
-          "details": "Before the broadcast the screen shows what to send and the settings. On air it shows the live controls and the ways to share. A block that does not apply at the moment is hidden, not greyed out. The screen is kept awake while it is open, until you let it go to sleep (17)."
+          "details": "Before the broadcast the screen shows what to send and the settings. On air it shows the live controls and the ways to share. A block that does not apply at the moment is hidden, not greyed out. The screen is kept awake while it is open, until you let it go to sleep (18)."
         },
         "listeners": {
           "name": "Listener count",
@@ -96,7 +96,7 @@
         },
         "mode-video-audio": {
           "summary": "Sends the picture of the camera together with the sound.",
-          "details": "Needs the camera and the microphone. On air the camera and the microphone can be switched off one by one (14, 15)."
+          "details": "Needs the camera and the microphone. On air the camera and the microphone can be switched off one by one (15, 16)."
         },
         "mode-video-only": {
           "summary": "Sends the picture of the camera without sound.",
@@ -175,7 +175,7 @@
         "link": {
           "name": "Broadcast link",
           "summary": "The address your broadcast is served at.",
-          "details": "The text can be selected. The address works for devices that can reach your phone over the network. Copy link (27) copies it, and Send (29) passes on a link that opens the broadcast in the app, built from the same data as the QR code."
+          "details": "The text can be selected. The address works for devices that can reach your phone over the network. Copy link (28) copies it, and Send (30) passes on a link that opens the broadcast in the app, built from the same data as the QR code."
         },
         "password": {
           "name": "Link password",
@@ -220,9 +220,9 @@
         "Выберите, что передавать: только звук (3), камеру со звуком (4) или одну камеру (5). В режиме с камерой появятся картинка камеры (2) и, если на телефоне несколько камер, список камер (6) на выбор.",
         "При необходимости поправьте название, порт и качество звука в карточке настроек (7) и нажмите «Начать вещание» (8). При первом запуске приложение попросит микрофон, камеру и уведомления - разрешите то, что назовёт сообщение.",
         "Чтобы передавать не камеру и микрофон, нажмите «Вещать готовый файл» (9) и выберите аудио- или видеофайл либо «Вещать экран» (10) и подтвердите системный вопрос о показе экрана.",
-        "Пока вы в эфире, вверху видно число слушателей (12). Выключайте и включайте камеру (14) и микрофон (15), меняйте камеру (16), давайте экрану погаснуть (17) или подсвечивайте сцену (18, 19). Закончив, нажмите «Остановить вещание» (22).",
-        "Передайте вещание зрителям: покажите QR-код (23), скопируйте ссылку (27), отправьте её (29) или сохраните в файл (28). У защищённого вещания есть ещё пароль (25) - сообщите его отдельно.",
-        "«Cast на мои устройства» (21) и «Передать на часы» (20) отдают живое вещание вашим же устройствам, а «Гости» (30) - другому аккаунту. Кнопки-справки (11, 31, 32) открывают страницы на сайте."
+        "Пока вы в эфире, вверху видно число слушателей (12). Выключайте и включайте камеру (15) и микрофон (16), меняйте камеру (17), давайте экрану погаснуть (18) или подсвечивайте сцену (19, 20). Закончив, нажмите «Остановить вещание» (23).",
+        "Передайте вещание зрителям: покажите QR-код (24), скопируйте ссылку (28), отправьте её (30) или сохраните в файл (29). У защищённого вещания есть ещё пароль (26) - сообщите его отдельно.",
+        "«Cast на мои устройства» (22) и «Передать на часы» (21) отдают живое вещание вашим же устройствам, а «Гости» (31) - другому аккаунту. Кнопки-справки (11, 32, 33) открывают страницы на сайте."
       ],
       "groups": [
         { "title": "До начала вещания", "elements": ["title", "preview", "mode-audio", "mode-video-audio", "mode-video-only", "lens", "settings-card", "start", "file", "screen", "go-on-air"] },
@@ -232,7 +232,7 @@
       "elements": {
         "title": {
           "summary": "Название экрана, у которого два состояния: до начала вещания и эфир.",
-          "details": "До начала вещания на экране видно, что передавать, и настройки. В эфире - живые кнопки и способы поделиться. Блок, который сейчас не нужен, скрыт, а не затемнён. Пока экран открыт, он не гаснет сам, пока вы не дадите ему погаснуть (17)."
+          "details": "До начала вещания на экране видно, что передавать, и настройки. В эфире - живые кнопки и способы поделиться. Блок, который сейчас не нужен, скрыт, а не затемнён. Пока экран открыт, он не гаснет сам, пока вы не дадите ему погаснуть (18)."
         },
         "listeners": {
           "name": "Число слушателей",
@@ -260,7 +260,7 @@
         },
         "mode-video-audio": {
           "summary": "Передаёт картинку камеры вместе со звуком.",
-          "details": "Нужны камера и микрофон. В эфире камеру и микрофон можно выключать по отдельности (14, 15)."
+          "details": "Нужны камера и микрофон. В эфире камеру и микрофон можно выключать по отдельности (15, 16)."
         },
         "mode-video-only": {
           "summary": "Передаёт картинку камеры без звука.",
@@ -339,7 +339,7 @@
         "link": {
           "name": "Ссылка на вещание",
           "summary": "Адрес, по которому отдаётся ваше вещание.",
-          "details": "Текст можно выделить. Адрес работает для устройств, которые достают до вашего телефона по сети. «Копировать ссылку» (27) копирует его, а «Отправить» (29) передаёт ссылку, которая открывает вещание в приложении, собранную из тех же данных, что и QR-код."
+          "details": "Текст можно выделить. Адрес работает для устройств, которые достают до вашего телефона по сети. «Копировать ссылку» (28) копирует его, а «Отправить» (30) передаёт ссылку, которая открывает вещание в приложении, собранную из тех же данных, что и QR-код."
         },
         "password": {
           "name": "Пароль для ссылки",
@@ -384,9 +384,9 @@
         "Виберіть, що передавати: лише звук (3), камеру зі звуком (4) або одну камеру (5). У режимі з камерою з'являться картинка камери (2) і, якщо на телефоні кілька камер, список камер (6) на вибір.",
         "За потреби поправте назву, порт і якість звуку в картці налаштувань (7) та натисніть «Почати мовлення» (8). Під час першого запуску застосунок попросить мікрофон, камеру й сповіщення - дозвольте те, що назве повідомлення.",
         "Щоб передавати не камеру й мікрофон, натисніть «Транслювати готовий файл» (9) і виберіть аудіо- чи відеофайл або «Транслювати екран» (10) і підтвердьте системне запитання про показ екрана.",
-        "Поки ви в ефірі, угорі видно кількість слухачів (12). Вимикайте й вмикайте камеру (14) та мікрофон (15), змінюйте камеру (16), дозволяйте екрану згаснути (17) або підсвічуйте сцену (18, 19). Закінчивши, натисніть «Зупинити мовлення» (22).",
-        "Передайте мовлення глядачам: покажіть QR-код (23), скопіюйте посилання (27), надішліть його (29) або збережіть у файл (28). У захищеного мовлення є ще пароль (25) - повідомте його окремо.",
-        "«Cast на мої пристрої» (21) і «Надіслати на годинник» (20) віддають живе мовлення вашим-таки пристроям, а «Гості» (30) - іншому обліковому запису. Кнопки-довідки (11, 31, 32) відкривають сторінки на сайті."
+        "Поки ви в ефірі, угорі видно кількість слухачів (12). Вимикайте й вмикайте камеру (15) та мікрофон (16), змінюйте камеру (17), дозволяйте екрану згаснути (18) або підсвічуйте сцену (19, 20). Закінчивши, натисніть «Зупинити мовлення» (23).",
+        "Передайте мовлення глядачам: покажіть QR-код (24), скопіюйте посилання (28), надішліть його (30) або збережіть у файл (29). У захищеного мовлення є ще пароль (26) - повідомте його окремо.",
+        "«Cast на мої пристрої» (22) і «Надіслати на годинник» (21) віддають живе мовлення вашим-таки пристроям, а «Гості» (31) - іншому обліковому запису. Кнопки-довідки (11, 32, 33) відкривають сторінки на сайті."
       ],
       "groups": [
         { "title": "До початку мовлення", "elements": ["title", "preview", "mode-audio", "mode-video-audio", "mode-video-only", "lens", "settings-card", "start", "file", "screen", "go-on-air"] },
@@ -396,7 +396,7 @@
       "elements": {
         "title": {
           "summary": "Назва екрана, який має два стани: до початку мовлення й ефір.",
-          "details": "До початку мовлення на екрані видно, що передавати, та налаштування. В ефірі - живі кнопки й способи поділитися. Блок, який зараз не потрібен, приховано, а не затемнено. Поки екран відкритий, він не гасне сам, доки ви не дозволите йому згаснути (17)."
+          "details": "До початку мовлення на екрані видно, що передавати, та налаштування. В ефірі - живі кнопки й способи поділитися. Блок, який зараз не потрібен, приховано, а не затемнено. Поки екран відкритий, він не гасне сам, доки ви не дозволите йому згаснути (18)."
         },
         "listeners": {
           "name": "Кількість слухачів",
@@ -424,7 +424,7 @@
         },
         "mode-video-audio": {
           "summary": "Передає картинку камери разом зі звуком.",
-          "details": "Потрібні камера й мікрофон. В ефірі камеру та мікрофон можна вимикати окремо (14, 15)."
+          "details": "Потрібні камера й мікрофон. В ефірі камеру та мікрофон можна вимикати окремо (15, 16)."
         },
         "mode-video-only": {
           "summary": "Передає картинку камери без звуку.",
@@ -503,7 +503,7 @@
         "link": {
           "name": "Посилання на мовлення",
           "summary": "Адреса, за якою віддається ваше мовлення.",
-          "details": "Текст можна виділити. Адреса працює для пристроїв, що дістають до вашого телефона мережею. «Копіювати посилання» (27) копіює її, а «Надіслати» (29) передає посилання, яке відкриває мовлення в застосунку, зібране з тих самих даних, що й QR-код."
+          "details": "Текст можна виділити. Адреса працює для пристроїв, що дістають до вашого телефона мережею. «Копіювати посилання» (28) копіює її, а «Надіслати» (30) передає посилання, яке відкриває мовлення в застосунку, зібране з тих самих даних, що й QR-код."
         },
         "password": {
           "name": "Пароль до посилання",

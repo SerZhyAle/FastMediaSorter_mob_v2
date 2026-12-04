@@ -108,7 +108,7 @@ steps:
     text: |
       Open the folder where the note should live, open the three-dots menu of the file browser and tap **Create text note**. On a wide screen the button is right on the bar. An empty note opens straight in the editor.
 
-      Write your text and tap **Save**. The suggested file name is the date and time, for example `26-09-24_15-30.txt`; change it if you like. If you leave out the ending, `.txt` is added for you. The file appears in the folder only when you save it for the first time.
+      Write your text and tap **Save**. The suggested file name is `text_` with the date and time, for example `text_260924_153000.txt`; change it if you like. If you leave out the ending, `.txt` is added for you. The file appears in the folder only when you save it for the first time.
 
       Notes can be created in any folder you may write to - on the phone, in a network folder or in cloud storage. In the [All Documents](term:all-documents) list a new note goes into the phone's **Documents** folder. If the folder cannot take a new file, you see "Couldn't create the note here. Please try a different folder."
   - number: 7
@@ -145,6 +145,6 @@ next_recipes:
     description: The calculator and the other small tools that come with the app.
 ---
 
-<sub class="doc-stamp">26.10.19 16:16</sub>
+<sub class="doc-stamp">26.12.03 03:05</sub>
 
 Read text, Markdown and log files comfortably, fix them on the spot, find and replace words, create new text notes in any folder, and pass the text on to Google Keep, the calculator, a speech voice or a translator - without a separate editor app.

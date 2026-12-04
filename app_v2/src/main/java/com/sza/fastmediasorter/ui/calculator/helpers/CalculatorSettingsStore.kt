@@ -19,7 +19,6 @@ class CalculatorSettingsStore(context: Context) {
     }
 
     fun load(): CalculatorSettings = StrictModeHelper.allowDiskReads {
-        timber.log.Timber.d("S4678: calculator settings load under a disk-read permit")
         CalculatorSettings(
             groupThousands = prefs.getBoolean(KEY_GROUP_THOUSANDS, CalculatorSettings.DEFAULT.groupThousands),
             displayTextSizeSp = prefs.getInt(KEY_TEXT_SIZE_SP, CalculatorSettings.DEFAULT.displayTextSizeSp),

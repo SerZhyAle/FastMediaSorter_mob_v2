@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.common.permissions
 
 import android.content.Context
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.PermissionRationale
 import com.sza.fastmediasorter.domain.model.PermissionTask
 import com.sza.fastmediasorter.domain.repository.PermissionRegistryRepository
@@ -23,6 +24,17 @@ private fun Context.permissionRegistry(): PermissionRegistryRepository =
  */
 fun Context.permissionRationale(permission: String, task: PermissionTask? = null): String =
     permissionRegistry().getRationale(permission, task)?.message(this).orEmpty()
+
+/**
+ * [permissionRationale] led by the permission's own name, for a dialog whose title is only
+ * "Permissions required": the registry paragraph speaks of "this permission", which says nothing
+ * until the permission is named. Empty when the registry has no entry, like [permissionRationale].
+ */
+fun Context.permissionRationaleNamed(permission: String, task: PermissionTask? = null): String {
+    val rationale = permissionRegistry().getRationale(permission, task) ?: return ""
+    val nameLine = getString(R.string.permission_dialog_name_line, getString(rationale.titleRes))
+    return "$nameLine\n\n${rationale.message(this)}"
+}
 
 /**
  * The one short line a toast is allowed (`docs/COMMUNICATION_POLICY.md` §2.1). When [task] declares an

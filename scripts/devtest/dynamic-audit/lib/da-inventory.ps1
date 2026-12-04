@@ -989,7 +989,8 @@ function Get-DaOpenCellText {
         $reason = 'needs headset, no emulator runs the vr flavor'
         $next = 'run the vr pass on the owner headset'
     } elseif ($Variant -eq 'outside-first-pass') {
-        $reason = 'outside first pass: reachable only in lite, photos, legacy, foss or xr builds'
+        # No colon after 'pass': the report redactor treats 'pass: <word>' as a credential and blanks it.
+        $reason = 'outside the first pass, reachable only in lite, photos, legacy, foss or xr builds'
         $next = 'decide whether to widen the variant scope'
     } elseif (-not $Sampled) {
         $reason = 'not sampled, first pass'

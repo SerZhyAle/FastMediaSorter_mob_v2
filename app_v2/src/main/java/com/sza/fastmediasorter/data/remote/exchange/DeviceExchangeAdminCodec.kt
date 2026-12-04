@@ -84,13 +84,26 @@ object DeviceExchangeAdminCodec {
             members()
         }
 
-    /** The own limits object with only the members that are set; an empty object clears an account's limits. */
+    /** The own limits object with the editable members that are set. */
     fun ownLimitsJson(limits: ExchangeAdminOwnLimits): JsonObject = JsonObject().apply {
         limits.devicesPerAccount?.let { addProperty(OWN_DEVICES, it) }
         limits.resourcesPerAccount?.let { addProperty(OWN_RESOURCES, it) }
         limits.broadcastsPerAccount?.let { addProperty(OWN_BROADCASTS, it) }
         limits.broadcastsPerDevice?.let { addProperty(BROADCASTS_PER_DEVICE, it) }
         limits.clipboardMaxBytes?.let { addProperty(OWN_CLIPBOARD, it) }
+    }
+
+    /** Account limits are replaced as a whole, so the fields absent from the editor must survive the save. */
+    fun accountLimitsReplacement(data: JsonElement?, login: String, edits: ExchangeAdminOwnLimits): JsonObject {
+        val account = data.arrayOrThrow().asSequence()
+            .map { it.objectOrThrow() }
+            .firstOrNull { it.requireText(KEY_LOGIN) == login }
+            ?: throw DeviceExchangeAdminReplyException("not-found")
+        val previous = account.get(KEY_LIMITS)?.takeUnless(JsonElement::isJsonNull)
+        return (previous?.objectOrThrow()?.deepCopy() ?: JsonObject()).apply {
+            EDITABLE_OWN_LIMITS.forEach { remove(it) }
+            ownLimitsJson(edits).entrySet().forEach { (key, value) -> add(key, value) }
+        }
     }
 
     fun readReply(envelope: DeviceExchangeEnvelope): DeviceExchangeAdminReply {
@@ -253,4 +266,11 @@ object DeviceExchangeAdminCodec {
     private const val OWN_CLIPBOARD = "clipboardMaxBytes"
     private const val BROADCASTS_PER_DEVICE = "broadcastsPerDevice"
     private const val EFFECTIVE_CLIPBOARD = "clipboardBytes"
+    private val EDITABLE_OWN_LIMITS = listOf(
+        OWN_DEVICES,
+        OWN_RESOURCES,
+        OWN_BROADCASTS,
+        BROADCASTS_PER_DEVICE,
+        OWN_CLIPBOARD,
+    )
 }

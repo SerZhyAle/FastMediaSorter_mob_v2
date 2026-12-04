@@ -134,10 +134,15 @@ class OneDriveFolderPickerViewModel @Inject constructor(
             val scanSubdirectories = _state.value.scanSubdirectories
 
             try {
-                // Deduplication check: prevent adding the same folder twice
+                // Deduplication check: bind uniqueness to (provider, accountId, folderId) tuple.
                 val existingResources = resourceRepository.getAllResourcesSync()
                 val duplicate = existingResources.find {
-                    it.cloudProvider == CloudProvider.ONEDRIVE && it.cloudFolderId == folder.id
+                    val sameAccount = accountEmail == null ||
+                        it.credentialsId == null ||
+                        it.credentialsId.equals(accountEmail, ignoreCase = true)
+                    it.cloudProvider == CloudProvider.ONEDRIVE &&
+                        it.cloudFolderId == folder.id &&
+                        sameAccount
                 }
                 if (duplicate != null) {
                     Timber.w("OneDriveFolderPicker: folder ${folder.id} already added as '${duplicate.name}'")

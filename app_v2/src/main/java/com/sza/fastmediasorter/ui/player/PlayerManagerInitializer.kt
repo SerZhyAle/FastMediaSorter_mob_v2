@@ -256,6 +256,24 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
                     .dimHeadingProvider()
         }
 
+    private fun initKeyboardHandler() {
+        activity.keyboardHandler = com.sza.fastmediasorter.ui.player.helpers.PlayerKeyboardHandler(
+            callback = com.sza.fastmediasorter.ui.player.helpers.DrawEditorKeyboardGuard(
+                delegate = com.sza.fastmediasorter.ui.player.callbacks.PlayerKeyboardCallbackImpl(
+                    activity = activity,
+                    viewModel = activity.viewModel
+                ),
+                // The overlay manager is built after this handler, so readiness is asked on every key.
+                isDrawing = {
+                    activity.isDrawOverlayManagerReady && activity.imageDrawOverlayManager.isDrawModeActive
+                },
+                onRefused = com.sza.fastmediasorter.ui.player.helpers.drawEditorRefusalHint(activity),
+            ),
+            keyBindingManager = activity.keyBindingManager,
+            textInputFocused = { activity.currentFocus?.onCheckIsTextEditor() == true },
+        )
+    }
+
     private fun initScreenLevelCoreCoordination() {
         activity.cloudAuthManager = BrowseCloudAuthManager(
             context = activity,
@@ -281,14 +299,7 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
                 lifecycleScope = activity.lifecycleScope
             )
 
-        activity.keyboardHandler = com.sza.fastmediasorter.ui.player.helpers.PlayerKeyboardHandler(
-            callback = com.sza.fastmediasorter.ui.player.callbacks.PlayerKeyboardCallbackImpl(
-                activity = activity,
-                viewModel = activity.viewModel
-            ),
-            keyBindingManager = activity.keyBindingManager,
-            textInputFocused = { activity.currentFocus?.onCheckIsTextEditor() == true },
-        )
+        initKeyboardHandler()
 
         activity.systemBarsManager = SystemBarsManager(activity = activity)
         activity.blackScreenOverlayManager = BlackScreenOverlayManager(
@@ -332,7 +343,6 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
         )
         activity.setupDrawOverlaySaveCallback()
         activity.setupDrawOverlayActionCallbacks()
-        activity.setupDrawOverlayInPlaceSaveCallback()
         activity.playerDrawingSaveHelper.setupDrawCropCallback()
         activity.setupEditModeCallbacks()
         activity.eventHandler = PlayerEventHandler(activity = activity)
@@ -398,6 +408,7 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
                     activity.mediaLoaderManager.reloadCurrentImage()
                     Toast.makeText(activity, activity.getString(R.string.msg_image_edit_completed), Toast.LENGTH_SHORT).show()
                 }
+                override fun onImageCopySaved(savedPath: String) = activity.onFileSavedInFolder(savedPath)
                 override fun onGifEditComplete() {
                     activity.viewModel.refreshCurrentFileInfo()
                     activity.mediaLoaderManager.reloadCurrentImage()
@@ -725,7 +736,7 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
         )
 
         activity.searchControlsManager = SearchControlsManager(
-            binding = activity.activityBinding,
+            safeViews = com.sza.fastmediasorter.ui.player.helpers.PlayerBindingSafeViews(activity.activityBinding),
             textViewerManagerProvider = { activity.textViewerManager },
             pdfViewerManagerProvider = { activity.pdfViewerManager },
             epubViewerManagerProvider = { activity.epubViewerManager },
@@ -897,12 +908,8 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
                 ftpClientLazy = activity.ftpClientLazy,
                 credentialsRepositoryLazy = activity.playerHostFactory.credentialsRepository,
                 unifiedCacheLazy = activity.unifiedCacheLazy,
-                cloudClients = mapOf(
-                    "googledrive" to activity.googleDriveClientLazy,
-                    "onedrive" to activity.oneDriveClientLazy,
-                    "dropbox" to activity.dropboxClientLazy
-            ),
-            playbackPositionRepository = activity.playerHostFactory.playbackPositionRepository,
+                downloadCloudFileToCacheLazy = activity.playerHostFactory.downloadCloudFileToCache,
+                playbackPositionRepository = activity.playerHostFactory.playbackPositionRepository,
             // S0213 Pillar A: cooldown gate at playVideo entry - short-circuits decoder-error replays.
             decoderFailureTracker = activity.recentDecoderFailureTracker,
             // S0391: source-availability gate for the Favorites mixed-source playback path.

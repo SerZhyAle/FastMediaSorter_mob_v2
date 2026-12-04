@@ -26,6 +26,8 @@ object BroadcastEndpointCodec {
 
     private const val SEAL = "seal"
     private const val BOX = "box"
+    private const val URL = "url"
+    private const val TRANSPORT = "transport"
     private val SECRET_MEMBERS = listOf("key", "pin")
 
     private val gson = Gson()
@@ -102,6 +104,7 @@ object BroadcastEndpointCodec {
     private fun read(stored: String?, box: BroadcastSecretBox?): List<BroadcastEndpointDto>? {
         val tree = parseArray(stored) ?: return null
         openSeals(tree, box)
+        inferTransports(tree)
         val decoded: List<BroadcastEndpointDto?>? = try {
             gson.fromJson(tree, endpointListType)
         } catch (e: JsonParseException) {
@@ -110,7 +113,7 @@ object BroadcastEndpointCodec {
             null
         }
         // Gson fills a missing non-null member with null despite the Kotlin type; such an entry is unusable.
-        return decoded?.filterNotNull()?.filter { !it.url.isNullOrBlank() }?.mapNotNull(::withTransport)
+        return decoded?.filterNotNull()?.filter { !it.url.isNullOrBlank() && it.transport != null }
             ?.takeIf { it.isNotEmpty() }
     }
 
@@ -162,13 +165,19 @@ object BroadcastEndpointCodec {
 
     // LIVE-BROADCAST item W: an absent `transport` is read from the url's scheme, `rtsp` or `http` only. Any other
     // scheme, or a `seal`, may be a relay or a tunnel, which is never played as clear bytes, so the entry is skipped.
-    @Suppress("SENSELESS_COMPARISON")
-    private fun withTransport(endpoint: BroadcastEndpointDto): BroadcastEndpointDto? {
-        if (endpoint.transport != null) return endpoint
-        val scheme = endpoint.url.substringBefore("://", missingDelimiterValue = "").lowercase()
-        val transport = SCHEME_TRANSPORTS[scheme]?.takeIf { endpoint.seal == null }
-        return transport?.let { endpoint.copy(transport = it) }
+    // Written into the tree before Gson reads it: copy() on the DTO re-checks every non-null member, and an endpoint
+    // that also leaves out `mode` then threw out of decode.
+    private fun inferTransports(endpoints: JsonArray) {
+        endpoints.filterIsInstance<JsonObject>()
+            .filter { !it.holds(TRANSPORT) && !it.holds(SEAL) }
+            .forEach { endpoint ->
+                val url = endpoint.get(URL)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+                val scheme = url.substringBefore("://", missingDelimiterValue = "").lowercase()
+                SCHEME_TRANSPORTS[scheme]?.let { endpoint.addProperty(TRANSPORT, it) }
+            }
     }
+
+    private fun JsonObject.holds(name: String): Boolean = get(name)?.isJsonNull == false
 
     private val SCHEME_TRANSPORTS = mapOf("rtsp" to "RTSP", "http" to "HTTP")
 }

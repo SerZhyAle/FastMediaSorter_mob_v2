@@ -100,6 +100,26 @@
     Above 1, the serial suites run on one additional lane in parallel with the pool, so the peak is
     Workers + 1 child processes. 1 keeps the sequential in-order run.
 
+.PARAMETER Tier
+    Pin the active tier for the neighbour skip: Fast skips suites declaring '# Tier: release',
+    Release runs everything. Absent, the shared gate-tier resolution decides ($env:FMS_TIER, then
+    the agent-shell rule, then Release) - the same resolution post-change.ps1 and a.ps1 use, so
+    this runner cannot disagree with its callers about the tier. A test pins it because a hermetic
+    case must not depend on the tier of the shell the suite was launched from.
+
+    TIER-AWARE NEIGHBOUR SELECTION (S4958). CLAUDE.md Rule 37 caps a between-releases check at 5 s,
+    but the sibling-directory rule pulls a whole aggregate beside a busy directory: closing one
+    scripts/quality script ran scripts/quality.tests - 146.2 s, 27 child checks. A suite that knows
+    it is above the line declares `# Tier: release` in its own header - the same 40-line window the
+    subject and the serial lane are read from, so nothing can fall out of sync - and a fast-tier
+    NEIGHBOUR run (with -ChangedFiles; the tier is -Tier, else $env:FMS_TIER, else the agent-shell
+    rule of scripts/quality/lib/gate-tier.ps1) reports such suites as SKIPPED and runs the rest. A
+    full sweep (no -ChangedFiles) never skips: only the release sweep is a release action. -ListOnly
+    stays tier-blind in its listing, because assert-suite-tracked.ps1 takes the DISCOVERY set from
+    it and a suite unknown to git must be refused whatever its tier; it prints one summary line
+    naming the declared suites. Skipped suites are never recorded in a pass cache and never drop an
+    entry: the release sweep decides them fresh.
+
 .PARAMETER Gate
     Fail-closed on an incomplete environment: exit 2 when a suite could not verify. Without it the
     same condition is reported and the run exits 0.
@@ -152,6 +172,8 @@ param(
     [string]$CampaignId,
     [ValidateRange(1, 16)]
     [int]$Workers = 1,
+    [ValidateSet('Fast', 'Release')]
+    [string]$Tier,
     [switch]$Help
 )
 
@@ -173,6 +195,20 @@ $scanRoot = if ($Root) {
 }
 else {
     Join-Path $repoRoot 'scripts'
+}
+
+# S4958: tier awareness comes from the shared gate-tier library, the same resolution the closure
+# facade and a.ps1 use, so a runner and its callers cannot disagree about the active tier. A
+# checkout without the library keeps every suite running - the skip may cost time, its absence
+# must never lose a verdict (the fail-safe contract of gate-tier.ps1, inverted here on purpose:
+# for the neighbour skip, "not knowing the tier" means Release, and Release runs everything).
+$gateTierLib = Join-Path $PSScriptRoot 'lib/gate-tier.ps1'
+if (Test-Path -LiteralPath $gateTierLib) { . $gateTierLib }
+$activeTier = if (Get-Command Resolve-ActiveTier -ErrorAction SilentlyContinue) {
+    Resolve-ActiveTier -Requested $Tier
+}
+else {
+    if ($Tier) { $Tier } else { 'Release' }
 }
 
 # A suite that runs the closure facade would re-enter this runner through the facade's own gate.
@@ -215,6 +251,15 @@ function Test-DeclaredSerial([string]$SuitePath) {
     # says so where its other contract lines are, with no registry to fall out of sync.
     $head = Get-Content -LiteralPath $SuitePath -TotalCount 40 -ErrorAction SilentlyContinue
     return [bool](@($head | Where-Object { $_ -match '^\s*#\s*Parallel:\s*serial\s*$' }).Count -gt 0)
+}
+
+function Test-DeclaredReleaseTier([string]$SuitePath) {
+    # Same 40-line header as the subject and the serial lane: a suite above CLAUDE.md Rule 37's
+    # 5 s line says so where its other contract lines are, so a fast-tier neighbour run can leave
+    # it for the release sweep (S4958). The declaration lives INSIDE the suite it describes, the
+    # S2122 argument against a registry - an aggregate that knows its own weight declares it.
+    $head = Get-Content -LiteralPath $SuitePath -TotalCount 40 -ErrorAction SilentlyContinue
+    return [bool](@($head | Where-Object { $_ -match '^\s*#\s*Tier:\s*release\s*$' }).Count -gt 0)
 }
 
 function Get-SuiteDescriptor([string]$SuitePath) {
@@ -261,6 +306,7 @@ function Get-SuiteDescriptor([string]$SuitePath) {
         Subjects     = @($existing)
         Resolved     = ($existing.Count -gt 0)
         Serial       = (Test-DeclaredSerial $SuitePath)
+        ReleaseTier  = (Test-DeclaredReleaseTier $SuitePath)
     }
 }
 
@@ -308,6 +354,10 @@ if ($ListOnly) {
     }
     $serialCount = @($selected | Where-Object { $_.Serial }).Count
     Write-Host "run-script-suites: $serialCount of $($selected.Count) selected suite(s) declare '# Parallel: serial'." -ForegroundColor Cyan
+    # S4958: the listing stays tier-blind - every subject-selected suite is named - but a reader of
+    # this list is told which of them a fast-tier neighbour run would leave for the release sweep.
+    $releaseTierCount = @($selected | Where-Object { $_.ReleaseTier }).Count
+    Write-Host "run-script-suites: $releaseTierCount of $($selected.Count) selected suite(s) declare '# Tier: release' - a fast-tier neighbour run leaves them for the release sweep." -ForegroundColor Cyan
     if ($Json) {
         # -AsArray: a one-suite selection would otherwise serialise as a bare object, and the
         # consumer's `@(ConvertFrom-Json)` would then iterate the object's properties.
@@ -330,9 +380,33 @@ if ($ListOnly) {
     exit 0
 }
 
+# S4958: the tier skip lives in RUN mode only. -ListOnly above already exited with the full
+# discovery selection; what runs below is what the active tier pays for. Between releases
+# (CLAUDE.md Rule 37) a neighbour run is the fast tier, and a suite that declared
+# '# Tier: release' - quality.tests measured at 146.2 s during the S4953 close - must not start
+# from a one-script -ChangedFiles set with no warning. The skip is reported, never silent, and
+# touches no pass cache: the release sweep decides these suites fresh.
+$tierSkipped = @()
+if ($normalizedChanged.Count -gt 0 -and $activeTier -eq 'Fast') {
+    $tierSkipped = @($selected | Where-Object { $_.ReleaseTier })
+    if ($tierSkipped.Count -gt 0) {
+        foreach ($descriptor in $tierSkipped) {
+            Write-Host ("  {0,-14} {1,6}s  {2}" -f 'SKIPPED', 0.0, $descriptor.Rel) -ForegroundColor DarkGray
+            Write-Host ("                        declared '# Tier: release' - the fast tier leaves it for the release sweep") -ForegroundColor DarkGray
+        }
+        Write-Host ("run-script-suites: {0} suite(s) skipped - declared '# Tier: release' under the fast tier; they run at the release sweep." -f $tierSkipped.Count) -ForegroundColor Cyan
+        $selected = @($selected | Where-Object { -not $_.ReleaseTier })
+    }
+}
+
 if ($selected.Count -eq 0) {
     if (-not $Quiet) {
-        Write-Host 'run-script-suites: PASS - no suite has a subject in the changed set.' -ForegroundColor Green
+        if ($tierSkipped.Count -gt 0) {
+            Write-Host 'run-script-suites: PASS - every selected suite declared ''# Tier: release''; the fast tier left them for the release sweep.' -ForegroundColor Green
+        }
+        else {
+            Write-Host 'run-script-suites: PASS - no suite has a subject in the changed set.' -ForegroundColor Green
+        }
     }
     exit 0
 }

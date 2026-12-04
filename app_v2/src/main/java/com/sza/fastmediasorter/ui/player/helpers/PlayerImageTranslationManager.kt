@@ -112,7 +112,8 @@ class PlayerImageTranslationManager(
                 if (useLensStyle) {
                     val lensHelper = GoogleLensTranslationHelper(
                         binding.translationLensOverlay,
-                        activity.translationManager
+                        activity.translationManager,
+                        TranslationManager.languageCodeToMLKit(settings.effectiveOcrLanguage())
                     )
                     lensHelper.translateBitmap(
                         bitmap = bitmap,
@@ -140,8 +141,8 @@ class PlayerImageTranslationManager(
                             tintTranslateButtons(active = false)
                             safeViews.btnTranslationFontDecrease?.visibility = View.GONE
                             safeViews.btnTranslationFontIncrease?.visibility = View.GONE
-                            // The rule 10 refusal already told the user why and what to change.
-                            if (!activity.translationManager.lastBlocksRefusedForLanguage) {
+                            // A refusal, missing engine or missing pack already told the user why and what to change.
+                            if (!activity.translationManager.recognition.lastFailureExplained) {
                                 activity.showError(activity.getString(R.string.translation_no_text_found))
                             }
                         },
@@ -156,7 +157,8 @@ class PlayerImageTranslationManager(
                     val result = activity.translationManager.recognizeAndTranslate(
                         bitmap = bitmap,
                         sourceLang = sourceLang,
-                        targetLang = targetLang
+                        targetLang = targetLang,
+                        ocrLang = TranslationManager.languageCodeToMLKit(settings.effectiveOcrLanguage())
                     )
                     withContext(Dispatchers.Main) {
                         activity.loadingIndicatorCoordinator.hide(LoadingSource.TRANSLATION)
@@ -172,7 +174,9 @@ class PlayerImageTranslationManager(
                             tintTranslateButtons(active = false)
                             safeViews.btnTranslationFontDecrease?.visibility = View.GONE
                             safeViews.btnTranslationFontIncrease?.visibility = View.GONE
-                            activity.showError(activity.getString(R.string.translation_no_text_found))
+                            if (!activity.translationManager.recognition.lastFailureExplained) {
+                                activity.showError(activity.getString(R.string.translation_no_text_found))
+                            }
                         }
                     }
                 }

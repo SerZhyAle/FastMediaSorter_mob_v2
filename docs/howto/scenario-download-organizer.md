@@ -3,9 +3,11 @@ layout: doc
 title: "Download Organizer (Quick Sort) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-download-organizer.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 🧹 Download Organizer - Sort Files with One Tap
+<a id="-download-organizer---sort-files-with-one-tap"></a>
+
+# Download Organizer - Sort Files with One Tap
 
 > **Level:** Beginner &bull; **Flavor:** Any (Standard, Lite, Photos, Legacy, VR, noLegal)
 

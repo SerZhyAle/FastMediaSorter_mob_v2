@@ -93,6 +93,7 @@ class GeneralSettingsResetHelper(
     private fun resetGeneralSection() {
         fragment.lifecycleScope.launch {
             try {
+                viewModel.importSettingsUseCase.savePreviousSettings()
                 viewModel.resetGeneralSection()
                 Toast.makeText(fragment.requireContext(), R.string.reset_general_section_success, Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
@@ -100,7 +101,7 @@ class GeneralSettingsResetHelper(
                 Timber.e(e, "Failed to reset general section")
                 Toast.makeText(
                     fragment.requireContext(),
-                    fragment.getString(R.string.reset_general_section_failed),
+                    fragment.getString(settingsRestoreMessage(e) ?: R.string.reset_general_section_failed),
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -110,8 +111,13 @@ class GeneralSettingsResetHelper(
     private fun resetSettingsToDefaults() {
         fragment.lifecycleScope.launch {
             try {
-                profileViewModel.resetSettingsToProfileDefaults()
-                Toast.makeText(fragment.requireContext(), R.string.reset_settings_success, Toast.LENGTH_LONG).show()
+                val failure = profileViewModel.resetSettingsToProfileDefaults().await()
+                val message = if (failure == null) {
+                    R.string.reset_settings_success
+                } else {
+                    settingsRestoreMessage(failure) ?: R.string.settings_reset_settings_failed
+                }
+                Toast.makeText(fragment.requireContext(), message, Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
                 Timber.e(e, "Failed to reset settings")

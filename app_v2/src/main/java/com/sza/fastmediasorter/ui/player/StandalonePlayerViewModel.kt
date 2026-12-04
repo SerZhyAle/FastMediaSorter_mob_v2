@@ -89,6 +89,9 @@ class StandalonePlayerViewModel @Inject constructor(
     private var slideshowIntervalMillis = ViewerKeyStepMath.SLIDESHOW_FLOOR_MS
     private var slideshowRandom = false
 
+    /** True while the host holds the shown file, as the draw editor does: paging and slideshow wait. */
+    private var pagingHeld = false
+
     /** Media types the active host accepts; set by the activity before [loadFromUri]. */
     private var hostSupportedTypes: Set<MediaType> = emptySet()
 
@@ -332,9 +335,15 @@ class StandalonePlayerViewModel @Inject constructor(
     }
 
     private inline fun applyPaging(move: (StandaloneFolderPagingManager) -> MediaFile?) {
-        val manager = pagingManager ?: return
+        val manager = pagingManager?.takeUnless { pagingHeld } ?: return
         val file = move(manager) ?: return
         publishCurrentFile(file)
+    }
+
+    /** Holding also stops a running slideshow; releasing does not restart it. */
+    fun setPagingHeld(held: Boolean) {
+        pagingHeld = held
+        if (held) stopSlideshow()
     }
 
     /** Swap the displayed file to a folder neighbour; the host re-renders off the state change. */
@@ -362,8 +371,7 @@ class StandalonePlayerViewModel @Inject constructor(
     }
 
     private fun startSlideshow(random: Boolean = false, readConfiguredInterval: Boolean = true) {
-        val manager = pagingManager ?: return
-        if (!manager.isPagingAvailable) return
+        val manager = pagingManager?.takeIf { it.isPagingAvailable && !pagingHeld } ?: return
         slideshowJob?.cancel()
         slideshowRandom = random
         slideshowJob = viewModelScope.launch {

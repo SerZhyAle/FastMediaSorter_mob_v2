@@ -1,0 +1,2 @@
+# S4923 rule J (CHECK-VERDICT 2.13): runner wrappers that read or print no skip count.
+# Shrink-only: read the counter and print skipped=, then delete its line. Paydown ticket: S4934.

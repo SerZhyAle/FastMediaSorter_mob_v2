@@ -1,16 +1,58 @@
 ---
 layout: doc
 title: "Что нового в Fast Media Sorter & Organizer"
+description: "Список изменений Fast Media Sorter & Organizer: что добавила или исправила каждая версия, от новых к старым, со ссылкой на полную историю продукта."
 permalink: /docs/WHATS_NEW-ru.html
 ---
 
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.12.04 01:32</sub>
 
 <a id="что-нового-в-fastmediasorter-v2"></a>
 
 # Что нового в Fast Media Sorter & Organizer
 
-**Текущий релиз: 2.61.1250.223** (ноябрь 2026)
+**Текущий релиз: 2.61.2040.130** (декабрь 2026)
+
+> Изменения с версии 2.61.1250.223
+
+---
+
+## Что нового
+
+- **Единая резервная копия** - настройки и источники в одном файле, безопасное восстановление. <!-- af: sources-storage.unified-settings-backup-including-sources, settings-navigation.unified-settings-backup-and-restore-to-local-file, settings-navigation.safe-settings-restore, settings-navigation.cross-product-settings-backup-envelope-sza-settings-backup -->
+- **PIN для источников** - значки замка, сохраняется при восстановлении и импорте. <!-- af: media-browsing.resource-access-pin-protection, media-browsing.resource-pin-lock-mark, media-browsing.pin-protection-kept-through-restore-and-import -->
+- **Поиск в PDF** - подсветка по всему документу, экспорт выбранных страниц. <!-- af: documents.pdf-find-highlight-across-document, documents.pdf-find-on-untranslated-pages-and-selected-page -->
+- **Просмотр текста** - поиск по всему файлу, выбор кодировки, понятный отказ бинарным. <!-- af: text-editor.whole-file-text-search, text-editor.encoding-detection-and-picker, text-editor.binary-file-refusal -->
+- **Редактор рисунков** - повтор действий, вопрос о несохранённом, оригиналы не меняются. <!-- af: drawing-annotations.redo-unsaved-close-question-and-non-destructive-saves -->
+- **Лаунчер** - вид по категориям, понятные подписи, гаджеты в маленьких ячейках. <!-- af: launcher.all-apps-group-in-category-view, launcher.short-captions-for-long-route-names-on-the, launcher.short-captions-for-long-os-shortcut-and-action, launcher.gadgets-fit-small-cells-without-clipping -->
+- **Камера** - единый вход для фото и видео, сохранение туда, куда выбрано. <!-- af: quick-capture.unified-camera-entry-mode-switch, camera.quick-camera-honours-the-chosen-destination, camera.video-default-camera-folder -->
+- **Сетевое видео** - индикатор буферизации, настройка предзагрузки, предложение сохранить копию. <!-- af: video-player.buffering-progress-indicator-for-network-video, video-player.precache-size-scales-network-buffering, video-player.stream-offload-offer -->
+- **Диагностика** - поиск, экспорт со скрытием данных и проверка журналов перед отправкой. <!-- af: diagnostics.system-info-keyboard-search-and-save, diagnostics.system-information-masked-export-and-reveal-confirmation, diagnostics.log-send-review-and-ladder, diagnostics.redacted-logcat-and-log-viewer -->
+- **Сообщения о проблемах** - вложение журналов, повторная отправка неотправленного. <!-- af: network-cloud.attach-diagnostic-logs-in-the-ticket-composer, network-cloud.ticket-outbox-restore-and-resend -->
+- **Программы и инструменты** - сигнал SOS, зеркало, фонарик с клавиатуры, ярлыки на значке. <!-- af: programs-tools.sos-signal-starts-on-start-with-notices-and, mirror.unavailable_state_and_told_save_fallback, front_flashlight.keyboard_control, app-shortcuts.icon-recents-and-clipboard -->
+- **Разделённый экран** - приложение на телефоне работает в многооконном режиме. <!-- af: general.phone-split-screen-multi-window-support -->
+- **Справка и «О программе»** - значки элементов в справке, официальные ссылки. <!-- af: settings-navigation.control-icons-on-in-app-help-pages, general.about-page-with-author-and-official-links, general.about-page-names-companions -->
+- **Часы: кнопки циферблата** - все шесть зон настраиваются с телефона. <!-- af: wear.face-zones-app-config -->
+- **Часы: трансляция** - не прерывается при обрыве Wi-Fi с выключенным экраном. <!-- af: wear-os.broadcast-failover-in-background -->
+- **Циферблат: заряд** - процент при низком заряде и экономия энергии. <!-- af: wear-os.watch-face-low-battery-readout-and-power-saving -->
+- **Часы: язык** - единицы и стороны света на языке интерфейса. <!-- af: wear-os.watch-units-and-compass-points-follow-the-interface -->
+
+## Что исправлено
+
+- Снимки больше не перезаписывают существующие файлы. <!-- af: camera.captures-never-overwrite-a-destination-file -->
+- Прерванные копирование и перемещение не оставляют обрезанных файлов. <!-- af: file-operations.interrupted-local-copy-leaves-no-truncated-file, file-operations.interrupted-local-move-leaves-no-truncated-file, file-operations.leftover-temp-copies-in-a-document-tree-are -->
+- Сетевые файлы остаются в кэше после выхода из папки. <!-- af: network-cloud.unified-network-file-cache -->
+- Рабочий стол быстрее открывается при холодном запуске. <!-- af: launcher.start-window-opens-without-building-the-main-window -->
+- Скачанные по ссылке потоки играют как одно цельное видео. <!-- af: streams.stream-link-download-assembles-one-playable-mp4 -->
+- Изменение одного источника не затрагивает другие сохранённые входы. <!-- af: network-cloud.editing-one-resource-keeps-shared-saved-logins-intact -->
+- Редактирование фото сохраняет метаданные снимка. <!-- af: image-gif-viewer.photo-edits-keep-metadata -->
+- Удаление в плеере учитывает безопасный режим. <!-- af: file-operations.player-delete-confirmation-follows-safe-mode -->
+- Голосовые заметки и снимки уходят в доступную для записи папку. <!-- af: file-operations.voice-recording-falls-back-folder-by-folder, file-operations.quick-voice-note-falls-back-to-download, camera.camera-capture-falls-back-to-download, camera.capture-falls-back-from-a-refusing-chosen-folder -->
+- Кнопки не заезжают под системные панели и индикаторы. <!-- af: setup-onboarding.onboarding-buttons-clear-of-system-bars, image-gif-viewer.overlay-status-bar-clearance-in-fullscreen-viewer, programs-tools.mirror-status-bar-insets-and-help-icon-contrast, main-screen.recording-indicator-never-covers-main-screen-buttons -->
+
+---
+
+## Предыдущий релиз: 2.61.1250.223 (ноябрь 2026)
 
 > Изменения с версии 2.61.1121.756
 
@@ -1289,7 +1331,7 @@ permalink: /docs/WHATS_NEW-ru.html
 ## Что нового
 
 - **Создание текстовых заметок в Обзоре** - запись заметок для локальных ресурсов, SMB, SFTP, FTP или облака с панелью сохранения на 5 действий (S0189).
-- **Центральный аккаунт Google** - единый основной аккаунт через Credential Manager для работы с Диском и будущих интеграций Google (S0200).
+- **Центральный аккаунт Google** - единый основной аккаунт, выбранный через Credential Manager, выполняет вход в Google Диск.
 - **Универсальный маршрутизатор ввода** - D-pad, автомобильный руль, Bluetooth-гарнитура и аппаратные клавиши сопоставлены с семантическими действиями (S0230).
 - **Просмотрщик изображений и GIF для VR** - иконка 3D/VR на панели инструментов открывает изображения в иммерсивном режиме с автоопределением стереоформата (S0238, только VR).
 - **Распространение через IzzyOnDroid** - подготовлены метаданные fastlane, конвейер журнала изменений и значок в README для публикации в каталоге (S0215).

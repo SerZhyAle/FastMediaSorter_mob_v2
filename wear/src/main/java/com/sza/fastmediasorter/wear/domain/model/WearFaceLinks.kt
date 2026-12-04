@@ -12,6 +12,9 @@ object WearFaceLinks {
 
     const val MARKET_URL = "market://details?id=$PACKAGE_ID"
 
+    /** The same listing as a web address, for the About line the watch shows as text. */
+    const val WEB_URL = "https://play.google.com/store/apps/details?id=$PACKAGE_ID"
+
     // The face's own minSdk. Below it Play shows the page as incompatible, so the row is not offered.
     private const val FACE_MIN_SDK = 36
 

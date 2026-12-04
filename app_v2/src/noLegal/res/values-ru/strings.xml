@@ -20,7 +20,7 @@
     <string name="nolegal_diag_section_permissions">Специальные разрешения</string>
     <string name="nolegal_diag_section_installer">Установщик и подпись</string>
     <string name="nolegal_diag_section_runtimes">Встроенные среды</string>
-    <string name="nolegal_diag_section_mounts">Монтирования и хранилище</string>
+    <string name="nolegal_diag_section_mounts">Разделы и тома</string>
     <string name="nolegal_diag_section_network">Сетевая диагностика</string>
     <string name="nolegal_diag_section_process">Ресурсы процесса</string>
 </resources>

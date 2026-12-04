@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.launcher.menu
 
+import com.sza.fastmediasorter.domain.model.launcher.AppCategoryColor
 import com.sza.fastmediasorter.domain.model.launcher.InstalledApp
 import com.sza.fastmediasorter.domain.model.launcher.LauncherAllAppsPreviewGeometry
 
@@ -12,7 +13,10 @@ data class LauncherAppGroupSection(
     val isSingleApp: Boolean = false,
     // Category groups retain their own tile and reorder behavior.
     val isCategory: Boolean = false,
-    val isReorderTarget: Boolean = false,
+    // S4976: the group background of a category; null draws the neutral tile ("Unknown", letter groups).
+    val color: AppCategoryColor? = null,
+    // S5150: drawn as a full-width header, which is what keeps it on its own row under "Unknown".
+    val isAllApps: Boolean = false,
 )
 
 /** Keeps the launcher-specific alphabetical presentation beside the All Apps screen. */

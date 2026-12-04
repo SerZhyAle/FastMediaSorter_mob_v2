@@ -85,4 +85,5 @@
     <string name="widget_front_flashlight_description">Verwandelt den Bildschirm mit einem Fingertipp in eine Lampe</string>
     <string name="widget_stopwatch_label">Stoppuhr</string>
     <string name="widget_stopwatch_description">Eine Messung vom Startbildschirm aus starten und stoppen</string>
+    <string name="source_pin_locked">Durch eine PIN geschützt</string>
 </resources>

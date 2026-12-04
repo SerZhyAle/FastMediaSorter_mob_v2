@@ -13,7 +13,7 @@ import timber.log.Timber
  * - Wire legacy 2-zone and 3-zone click listeners (permanently hidden views, preserved for
  *   backward compatibility - actual navigation is handled by TouchZoneGestureManager)
  * - Show context-aware hint overlays (9-zone grid, 3-zone text, media-bottom-reserved)
- * - Dismiss overlays on first tap
+ * - Dismiss overlays on first tap, or without a tap once a photo slideshow starts
  *
  * The view-based overlays (touchZonesOverlay, touchZones3Overlay) are always hidden.
  * All real touch zone detection uses TouchZoneGestureManager gesture callbacks.
@@ -51,6 +51,19 @@ class PlayerTouchZoneSetupManager(
      * - MEDIA_BOTTOM_RESERVED: text overlay describing reserved bottom area
      * Dismissed on first tap.
      */
+    /**
+     * Take down whatever hint is up without the tap that normally dismisses it. Runs once a photo
+     * slideshow starts, whichever way it was started: the pictures must not sit under a hint that
+     * waits for a tap. The always-on grid is left alone: [PlayerUiStateCoordinator.syncTouchZonesOverlay]
+     * re-derives it on the same pass.
+     */
+    fun dismissHintOverlay() {
+        safeViews.firstRunHintOverlay.setOnClickListener(null)
+        safeViews.firstRunHintOverlay.isVisible = false
+        safeViews.audioTouchZonesOverlay.setOnClickListener(null)
+        safeViews.audioTouchZonesOverlay.isVisible = false
+    }
+
     fun showHintOverlay(type: TouchZoneHintType) {
         Timber.d("PlayerTouchZoneSetupManager: showHintOverlay($type)")
         when (type) {

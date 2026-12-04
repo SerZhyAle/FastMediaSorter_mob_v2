@@ -3,11 +3,13 @@ layout: doc
 title: "পিসিতে শিডিউল করা ক্যামেরা ব্যাকআপ - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-camera-backup-bn.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="bn" dir="ltr" markdown="1">
 
-# 📷 পিসিতে শিডিউল করা ক্যামেরা ব্যাকআপ
+<a id="-পিসিতে-শিডিউল-করা-ক্যামেরা-ব্যাকআপ"></a>
+
+# পিসিতে শিডিউল করা ক্যামেরা ব্যাকআপ
 
 > **স্তর:** শিক্ষানবিস &bull; **সময়:** ~১৫ মিনিট সেটআপ &bull; **ফ্লেভার:** Standard, Photos, Legacy, VR, noLegal (নেটওয়ার্ক সোর্স প্রয়োজন - Lite-এ কোনোটাই নেই)
 

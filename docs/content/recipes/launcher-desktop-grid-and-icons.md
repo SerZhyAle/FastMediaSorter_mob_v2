@@ -111,7 +111,7 @@ steps:
       shot_id: launcher.desktop-gadget-picker
       device_profile: phone
       screen_state: launcher-gadget-picker
-      alt: The Choose a gadget list opened from Add an item, showing Clock, Weather, Search, Translator and the media windows
+      alt: The Choose a gadget list opened from Add an item, showing Translator and the media windows
       caption: "Choose a gadget."
       title: "Screenshot: Gadget picker"
       desc: The add-item picker switched to Gadget, list of gadgets visible.

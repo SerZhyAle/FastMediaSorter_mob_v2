@@ -5,25 +5,29 @@ import android.content.Context
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import com.google.gson.GsonBuilder
+import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.core.di.IoDispatcher
+import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.domain.repository.RawSettingsRepository
+import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
 
 /**
- * S0406: exports the unified backup payload to a JSON file in Downloads.
- * Same structure as the Google Drive backup - both build the payload via
- * [BuildBackupPayloadUseCase]. Replaces the legacy hand-rolled XML export.
+ * Exports settings to Downloads as the cross-product `sza-settings-backup` 1.0 UTF-8 JSON envelope
+ * (SETTINGS-BACKUP 0.2, F141) with allowlisted `extensions.fms-a` and zero secrets.
  */
 class ExportSettingsUseCase @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val buildBackupPayloadUseCase: BuildBackupPayloadUseCase,
+    private val settingsRepository: SettingsRepository,
+    private val rawSettingsRepository: RawSettingsRepository,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
     companion object {
@@ -33,8 +37,16 @@ class ExportSettingsUseCase @Inject constructor(
 
     suspend operator fun invoke(): Result<String> {
         return try {
-            val payload = buildBackupPayloadUseCase()
-            val json = GsonBuilder().setPrettyPrinting().create().toJson(payload)
+            val settings = settingsRepository.getSettings().first()
+            val language = LocaleHelper.getLanguage(context)
+            val ownExt = rawSettingsRepository.exportAll()
+                .filter { SharedSettingsKeyRegistry.isAllowedInFmsAExtension(it.key) }
+            val json = SharedSettingsBackupCodec.encode(
+                settings = settings,
+                language = language,
+                ownExtensionPreferences = ownExt,
+                appVersionName = BuildConfig.VERSION_NAME
+            )
             // The caller is a fragment's lifecycleScope: the delete, insert, copy and IS_PENDING commit
             // below are binder and disk work that must not run on its frame.
             val exportPath = withContext(ioDispatcher) { writeToDownloads(json, EXPORT_FILE_NAME) }
@@ -44,6 +56,32 @@ class ExportSettingsUseCase @Inject constructor(
             e.rethrowIfCancellation()
             Timber.e(e, "Failed to export settings")
             Result.failure(e)
+        }
+    }
+
+    /**
+     * True when Downloads already holds the export file. A failed check answers true: the caller then asks before
+     * replacing, so an unreadable collection can never lead to a silent delete.
+     */
+    suspend fun backupExists(): Boolean = withContext(ioDispatcher) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                context.contentResolver.query(
+                    collection,
+                    arrayOf(MediaStore.Downloads._ID),
+                    "${MediaStore.Downloads.DISPLAY_NAME} = ?",
+                    arrayOf(EXPORT_FILE_NAME),
+                    null,
+                )?.use { cursor -> cursor.count > 0 } ?: true
+            } else {
+                val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                File(downloadsDir, EXPORT_FILE_NAME).exists()
+            }
+        } catch (e: Exception) {
+            e.rethrowIfCancellation()
+            Timber.w(e, "Existing settings backup check failed; the caller asks before replacing")
+            true
         }
     }
 

@@ -21,4 +21,23 @@ class WearPortalLinksTest {
         assertEquals(english, WearPortalLinks.watchExchangeUrl(""))
         assertNotEquals(english, WearPortalLinks.watchExchangeUrl("RU"))
     }
+
+    @Test
+    fun `a Play install links the companion store listings`() {
+        assertTrue(WearPortalLinks.phoneAppAboutUrl(fromPlay = true).endsWith("?id=com.sza.fastmediasorter"))
+        assertEquals(WearFaceLinks.WEB_URL, WearPortalLinks.watchFaceAboutUrl(fromPlay = true, language = "ru"))
+    }
+
+    @Test
+    fun `any other install links the companion own pages`() {
+        assertEquals(WearPortalLinks.PRODUCT_SITE_URL, WearPortalLinks.phoneAppAboutUrl(fromPlay = false))
+        assertTrue(
+            WearPortalLinks.watchFaceAboutUrl(fromPlay = false, language = "uk")
+                .endsWith("/docs/wear/index-uk.html#watch-face")
+        )
+        assertTrue(
+            WearPortalLinks.watchFaceAboutUrl(fromPlay = false, language = "de")
+                .endsWith("/docs/wear/#watch-face")
+        )
+    }
 }

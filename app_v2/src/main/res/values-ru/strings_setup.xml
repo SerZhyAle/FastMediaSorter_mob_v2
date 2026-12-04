@@ -274,4 +274,5 @@
     <string name="sysinfo_field_audio_sample_rate">Частота дискретизации / буфер</string>
     <string name="sysinfo_field_bench_cpu_single">CPU (один поток)</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU (многопоточный)</string>
+    <string name="welcome_skip">Пропустить</string>
 </resources>

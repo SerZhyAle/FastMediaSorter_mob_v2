@@ -5,6 +5,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.RectF
 import android.net.Uri
+import android.os.Environment
 import android.text.Editable
 import android.text.TextWatcher
 import android.widget.EditText
@@ -16,12 +17,16 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry
+import com.sza.fastmediasorter.domain.files.FileNameConflictResolver
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.usecase.MergeDrawOverlayUseCase
 import com.sza.fastmediasorter.ui.player.PlayerActivity
+import com.sza.fastmediasorter.util.ContentUriOverwriter
+import com.sza.fastmediasorter.util.InPlaceFileReplacer
 import com.sza.fastmediasorter.util.deleteFilesConfirmText
 import com.sza.fastmediasorter.util.deleteGoesToTrash
+import com.sza.fastmediasorter.util.image.ImageMetadataReader
 import com.sza.fastmediasorter.util.queryIntentActivitiesCompat
 import com.sza.fastmediasorter.util.showBoundTo
 import kotlinx.coroutines.Dispatchers
@@ -29,7 +34,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
-import java.io.FileOutputStream
 
 enum class DrawSaveMode { SAVE, SAVE_AND_CLOSE, SAVE_AND_SHARE }
 
@@ -41,6 +45,11 @@ class PlayerDrawingSaveHelper(
     private val activity: PlayerActivity,
     private val mergeDrawOverlayUseCase: MergeDrawOverlayUseCase,
 ) {
+
+    private companion object {
+        const val TEMP_TAG = "draw"
+        const val URI_BACKUP_DIR = "draw_backup"
+    }
 
     private val saveDrawingUseCase by lazy {
         com.sza.fastmediasorter.domain.usecase.SaveDrawingUseCase(
@@ -88,6 +97,11 @@ class PlayerDrawingSaveHelper(
                 override fun onDeleteRequested() {
                     confirmAndDeleteCurrentFile()
                 }
+
+                override fun discardDeletesFile(): Boolean =
+                    activity.viewModel.state.value.currentFile?.let { lookupStagedDrawing(it) } != null
+
+                override fun isSessionFileShown(): Boolean = isStillOnSessionFile()
             }
     }
 
@@ -107,10 +121,9 @@ class PlayerDrawingSaveHelper(
             Toast.makeText(activity, R.string.msg_no_file_to_delete, Toast.LENGTH_SHORT).show()
             return
         }
+        if (!isStillOnSessionFile()) return
         if (activity.isFinishing || activity.isDestroyed) return
         val toTrash = deleteGoesToTrash(activity.viewModel.settings.value.useTrash, listOf(currentFile.path))
-        Timber.d("S4770: drawing helper delete confirm shown")
-        Timber.d("S4771: drawing helper delete confirm toTrash=$toTrash")
         MaterialAlertDialogBuilder(activity, R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive)
             .setTitle(R.string.confirm_delete_title)
             .setMessage(activity.resources.deleteFilesConfirmText(1, toTrash))
@@ -147,12 +160,13 @@ class PlayerDrawingSaveHelper(
             return
         }
 
+        val target = targetForName(chosenName, currentFile.name)
         activity.lifecycleScope.launch {
-            val bytes = buildMergedDrawingBytes(overlayBitmap, currentFile) ?: return@launch
+            val bytes = buildMergedDrawingBytes(overlayBitmap, target.format, isNewDrawing = true) ?: return@launch
             val oldPath = currentFile.path
             val result = saveDrawingUseCase(
                 currentLocalFile = File(oldPath),
-                intendedName = chosenName,
+                intendedName = target.fileName,
                 imageBytes = bytes,
                 keepEditableCopy = mode != DrawSaveMode.SAVE_AND_CLOSE,
             )
@@ -170,9 +184,9 @@ class PlayerDrawingSaveHelper(
                     ?.takeIf { it != oldPath }
                     ?.let { newPath ->
                         activity.viewModel.updateRenamedFilePath(oldPath, newPath)
+                        // The session follows only its own file's new path, never whatever is shown now.
+                        syncDrawOverlayCurrentFile()
                     }
-
-                syncDrawOverlayCurrentFile()
 
                 if (outcome.remoteFailureMessage != null) {
                     Toast.makeText(activity, R.string.draw_save_remote_failed, Toast.LENGTH_LONG).show()
@@ -198,8 +212,15 @@ class PlayerDrawingSaveHelper(
         overlayBitmap: Bitmap,
         currentFile: MediaFile,
     ) {
+        val format = DrawImageFormat.of(currentFile.name)
+        if (format == null) {
+            // Overwriting would put PNG bytes under a name that says otherwise.
+            Toast.makeText(activity, R.string.draw_save_format_not_writable, Toast.LENGTH_LONG).show()
+            imageDrawOverlayManager.promptSaveAs { name -> saveDrawingAs(overlayBitmap, name, mode) }
+            return
+        }
         activity.lifecycleScope.launch {
-            val bytes = buildMergedDrawingBytes(overlayBitmap, currentFile) ?: return@launch
+            val bytes = buildMergedDrawingBytes(overlayBitmap, format) ?: return@launch
             val writeOk = writeDrawingBytesInPlace(currentFile.path, bytes)
 
             withContext(Dispatchers.Main) {
@@ -210,7 +231,6 @@ class PlayerDrawingSaveHelper(
 
                 activity.setResult(Activity.RESULT_OK)
                 imageDrawOverlayManager.markCurrentStateSaved()
-                syncDrawOverlayCurrentFile()
                 Toast.makeText(activity, R.string.draw_save_ok_toast, Toast.LENGTH_SHORT).show()
 
                 if (mode == DrawSaveMode.SAVE_AND_SHARE) {
@@ -229,10 +249,11 @@ class PlayerDrawingSaveHelper(
             return
         }
 
+        val target = DrawImageFormat.targetFor(currentFile.name)
         activity.lifecycleScope.launch {
-            val bytes = buildMergedDrawingBytes(overlayBitmap, currentFile) ?: return@launch
+            val bytes = buildMergedDrawingBytes(overlayBitmap, target.format) ?: return@launch
             withContext(Dispatchers.Main) {
-                shareDrawingBytes(bytes, currentFile.name)
+                shareDrawingBytes(bytes, target.fileName)
             }
         }
     }
@@ -295,20 +316,54 @@ class PlayerDrawingSaveHelper(
                 overlay?.recycle()
             }
             withContext(Dispatchers.Main) {
-                val previousBase = baseBitmap
-                activity.activityBinding.photoView.setImageBitmap(cropped)
-                activity.viewModel.currentDisplayedBitmap = cropped
-                imageDrawOverlayManager.beginCropUndo {
-                    activity.activityBinding.photoView.setImageBitmap(previousBase)
-                    activity.viewModel.currentDisplayedBitmap = previousBase
-                }
+                showWorkingImage(cropped)
+                imageDrawOverlayManager.beginCropUndo(
+                    restoreBase = { showWorkingImage(baseBitmap) },
+                    reapplyBase = { showWorkingImage(cropped) },
+                )
             }
         }
     }
 
+    private fun showWorkingImage(bitmap: Bitmap) {
+        activity.activityBinding.photoView.setImageBitmap(bitmap)
+        activity.viewModel.currentDisplayedBitmap = bitmap
+    }
+
+    // A name typed without an extension takes the source's one, as SaveDrawingUseCase would.
+    private fun targetForName(name: String, sourceName: String): DrawImageFormat.Target {
+        val sourceExtension = sourceName.substringAfterLast('.', "").ifBlank { DrawImageFormat.PNG.extension }
+        return DrawImageFormat.targetFor(ImageEditorFileNamer.ensureExtension(name, sourceExtension))
+    }
+
+    /**
+     * True while the player still shows the file the draw session holds. A session opened before the
+     * file list loaded holds nothing yet, so the first file asked about becomes its file.
+     */
+    private fun isStillOnSessionFile(): Boolean {
+        val shownPath = activity.viewModel.state.value.currentFile?.also {
+            if (imageDrawOverlayManager.currentFile == null) imageDrawOverlayManager.currentFile = it
+        }?.path
+        val sessionPath = imageDrawOverlayManager.currentFile?.path
+        val unchanged = shownPath != null && shownPath == sessionPath
+        if (!unchanged) {
+            Timber.w("draw session file changed: session=%s shown=%s", sessionPath, shownPath)
+            Toast.makeText(activity, R.string.draw_save_file_changed, Toast.LENGTH_LONG).show()
+        }
+        return unchanged
+    }
+
+    // Every save, save-as and share composes through here, so none of them can put strokes on another file.
     private suspend fun buildMergedDrawingBytes(
         overlayBitmap: Bitmap,
-        currentFile: MediaFile,
+        format: DrawImageFormat,
+        isNewDrawing: Boolean = false,
+    ): ByteArray? = if (isStillOnSessionFile()) mergeOntoDisplayedImage(overlayBitmap, format, isNewDrawing) else null
+
+    private suspend fun mergeOntoDisplayedImage(
+        overlayBitmap: Bitmap,
+        format: DrawImageFormat,
+        isNewDrawing: Boolean,
     ): ByteArray? {
         val baseBitmap = activity.viewModel.currentDisplayedBitmap ?: run {
             withContext(Dispatchers.Main) {
@@ -317,12 +372,6 @@ class PlayerDrawingSaveHelper(
             return null
         }
 
-        val ext = currentFile.name.substringAfterLast('.', "").lowercase()
-        val outputFormat = if (ext == "jpg" || ext == "jpeg") {
-            Bitmap.CompressFormat.JPEG
-        } else {
-            Bitmap.CompressFormat.PNG
-        }
         // S0679: PhotoView.getDisplayRect() returns null before the first layout / with no drawable set;
         // cropOverlayToImage dereferences imageRect, so fall back to the full overlay bounds (no crop).
         val displayRect = activity.activityBinding.photoView.displayRect
@@ -335,7 +384,18 @@ class PlayerDrawingSaveHelper(
                 targetH = baseBitmap.height,
             )
         }
-        val mergeResult = mergeDrawOverlayUseCase.execute(baseBitmap, croppedOverlay, outputFormat)
+        val sourcePath = activity.viewModel.state.value.currentFile?.path.orEmpty()
+        val metadata = withContext(activity.ioDispatcher) {
+            val donor = ImageMetadataReader.read(activity, sourcePath)
+            // CAPTURE-OUTPUT rule 16: a new drawing saved as a PNG dates itself in tIME.
+            if (isNewDrawing) donor.withPngTimeFromExif() else donor
+        }
+        val mergeResult = mergeDrawOverlayUseCase.execute(
+            baseBitmap = baseBitmap,
+            overlayBitmap = croppedOverlay,
+            outputFormat = format.compressFormat,
+            metadata = metadata,
+        )
         return mergeResult.getOrElse { error ->
             Timber.e(error, "draw overlay merge failed")
             withContext(Dispatchers.Main) {
@@ -350,14 +410,13 @@ class PlayerDrawingSaveHelper(
             try {
                 when {
                     path.startsWith("content://") -> {
-                        val uri = Uri.parse(path)
-                        val stream = activity.contentResolver.openOutputStream(uri, "wt") ?: return@withContext false
-                        stream.use { it.write(bytes) }
+                        val backupDir = File(activity.filesDir, URI_BACKUP_DIR)
+                        ContentUriOverwriter.overwrite(activity.contentResolver, Uri.parse(path), bytes, backupDir)
                         true
                     }
 
                     path.startsWith("/") -> {
-                        FileOutputStream(File(path)).use { it.write(bytes) }
+                        writeDrawingFile(File(path), bytes)
                         true
                     }
 
@@ -367,6 +426,13 @@ class PlayerDrawingSaveHelper(
                 e.errorUnlessCancellation("draw in-place write failed for $path")
                 false
             }
+        }
+    }
+
+    private fun writeDrawingFile(target: File, bytes: ByteArray) {
+        InPlaceFileReplacer.replace(target, TEMP_TAG) { out ->
+            out.write(bytes)
+            true
         }
     }
 
@@ -440,7 +506,10 @@ class PlayerDrawingSaveHelper(
 
     private fun hasImageShareTargets(): Boolean {
         val intent = Intent(Intent.ACTION_SEND).apply { type = "image/*" }
-        return activity.packageManager.queryIntentActivitiesCompat(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
+        return activity.packageManager.queryIntentActivitiesCompat(
+            intent,
+            android.content.pm.PackageManager.MATCH_DEFAULT_ONLY
+        )
             .isNotEmpty()
     }
 
@@ -451,11 +520,11 @@ class PlayerDrawingSaveHelper(
      * directly; multiple open the bottom sheet.
      */
     private suspend fun shareDrawingBytes(bytes: ByteArray, fileName: String) {
+        val target = DrawImageFormat.targetFor(fileName.ifBlank { "drawing" })
         val shareFile = runCatching {
             withContext(Dispatchers.IO) {
                 val shareDir = File(activity.cacheDir, "draw_share").apply { mkdirs() }
-                val normalizedName = ImageEditorFileNamer.ensureExtension(fileName)
-                File(shareDir, normalizedName.ifBlank { "drawing.jpg" }).apply {
+                File(shareDir, target.fileName).apply {
                     writeBytes(bytes)
                 }
             }
@@ -470,205 +539,84 @@ class PlayerDrawingSaveHelper(
             Toast.makeText(activity, R.string.error_share_failed, Toast.LENGTH_SHORT).show()
             return
         }
-        val mime = mimeForFileName(shareFile.name)
         val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", shareFile)
         val content = com.sza.fastmediasorter.core.share.ShareableContent(
             uris = listOf(uri),
-            mime = mime,
+            mime = target.format.mimeType,
             mediaType = MediaType.IMAGE,
             displayName = shareFile.name,
         )
         activity.sendToMenuManager.show(activity, content, settings)
     }
 
-    private fun mimeForFileName(fileName: String): String {
-        val ext = fileName.substringAfterLast('.', "jpg").lowercase()
-        return if (ext == "jpg" || ext == "jpeg") "image/jpeg" else "image/png"
-    }
-
-    /**
-     * S0192 Phase 06 - in-place overwrite callback for the `[Save]` button.
-     *
-     * Pipeline: merge overlay onto base bitmap -> if resource is local + writable,
-     * overwrite `currentFile.path`; otherwise silently fall through to the
-     * legacy "save as new" pipeline (ADR-4 - no error shown to user).
-     */
-    fun setupDrawOverlayInPlaceSaveCallback() {
-        imageDrawOverlayManager.inPlaceSaveCallback =
-            object : ImageDrawOverlayManager.DrawOverlayInPlaceSaveCallback {
-                override fun onInPlaceSaveRequested(overlayBitmap: Bitmap) {
-                    val baseBitmap = activity.viewModel.currentDisplayedBitmap ?: run {
-                        Toast.makeText(activity, R.string.draw_save_failed_toast, Toast.LENGTH_SHORT).show()
-                        return
-                    }
-                    val currentFile = activity.viewModel.state.value.currentFile ?: run {
-                        Toast.makeText(activity, R.string.draw_save_failed_toast, Toast.LENGTH_SHORT).show()
-                        return
-                    }
-                    val ext = currentFile.name.substringAfterLast('.', "").lowercase()
-                    val outputFormat = if (ext == "jpg" || ext == "jpeg") {
-                        Bitmap.CompressFormat.JPEG
-                    } else {
-                        Bitmap.CompressFormat.PNG
-                    }
-
-                    // "Save" always attempts in-place overwrite of currentFile.
-                    // No filename dialog under any circumstances - the prompt-based
-                    // "Save as.." flow is a separate command (draw_overflow_save_new).
-                    // If the write fails (read-only resource, cloud/SMB write denied,
-                    // permission revoked), we surface a single failure toast and stay
-                    // in draw mode so the user can decide what to do next.
-                    val displayRect = activity.activityBinding.photoView.displayRect
-
-                    activity.lifecycleScope.launch {
-                        val croppedOverlay = withContext(activity.ioDispatcher) {
-                            cropOverlayToImage(overlayBitmap, displayRect, baseBitmap.width, baseBitmap.height)
-                        }
-                        val mergeResult = mergeDrawOverlayUseCase.execute(baseBitmap, croppedOverlay, outputFormat)
-                        val bytes = mergeResult.getOrElse { e ->
-                            Timber.e(e, "Draw overlay merge failed (in-place save)")
-                            withContext(Dispatchers.Main) {
-                                Toast.makeText(activity, R.string.draw_save_failed_toast, Toast.LENGTH_SHORT).show()
-                            }
-                            return@launch
-                        }
-
-                        val writeOk = withContext(Dispatchers.IO) {
-                            try {
-                                val path = currentFile.path
-                                if (path.startsWith("content://")) {
-                                    val uri = Uri.parse(path)
-                                    val stream = activity.contentResolver.openOutputStream(uri, "wt")
-                                        ?: return@withContext false
-                                    stream.use { it.write(bytes) }
-                                } else {
-                                    FileOutputStream(File(path)).use { it.write(bytes) }
-                                }
-                                true
-                            } catch (e: Throwable) {
-                                e.errorUnlessCancellation("Draw overlay in-place write failed for ${currentFile.path}")
-                                false
-                            }
-                        }
-
-                        withContext(Dispatchers.Main) {
-                            if (writeOk) {
-                                Toast.makeText(activity, R.string.draw_save_ok_toast, Toast.LENGTH_SHORT).show()
-                                imageDrawOverlayManager.exitDrawMode(save = false)
-                                // Notify the view model so any cached bitmap for currentFile is refreshed
-                                val refreshed = MediaFile(
-                                    path = currentFile.path,
-                                    name = currentFile.name,
-                                    type = currentFile.type,
-                                    size = bytes.size.toLong(),
-                                    createdDate = currentFile.createdDate
-                                )
-                                activity.viewModel.onFileCreatedInCurrentDirectory(refreshed)
-                            } else {
-                                Toast.makeText(activity, R.string.draw_save_failed_toast, Toast.LENGTH_SHORT).show()
-                            }
-                        }
-                    }
-                }
-            }
-    }
-
-    /**
-     * Wires the DrawOverlaySaveCallback to the merge + write + navigate pipeline.
-     * Called from PlayerManagerInitializer after bindToolbar().
-     */
+    /** Wires "Save as.." to [saveDrawingAs]. Called from PlayerManagerInitializer after bindToolbar(). */
     fun setupDrawOverlaySaveCallback() {
         imageDrawOverlayManager.saveCallback =
             object : ImageDrawOverlayManager.DrawOverlaySaveCallback {
                 override fun onSaveRequested(overlayBitmap: Bitmap, filename: String) {
-                    val baseBitmap = activity.viewModel.currentDisplayedBitmap ?: run {
-                        Toast.makeText(activity, R.string.draw_save_failed_toast, Toast.LENGTH_SHORT).show()
-                        return
-                    }
-                    val currentFile = activity.viewModel.state.value.currentFile ?: return
-                    val ext = currentFile.name.substringAfterLast('.', "").lowercase()
-                    val outputFormat = if (ext == "jpg" || ext == "jpeg") {
-                        Bitmap.CompressFormat.JPEG
-                    } else {
-                        Bitmap.CompressFormat.PNG
-                    }
-                    val isReadOnly = activity.viewModel.state.value.resource?.isReadOnly ?: false
-                    val isLocalFile = currentFile.path.startsWith("/")
-
-                    // Append extension when original file has none (e.g. /3DVR/ assets without ext)
-                    // or ends in a bare dot; fallback matches the encoding format (jpg/png).
-                    val effectiveFilename = ImageEditorFileNamer.ensureExtension(
-                        filename,
-                        if (outputFormat == Bitmap.CompressFormat.JPEG) "jpg" else "png",
-                    )
-
-                    // Read image rect on main thread - PhotoView shifts up when toolbar is visible;
-                    // crop must reflect actual image position at draw time, not full canvas size
-                    val displayRect = activity.activityBinding.photoView.displayRect
-
-                    activity.lifecycleScope.launch {
-                        // Crop overlay to image region and scale to base bitmap dimensions
-                        val croppedOverlay = withContext(activity.ioDispatcher) {
-                            cropOverlayToImage(overlayBitmap, displayRect, baseBitmap.width, baseBitmap.height)
-                        }
-                        val result = mergeDrawOverlayUseCase.execute(baseBitmap, croppedOverlay, outputFormat)
-                        result.onFailure { e ->
-                            Timber.e(e, "overlay merge failed")
-                            withContext(Dispatchers.Main) {
-                                Toast.makeText(activity, R.string.draw_overlay_save_failed, Toast.LENGTH_SHORT).show()
-                            }
-                            return@launch
-                        }
-                        val bytes = result.getOrNull() ?: return@launch
-
-                        // A denied scoped-storage write, a full disk or a missing parent throws here; uncaught,
-                        // it escapes lifecycleScope.launch and kills the process.
-                        val targetPath = try {
-                            withContext(Dispatchers.IO) {
-                                if (!isReadOnly && isLocalFile) {
-                                    val parentDir = File(currentFile.path).parentFile
-                                        ?: android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
-                                    val target = File(parentDir, effectiveFilename)
-                                    FileOutputStream(target).use { it.write(bytes) }
-                                    target.absolutePath
-                                } else {
-                                    val downloadsDir = android.os.Environment.getExternalStoragePublicDirectory(
-                                        android.os.Environment.DIRECTORY_DOWNLOADS
-                                    )
-                                    val target = File(downloadsDir, effectiveFilename)
-                                    FileOutputStream(target).use { it.write(bytes) }
-                                    target.absolutePath
-                                }
-                            }
-                        } catch (e: Throwable) {
-                            e.errorUnlessCancellation("draw overlay save-as write failed for %s", effectiveFilename)
-                            Toast.makeText(activity, R.string.draw_overlay_save_failed, Toast.LENGTH_SHORT).show()
-                            return@launch
-                        }
-
-                        withContext(Dispatchers.Main) {
-                            imageDrawOverlayManager.exitDrawMode(save = false)
-                            if (!isReadOnly && isLocalFile) {
-                                // Step 4.5: navigate to newly created file
-                                val newMediaFile = MediaFile(
-                                    path = targetPath,
-                                    name = effectiveFilename,
-                                    type = MediaType.IMAGE,
-                                    size = bytes.size.toLong(),
-                                    createdDate = System.currentTimeMillis()
-                                )
-                                activity.viewModel.onFileCreatedInCurrentDirectory(newMediaFile)
-                            } else {
-                                Toast.makeText(
-                                    activity,
-                                    activity.getString(R.string.draw_overlay_saved_to_downloads, targetPath),
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                        }
-                    }
+                    saveDrawingAs(overlayBitmap, filename, DrawSaveMode.SAVE)
                 }
             }
+    }
+
+    /**
+     * Merges and writes a NEW file under a free name beside the source (Downloads for a read-only or
+     * remote source), then leaves draw mode for it. [mode] carries the close or share intent that led here.
+     */
+    private fun saveDrawingAs(overlayBitmap: Bitmap, filename: String, mode: DrawSaveMode) {
+        val currentFile = activity.viewModel.state.value.currentFile ?: return
+        val target = targetForName(filename, currentFile.name)
+        val isReadOnly = activity.viewModel.state.value.resource?.isReadOnly ?: false
+        val besideSource = !isReadOnly && currentFile.path.startsWith("/")
+
+        activity.lifecycleScope.launch {
+            val bytes = buildMergedDrawingBytes(overlayBitmap, target.format) ?: return@launch
+            val sourcePath = currentFile.path.takeIf { besideSource }
+            val written = writeNewDrawing(sourcePath, target.fileName, bytes) ?: run {
+                Toast.makeText(activity, R.string.draw_overlay_save_failed, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            imageDrawOverlayManager.exitDrawMode(save = false)
+            announceNewDrawing(written, bytes.size, besideSource)
+            if (mode == DrawSaveMode.SAVE_AND_SHARE) shareDrawingBytes(bytes, written.name)
+            if (mode == DrawSaveMode.SAVE_AND_CLOSE) activity.finish()
+        }
+    }
+
+    private suspend fun writeNewDrawing(sourcePath: String?, fileName: String, bytes: ByteArray): File? =
+        withContext(Dispatchers.IO) {
+            // A denied scoped-storage write, a full disk or a missing parent throws here; uncaught,
+            // it escapes lifecycleScope.launch and kills the process.
+            try {
+                val directory = sourcePath?.let { File(it).parentFile }
+                    ?: Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                val freeName = FileNameConflictResolver.resolveLocal(directory, fileName).first
+                File(directory, freeName).also { writeDrawingFile(it, bytes) }
+            } catch (e: Throwable) {
+                e.errorUnlessCancellation("draw overlay save-as write failed for %s", fileName)
+                null
+            }
+        }
+
+    private fun announceNewDrawing(written: File, size: Int, besideSource: Boolean) {
+        if (besideSource) {
+            // Step 4.5: navigate to newly created file
+            activity.viewModel.onFileCreatedInCurrentDirectory(
+                MediaFile(
+                    path = written.absolutePath,
+                    name = written.name,
+                    type = MediaType.IMAGE,
+                    size = size.toLong(),
+                    createdDate = System.currentTimeMillis(),
+                ),
+            )
+        } else {
+            Toast.makeText(
+                activity,
+                activity.getString(R.string.draw_overlay_saved_to_downloads, written.absolutePath),
+                Toast.LENGTH_LONG,
+            ).show()
+        }
     }
 
     /**
@@ -690,7 +638,10 @@ class PlayerDrawingSaveHelper(
         val cropW = (right - left).coerceAtLeast(1)
         val cropH = (bottom - top).coerceAtLeast(1)
         val cropped = Bitmap.createBitmap(overlay, left, top, cropW, cropH)
-        return if (cropW == targetW && cropH == targetH) cropped
-        else Bitmap.createScaledBitmap(cropped, targetW, targetH, true)
+        return if (cropW == targetW && cropH == targetH) {
+            cropped
+        } else {
+            Bitmap.createScaledBitmap(cropped, targetW, targetH, true)
+        }
     }
 }

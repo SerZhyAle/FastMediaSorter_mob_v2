@@ -63,6 +63,7 @@ class DeliverableInventoryFilterTest {
             descriptors = descriptors,
             artworkManifest = mockk(relaxed = true),
             assetSize = mockk(relaxed = true),
+            translationModelStore = mockk(relaxed = true),
             appContext = appContext
         )
     }
@@ -100,7 +101,7 @@ class DeliverableInventoryFilterTest {
             ),
             items.moduleSets()
         )
-        assertEquals(setOf("rus", "ukr"), items.languageCodes())
+        assertEquals(OCR_LANGUAGE_CODES, items.languageCodes())
     }
 
     @Test
@@ -139,7 +140,7 @@ class DeliverableInventoryFilterTest {
         assertFalse(items.moduleSets().contains(DeliverableSet.TRANSLATION))
         // OCR engine + its languages still show.
         assertTrue(items.moduleSets().contains(DeliverableSet.OCR_ENGINES))
-        assertEquals(setOf("rus", "ukr"), items.languageCodes())
+        assertEquals(OCR_LANGUAGE_CODES, items.languageCodes())
     }
 
     @Test
@@ -194,5 +195,10 @@ class DeliverableInventoryFilterTest {
         ).getExtensions()
 
         assertEquals(setOf(DeliverableSet.AUDIO_VISUALIZATIONS), items.moduleSets())
+    }
+
+    private companion object {
+        // S5131 (OCR-OVERLAY 1.5 F112): one row per catalogue language, English, Bulgarian and Belarusian included.
+        val OCR_LANGUAGE_CODES = setOf("eng", "rus", "ukr", "bul", "bel")
     }
 }

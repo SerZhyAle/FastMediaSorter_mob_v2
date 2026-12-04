@@ -18,9 +18,12 @@
                             carrying tools:node="remove" is a removal, not a declaration, and is
                             ignored on both sides.
       rationale-keys        every perm_rationale_* key a row names resolves to a <string> in
-                            app_v2/src/main/res/values/strings.xml, and a row whose last cell
+                            app_v2/src/main/res/values/strings.xml, and every wear_onboarding_*_reason
+                            key in wear/src/main/res/values/strings.xml (S5081); a row whose last cell
                             ("Shown at request") starts with "yes" names at least one key (S4006).
-                            A row with no key is legal only where the user is never asked.
+                            A row with no key is legal only where the user is never asked, so a
+                            platform runtime permission (the list in the script, and every
+                            android.permission.health.*) whose last cell is not "yes" fails (S5081).
       telemetry-claim       no analytics, crash-reporting or advertising artifact appears in
                             gradle/libs.versions.toml or either module's build.gradle.kts while
                             the document claims none. The "no telemetry" claim is proven by what is
@@ -116,15 +119,35 @@ foreach ($manifest in Get-ChildItem -Path $manifestRoots -Recurse -Filter 'Andro
 # A row starts with a backticked permission name in its first cell; the rationale keys are the
 # backticked perm_rationale_* tokens of the same line.
 $rowPattern = '(?m)^\|\s*`([A-Za-z0-9_.]+\.permission\.[A-Za-z0-9_.]+|com\.oculus\.permission\.[A-Za-z0-9_]+)`\s*\|(.*)$'
+# The platform's runtime (dangerous) permissions, from the Android permission reference. A row for one
+# of them cannot claim the user is never asked: the request shows a system dialog (S5081).
+$runtimePermissionNames = @(
+    'ACCEPT_HANDOVER', 'ACCESS_BACKGROUND_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION',
+    'ACCESS_LOCAL_NETWORK', 'ACCESS_MEDIA_LOCATION', 'ACTIVITY_RECOGNITION', 'ADD_VOICEMAIL',
+    'ANSWER_PHONE_CALLS', 'BLUETOOTH_ADVERTISE', 'BLUETOOTH_CONNECT', 'BLUETOOTH_SCAN', 'BODY_SENSORS',
+    'BODY_SENSORS_BACKGROUND', 'CALL_PHONE', 'CAMERA', 'GET_ACCOUNTS', 'NEARBY_WIFI_DEVICES',
+    'POST_NOTIFICATIONS', 'PROCESS_OUTGOING_CALLS', 'RANGING', 'READ_CALENDAR', 'READ_CALL_LOG',
+    'READ_CONTACTS', 'READ_EXTERNAL_STORAGE', 'READ_MEDIA_AUDIO', 'READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO',
+    'READ_MEDIA_VISUAL_USER_SELECTED', 'READ_PHONE_NUMBERS', 'READ_PHONE_STATE', 'READ_SMS', 'RECEIVE_MMS',
+    'RECEIVE_SMS', 'RECEIVE_WAP_PUSH', 'RECORD_AUDIO', 'SEND_SMS', 'USE_SIP', 'UWB_RANGING',
+    'WRITE_CALENDAR', 'WRITE_CALL_LOG', 'WRITE_CONTACTS', 'WRITE_EXTERNAL_STORAGE'
+)
+$runtimePermissions = [System.Collections.Generic.HashSet[string]]::new(
+    [string[]]($runtimePermissionNames | ForEach-Object { "android.permission.$_" }))
+
 $inventory = @{}
 $askedWithoutKey = New-Object System.Collections.Generic.List[string]
+$runtimeClaimedSilent = New-Object System.Collections.Generic.List[string]
 foreach ($match in [regex]::Matches($docText, $rowPattern)) {
     $perm = $match.Groups[1].Value
-    $keys = [regex]::Matches($match.Groups[2].Value, '`(perm_rationale_[A-Za-z0-9_]+)`') |
+    $keys = [regex]::Matches($match.Groups[2].Value, '`(perm_rationale_[A-Za-z0-9_]+|wear_onboarding_[A-Za-z0-9_]+_reason)`') |
         ForEach-Object { $_.Groups[1].Value }
     $inventory[$perm] = @($keys)
     $cells = $match.Groups[2].Value.TrimEnd().TrimEnd('|').Split('|')
-    if ($cells[-1].Trim() -match '^yes\b' -and @($keys).Count -eq 0) { $askedWithoutKey.Add($perm) }
+    $shownAtRequest = $cells[-1].Trim() -match '^yes\b'
+    if ($shownAtRequest -and @($keys).Count -eq 0) { $askedWithoutKey.Add($perm) }
+    $isRuntime = $runtimePermissions.Contains($perm) -or $perm.StartsWith('android.permission.health.')
+    if ($isRuntime -and -not $shownAtRequest) { $runtimeClaimedSilent.Add($perm) }
 }
 
 if ($inventory.Count -eq 0) {
@@ -147,15 +170,25 @@ foreach ($perm in ($inventory.Keys | Sort-Object)) {
 
 # --- rationale keys resolve ---------------------------------------------------------------------
 $stringsText = Get-Content -LiteralPath $stringsPath -Raw
+$wearStringsRel = 'wear/src/main/res/values/strings.xml'
+$wearStringsPath = Join-Path $RepoRoot $wearStringsRel
+$wearStringsText = if (Test-Path -LiteralPath $wearStringsPath) { Get-Content -LiteralPath $wearStringsPath -Raw } else { '' }
 foreach ($perm in ($inventory.Keys | Sort-Object)) {
     foreach ($key in $inventory[$perm]) {
-        if ($stringsText -notmatch [regex]::Escape("name=`"$key`"")) {
+        if ($key.StartsWith('wear_onboarding_')) {
+            if ($wearStringsText -notmatch [regex]::Escape("name=`"$key`"")) {
+                $findings.Add("rationale-keys: $perm names the string $key, which does not exist in $wearStringsRel.")
+            }
+        } elseif ($stringsText -notmatch [regex]::Escape("name=`"$key`"")) {
             $findings.Add("rationale-keys: $perm names the string $key, which does not exist in app_v2/src/main/res/values/strings.xml.")
         }
     }
 }
 foreach ($perm in ($askedWithoutKey | Sort-Object)) {
-    $findings.Add("rationale-keys: $perm is shown at request and names no perm_rationale_* key - the user is asked with no in-app explanation.")
+    $findings.Add("rationale-keys: $perm is shown at request and names no perm_rationale_* or wear_onboarding_*_reason key - the user is asked with no in-app explanation.")
+}
+foreach ($perm in ($runtimeClaimedSilent | Sort-Object)) {
+    $findings.Add("rationale-keys: $perm is a runtime permission and its row says it is not shown at request - the user does see a system dialog; name its rationale key and write 'yes'.")
 }
 
 # --- the no-telemetry claim against the dependency set ------------------------------------------
@@ -296,7 +329,7 @@ if ($findings.Count -gt 0) {
 
 if (-not $Quiet) {
     Write-Host "  permission-coverage: $($declared.Count) declared permission(s), all present in the inventory."
-    Write-Host "  rationale-keys: every named perm_rationale_* string resolves, and every row shown at request names one."
+    Write-Host "  rationale-keys: every named rationale string resolves, every row shown at request names one, and no runtime permission claims it is never asked."
     Write-Host "  telemetry-claim: no analytics, crash-reporting or advertising artifact in the build inputs."
     Write-Host "  contacts-declaration: $contactsSummary."
     foreach ($check in $declarationChecks) { Write-Host "  $($check.Name): $($declarationSummaries[$check.Name])." }

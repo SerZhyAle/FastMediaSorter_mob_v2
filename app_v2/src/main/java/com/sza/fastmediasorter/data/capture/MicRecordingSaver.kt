@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.data.capture
 
 import com.sza.fastmediasorter.core.network.NetworkStateMonitor
+import com.sza.fastmediasorter.data.transfer.UnifiedFileOperationHandler
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.SaveFallbackReason
@@ -21,11 +22,15 @@ import javax.inject.Singleton
 
 /**
  * Single Activity-free backend for "save a finished microphone recording to its destination",
- * shared by the Browse mic flow and the home-screen Quick Audio Recorder widget (S0526). Mirrors
- * [CameraCaptureSaver]: resolves the configured mic destination, writes locally via the
- * collision-aware capture writer or uploads to a network resource, and applies the S0522 fallback to
- * the recordings folder (never losing the recording). The caller owns the recorder lifecycle, the
- * temp file, and any user notification - this class returns the outcome.
+ * shared by the Browse mic flow, the home-screen Quick Audio Recorder widget (S0526) and the
+ * main-menu quick voice note (S5194). Mirrors
+ * [CameraCaptureSaver]: resolves the configured mic destination, then writes locally via the
+ * collision-aware capture writer or uploads to a network resource.
+ *
+ * A destination that refuses the recording, by answering or by throwing, hands over to the recordings
+ * folder and the recordings folder to Download; the result names the folder the clip landed in
+ * (S0522, S5192, CAPTURE-OUTPUT rules 9 to 11). The caller owns the recorder lifecycle, the temp
+ * file, and any user notification - this class returns the outcome.
  */
 @Singleton
 class MicRecordingSaver @Inject constructor(
@@ -34,11 +39,14 @@ class MicRecordingSaver @Inject constructor(
     private val localCaptureDestinationWriter: LocalCaptureDestinationWriter,
     private val networkStateMonitor: NetworkStateMonitor,
     private val statsSink: StatsSink,
+    private val fileOperationHandler: UnifiedFileOperationHandler,
 ) {
 
     /**
-     * Outcome of a save. [fallbackReason] is non-null only when a network destination could not be
-     * written and the recording was redirected to [folderLabel]; the caller turns it into a notice.
+     * Outcome of a save. [fallbackReason] and [folderLabel] are non-null only when the recording was
+     * redirected into the folder [folderLabel]; the caller turns them into a notice naming
+     * [resourceName], which then is the destination that was missed: the configured resource (null
+     * when it no longer exists), else the browsed one, else the recordings folder.
      * [savedName] is the name the file really got, which differs from the requested one when the
      * destination already held a file of that name.
      */
@@ -52,9 +60,13 @@ class MicRecordingSaver @Inject constructor(
     )
 
     /**
+     * A usable configured `micRecordingDestinationResourceId` wins; otherwise the browsed resource
+     * when usable; otherwise the public default folders.
+     *
      * @param browsedResource the resource currently browsed (Browse flow), or null (widget) so only
      *   the configured destination is considered.
      * @param upload invoked only for a network/cloud target; returns true on a successful transfer.
+     *   Its `name` is free in the target folder and may differ from [name] by the ordinal.
      */
     suspend fun save(
         tempFile: File,
@@ -62,68 +74,151 @@ class MicRecordingSaver @Inject constructor(
         browsedResource: MediaResource?,
         upload: suspend (tempFile: File, name: String, resource: MediaResource) -> Boolean,
     ): Result {
-        val targetResource = resolveMicSaveResource(browsedResource)
-        var saved: Saved? = null
-        var fellBackUnavailable = false
-        val defaultDir = CaptureDestinationPolicy.resolveMicDestination(null)
-        try {
-            when {
-                targetResource == null -> saved = writeLocal(tempFile, defaultDir, name)
-                targetResource.type == ResourceType.LOCAL ->
-                    saved = localCaptureDestinationWriter.writeCapture(tempFile, targetResource.path, name)
-                        .getOrNull()
-                        ?.let { Saved(it.location, it.displayName) }
-                else -> {
-                    if (networkStateMonitor.canReach(targetResource.type) && upload(tempFile, name, targetResource)) {
-                        saved = Saved(targetResource.path.trimEnd('/') + '/' + name, name)
-                    }
-                    if (saved == null) {
-                        // Unreachable transport or failed upload - redirect locally so the clip survives.
-                        fellBackUnavailable = true
-                        saved = writeLocal(tempFile, defaultDir, name)
-                    }
-                }
-            }
+        val configuredId = settingsRepository.getSettings().first()
+            .micRecordingDestinationResourceId
+            ?.toLongOrNull()
+        val configured = configuredId?.let { resourceRepository.getResourceById(it) }
+        val chosen = configured?.takeIf { CaptureDestinationPolicy.isUsableTarget(it) }
+        val target = chosen ?: browsedResource?.takeIf { CaptureDestinationPolicy.isUsableTarget(it) }
+        val result = saveRescuingCancellation(tempFile, name, target?.name) {
+            writeToTarget(tempFile, name, target, upload)
+        }
+        val choiceMissed = configuredId != null && chosen == null
+        return if (choiceMissed) result.reportingMissedChoice(configured?.name, target) else result
+    }
+
+    /**
+     * A configured destination that could not even be tried makes every successful save a redirect
+     * (CAPTURE-OUTPUT rule 11), also when the stand-in took the clip at the first attempt.
+     *
+     * @param missedName null when the configured resource no longer exists.
+     * @param standIn the browsed resource tried instead, or null when the default folders were.
+     */
+    private fun Result.reportingMissedChoice(missedName: String?, standIn: MediaResource?): Result {
+        if (!success) return this
+        val firstStop = standIn?.name ?: CaptureDestinationPolicy.defaultRecordingsDirectory().name
+        return copy(
+            fallbackReason = fallbackReason ?: SaveFallbackReason.ResourceUnavailable,
+            resourceName = missedName,
+            folderLabel = folderLabel ?: firstStop,
+        )
+    }
+
+    /**
+     * S0523 quick voice note: that entry never targets a resource, so neither the configured mic
+     * destination nor a browsed one is read and the walk starts at the recordings folder. The caller
+     * contract is the one of [save].
+     */
+    suspend fun saveToDefaultFolders(tempFile: File, name: String): Result =
+        saveRescuingCancellation(tempFile, name, targetName = null) { writeToDefaultFolders(tempFile, name) }
+
+    /** @param targetName the chosen resource, or null when the walk starts at the recordings folder. */
+    private suspend fun saveRescuingCancellation(
+        tempFile: File,
+        name: String,
+        targetName: String?,
+        write: suspend () -> Saved?,
+    ): Result {
+        val saved = try {
+            write()
         } catch (e: CancellationException) {
             // S3916: the host scope died mid-save (the network strategies swallow it, the local
             // write's withContext throws it). The temp file may be the only copy, so write it to the
-            // default folder before propagating; the callers never reach their delete on this path.
-            val rescued = saved ?: withContext(NonCancellable) { writeLocal(tempFile, defaultDir, name) }
+            // default folders before propagating; the callers never reach their delete on this path.
+            val rescued = withContext(NonCancellable) { writeToDefaultFolders(tempFile, name) }
             Timber.w("MicRecordingSaver: save cancelled name=%s rescuedTo=%s", name, rescued?.path)
             throw e
-        } catch (e: Exception) {
-            Timber.e(e, "MicRecordingSaver: save failed name=$name")
         }
-        val success = saved != null
-        if (success) statsSink.record(StatsEvent.Capture(CaptureKind.VOICE))
+        if (saved != null) statsSink.record(StatsEvent.Capture(CaptureKind.VOICE))
+        val missedDefaultFolder = CaptureDestinationPolicy.defaultRecordingsDirectory().name
+            .takeIf { saved?.fallbackReason != null }
         return Result(
-            success = success,
+            success = saved != null,
             savedPath = saved?.path,
-            fallbackReason = if (success && fellBackUnavailable) SaveFallbackReason.ResourceUnavailable else null,
-            resourceName = targetResource?.name,
-            folderLabel = if (fellBackUnavailable) defaultDir.name else null,
+            fallbackReason = saved?.fallbackReason,
+            resourceName = targetName ?: missedDefaultFolder,
+            folderLabel = saved?.folderLabel,
             savedName = saved?.name,
         )
     }
 
-    private data class Saved(val path: String, val name: String)
+    /** Where the clip landed; [fallbackReason] and [folderLabel] are set together, for a redirect. */
+    private data class Saved(
+        val path: String,
+        val name: String,
+        val fallbackReason: SaveFallbackReason? = null,
+        val folderLabel: String? = null,
+    )
+
+    /** The chosen destination first, then the default folders; null when nothing took the clip. */
+    private suspend fun writeToTarget(
+        tempFile: File,
+        name: String,
+        target: MediaResource?,
+        upload: suspend (tempFile: File, name: String, resource: MediaResource) -> Boolean,
+    ): Saved? = when {
+        target == null -> writeToDefaultFolders(tempFile, name)
+        target.type == ResourceType.LOCAL ->
+            writeFolder(tempFile, target.path, name)?.let { Saved(it.location, it.displayName) }
+                ?: writeToDefaultFolders(tempFile, name, SaveFallbackReason.ResourceWriteFailed)
+        // Unreachable transport or failed upload - redirect locally so the clip survives.
+        else -> uploadUnderFreeName(tempFile, name, target, upload)
+            ?: writeToDefaultFolders(tempFile, name, SaveFallbackReason.ResourceUnavailable)
+    }
 
     /**
-     * Pick the destination: a usable configured `micRecordingDestinationResourceId` wins; otherwise
-     * the browsed resource when usable; otherwise null, routing to the public default folder.
+     * CAPTURE-OUTPUT rules 5 and 6: the upload runs under a name the destination folder does not hold.
+     * Null when nothing was sent; a folder that cannot be asked has refused the recording.
      */
-    private suspend fun resolveMicSaveResource(browsedResource: MediaResource?): MediaResource? {
-        val configuredId = settingsRepository.getSettings().first()
-            .micRecordingDestinationResourceId
-            ?.toLongOrNull()
-        if (configuredId != null) {
-            val configured = resourceRepository.getResourceById(configuredId)
-            if (CaptureDestinationPolicy.isUsableTarget(configured)) return configured
-        }
-        return if (browsedResource != null && CaptureDestinationPolicy.isUsableTarget(browsedResource)) {
-            browsedResource
-        } else {
-            null
+    private suspend fun uploadUnderFreeName(
+        tempFile: File,
+        name: String,
+        target: MediaResource,
+        upload: suspend (tempFile: File, name: String, resource: MediaResource) -> Boolean,
+    ): Saved? {
+        if (!networkStateMonitor.canReach(target.type)) return null
+        return fileOperationHandler.findFreeName(target.path, name).getOrNull()
+            ?.takeIf { isUploaded(tempFile, it, target, upload) }
+            ?.let { Saved(target.path.trimEnd('/') + '/' + it, it) }
+    }
+
+    /** A transfer backend that throws has refused the recording as much as one that answers false. */
+    // Each backend raises its own exception types, and none of them may end the walk.
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun isUploaded(
+        tempFile: File,
+        name: String,
+        target: MediaResource,
+        upload: suspend (tempFile: File, name: String, resource: MediaResource) -> Boolean,
+    ): Boolean = try {
+        upload(tempFile, name, target)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.e(e, "MicRecordingSaver: upload threw for %s", name)
+        false
+    }
+
+    /**
+     * The recordings folder, then Download, its only fallback (CAPTURE-OUTPUT rule 9).
+     *
+     * @param redirect why these folders were not the first choice; null when they were.
+     */
+    private suspend fun writeToDefaultFolders(
+        tempFile: File,
+        name: String,
+        redirect: SaveFallbackReason? = null,
+    ): Saved? {
+        val recordings = CaptureDestinationPolicy.defaultRecordingsDirectory()
+        val inRecordings = writeToDevice(tempFile, recordings, name)
+        return when {
+            inRecordings == null ->
+                writeToDevice(tempFile, CaptureDestinationPolicy.downloadsDirectory(), name)?.copy(
+                    fallbackReason = redirect ?: SaveFallbackReason.ResourceWriteFailed,
+                    folderLabel = CaptureDestinationPolicy.DOWNLOADS_FOLDER_LABEL,
+                )
+            redirect != null -> inRecordings.copy(fallbackReason = redirect, folderLabel = recordings.name)
+            else -> inRecordings
         }
     }
 
@@ -132,9 +227,25 @@ class MicRecordingSaver @Inject constructor(
      * collection is published correctly on API 29+ scoped storage. The returned path is the absolute
      * file path under the name the writer chose.
      */
-    private suspend fun writeLocal(tempFile: File, dir: File, name: String): Saved? =
-        localCaptureDestinationWriter.writeCapture(tempFile, dir.absolutePath, name)
-            .onFailure { e -> Timber.e(e, "MicRecordingSaver: write failed for %s in %s", name, dir) }
-            .getOrNull()
+    private suspend fun writeToDevice(tempFile: File, dir: File, name: String): Saved? =
+        writeFolder(tempFile, dir.absolutePath, name)
             ?.let { Saved(File(dir, it.displayName).absolutePath, it.displayName) }
+
+    /** One on-device folder's write; null means this folder said no and the next one must be tried. */
+    // The media store and a document provider also refuse by throwing, each with its own types.
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun writeFolder(
+        tempFile: File,
+        folder: String,
+        name: String,
+    ): LocalCaptureDestinationWriter.Saved? = try {
+        localCaptureDestinationWriter.writeCapture(tempFile, folder, name)
+            .onFailure { e -> Timber.e(e, "MicRecordingSaver: write failed for %s in %s", name, folder) }
+            .getOrNull()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.e(e, "MicRecordingSaver: write threw for %s in %s", name, folder)
+        null
+    }
 }

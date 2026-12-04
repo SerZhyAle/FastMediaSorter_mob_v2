@@ -78,7 +78,6 @@ class StreamHealthProbeManager(
                     // it is not written and the sweep ends - a stored OK must survive the device's own outage.
                     if (!RecordStreamPlayOutcomeUseCase.isProbeResultWritable(ok, hasNetwork())) {
                         Timber.i("Stream health probe: transport lost - sweep ended, failure not written")
-                        Timber.d("S4617: sweep ended, transport lost, failure not written")
                         break
                     }
                     onStatus(source.id, ok)

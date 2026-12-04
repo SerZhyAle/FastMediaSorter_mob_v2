@@ -29,6 +29,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.UnifiedFileCache
 import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
 import com.sza.fastmediasorter.core.debug.StrictModeHelper
+import com.sza.fastmediasorter.core.util.HeifSupportUtils
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.data.cloud.CloudFileOperationHandler
 import com.sza.fastmediasorter.data.cloud.DropboxClient
@@ -49,6 +50,7 @@ import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.stats.StatsSink
 import com.sza.fastmediasorter.ui.player.PlaybackControlPreferences
 import com.sza.fastmediasorter.ui.player.VideoColorProcessor
+import com.sza.fastmediasorter.ui.player.buildEncodingPickerDialogBuilder
 import com.sza.fastmediasorter.util.showBoundToHost
 import dagger.Lazy
 import dagger.hilt.EntryPoint
@@ -507,6 +509,16 @@ class StandaloneViewManager(
     // ── Image ───────────────────────────────────────────────────────────────
 
     private fun showImage(mediaFile: MediaFile, onImageReady: (() -> Unit)? = null) {
+        // The name, not the path: an incoming content:// URI usually carries no extension.
+        val extension = mediaFile.name.substringAfterLast('.', "").lowercase()
+        val unsupportedMessage = HeifSupportUtils.unsupportedFormatMessage(activity, extension)
+        if (unsupportedMessage != null) {
+            // No new request replaces the previous file's load here, so cancel it before it can bind.
+            Glide.with(safeViews.photoView).clear(safeViews.photoView)
+            Timber.w("StandaloneViewManager: ${extension.uppercase()} not supported on this device")
+            showToastError(unsupportedMessage)
+            return
+        }
         // photoView lives inside photoDualSurfaceContainer - both must be visible
         // Container is nullable (config-variant view, absent in some layouts)
         safeViews.photoDualSurfaceContainerOrNull?.let { it.isVisible = true }
@@ -743,7 +755,6 @@ class StandaloneViewManager(
     fun increaseEpubFontSize()    { _epubViewerManager?.increaseFontSize() }
     fun showEpubReaderSettings()  { _epubViewerManager?.showReaderSettingsDialog() }
     fun showEpubCrossSearch()     { _epubViewerManager?.showCrossChapterSearch() }
-    fun exitEpubFullscreen()      { _epubViewerManager?.exitFullscreenMode() }
     fun toggleEpubTranslation()   { _epubViewerManager?.toggleTranslation() }
     fun togglePdfTranslation()    { _pdfViewerManager?.toggleTranslation() }
 
@@ -952,8 +963,6 @@ class StandaloneViewManager(
             callback = object : EpubViewerManager.EpubViewerCallback {
                 override fun showError(message: String) = showToastError(message)
                 override fun displayTranslatedText(text: String) = showTranslatedTextDialog(text)
-                override fun onEnterFullscreenMode() { onDocumentEnterFullscreen?.invoke() }
-                override fun onExitFullscreenMode() { onDocumentExitFullscreen?.invoke() }
             },
             playbackPositionRepository = playbackPositionRepository,
             translationManager = translationManager
@@ -972,7 +981,9 @@ class StandaloneViewManager(
                 override fun showTranslationSettingsDialog() { /* not exposed in standalone */ }
                 override fun exitFullscreenMode() { /* not exposed in standalone */ }
                 override fun setTouchZonesEnabled(enabled: Boolean) { /* not exposed in standalone */ }
-                override fun showEncodingDialog() { /* not exposed in standalone */ }
+                override fun showEncodingDialog() {
+                    buildEncodingPickerDialogBuilder(activity, textViewerManager).showBoundToHost(activity)
+                }
                 override fun launchEditorCalculator(initialInput: String) { /* Standalone text viewing is read-only */ }
                 override fun launchSelectionCalculator(initialInput: String) {
                     openCalculatorForSelection(activity, initialInput)

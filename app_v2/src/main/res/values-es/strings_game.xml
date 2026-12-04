@@ -25,7 +25,6 @@
     <string name="game_move_up">Subir</string>
     <string name="game_new_game">Nuevo juego</string>
     <string name="game_next_level">Siguiente nivel</string>
-    <string name="game_reset">Reiniciar</string>
     <string name="game_restart_level">Nivel de reinicio</string>
     <string name="game_score">Puntuación: %1$d</string>
     <string name="game_settings_help_message">Permite jugar a un puzle local por turnos. El juego permanece apagado hasta que lo actives.</string>

@@ -35,22 +35,28 @@ class BrowseDrawingCreateManager(
     override fun isAvailableFor(resource: MediaResource): Boolean = DrawingTargetPolicy.canCreateDrawing(resource)
 
     override fun requestCreate(parentPath: String, name: String) {
+        val requestedAtMillis = System.currentTimeMillis()
         scope.launch(ioDispatcher) {
             val resource = stateFlow.value.resource ?: return@launch
-            dispatchCreate(resource, parentPath, name)
+            dispatchCreate(resource, parentPath, name, requestedAtMillis)
         }
     }
 
-    fun createDrawing(name: String) {
+    fun createDrawing(name: String, capturedAtMillis: Long) {
         scope.launch(ioDispatcher) {
             val resource = stateFlow.value.resource ?: return@launch
             val currentPath = stateFlow.value.currentPath ?: resource.path
-            dispatchCreate(resource, currentPath, name)
+            dispatchCreate(resource, currentPath, name, capturedAtMillis)
         }
     }
 
-    private suspend fun dispatchCreate(resource: MediaResource, parentPath: String, name: String) {
-        val result = createDrawingUseCase(resource, parentPath, name)
+    private suspend fun dispatchCreate(
+        resource: MediaResource,
+        parentPath: String,
+        name: String,
+        capturedAtMillis: Long,
+    ) {
+        val result = createDrawingUseCase(resource, parentPath, name, capturedAtMillis)
 
         withContext(Dispatchers.Main) {
             result.onSuccess { createdPath ->

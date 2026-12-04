@@ -27,6 +27,13 @@
       3  no file failed or could not verify, but at least one reported an advisory.
 #>
 # Subject: scripts/utils/set-android-string.ps1, scripts/utils/locale-set.ps1, scripts/utils/seed-locale-tranche.ps1, scripts/utils/locale-bulk-export.ps1
+# Tier: release
+#
+# S4958: the sibling-directory rule of the runner makes `scripts/quality` a subject of this suite,
+# so a neighbour set touching ANY file under scripts/quality pulled the whole aggregate - measured
+# 146.2 s over 27 child checks while closing S4953 (2026-11-29), far above CLAUDE.md Rule 37's
+# 5 s fast-tier ceiling. The declaration tells the runner to leave it for the release sweep when a
+# fast-tier shell names one script; the full sweep and the release tier still run everything.
 #
 # Path arithmetic gives this folder `scripts/quality`, which covers four of the five files. The fifth,
 # set-android-string-remove.Tests.ps1, tests a tool in scripts/utils and reaches locale-set.ps1

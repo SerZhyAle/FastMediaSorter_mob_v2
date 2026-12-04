@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.domain.model.panel.AppLaunchPanelRouteTarget
 import com.sza.fastmediasorter.domain.repository.AppLaunchPanelRepository
 import com.sza.fastmediasorter.domain.usecase.panel.ResetAppLaunchPanelUseCase
 import com.sza.fastmediasorter.domain.usecase.panel.ResolveAppLaunchPanelTilesUseCase
+import com.sza.fastmediasorter.domain.usecase.panel.SeedDefaultAppLaunchPanelUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,10 +26,17 @@ class EditAppLaunchPanelViewModel @Inject constructor(
     resolveTiles: ResolveAppLaunchPanelTilesUseCase,
     private val repository: AppLaunchPanelRepository,
     private val resetPanelUseCase: ResetAppLaunchPanelUseCase,
+    private val seed: SeedDefaultAppLaunchPanelUseCase,
 ) : ViewModel() {
 
     val tiles: StateFlow<List<AppLaunchPanelTileUi>> =
         resolveTiles().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    init {
+        // The editor is also reachable from Settings before the panel was ever shown; without this the
+        // default set is not created yet and every slot renders empty. A no-op once any tile exists.
+        viewModelScope.launch { seed() }
+    }
 
     /** Pins [packageName] as an external-app tile in [slot], overwriting any existing tile there. */
     fun addAppToSlot(slot: Int, packageName: String) {

@@ -27,7 +27,9 @@
                   with relative_url (the host serves it from any request depth).
       redirects   docs/site-redirects.jsonl: each record is well-formed, its forwarder page is current,
                   its target exists, its source is not a live page, no record chains into another and
-                  the source is absent from the search index and the sitemap.
+                  the source is absent from the search index and the sitemap. The derived sitemap_exclude
+                  rows of the local docs/DOCUMENT_REGISTRY.jsonl are compared too; without that file the
+                  run cannot verify them (DOC-INTERNAL-QUALITY item AA.3).
       retirement  a page with is_published false has a redirect record; a page whose every coverage row
                   is removed is unpublished; no html under documentation/ is outside the recipe outputs,
                   the declared generator hubs and the forwarders.
@@ -45,7 +47,7 @@
     Exit codes:
       0  every requested dimension passed
       1  at least one finding
-      2  could not verify: an input file is missing or unreadable, or an unknown dimension was named
+      2  could not verify: an input (the document registry included) is missing or unreadable, or an unknown dimension
 #>
 [CmdletBinding()]
 param(
@@ -64,6 +66,8 @@ $ErrorActionPreference = 'Stop'
 Write-CheckSubject -Axes ([ordered]@{ module = 'site'; scope = $Dimension; files = '404.html,docs/site-redirects.jsonl,docs/site-held-addresses.jsonl,docs/site-address-groups.json,documentation' })
 
 $findings = [System.Collections.Generic.List[string]]::new()
+# Inputs a dimension found absent after it had already judged others: the run goes on, so a finding still wins.
+$unverified = [System.Collections.Generic.List[string]]::new()
 
 function Test-NotFoundPage {
     $path = Join-Path $RepoRoot '404.html'
@@ -161,7 +165,8 @@ function Test-Redirects {
         if ($searchPaths.ContainsKey($from)) {
             $findings.Add("redirects: '$from' is still in the search index; run scripts/docs/generate-docs-search-index.ps1.")
         }
-        if ($sitemap.Contains("/$from</loc>")) {
+        # The whole address: a deeper page sharing the file name (docs/X.html) is not the forwarder X.html.
+        if ($sitemap.Contains("<loc>$script:SiteBaseUrl/$from</loc>")) {
             $findings.Add("redirects: '$from' is announced in sitemap.xml; run scripts/document_registry/generate.ps1.")
         }
     }
@@ -173,6 +178,9 @@ function Test-Redirects {
         if ($derived -cne $registryText) {
             $findings.Add('redirects: docs/DOCUMENT_REGISTRY.jsonl derived sitemap_exclude rows differ from the manifest or the help pages; run scripts/docs/generate-site-redirects.ps1.')
         }
+    } else {
+        # The registry is local and gitignored, so a fresh clone lacks it: neither a pass nor a finding.
+        $unverified.Add('redirects: docs/DOCUMENT_REGISTRY.jsonl is missing, so its derived sitemap_exclude rows were not compared.')
     }
 }
 
@@ -443,5 +451,6 @@ if ($findings.Count -gt 0) {
     if ($findings.Count -gt 20) { Write-Host "  ... and $($findings.Count - 20) more." -ForegroundColor Red }
     exit 1
 }
+if ($unverified.Count -gt 0) { Stop-CouldNotVerify ($unverified -join ' ') }
 Write-Host "assert-site-addresses: PASS (dimension: $Dimension)" -ForegroundColor Green
 exit 0

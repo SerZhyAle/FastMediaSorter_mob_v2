@@ -67,7 +67,7 @@ $candidates = @(
     (Join-Path $repoRoot '.venv/Scripts/python.exe'),
     (Get-Command python -CommandType Application -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }),
     (Get-Command py -CommandType Application -All -ErrorAction SilentlyContinue | ForEach-Object { $_.Source })
-) | Where-Object { $_ -and (Test-Path $_) -and -not (Test-StoreAliasPath -Path $_) } | Select-Object -Unique
+) | ForEach-Object { $_ } | Where-Object { $_ -and (Test-Path $_) -and -not (Test-StoreAliasPath -Path $_) } | Select-Object -Unique
 
 $pythonExe = $null
 foreach ($candidate in $candidates) {
@@ -87,5 +87,15 @@ $code = $LASTEXITCODE
 if ($code -ne 0) {
     Write-Error "generate-splash-brand: the generator reported a problem for module '$Module' (see its output above) - a slogan that does not fit the mask circle must be shortened in strings.xml, and under -Check a divergence is repaired by re-running without -Check" -ErrorAction Continue
     exit 1
+}
+if (-not $Check) {
+    # PRODUCT-IDENTITY rule 35: the identity manifest records which master the splash drawables were drawn from.
+    $written = @(Get-ChildItem -Path $resRoot -Directory -Filter 'drawable*' |
+        ForEach-Object { Join-Path $_.FullName 'ic_splash_app_brand.xml' } | Where-Object { Test-Path $_ })
+    & $pythonExe (Join-Path $repoRoot 'scripts/identity/composed_stamps.py') @written
+    if ($LASTEXITCODE -ne 0) {
+        Write-Error 'generate-splash-brand: the drawables were written but their identity stamp was not' -ErrorAction Continue
+        exit 2
+    }
 }
 exit 0

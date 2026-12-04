@@ -45,7 +45,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="@string/translation_source_language_and_ocr"
+            android:text="@string/translation_source_language"
             android:textSize="@dimen/resource_card_desc_text_size" />
 
         <TextView
@@ -67,6 +67,7 @@
 
         <TextView
             android:id="@+id/spinnerSourceLanguage"
+            android:nextFocusDown="@+id/spinnerOcrLanguage"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -94,6 +95,7 @@
 
         <TextView
             android:id="@+id/spinnerTargetLanguage"
+            android:nextFocusDown="@+id/spinnerOcrLanguage"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -110,6 +112,33 @@
 
     </LinearLayout>
 
+    <!-- OCR-OVERLAY rule 2: recognition language is chosen apart from the translation source. -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/margin_tiny"
+        android:text="@string/translation_ocr_language"
+        android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body"
+        android:textColor="?android:attr/textColorSecondary" />
+
+    <TextView
+        android:id="@+id/spinnerOcrLanguage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/margin_small"
+        android:background="@drawable/item_focus_selector"
+        android:clickable="true"
+        android:ellipsize="end"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:maxLines="1"
+        android:minHeight="@dimen/list_item_height"
+        android:nextFocusUp="@id/spinnerSourceLanguage"
+        android:nextFocusDown="@+id/switchLensStyle"
+        android:paddingStart="@dimen/padding_normal"
+        android:paddingEnd="@dimen/padding_normal"
+        android:textColor="?attr/colorOnSurface" />
+
     <!-- Google Lens Style -->
     <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
         android:id="@+id/switchLensStyle"
@@ -124,8 +153,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="@dimen/margin_small"
-        app:sdr_inline="true"
-        app:sdr_fieldWidth="@dimen/settings_dropdown_compact_width"
+        app:sdr_valueAsText="true"
         app:sdr_title="@string/translation_font_size" />
 
     <!-- Font Family Section (S0567: raw Spinner -> SettingsDropdownRow; the row owns its title). -->
@@ -134,8 +162,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="@dimen/margin_normal"
-        app:sdr_inline="true"
-        app:sdr_fieldWidth="@dimen/settings_dropdown_compact_width"
+        app:sdr_valueAsText="true"
         app:sdr_title="@string/translation_font_family" />
 
     <!-- S0538: unified bottom action row (cancel left, confirm right) - moved out of the title row. -->

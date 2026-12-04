@@ -271,4 +271,5 @@
     <string name="sysinfo_field_audio_sample_rate">نیٹیو سیمپل ریٹ / بفر</string>
     <string name="sysinfo_field_bench_cpu_single">CPU سنگل تھریڈ</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU ملٹی تھریڈ</string>
+    <string name="welcome_skip">چھوڑیں</string>
 </resources>

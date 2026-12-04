@@ -136,6 +136,37 @@ class LogExportHelperTest {
         assertEquals(expected, out.toString(Charsets.UTF_8.name()))
     }
 
+    // S5133: the inventory names a shortened entry, so the bounded writer has to say when it cut.
+    @Test
+    fun `the bounded writer reports whether it truncated`() {
+        val small = File(context.cacheDir, "session_small_flag.txt").apply { writeText("0123456789") }
+        val big = File(context.cacheDir, "session_big_flag.txt").apply { writeText("HEADmiddle-bytesTAIL") }
+
+        val smallCut = LogExportHelper.writeBounded(small, ByteArrayOutputStream(), 10, 2, 3)
+        val bigCut = LogExportHelper.writeBounded(big, ByteArrayOutputStream(), 10, 4, 4)
+
+        assertFalse("a file under the ceiling was reported TRUNCATED", smallCut)
+        assertTrue("a file above the ceiling was not reported TRUNCATED", bigCut)
+    }
+
+    // S5133, DIAGNOSTIC-REPORT 0.16 item 1: a missing file is named UNREADABLE and the rest is still packed.
+    @Test
+    fun `a vanished file is listed UNREADABLE and the archive still builds`() {
+        val present = File(context.cacheDir, "watch_log_inventory_present.txt").apply { writeText("here") }
+        val absent = File(context.cacheDir, "watch_log_inventory_absent.txt").apply { delete() }
+
+        val archive = requireNotNull(LogExportHelper.buildArchive(context, listOf(present, absent))) {
+            "no archive was built"
+        }
+
+        assertTrue("the archive file is missing", archive.file.exists())
+        val states = archive.entries.associate { it.name to it.state }
+        assertEquals(DiagnosticArchive.ENVIRONMENT_ENTRY, archive.entries.first().name)
+        assertEquals(LogEntryState.INCLUDED, states[present.name])
+        assertEquals(LogEntryState.UNREADABLE, states[absent.name])
+        assertFalse("the vanished file became a zip entry", entryNames().contains(absent.name))
+    }
+
     // DIAGNOSTIC-REPORT 0.13, section 10: a value learned after the line was written is still redacted at export.
     @Test
     fun `a registered exchange value is redacted again when the bundle is packed`() {

@@ -3,11 +3,13 @@ layout: doc
 title: "Se connecter à un NAS / partage Windows (SMB) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-smb-setup-fr.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="fr" dir="ltr" markdown="1">
 
-# 🖥️ Se connecter à un NAS domestique / partage Windows (SMB)
+<a id="️-se-connecter-à-un-nas-domestique--partage-windows-smb"></a>
+
+# Se connecter à un NAS domestique / partage Windows (SMB)
 
 > **Niveau :** Débutant &bull; **Édition :** Standard, Photos, Legacy, VR, noLegal (Lite n'a pas de sources réseau)
 

@@ -71,13 +71,16 @@ class SettingsSearchCapabilityGate @Inject constructor(
         // Mic recording - OperationsCaptureManager.
         "rowMicRecordingEnabled",
         "rowMicRecordingAskFilename",
-        "btnSelectMicRecordingDest" -> mediaCapabilities.supportsMicRecording
+        "rowMicRecordingDest" -> mediaCapabilities.supportsMicRecording
         // Background audio - PlaybackSettingsFragment (whole card hidden, header included).
         "rowEnablePersistentAudioPlayback",
         "rowShowNowPlayingPanel",
         "headerBackgroundAudio" -> capabilityAvailability.isPersistentAudioPlaybackAvailable()
         // Cloud source - GeneralSettingsViewSetupHelper (isCloudGroupSupported aliases supportsCloud).
         "rowSourceCloud" -> mediaCapabilities.supportsCloud
+        // Slideshow background music - ImagesSettingsFragment.
+        "rowSlideshowBackgroundMusic",
+        "rowMusicSource" -> mediaCapabilities.supportsAudio
         // OCR/translation - OtherMediaSettingsFragment + OperationsSettingsFragment, compile axis.
         // The OCR spinners and TextView language pickers (S0603) share this gate: their parent
         // layouts are GONE on flavors without the translation capability.

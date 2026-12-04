@@ -97,7 +97,7 @@ steps:
     id: fallback
     title: When the folder cannot be reached
     text: |
-      A photo, a video or a voice note is never lost because the network folder or the cloud is out of reach. If the upload fails, the app saves the file on the phone instead - photos in the camera folder, videos in Movies, voice notes in the audio folder - and tells you where: "Saved to DCIM/Camera - Home PC is unavailable". While the app is open you see a short message; in the background it is a notification. Copy the file to its intended place later, when the connection is back.
+      A photo, a video or a voice note is never lost because the network folder or the cloud is out of reach. If the upload fails, the app saves the file on the phone instead - photos and videos in the camera folder, voice notes in the audio folder - and tells you where: "Saved to DCIM/Camera - Home PC is unavailable". While the app is open you see a short message; in the background it is a notification. Copy the file to its intended place later, when the connection is back.
 outcome: |
   The receipt photo sits in "Taxes 2026", the video of the leaking tap is in the "Flat repairs" folder on the home computer, and the idea you had while walking is a voice note in your notes folder - without a single trip through the camera roll.
 tips:
@@ -122,6 +122,6 @@ next_recipes:
     description: Move the day's photos and notes to their place every night.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.03 05:59</sub>
 
 Take a photo or a video, or record a voice note, from inside a folder so it is saved right there - on the phone, on a network folder or in the cloud - and use the Quick Recorder widget and the clipboard for even faster notes.

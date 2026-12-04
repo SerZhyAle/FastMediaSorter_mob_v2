@@ -2,7 +2,6 @@ package com.sza.fastmediasorter.ui.player.helpers
 
 import android.view.View
 import androidx.media3.ui.PlayerView
-import timber.log.Timber
 import java.util.WeakHashMap
 
 /**
@@ -83,7 +82,6 @@ object VideoSurfaceRotationApplier {
         frame.rotation = angle.toFloat()
         frame.scaleX = fitScale
         frame.scaleY = fitScale
-        Timber.d("S4682: fit a=$angle host=${hostWidth}x$hostHeight s=$fitScale")
     }
 
     /**

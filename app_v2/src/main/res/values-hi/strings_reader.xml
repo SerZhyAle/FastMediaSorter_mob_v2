@@ -34,7 +34,6 @@
     <string name="epub_controls_hidden">नियंत्रण छिपे हुए हैं। दिखाने के लिए ऊपर की ओर स्वाइप करें।</string>
     <string name="epub_display_error">यह EPUB प्रदर्शित नहीं हो सका। कृपया पुनः प्रयास करें।</string>
     <string name="epub_e">ईपीयूबी (ई)</string>
-    <string name="epub_exit_fullscreen">फुलस्क्रीन मोड से बाहर निकल गए</string>
     <string name="epub_file_not_found">यह EPUB फ़ाइल अब उपलब्ध नहीं है।</string>
     <string name="epub_go_to_chapter_cancel">रद्द करना</string>
     <string name="epub_go_to_chapter_hint">अध्याय संख्या (1-%1$d)</string>
@@ -83,4 +82,18 @@
     <string name="text_page_indicator_estimated">पृष्ठ %1$d / ~%2$d</string>
     <string name="text_size_limit">टेक्स्ट फ़ाइल के आकार की सीमा (आंतरिक व्यूअर)</string>
     <string name="text_t">पाठ (टी)</string>
+    <string name="pdf_export_selected_to_jpg">चुने गए पेज JPG के रूप में निर्यात करें</string>
+    <string name="pdf_export_pages_hint">पेज, उदाहरण के लिए 1-3, 5</string>
+    <string name="pdf_export_pages_invalid">1 से %1$d तक के पेज नंबर दर्ज करें, उदाहरण के लिए 1-3, 5</string>
+    <string name="pdf_links_need_android_15">PDF पेज के अंदर के लिंक Android 15 या उसके बाद के वर्शन पर खोले जा सकते हैं</string>
+    <string name="search_options">खोज विकल्प समायोजित करें</string>
+    <string name="search_option_regex">रेगुलर एक्सप्रेशन</string>
+    <string name="search_option_whole_word">केवल पूरे शब्द</string>
+    <string name="search_option_invalid_regex">अमान्य पैटर्न</string>
+    <string name="text_file_binary_refused">यह फ़ाइल बाइनरी डेटा जैसी लगती है, इसलिए इसे टेक्स्ट के रूप में नहीं खोला गया।</string>
+    <string name="text_encoding_guessed">एन्कोडिंग पहचानी नहीं गई। फ़ाइल %1$s के रूप में दिखाई जा रही है।</string>
+    <string name="text_unreadable_bytes">कुछ अक्षर %1$s के रूप में पढ़े नहीं जा सकते और रिप्लेसमेंट चिह्न के रूप में दिखाए गए हैं।</string>
+    <string name="pdf_search_scanning_page">पेज %1$d..</string>
+    <string name="pdf_search_document_no_text">इस दस्तावेज़ में कोई टेक्स्ट नहीं मिला</string>
+    <string name="text_note_save_success_remote">%1$s में सहेजा गया।</string>
 </resources>

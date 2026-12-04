@@ -35,7 +35,7 @@ steps:
     id: start-recording
     title: Start recording from the Programs menu
     text: |
-      Open the Programs menu and tap **Screen video recording**. A one-time notice, **"Screen video recording"**, explains what is about to happen: "Fast Media Sorter & Organizer will record everything shown on your screen, including other apps, to a video file with microphone audio until you stop it. Recording continues in the background." Tap **Start recording**, then choose what to share with Android's own screen-recording prompt - this step cannot be skipped, and it appears at the start of every recording, not only the first.
+      Open the Programs menu and tap **Screen video recording**. A one-time notice, **"Screen video recording"**, explains what is about to happen: "Fast Media Sorter & Organizer will record everything shown on your screen, including other apps, to a video file with microphone audio until you stop it. Recording continues in the background." Tap **Start recording**, then confirm Android's own screen-recording prompt - this step cannot be skipped, and it appears at the start of every recording, not only the first. On Android 14 and newer that prompt also lets you choose between this app and the entire screen.
     image_bookmark:
       shot_id: capture.screen-recording-disclosure
       device_profile: phone
@@ -66,7 +66,7 @@ steps:
     id: a-plain-video-instead
     title: Want a plain video instead of the screen? Open the camera in video mode
     text: |
-      **Start video recording** is a different gesture action, for a different job: it opens the in-app [camera](term:camera) already switched to video mode, ready for you to press record. The finished clip saves to the phone's public Movies folder, the same as recording from the camera directly. It is a fast way into camera video, not a screen recording - the two look similar in the gesture list but capture completely different things.
+      **Start video recording** is a different gesture action, for a different job: it opens the in-app [camera](term:camera) already switched to video mode, ready for you to press record. The finished clip saves the same way as recording from the camera directly: to your **Video recordings destination** if you chose one in **Settings**, otherwise to the phone's camera folder (DCIM/Camera). It is a fast way into camera video, not a screen recording - the two look similar in the gesture list but capture completely different things.
   - number: 6
     id: quick-voice-note
     title: A quick voice note, the same way
@@ -76,7 +76,7 @@ steps:
       shot_id: capture.quick-recorder-overlay-pill
       device_profile: phone
       screen_state: quick-recorder-floating-pill-over-other-app
-      alt: A small floating Recording pill with a timer and Stop button drawn over another app's screen during a quick voice recording
+      alt: A small floating pill with a red dot, a timer and a stop square drawn over another app's screen during a quick voice recording
       caption: "The quick voice recorder's floating pill, drawn over another app."
       title: "Screenshot: Quick recorder floating pill"
       desc: Another app open in the foreground, the quick recorder's floating pill visible in the corner.
@@ -104,6 +104,6 @@ next_recipes:
     description: Everything the in-app camera can do beyond a quick video gesture.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.03 06:44</sub>
 
 Start a screen recording with sound from the Programs menu or a single edge-swipe, control it from a corner pill, its notification, or by repeating the gesture - and use the same gesture family for a quick camera video or a quick voice note.

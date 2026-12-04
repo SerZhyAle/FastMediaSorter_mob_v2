@@ -10,7 +10,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -526,12 +525,7 @@ class OperationsSettingsFragment : BaseSettingsFragment() {
         }
         // Only destinations are valid targets: LinkDownloadWriter resolves the stored id via
         // GetDestinationsUseCase and falls back to Downloads when cleared/missing.
-        // S0842: icon-only "select resource" button; tooltip backports the label (S0810 pattern).
-        TooltipCompat.setTooltipText(
-            binding.btnSelectLinkAutodownloadResource,
-            binding.btnSelectLinkAutodownloadResource.contentDescription,
-        )
-        binding.btnSelectLinkAutodownloadResource.setOnClickListener {
+        binding.rowLinkAutodownloadResource.setOnRowClickListener {
             showDestinationPicker(LocalFolderReceiver.LINK_AUTO_DOWNLOAD)
         }
 
@@ -652,12 +646,11 @@ class OperationsSettingsFragment : BaseSettingsFragment() {
                             }
                             // Disable child controls when master link-download toggle is off.
                             binding.rowLinkAutodownloadOpenInPlayer.isEnabled = settings.linkAutoDownloadEnabled
-                            binding.btnSelectLinkAutodownloadResource.isEnabled = settings.linkAutoDownloadEnabled
-                            binding.tvLinkAutodownloadResource.isEnabled = settings.linkAutoDownloadEnabled
+                            binding.rowLinkAutodownloadResource.isEnabled = settings.linkAutoDownloadEnabled
                             refreshDestinationLabel(
                                 resourceId = settings.linkAutoDownloadResourceId?.toString(),
                                 fallbackRes = R.string.link_autodownload_resource_not_set,
-                            ) { binding.tvLinkAutodownloadResource.text = it }
+                            ) { binding.rowLinkAutodownloadResource.setValue(it) }
 
                             sendCommandsManager.updateAvailability(settings)
                             gesturesManager.render(settings)

@@ -50,17 +50,13 @@
                 android:layout_height="wrap_content"
                 android:textSize="@dimen/toggler_title_text_size" />
 
-            <ImageButton
-                android:id="@+id/str_iconHelp"
+            <!-- S5185: holds the help glyph's place; the button itself is a row child (HelpTargetPlacer). -->
+            <View
+                android:id="@+id/str_helpSlot"
                 android:layout_width="@dimen/settings_help_icon_size"
                 android:layout_height="@dimen/settings_help_icon_size"
                 android:layout_marginStart="@dimen/settings_help_icon_margin"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:clickable="true"
-                android:contentDescription=""
-                android:focusable="true"
-                android:src="@drawable/ic_help_outline"
-                app:tint="@color/text_color_secondary"
+                android:importantForAccessibility="no"
                 android:visibility="gone" />
 
             <!-- Spacer fills remaining width so the helper sits next to the title, not pushed right.
@@ -82,6 +78,20 @@
             android:visibility="gone" />
 
     </LinearLayout>
+
+    <!-- S5185: 0dp in the flow; HelpTargetPlacer lays it out as a 48dp target around str_helpSlot. -->
+    <ImageButton
+        android:id="@+id/str_iconHelp"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:clickable="true"
+        android:contentDescription=""
+        android:focusable="true"
+        android:scaleType="matrix"
+        android:src="@drawable/ic_help_outline"
+        app:tint="@color/text_color_secondary"
+        android:visibility="gone" />
 
     <!-- Optional trailing action slot for the rare row that needs a secondary action. Hidden by default. -->
     <FrameLayout

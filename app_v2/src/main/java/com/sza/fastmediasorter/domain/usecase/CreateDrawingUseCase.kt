@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.allowsWriteOperations
 import com.sza.fastmediasorter.util.DrawingTargetPolicy
+import com.sza.fastmediasorter.util.ExifTimeWriter
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -37,10 +38,12 @@ class CreateDrawingUseCase @Inject constructor(
 
     private val forbiddenChars = setOf('/', '\\', ':', '*', '?', '"', '<', '>', '|')
 
+    /** [capturedAtMillis] is the instant [fileName] was formed from. */
     suspend operator fun invoke(
         resource: MediaResource,
         parentPath: String,
         fileName: String,
+        capturedAtMillis: Long,
     ): Result<String> = withContext(Dispatchers.IO) {
         // S2625: the user flag alone misses the probe for LOCAL/CLOUD and never refuses a stream.
         if (!resource.allowsWriteOperations()) {
@@ -74,6 +77,7 @@ class CreateDrawingUseCase @Inject constructor(
                     parentPath = resolvedParentPath,
                     requestedName = requestedName,
                     bytes = initialBytes,
+                    capturedAtMillis = capturedAtMillis,
                 )
 
                 else -> createStagedDrawing(
@@ -81,6 +85,7 @@ class CreateDrawingUseCase @Inject constructor(
                     parentPath = resolvedParentPath,
                     requestedName = requestedName,
                     bytes = initialBytes,
+                    capturedAtMillis = capturedAtMillis,
                 )
             }.absolutePath
         }
@@ -91,6 +96,7 @@ class CreateDrawingUseCase @Inject constructor(
         parentPath: String,
         requestedName: String,
         bytes: ByteArray,
+        capturedAtMillis: Long,
     ): File {
         val parentDir = File(parentPath)
         require(parentDir.exists() && parentDir.isDirectory) {
@@ -99,7 +105,7 @@ class CreateDrawingUseCase @Inject constructor(
 
         val (finalName, _) = FileNameConflictResolver.resolveLocal(parentDir, requestedName)
         val targetFile = File(parentDir, finalName)
-        targetFile.writeBytes(bytes)
+        writeBlankDrawing(targetFile, bytes, capturedAtMillis)
 
         stagingRegistry.register(
             file = targetFile,
@@ -122,11 +128,12 @@ class CreateDrawingUseCase @Inject constructor(
         parentPath: String,
         requestedName: String,
         bytes: ByteArray,
+        capturedAtMillis: Long,
     ): File {
         val stagingDir = stagingDirectoryProvider.directoryFor(StagedKind.DRAWING)
         val suffix = requestedName.substringAfterLast('.', "jpg").let { ".${it.lowercase()}" }
         val stagingFile = File.createTempFile("drawing_", suffix, stagingDir)
-        stagingFile.writeBytes(bytes)
+        writeBlankDrawing(stagingFile, bytes, capturedAtMillis)
 
         stagingRegistry.register(
             file = stagingFile,
@@ -138,6 +145,13 @@ class CreateDrawingUseCase @Inject constructor(
         )
 
         return stagingFile
+    }
+
+    // CAPTURE-OUTPUT rule 16: the file dates itself with the second in its name. A failed tag write is
+    // logged by the writer and keeps the drawing, which the name still dates.
+    private fun writeBlankDrawing(file: File, bytes: ByteArray, capturedAtMillis: Long) {
+        file.writeBytes(bytes)
+        ExifTimeWriter.writeCaptureTime(file, capturedAtMillis)
     }
 
     private fun ensureJpegExtension(name: String): String {

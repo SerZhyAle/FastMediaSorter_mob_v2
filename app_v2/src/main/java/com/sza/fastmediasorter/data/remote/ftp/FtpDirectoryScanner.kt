@@ -3,7 +3,9 @@ package com.sza.fastmediasorter.data.remote.ftp
 
 import org.apache.commons.net.ftp.FTPClient
 import org.apache.commons.net.ftp.FTPFile
+import org.apache.commons.net.ftp.FTPReply
 import timber.log.Timber
+import java.io.IOException
 import java.net.SocketTimeoutException
 
 /**
@@ -90,6 +92,27 @@ object FtpDirectoryScanner {
             }
         }
     }
+
+    /**
+     * S5196: the listing behind an existence query. commons-net answers an empty array both for a path
+     * that holds nothing and for a command the server refused, and only the reply code separates them:
+     * 2xx, 450 (ProFTPD) and 550 confirm absence, anything else means the question was never answered.
+     */
+    @Throws(IOException::class)
+    fun listForExistence(client: FTPClient, remotePath: String): Array<FTPFile> {
+        val files = listWithPassiveActiveFallback(client, remotePath, "existence")
+        if (files.isEmpty() && !confirmsAbsence(client.replyCode)) {
+            throw IOException(
+                "FTP existence query failed: $remotePath - ${client.replyCode} ${client.replyString.orEmpty().trim()}"
+            )
+        }
+        return files
+    }
+
+    private fun confirmsAbsence(replyCode: Int): Boolean =
+        FTPReply.isPositiveCompletion(replyCode) ||
+            replyCode == FTPReply.FILE_ACTION_NOT_TAKEN ||
+            replyCode == FTPReply.FILE_UNAVAILABLE
 
     /**
      * Try `listFiles` in passive mode; on [SocketTimeoutException], switch to active mode,

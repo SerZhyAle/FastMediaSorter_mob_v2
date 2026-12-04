@@ -3,9 +3,11 @@ layout: doc
 title: "Подключение к NAS / Windows (SMB) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-smb-setup-ru.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 🖥️ Подключение к домашнему NAS / Windows (SMB)
+<a id="️-подключение-к-домашнему-nas--windows-smb"></a>
+
+# Подключение к домашнему NAS / Windows (SMB)
 
 > **Уровень:** Начинающий &bull; **Версия:** Standard, Photos, Legacy, VR, noLegal (в Lite сетевых источников нет)
 

@@ -1174,10 +1174,17 @@ private fun DisplayControls(onToggleDimmed: () -> Unit, horizontalPadding: Dp) {
  * S3120: a row of its own is the second choice now. Where the secondary row has the slot the file
  * operations vacated, the command stands there and this row is not drawn at all - a 48 dp row that
  * repeats a button beside it costs the column height for nothing.
+ *
+ * S4984: the STORE view never draws it. Measured on the 227 dp round glass: the column is about 171 dp
+ * tall and the track block, the time row and the two 48 dp command rows already ask for about 168 dp,
+ * so this last child was measured with what was left, collapsed and drew no glyph, while `SpaceEvenly`
+ * pushed the rows above it into each other. A width breakpoint cannot give the height back, so in STORE
+ * the command is the menu's entry on every glass; the row stays in the restored view, whose command
+ * rows are square and shorter, and which is where the owner ruled for it.
  */
 @Composable
 private fun playerShowsDimRow(isStream: Boolean): Boolean =
-    !wearIsCompactScreen() && !playerShowsDimCommand(isStream)
+    isStream && playerRestoredView() && !wearIsCompactScreen()
 
 /**
  * S3120: whether screen off stands in the secondary row.

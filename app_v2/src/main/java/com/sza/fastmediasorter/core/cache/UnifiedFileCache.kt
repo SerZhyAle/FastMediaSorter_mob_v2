@@ -23,6 +23,11 @@ import javax.inject.Singleton
  * - Size validation prevents stale cache hits
  * 
  * Cache location: {cacheDir}/unified_network_cache/
+ *
+ * Lifetime: no screen lifecycle clears this cache. Opening or closing Browse and finishing the main
+ * window used to wipe it, so every folder re-entry downloaded the same files again and the age and
+ * size rules below never got to act. Entries live by [MAX_CACHE_AGE_MS], the size check and the
+ * LRU budget; [clearAll] is reserved for the explicit Settings "Clear cache" action.
  */
 @Singleton
 class UnifiedFileCache @Inject constructor(

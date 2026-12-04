@@ -60,6 +60,8 @@ New-SandboxFile (Join-Path $valuesA 'strings.xml') @'
     <string name="open">Open</string>
     <string name="open_with_title">Open with</string>
     <string name="truly_dead">Dead</string>
+    <string name="alive_via_build_template">Shortcut</string>
+    <string name="dead_outside_template_dirs">Stray</string>
     <plurals name="alive_plurals">
         <item quantity="one">%d file</item>
         <item quantity="other">%d files</item>
@@ -80,6 +82,12 @@ New-SandboxFile (Join-Path $modA 'src/main/res/layout/row.xml') '<TextView andro
 New-SandboxFile (Join-Path $modA 'src/main/java/Counts.kt') 'val p = R.plurals.alive_plurals'
 New-SandboxFile (Join-Path $modA 'src/main/res/layout/spinner.xml') '<Spinner android:entries="@array/alive_array" />'
 
+# S5143: a build-template directory beside src (the shortcuts template a gradle task emits as
+# res/xml/shortcuts.xml) keeps its names alive; any other directory outside src - build output here -
+# still does not, so the widening is the listed directories and nothing more.
+New-SandboxFile (Join-Path $modA 'shortcuts/shortcuts.template.xml') '<shortcut android:shortcutShortLabel="@string/alive_via_build_template" />'
+New-SandboxFile (Join-Path $modA 'build/generated/stray.xml') '<x android:label="@string/dead_outside_template_dirs" />'
+
 # The other module references a name declared by app_v2. Separate namespaces: it must NOT keep it alive.
 New-SandboxFile (Join-Path $modB 'src/main/java/WearScreen.kt') 'val w = R.string.dead_but_used_in_other_module'
 
@@ -87,7 +95,7 @@ $declared = Get-DeclaredResourceNames -ResDir $valuesA -File 'strings.xml'
 $referenced = Get-ReferencedResourceNames -SrcRoot (Join-Path $modA 'src')
 $dead = @($declared.Keys | Where-Object { -not $referenced.Contains($_) })
 
-Assert-Equal 'declared count -> 9'                          9 $declared.Count
+Assert-Equal 'declared count -> 11'                         11 $declared.Count
 Assert-Equal 'flavor-only name is alive'                    $false ($dead -contains 'alive_via_flavor')
 Assert-Equal 'main-only name is alive'                      $false ($dead -contains 'alive_via_main')
 Assert-Equal 'name used only in other module is dead'       $true  ($dead -contains 'dead_but_used_in_other_module')
@@ -97,6 +105,12 @@ Assert-Equal 'string-array via @array/ is alive'            $false ($dead -conta
 Assert-Equal 'referenced @string/ name is alive'            $false ($dead -contains 'open_with_title')
 Assert-Equal 'strict prefix of a referenced name is dead'   $true  ($dead -contains 'open')
 Assert-Equal 'plainly unreferenced name is dead'            $true  ($dead -contains 'truly_dead')
+Assert-Equal 'build-template-only name is alive'            $false ($dead -contains 'alive_via_build_template')
+Assert-Equal 'name only in build output is dead'            $true  ($dead -contains 'dead_outside_template_dirs')
+
+# The locating twin must walk the same set, or the removal tool refuses on one scan and deletes on the other.
+$templateHits = @(Get-ResourceReferenceLocations -SrcRoot (Join-Path $modA 'src') -Name 'alive_via_build_template' -RepoRoot $sandbox)
+Assert-Equal 'locations find the build-template reference'  'app_v2/shortcuts/shortcuts.template.xml:1' ($templateHits -join ';')
 
 # Kind fidelity: `<string\b` matches `<string-array` because g/- is a word boundary, so a naive
 # alternation reports every array as a string and the removal tool then deletes the wrong element.
@@ -110,12 +124,12 @@ Assert-Equal 'other module sees only its own reference'     $true ($referencedB.
 Assert-Equal 'other module does not see this module'        $false ($referencedB.Contains('alive_via_flavor'))
 
 # The scanned-file counter is the reported denominator, so it must be real, not a placeholder.
-# Six, not five: values/strings.xml itself lives under src and is walked like any other .xml. That is
-# deliberate - a declaration is not a reference, but a <string-array> whose <item> is @string/foo IS
-# one, and only scanning the values files finds it.
+# Seven: five under src, the values/strings.xml itself (it lives under src and is walked like any other
+# .xml - a declaration is not a reference, but a <string-array> whose <item> is @string/foo IS one, and
+# only scanning the values files finds it), plus the shortcuts template. The build-output file is not read.
 $scanned = 0
 $null = Get-ReferencedResourceNames -SrcRoot (Join-Path $modA 'src') -ScannedFileCount ([ref]$scanned)
-Assert-Equal 'scanned file count -> 6'                      6 $scanned
+Assert-Equal 'scanned file count -> 7'                      7 $scanned
 
 # The return must stay a HashSet, not be unrolled into an Object[]. PowerShell enumerates a returned
 # collection into the pipeline unless the return is comma-wrapped, and the damage is silent: .Contains

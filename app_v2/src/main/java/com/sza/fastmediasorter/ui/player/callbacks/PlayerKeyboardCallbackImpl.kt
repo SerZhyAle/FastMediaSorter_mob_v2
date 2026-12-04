@@ -68,6 +68,8 @@ class PlayerKeyboardCallbackImpl(
     }
 
     override fun onExitPlayer() {
+        // The exit key must not skip the draw editor's unsaved-changes question the Back press goes through.
+        if (activity.isDrawOverlayManagerReady && activity.imageDrawOverlayManager.handleBackPress()) return
         activity.exitPlayerWithAudioCheck()
     }
 
@@ -371,7 +373,7 @@ class PlayerKeyboardCallbackImpl(
             viewModel.setSlideShowActive(true)
             activity.showSlideshowEnabledMessage()
         } else if (!random) {
-            viewModel.setSlideShowInterval(ViewerKeyStepMath.fasterSlideshowIntervalMs(state.slideShowInterval))
+            viewModel.accelerateRunningSlideShow(ViewerKeyStepMath.fasterSlideshowIntervalMs(state.slideShowInterval))
         }
         activity.dialogAndUiStateManager.updateSlideShowButton()
         activity.navigationManager.updateSlideshowState()

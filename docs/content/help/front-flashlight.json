@@ -39,7 +39,7 @@
         "glow-screen": {
           "name": "Lit screen",
           "summary": "The whole window glows in the color you chose, so the screen works as a lamp.",
-          "details": "The glow covers the entire window, also the areas behind the camera cutout and the system bars, and the screen stays awake for as long as the lamp is open. Only the brightness of this window is raised, never the brightness setting of the phone, so closing the lamp leaves the phone exactly as bright as it was.\n\nA short tap on an empty spot closes the lamp. A swipe up or down changes the brightness; a sideways swipe does nothing. If one of the controls has the focus, Enter presses that control instead of closing.",
+          "details": "The glow covers the entire window, also the areas behind the camera cutout and the system bars, and the screen stays awake for as long as the lamp is open. Only the brightness of this window is raised, never the brightness setting of the phone, so closing the lamp leaves the phone exactly as bright as it was.\n\nA short tap on an empty spot closes the lamp. A swipe up or down changes the brightness; a sideways swipe does nothing. If one of the controls has the focus, Enter presses that control instead of closing. The Esc key of a keyboard closes the lamp.",
           "shortcut": "Enter / D-pad center"
         },
         "clock": {
@@ -54,7 +54,7 @@
         "brightness": {
           "name": "Brightness steps",
           "summary": "Five steps from dim to full light, one tap each.",
-          "details": "Tap a step to set the brightness; the step the window is lit at is highlighted. The lowest step is dim but not black, so the screen never looks switched off.\n\nA swipe up or down anywhere on the screen moves through the same five steps: up is brighter, down is dimmer, and one sweep across the whole height covers the full range. The lamp always opens at the brightest step, because the brightness is not remembered."
+          "details": "Tap a step to set the brightness; the step the window is lit at is highlighted. The lowest step is dim but not black, so the screen never looks switched off.\n\nA swipe up or down anywhere on the screen moves through the same five steps: up is brighter, down is dimmer, and one sweep across the whole height covers the full range. The lamp always opens at the brightest step, because the brightness is not remembered.\n\nOn a keyboard, the digits 1 to 5 pick a step, and plus and minus move one step up or down."
         },
         "picker-preview": {
           "name": "Current color",
@@ -97,7 +97,7 @@
         "glow-screen": {
           "name": "Светящийся экран",
           "summary": "Всё окно светится выбранным цветом, и экран работает как лампа.",
-          "details": "Свечение занимает всё окно, в том числе области за вырезом камеры и системными панелями, а экран не гаснет, пока лампа открыта. Повышается только яркость этого окна, а не настройка яркости телефона, поэтому после закрытия лампы телефон остаётся ровно таким, каким был.\n\nКороткое касание пустого места закрывает лампу. Свайп вверх или вниз меняет яркость, а свайп вбок ничего не делает. Если фокус стоит на одном из элементов управления, Enter нажимает его, а не закрывает лампу.",
+          "details": "Свечение занимает всё окно, в том числе области за вырезом камеры и системными панелями, а экран не гаснет, пока лампа открыта. Повышается только яркость этого окна, а не настройка яркости телефона, поэтому после закрытия лампы телефон остаётся ровно таким, каким был.\n\nКороткое касание пустого места закрывает лампу. Свайп вверх или вниз меняет яркость, а свайп вбок ничего не делает. Если фокус стоит на одном из элементов управления, Enter нажимает его, а не закрывает лампу. Клавиша Esc на клавиатуре закрывает лампу.",
           "shortcut": "Enter / D-pad center"
         },
         "clock": {
@@ -112,7 +112,7 @@
         "brightness": {
           "name": "Ступени яркости",
           "summary": "Пять ступеней от тусклого света до полного, каждая - одним касанием.",
-          "details": "Коснитесь ступени, чтобы задать яркость: ступень, на которой сейчас горит окно, подсвечена. Самая низкая ступень тусклая, но не чёрная, поэтому экран никогда не выглядит выключенным.\n\nСвайп вверх или вниз в любом месте экрана переключает те же пять ступеней: вверх - ярче, вниз - тусклее, а один проход по всей высоте охватывает весь диапазон. Лампа всегда открывается на самой яркой ступени, потому что яркость не запоминается."
+          "details": "Коснитесь ступени, чтобы задать яркость: ступень, на которой сейчас горит окно, подсвечена. Самая низкая ступень тусклая, но не чёрная, поэтому экран никогда не выглядит выключенным.\n\nСвайп вверх или вниз в любом месте экрана переключает те же пять ступеней: вверх - ярче, вниз - тусклее, а один проход по всей высоте охватывает весь диапазон. Лампа всегда открывается на самой яркой ступени, потому что яркость не запоминается.\n\nНа клавиатуре цифры от 1 до 5 выбирают ступень, а плюс и минус переходят на ступень выше или ниже."
         },
         "picker-preview": {
           "name": "Текущий цвет",
@@ -155,7 +155,7 @@
         "glow-screen": {
           "name": "Світний екран",
           "summary": "Усе вікно світиться вибраним кольором, і екран працює як лампа.",
-          "details": "Свічення займає все вікно, зокрема ділянки за вирізом камери та системними панелями, а екран не гасне, поки лампа відкрита. Підвищується лише яскравість цього вікна, а не налаштування яскравості телефона, тому після закриття лампи телефон лишається таким, яким був.\n\nКороткий дотик до порожнього місця закриває лампу. Свайп угору чи вниз змінює яскравість, а свайп убік нічого не робить. Якщо фокус стоїть на одному з елементів керування, Enter натискає його, а не закриває лампу.",
+          "details": "Свічення займає все вікно, зокрема ділянки за вирізом камери та системними панелями, а екран не гасне, поки лампа відкрита. Підвищується лише яскравість цього вікна, а не налаштування яскравості телефона, тому після закриття лампи телефон лишається таким, яким був.\n\nКороткий дотик до порожнього місця закриває лампу. Свайп угору чи вниз змінює яскравість, а свайп убік нічого не робить. Якщо фокус стоїть на одному з елементів керування, Enter натискає його, а не закриває лампу. Клавіша Esc на клавіатурі закриває лампу.",
           "shortcut": "Enter / D-pad center"
         },
         "clock": {
@@ -170,7 +170,7 @@
         "brightness": {
           "name": "Ступені яскравості",
           "summary": "П'ять ступенів від тьмяного світла до повного, кожен - одним дотиком.",
-          "details": "Торкніться ступеня, щоб задати яскравість: ступінь, на якому зараз світить вікно, підсвічений. Найнижчий ступінь тьмяний, але не чорний, тому екран ніколи не здається вимкненим.\n\nСвайп угору чи вниз у будь-якому місці екрана перемикає ті самі п'ять ступенів: угору - яскравіше, вниз - тьмяніше, а один прохід по всій висоті охоплює весь діапазон. Лампа завжди відкривається на найяскравішому ступені, бо яскравість не запам'ятовується."
+          "details": "Торкніться ступеня, щоб задати яскравість: ступінь, на якому зараз світить вікно, підсвічений. Найнижчий ступінь тьмяний, але не чорний, тому екран ніколи не здається вимкненим.\n\nСвайп угору чи вниз у будь-якому місці екрана перемикає ті самі п'ять ступенів: угору - яскравіше, вниз - тьмяніше, а один прохід по всій висоті охоплює весь діапазон. Лампа завжди відкривається на найяскравішому ступені, бо яскравість не запам'ятовується.\n\nНа клавіатурі цифри від 1 до 5 обирають ступінь, а плюс і мінус переходять на ступінь вище чи нижче."
         },
         "picker-preview": {
           "name": "Поточний колір",

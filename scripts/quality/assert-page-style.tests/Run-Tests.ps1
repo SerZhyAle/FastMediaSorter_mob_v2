@@ -49,7 +49,7 @@ $cleanPage = @'
 
 $exceptionRow = '| `PAGE-STYLE` | FastMediaSorter website | section 0 step 1: `reference/sza-kit.css` is not vendored | open | {0} |'
 
-function New-Fixture([string]$until = '2026-12-31') {
+function New-Fixture([string]$until = '2026-12-31', [string]$productCell = 'FastMediaSorter website') {
     $root = Join-Path ([System.IO.Path]::GetTempPath()) ('s3453-' + [guid]::NewGuid().ToString('N'))
     $fixtures.Add($root)
     $site = Join-Path $root 'site'
@@ -59,8 +59,9 @@ function New-Fixture([string]$until = '2026-12-31') {
     }
     foreach ($name in $pageNames) { Set-Content -LiteralPath (Join-Path $site $name) -Value $cleanPage -Encoding utf8 }
     Set-Content -LiteralPath (Join-Path $catalog 'product-web-pages/reference/sza-kit.css') -Value ":root { --kit: 1; }`n" -Encoding utf8 -NoNewline
-    $row = if ($until) { $exceptionRow -f $until } else { '' }
-    $registry = "# Registry`n`n## 2. Adoption`n`n$($exceptionRow -f '2099-01-01')`n`n## 3. Exceptions`n`n| Contract | Product | Deviation | Status | Until |`n| --- | --- | --- | --- | --- |`n$row`n`n## 4. Planned`n"
+    $customRow = $exceptionRow -replace 'FastMediaSorter website', $productCell
+    $row = if ($until) { $customRow -f $until } else { '' }
+    $registry = "# Registry`n`n## 2. Adoption`n`n$($customRow -f '2099-01-01')`n`n## 3. Exceptions`n`n| Contract | Product | Deviation | Status | Until |`n| --- | --- | --- | --- | --- |`n$row`n`n## 4. Planned`n"
     Set-Content -LiteralPath (Join-Path $catalog '_meta/REGISTRY.md') -Value $registry -Encoding utf8
     return [pscustomobject]@{ Site = $site; Catalog = $catalog }
 }
@@ -95,6 +96,9 @@ function Invoke-Case {
 try {
     $f = New-Fixture
     Invoke-Case 'clean tree with an open exception passes' $f 0 'registry exception open until 2026-12-31'
+
+    $f = New-Fixture '2026-12-31' 'fms-a (website)'
+    Invoke-Case 'clean tree with an fms-a (website) exception passes' $f 0 'registry exception open until 2026-12-31'
 
     $f = New-Fixture
     Set-Page $f 'nolegal-uk.html' ($cleanPage -replace 'data-lang="ua">UA<', 'data-lang="ua">UK<')
@@ -184,6 +188,38 @@ try {
     Invoke-Case 'a clean docs/ layout is judged and passes' $f 0 'PASS (7 pages)'
     Set-Page $f '_layouts/doc.html' ($cleanPage -replace 'data-lang="ua">UA<', 'data-lang="uk">UA<')
     Invoke-Case 'a docs/ layout storing uk fails' $f 1 'FAIL [LANG] _layouts/doc.html: a link carries data-lang="uk"'
+
+    # PAGE-STYLE 4.2 (1.6): the picker of a page that is not the landing names the endonym plus the code.
+    $picker = '<a href="index-uk.html" data-lang="ua"><span>Українська</span><span class="lang-code">ua</span></a>'
+    $pickerPage = $cleanPage -replace '<a href="index-uk.html" data-lang="ua">UA</a>', $picker
+    Set-Page $f '_layouts/doc.html' $pickerPage
+    Invoke-Case 'a docs/ layout with a picker keyed ua passes' $f 0 'PASS (7 pages)'
+    Set-Page $f '_layouts/doc.html' ($pickerPage -replace 'lang-code">ua<', 'lang-code">uk<')
+    Invoke-Case 'a docs/ picker showing uk fails' $f 1 'FAIL [LANG] _layouts/doc.html: no data-lang="ua" link labelled UA'
+    Set-Page $f '_layouts/doc.html' $cleanPage
+    Set-Page $f 'index.html' $pickerPage
+    Invoke-Case 'a landing with the picker form fails' $f 1 'FAIL [LANG] index.html: no data-lang="ua" link labelled UA'
+
+    $f = New-Fixture
+    New-Item -ItemType Directory -Path (Join-Path $f.Site 'documentation/storage') -Force | Out-Null
+    $portalMenu = @'
+    <button id="langBtn">EN</button>
+    <div id="langMenu">
+        <a href="topic.html" data-lang="en"><span>English</span><span class="lang-code">EN</span></a>
+        <a href="topic-uk.html" data-lang="ua"><span>Українська</span><span class="lang-code">UA</span></a>
+    </div>
+'@
+    $portalPage = $cleanPage -replace '(?s)<nav class="seg">.*?</nav>', $portalMenu
+    $portalTopic = 'documentation/storage/topic.html'
+    Set-Page $f $portalTopic $portalPage
+    Set-Page $f 'documentation/storage/topic-uk.html' ($portalPage -replace 'id="langBtn">EN', 'id="langBtn">UA')
+    Invoke-Case 'a portal picker can omit an unavailable Russian translation' $f 0 'PASS (8 pages)'
+    Set-Page $f $portalTopic ($portalPage -replace 'data-lang="ua"', 'data-lang="uk"')
+    Invoke-Case 'a nested portal page storing uk fails' $f 1 'documentation/storage/topic.html: a link carries data-lang="uk"'
+    Set-Page $f $portalTopic ($portalPage -creplace 'lang-code">UA', 'lang-code">UK')
+    Invoke-Case 'a portal picker key must display its matching label' $f 1 "picker key 'ua' must display UA"
+    Set-Page $f $portalTopic ($portalPage -replace '(?m)( +<a[^\r\n]+data-lang="en"[^\r\n]+\r?\n)( +<a[^\r\n]+data-lang="ua"[^\r\n]+\r?\n)', '$2$1')
+    Invoke-Case 'a portal picker with out-of-order locales fails' $f 1 'picker keys [ua, en] must match'
 
     $f = New-Fixture
     Invoke-Case 'no catalog cannot verify' $f 2 'COULD NOT VERIFY' -CatalogOverride (Join-Path $f.Site 'no-such-catalog')

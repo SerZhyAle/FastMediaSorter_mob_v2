@@ -99,20 +99,22 @@ class StreamSourceCatalogMergeTest {
     }
 
     @Test
-    fun playlistImport_preservesExistingNormalizedUrlAndKeepsCaseSensitivePaths() = runTest {
+    fun playlistImport_keepsStoredRowAndAddsDistinctPathSpellings() = runTest {
         repo.add(manualEntry("manual-1", "HTTP://Radio.Example:80/live"))
 
         val inserted = repo.addAllIgnoringDuplicates(
             listOf(
                 manualEntry("imported-1", "http://radio.example/live").copy(sourceOrigin = "IMPORTED"),
-                manualEntry("imported-2", "http://radio.example/Live").copy(sourceOrigin = "IMPORTED")
+                manualEntry("imported-2", "http://radio.example/Live").copy(sourceOrigin = "IMPORTED"),
+                manualEntry("imported-3", "http://radio.example/live/").copy(sourceOrigin = "IMPORTED")
             )
         )
 
-        assertEquals(1, inserted)
+        assertEquals(2, inserted)
         assertEquals("My channel", dao.getById("manual-1")!!.title)
         assertNull(dao.getById("imported-1"))
         assertNotNull(dao.getById("imported-2"))
+        assertNotNull(dao.getById("imported-3"))
     }
 
     @Test

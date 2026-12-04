@@ -3,9 +3,11 @@ layout: doc
 title: "Scheduled Camera Backup to PC - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-camera-backup.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 📷 Scheduled Camera Backup to PC
+<a id="-scheduled-camera-backup-to-pc"></a>
+
+# Scheduled Camera Backup to PC
 
 > **Level:** Beginner &bull; **Time:** ~15 minutes setup &bull; **Flavor:** Standard, Photos, Legacy, VR, noLegal (needs network sources - Lite has none)
 

@@ -210,6 +210,32 @@ object StandardSettingsSerializer {
         )
     }
 
+    /** What a clear standard is before anything is applied (items EQ and ER). */
+    enum class Inspection { OK, UNSUPPORTED, MALFORMED }
+
+    /**
+     * [Inspection.UNSUPPORTED] for an inner `version` above 1, [Inspection.MALFORMED] for anything that is not one JSON
+     * object holding a `groups` object. Only keys this serializer knows are ever applied, which is the item EQ
+     * exclusion on read.
+     */
+    fun inspect(payloadJson: String): Inspection = runCatching {
+        val root = JsonParser.parseString(payloadJson).asJsonObject
+        val version = root.get("version")?.takeIf { it.isJsonPrimitive }?.asInt
+        val groups = root.get("groups")
+        when {
+            version == null || groups == null || !groups.isJsonObject -> Inspection.MALFORMED
+            version > CLEAR_VERSION -> Inspection.UNSUPPORTED
+            else -> Inspection.OK
+        }
+    }.getOrDefault(Inspection.MALFORMED)
+
+    /** Item GZ: the clear groups are at most 65536 bytes of UTF-8 before sealing, for both formats. */
+    fun fitsClearBound(payloadJson: String): Boolean =
+        payloadJson.toByteArray(Charsets.UTF_8).size <= MAX_CLEAR_BYTES
+
+    private const val CLEAR_VERSION = 1
+    private const val MAX_CLEAR_BYTES = 65_536
+
     private fun JsonObject.stringOrNull(key: String): String? =
         get(key)?.takeIf(JsonElement::isJsonPrimitive)?.asString
 

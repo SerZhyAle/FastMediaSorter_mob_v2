@@ -1,10 +1,12 @@
 package com.sza.fastmediasorter.domain.usecase.streams
 
+import com.sza.fastmediasorter.core.AppShortcutsManager
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.data.repository.StreamSourceRepository
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
 import com.sza.fastmediasorter.testing.InMemoryRoomRule
+import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,7 +47,8 @@ class RecordStreamPlayOutcomeUseCaseTest {
         CoroutineScope(Dispatchers.Unconfined),
     )
     private val stats = RecordingStatsSink()
-    private val useCase get() = RecordStreamPlayOutcomeUseCase(repo, stats)
+    private val shortcuts = mockk<AppShortcutsManager>(relaxed = true)
+    private val useCase get() = RecordStreamPlayOutcomeUseCase(repo, stats) { shortcuts }
 
     private suspend fun seedChannel() = dao.upsert(
         StreamSourceEntity(

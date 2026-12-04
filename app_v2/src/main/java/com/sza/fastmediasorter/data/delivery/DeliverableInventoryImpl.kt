@@ -17,6 +17,11 @@ import com.sza.fastmediasorter.domain.delivery.DownloadProgress
 import com.sza.fastmediasorter.domain.delivery.ExtensionItem
 import com.sza.fastmediasorter.domain.delivery.ExtensionSection
 import com.sza.fastmediasorter.domain.delivery.ExtensionStatus
+import com.sza.fastmediasorter.domain.ocr.OcrLanguageCatalog
+import com.sza.fastmediasorter.domain.ocr.OcrModelTier
+import com.sza.fastmediasorter.domain.ocr.OcrPackDownloadResult
+import com.sza.fastmediasorter.domain.ocr.OcrPackFailure
+import com.sza.fastmediasorter.domain.translation.TranslationModelStore
 import com.sza.fastmediasorter.domain.usecase.streams.ImportStreamCatalogUseCase
 import com.sza.fastmediasorter.ui.player.helpers.TesseractModelManager
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -29,6 +34,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -63,8 +70,12 @@ class DeliverableInventoryImpl @Inject constructor(
     private val artworkManifest: ArtworkManifestSource,
     // S2652: the live size of the stream-catalog archive, which no descriptor describes.
     private val assetSize: DeliveryAssetSizeSource,
+    private val translationModelStore: TranslationModelStore,
     @ApplicationContext private val appContext: Context
 ) : DeliverableInventory {
+
+    // Bumped after a translation language is removed so extensionsFlow() asks the provider again.
+    private val translationRefresh = MutableStateFlow(0)
 
     // One status flow per item id; shared between the UI status flow and the download driver so
     // progress emitted during a download is observed by the list row.
@@ -89,28 +100,7 @@ class DeliverableInventoryImpl @Inject constructor(
                 )
             )
             // OCR language data is unusable without the OCR engine, so it follows the engine row.
-            add(
-                ExtensionItem.LanguageData(
-                    id = languageKey("rus"),
-                    languageCode = "rus",
-                    displayNameRes = R.string.ext_lang_rus_title,
-                    descriptionRes = R.string.ext_lang_rus_desc,
-                    sizeLabel = formatBytes(LANG_SIZE_RUS),
-                    section = ExtensionSection.OCR,
-                    statusFlow = languageStatusFlow("rus")
-                )
-            )
-            add(
-                ExtensionItem.LanguageData(
-                    id = languageKey("ukr"),
-                    languageCode = "ukr",
-                    displayNameRes = R.string.ext_lang_ukr_title,
-                    descriptionRes = R.string.ext_lang_ukr_desc,
-                    sizeLabel = formatBytes(LANG_SIZE_UKR),
-                    section = ExtensionSection.OCR,
-                    statusFlow = languageStatusFlow("ukr")
-                )
-            )
+            addAll(ocrLanguageRows())
         }
         if (capabilityAvailability.isTranslationAvailable(appContext)) {
             add(
@@ -228,8 +218,10 @@ class DeliverableInventoryImpl @Inject constructor(
                     runner.enqueue(item.set, force = isStale(item.set))
                     runner.progressOf(item.set)
                 }
-                is ExtensionItem.LanguageData -> downloadTesseractModel(item.languageCode)
+                is ExtensionItem.LanguageData -> downloadTesseractModel(item.languageCode, item.tier)
                 is ExtensionItem.Catalog -> importStreamCatalog()
+                // The row exists only while the model is on the device; the provider downloads it on demand.
+                is ExtensionItem.TranslationLanguage -> flowOf(DownloadProgress.Installed)
             }
             var reachedTerminal = false
             try {
@@ -278,12 +270,59 @@ class DeliverableInventoryImpl @Inject constructor(
                 runner.cancel(item.set)
                 repository.uninstall(item.set)
             }
-            is ExtensionItem.LanguageData -> tesseractModelManager.deleteModel(item.languageCode)
+            is ExtensionItem.LanguageData -> tesseractModelManager.deleteModel(item.languageCode, item.tier)
             // S0575: catalog rows are re-importable; uninstall only resets the row status below and
             // never deletes manually-added stream sources (strategic decision: off keeps data).
             is ExtensionItem.Catalog -> Unit
+            is ExtensionItem.TranslationLanguage -> {
+                if (!translationModelStore.delete(item.languageCode)) {
+                    statusFlowFor(item).value =
+                        ExtensionStatus.Failed(appContext.getString(R.string.translation_model_remove_failed))
+                    return
+                }
+                translationRefresh.update { it + 1 }
+            }
         }
         statusFlowFor(item).value = ExtensionStatus.NotInstalled
+    }
+
+    override fun extensionsFlow(): Flow<List<ExtensionItem>> {
+        val base = getExtensions()
+        if (!capabilityAvailability.isTranslationAvailable(appContext)) return flowOf(base)
+        return translationRefresh.map {
+            val rows = translationLanguageRows()
+            val moduleIndex = base.indexOfFirst {
+                it is ExtensionItem.Module && it.set == DeliverableSet.TRANSLATION
+            }
+            if (rows.isEmpty() || moduleIndex < 0) {
+                base
+            } else {
+                base.take(moduleIndex + 1) + rows + base.drop(moduleIndex + 1)
+            }
+        }
+    }
+
+    /** One removable row per downloaded translation language, after the translation module row. */
+    private suspend fun translationLanguageRows(): List<ExtensionItem.TranslationLanguage> {
+        val locale = appContext.resources.configuration.locales[0]
+        return translationModelStore.downloadedLanguages().map { code ->
+            val id = "lang_translation_$code"
+            // A row removed earlier left NotInstalled behind; a model downloaded again since is installed.
+            val status = activeDownloads.getOrPut(id) {
+                MutableStateFlow(ExtensionStatus.Installed)
+            }
+            status.value = ExtensionStatus.Installed
+            ExtensionItem.TranslationLanguage(
+                id = id,
+                languageCode = code,
+                displayName = OcrLanguageCatalog.displayName(code, locale),
+                displayNameRes = R.string.ext_translation_title,
+                descriptionRes = R.string.translation_model_remove_note,
+                sizeLabel = formatBytes(TRANSLATION_MODEL_SIZE),
+                section = ExtensionSection.TRANSLATION,
+                statusFlow = status
+            )
+        }
     }
 
     // Merges the persisted capability state with any in-flight download so the row reflects both:
@@ -329,12 +368,12 @@ class DeliverableInventoryImpl @Inject constructor(
     private suspend fun expectedStamp(set: DeliverableSet): String? =
         artworkManifest.stampOf(set) ?: descriptors[set]?.stamp
 
-    private fun languageStatusFlow(languageCode: String): Flow<ExtensionStatus> = flow {
-        val status = activeDownloads.getOrPut(languageKey(languageCode)) {
+    private fun languageStatusFlow(languageCode: String, tier: OcrModelTier): Flow<ExtensionStatus> = flow {
+        val status = activeDownloads.getOrPut(languageKey(languageCode, tier)) {
             MutableStateFlow(ExtensionStatus.NotInstalled)
         }
         if (status.value !is ExtensionStatus.Downloading) {
-            val installed = tesseractModelManager.verifyModelIntegrity(languageCode)
+            val installed = tesseractModelManager.verifyModelIntegrity(languageCode, tier)
             if (status.value !is ExtensionStatus.Downloading) {
                 status.value = if (installed) ExtensionStatus.Installed else ExtensionStatus.NotInstalled
             }
@@ -361,12 +400,55 @@ class DeliverableInventoryImpl @Inject constructor(
         )
     }
 
-    private fun downloadTesseractModel(languageCode: String): Flow<DownloadProgress> = channelFlow {
-        send(DownloadProgress.Queued)
-        val success = tesseractModelManager.downloadModel(languageCode) { percent, _, _ ->
-            trySend(DownloadProgress.Running(percent, 0, 0))
+    private fun downloadTesseractModel(languageCode: String, tier: OcrModelTier): Flow<DownloadProgress> =
+        channelFlow {
+            send(DownloadProgress.Queued)
+            val result = tesseractModelManager.downloadModel(languageCode, tier) { percent, _, _ ->
+                trySend(DownloadProgress.Running(percent, 0, 0))
+            }
+            send(
+                when (result) {
+                    OcrPackDownloadResult.Installed -> DownloadProgress.Installed
+                    is OcrPackDownloadResult.Failed -> DownloadProgress.Failed(failureMessage(result.failure))
+                }
+            )
         }
-        send(if (success) DownloadProgress.Installed else DownloadProgress.Failed("Download or validation failed"))
+
+    // OCR-OVERLAY 1.5 F112 rule 7: each failure names its cause and the action that fixes it.
+    private fun failureMessage(failure: OcrPackFailure): String = appContext.getString(
+        when (failure) {
+            OcrPackFailure.OFFLINE -> R.string.ocr_pack_failed_offline
+            OcrPackFailure.NO_SPACE -> R.string.ocr_pack_failed_no_space
+            OcrPackFailure.CORRUPT -> R.string.ocr_pack_failed_corrupt
+            OcrPackFailure.UNSUPPORTED_LANGUAGE -> R.string.ocr_language_unsupported
+            OcrPackFailure.ENGINE_MISSING -> R.string.ocr_engine_missing
+            OcrPackFailure.INTERRUPTED, OcrPackFailure.PACK_MISSING -> R.string.ocr_pack_failed_interrupted
+        }
+    )
+
+    /** One row per catalogue language and model tier (OCR-OVERLAY 1.5 F112 rules 1 and 5). */
+    private fun ocrLanguageRows(): List<ExtensionItem.LanguageData> {
+        val locale = appContext.resources.configuration.locales[0]
+        return OcrLanguageCatalog.languages.flatMap { language ->
+            language.artifacts.sortedBy { it.tier }.map { artifact ->
+                val tierRes = if (artifact.tier == OcrModelTier.BEST) {
+                    R.string.ocr_pack_tier_accurate
+                } else {
+                    R.string.ocr_pack_tier_fast
+                }
+                ExtensionItem.LanguageData(
+                    id = languageKey(language.tesseractCode, artifact.tier),
+                    languageCode = language.tesseractCode,
+                    tier = artifact.tier,
+                    displayName = appContext.getString(tierRes, OcrLanguageCatalog.displayName(language.tag, locale)),
+                    displayNameRes = tierRes,
+                    descriptionRes = R.string.ocr_pack_source_note,
+                    sizeLabel = formatBytes(artifact.sizeBytes),
+                    section = ExtensionSection.OCR,
+                    statusFlow = languageStatusFlow(language.tesseractCode, artifact.tier)
+                )
+            }
+        }
     }
 
     private fun DownloadProgress.toExtensionStatus(): ExtensionStatus = when (this) {
@@ -421,7 +503,9 @@ class DeliverableInventoryImpl @Inject constructor(
 
     private fun moduleKey(set: DeliverableSet): String = "set_${set.name.lowercase(Locale.ROOT)}"
 
-    private fun languageKey(languageCode: String): String = "lang_ocr_$languageCode"
+    // BEST keeps the pre-tier key so a row's in-flight status survives the upgrade.
+    private fun languageKey(languageCode: String, tier: OcrModelTier): String =
+        if (tier == OcrModelTier.BEST) "lang_ocr_$languageCode" else "lang_ocr_${languageCode}_fast"
 
     companion object {
         // Estimated arm64-v8a download sizes (bytes) shown until a flavor contributes a real
@@ -434,11 +518,12 @@ class DeliverableInventoryImpl @Inject constructor(
         // 2_500_000 against a 6_994_765-byte archive for seven weeks with nothing comparing the two.
         // Measured 2026-09-06 off the published delivery-so-v1 asset.
         private const val STREAM_CATALOG_SIZE = 7_000_000L
+
+        // ML Kit does not report a model's size; this matches the "~30 MB" its download prompt states.
+        private const val TRANSLATION_MODEL_SIZE = 30L * 1024 * 1024
         private const val BYTES_PER_KB = 1024.0
         private const val BYTES_PER_MB = 1024.0 * 1024.0
 
-        private const val LANG_SIZE_RUS = 15_000_000L
-        private const val LANG_SIZE_UKR = 11_600_000L
         private val FALLBACK_SIZE = mapOf(
             DeliverableSet.OCR_ENGINES to 7_514_856L,
             DeliverableSet.TRANSLATION to 17_380_608L,

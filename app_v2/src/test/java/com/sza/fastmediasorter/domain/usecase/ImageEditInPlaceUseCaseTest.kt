@@ -3,10 +3,13 @@ package com.sza.fastmediasorter.domain.usecase
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import androidx.exifinterface.media.ExifInterface
 import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -33,8 +36,8 @@ class ImageEditInPlaceUseCaseTest {
 
     private val context = RuntimeEnvironment.getApplication()
     private val rotate = RotateImageUseCase(context, mockk(relaxed = true))
-    private val adjust = AdjustImageUseCase(context, mockk(relaxed = true))
-    private val filter = ApplyImageFilterUseCase(context, mockk(relaxed = true))
+    private val adjust = AdjustImageUseCase(context, mockk(relaxed = true), Dispatchers.Unconfined)
+    private val filter = ApplyImageFilterUseCase(context, mockk(relaxed = true), Dispatchers.Unconfined)
 
     @Test
     fun `a half turn swaps the left and right pixels in place`() = runTest {
@@ -92,6 +95,39 @@ class ImageEditInPlaceUseCaseTest {
         assertOnlyFile(image)
     }
 
+    @Test
+    fun `a filtered jpeg is saved upright and keeps its GPS position`() = runTest {
+        val image = sidewaysGeotaggedJpeg()
+
+        val result = filter.execute(image.path, ApplyImageFilterUseCase.FilterType.SEPIA, recordStats = false)
+
+        assertTrue(result.exceptionOrNull().toString(), result.isSuccess)
+        // The stored frame is wide and tagged as a quarter turn, so the upright pixels are tall.
+        val saved = BitmapFactory.decodeFile(image.path)
+        assertEquals(SHORT_SIDE, saved.width)
+        assertEquals(LONG_SIDE, saved.height)
+        val exif = ExifInterface(image.path)
+        assertEquals(0, exif.rotationDegrees)
+        val position = exif.latLong
+        assertNotNull(position)
+        assertEquals(LATITUDE, position!![0], COORDINATE_DELTA)
+        assertEquals(LONGITUDE, position[1], COORDINATE_DELTA)
+        assertOnlyFile(image)
+    }
+
+    private fun sidewaysGeotaggedJpeg(): File {
+        val file = File(tempFolder.newFolder("geo"), "geo.jpg")
+        val bitmap = Bitmap.createBitmap(LONG_SIDE, SHORT_SIDE, Bitmap.Config.ARGB_8888)
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, QUALITY, it) }
+        bitmap.recycle()
+        ExifInterface(file.path).apply {
+            setAttribute(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_ROTATE_90.toString())
+            setLatLong(LATITUDE, LONGITUDE)
+            saveAttributes()
+        }
+        return file
+    }
+
     private fun assertOnlyFile(image: File) {
         assertEquals(listOf(image.name), image.parentFile!!.list()!!.toList())
     }
@@ -108,5 +144,11 @@ class ImageEditInPlaceUseCaseTest {
 
     private companion object {
         const val HALF_TURN = 180f
+        const val LONG_SIDE = 32
+        const val SHORT_SIDE = 16
+        const val QUALITY = 100
+        const val LATITUDE = 50.5
+        const val LONGITUDE = 30.25
+        const val COORDINATE_DELTA = 0.000001
     }
 }

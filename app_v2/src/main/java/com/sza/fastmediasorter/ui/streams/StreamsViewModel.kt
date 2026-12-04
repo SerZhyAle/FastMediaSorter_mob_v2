@@ -410,7 +410,6 @@ class StreamsViewModel @Inject constructor(
      * screen saying "no streams yet". The filter moves to wherever the new row is visible, and the user is told.
      */
     fun onAdd(url: String, title: String?, category: String?) = viewModelScope.launch {
-        Timber.d("S4606: onAdd categoryTyped=${!category.isNullOrBlank()}")
         when (val result = addStreamSource(url, title, category = category)) {
             AddStreamSourceUseCase.AddResult.InvalidUrl ->
                 _events.send(StreamsEvent.Message(R.string.streams_error_invalid_url))
@@ -423,7 +422,6 @@ class StreamsViewModel @Inject constructor(
     private suspend fun revealAdded(source: StreamSourceEntity) {
         val previousKind = _filter.value.mediaKind
         val revealed = revealFilterFor(source, _filter.value) ?: return
-        Timber.d("S4886: added row hidden under $previousKind, revealing under ${revealed.mediaKind}")
         _filter.value = revealed
         afterFilterApplied(previousKind, revealed.mediaKind)
         _events.send(StreamsEvent.Message(R.string.streams_added_shown_in_own))
@@ -444,7 +442,6 @@ class StreamsViewModel @Inject constructor(
         category: String?,
     ) =
         viewModelScope.launch {
-            Timber.d("S4606: onEdit categoryTyped=${!category.isNullOrBlank()}")
             when (updateStreamSource(source, url, title, mediaKindOverride, category)) {
                 UpdateStreamSourceUseCase.UpdateResult.InvalidUrl ->
                     _events.send(StreamsEvent.Message(R.string.streams_error_invalid_url))
@@ -648,7 +645,6 @@ class StreamsViewModel @Inject constructor(
      * Both entry points run it so a single-facet change cannot drift away from the dialog path.
      */
     private fun afterFilterApplied(previousKind: MediaKindFilter, newKind: MediaKindFilter) {
-        Timber.d("S4613: category $previousKind -> $newKind")
         applyVideoFilterDisplayMode(previousKind, newKind)
         persistSession()
     }

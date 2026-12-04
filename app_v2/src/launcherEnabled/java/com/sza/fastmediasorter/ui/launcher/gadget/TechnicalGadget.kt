@@ -32,7 +32,7 @@ class TechnicalGadget(
     @StringRes override val labelRes: Int,
     @DrawableRes override val iconRes: Int,
     private val provider: DeviceStatusProvider<Any>,
-    // S2062: only the "Resources" entry's ic_speed is a white glyph invisible without a tint - the
+    // S2062: only the "Resources" entry's ic_sysinfo_memory is a white glyph invisible without a tint - the
     // other three (network/battery/storage) already ship a visible icon and must keep the default.
     override val iconTintable: Boolean = false,
 ) : LauncherGadget {

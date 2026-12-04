@@ -6,19 +6,29 @@ import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.SeekBar
 import android.widget.Toast
+import androidx.annotation.StringRes
+import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.util.PathUtils
 import com.sza.fastmediasorter.databinding.DialogImageEditBinding
 import com.sza.fastmediasorter.domain.usecase.AdjustImageUseCase
 import com.sza.fastmediasorter.domain.usecase.ApplyImageFilterUseCase
 import com.sza.fastmediasorter.domain.usecase.FlipImageUseCase
 import com.sza.fastmediasorter.domain.usecase.NetworkImageEditUseCase
+import com.sza.fastmediasorter.domain.usecase.NetworkImageEditUseCase.EditOperation
 import com.sza.fastmediasorter.domain.usecase.RotateImageUseCase
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
+import com.sza.fastmediasorter.ui.player.helpers.ImageEditorFileNamer
+import com.sza.fastmediasorter.util.image.ImageSaveBlock
+import com.sza.fastmediasorter.util.image.ImageSavePlan
+import com.sza.fastmediasorter.util.image.imageEditFailureText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.File
 
 /**
  * Dialog for image editing operations:
@@ -37,8 +47,11 @@ class ImageEditDialog(
     private val networkImageEditUseCase: NetworkImageEditUseCase,
     private val applyImageFilterUseCase: ApplyImageFilterUseCase,
     private val adjustImageUseCase: AdjustImageUseCase,
-    private val onEditComplete: () -> Unit
+    private val onEditComplete: () -> Unit,
+    private val onCopySaved: (String) -> Unit,
 ) : Dialog(context) {
+
+    private val isNetworkImage = PathUtils.isNetworkPath(imagePath, includeCloud = false)
 
     private lateinit var binding: DialogImageEditBinding
     private var progressDialog: MaterialProgressDialog? = null
@@ -57,6 +70,7 @@ class ImageEditDialog(
         window?.setLayout(dialogWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
 
         setupUI()
+        showSaveBlock()
     }
 
     private fun setupUI() {
@@ -109,164 +123,115 @@ class ImageEditDialog(
         }
     }
     
-    private fun performFilter(filterType: ApplyImageFilterUseCase.FilterType) {
-        showProgress(context.getString(R.string.progress_applying_filter))
-        setButtonsEnabled(false)
-        
+    /** Shows, before anything is edited, why the result cannot replace this file. */
+    private fun showSaveBlock() {
         dialogScope.launch {
-            // Check if it's a network file
-            val isNetworkFile = imagePath.startsWith("smb://") || 
-                               imagePath.startsWith("sftp://") || 
-                               imagePath.startsWith("ftp://")
-            
-            val result = if (isNetworkFile) {
-                Timber.d("Applying filter to network image: $imagePath")
-                networkImageEditUseCase.applyFilter(imagePath, filterType)
-            } else {
-                Timber.d("Applying filter to local image: $imagePath")
-                applyImageFilterUseCase.execute(imagePath, filterType)
-            }
-            
-            launch(Dispatchers.Main) {
-                hideProgress()
-                setButtonsEnabled(true)
-                
-                result.fold(
-                    onSuccess = {
-                        Toast.makeText(context, R.string.toast_filter_applied, Toast.LENGTH_SHORT).show()
-                        onEditComplete()
-                        dismiss()
-                    },
-                    onFailure = { error ->
-                        Timber.e(error, "Failed to apply filter")
-                        Toast.makeText(context, context.getString(R.string.toast_filter_failed), Toast.LENGTH_LONG).show()
-                    }
-                )
-            }
-        }
-    }
-    
-    private fun performAdjustments() {
-        val brightness = (binding.seekBrightness.progress - 100).toFloat() // -100 to +100
-        val contrast = binding.seekContrast.progress / 100f // 0.0 to 2.0
-        val saturation = binding.seekSaturation.progress / 100f // 0.0 to 2.0
-        
-        showProgress(context.getString(R.string.progress_applying_adjustments))
-        setButtonsEnabled(false)
-        
-        dialogScope.launch {
-            // Check if it's a network file
-            val isNetworkFile = imagePath.startsWith("smb://") || 
-                               imagePath.startsWith("sftp://") || 
-                               imagePath.startsWith("ftp://")
-            
-            val adjustments = AdjustImageUseCase.Adjustments(
-                brightness = brightness,
-                contrast = contrast,
-                saturation = saturation
-            )
-            val result = if (isNetworkFile) {
-                Timber.d("Applying adjustments to network image: $imagePath")
-                networkImageEditUseCase.applyAdjustments(imagePath, adjustments)
-            } else {
-                Timber.d("Applying adjustments to local image: $imagePath")
-                adjustImageUseCase.execute(imagePath, adjustments)
-            }
-            
-            launch(Dispatchers.Main) {
-                hideProgress()
-                setButtonsEnabled(true)
-                
-                result.fold(
-                    onSuccess = {
-                        Toast.makeText(context, R.string.toast_adjustments_applied, Toast.LENGTH_SHORT).show()
-                        onEditComplete()
-                        dismiss()
-                    },
-                    onFailure = { error ->
-                        Timber.e(error, "Failed to apply adjustments")
-                        Toast.makeText(context, context.getString(R.string.toast_adjustments_failed), Toast.LENGTH_LONG).show()
-                    }
-                )
+            val block = withContext(Dispatchers.IO) { ImageSavePlan.blockFor(imagePath) } ?: return@launch
+            binding.tvSaveBlock.setText(block.reason)
+            binding.tvSaveBlock.isVisible = true
+            if (block == ImageSaveBlock.MISSING) {
+                setButtonsEnabled(false)
+                binding.btnClose.isEnabled = true
             }
         }
     }
 
-    private fun performRotation(angle: Float) {
-        showProgress(context.getString(R.string.progress_rotating_image))
-        setButtonsEnabled(false)
-        
-        dialogScope.launch {
-            // Check if it's a network file
-            val isNetworkFile = imagePath.startsWith("smb://") || 
-                               imagePath.startsWith("sftp://") || 
-                               imagePath.startsWith("ftp://")
-            
-            val result = if (isNetworkFile) {
-                Timber.d("Rotating network image: $imagePath")
-                networkImageEditUseCase.rotateImage(imagePath, angle)
-            } else {
-                Timber.d("Rotating local image: $imagePath")
-                rotateImageUseCase.execute(imagePath, angle)
-            }
-            
-            launch(Dispatchers.Main) {
-                hideProgress()
-                setButtonsEnabled(true)
-                
-                result.fold(
-                    onSuccess = {
-                        Toast.makeText(context, R.string.toast_image_rotated, Toast.LENGTH_SHORT).show()
-                        onEditComplete()
-                        dismiss()
-                    },
-                    onFailure = { error ->
-                        Timber.e(error, "Failed to rotate image")
-                        Toast.makeText(context, context.getString(R.string.toast_rotate_failed), Toast.LENGTH_LONG).show()
-                    }
-                )
-            }
-        }
-    }
+    private fun performFilter(filterType: ApplyImageFilterUseCase.FilterType) = runEdit(
+        operation = EditOperation.Filter(filterType),
+        progress = context.getString(R.string.progress_applying_filter),
+        doneText = R.string.toast_filter_applied,
+        failedText = R.string.toast_filter_failed,
+    )
+
+    private fun performAdjustments() = runEdit(
+        operation = EditOperation.Adjust(
+            AdjustImageUseCase.Adjustments(
+                brightness = (binding.seekBrightness.progress - 100).toFloat(), // -100 to +100
+                contrast = binding.seekContrast.progress / 100f, // 0.0 to 2.0
+                saturation = binding.seekSaturation.progress / 100f, // 0.0 to 2.0
+            )
+        ),
+        progress = context.getString(R.string.progress_applying_adjustments),
+        doneText = R.string.toast_adjustments_applied,
+        failedText = R.string.toast_adjustments_failed,
+    )
+
+    private fun performRotation(angle: Float) = runEdit(
+        operation = EditOperation.Rotate(angle),
+        progress = context.getString(R.string.progress_rotating_image),
+        doneText = R.string.toast_image_rotated,
+        failedText = R.string.toast_rotate_failed,
+    )
 
     private fun performFlip(direction: FlipImageUseCase.FlipDirection) {
         val directionText = if (direction == FlipImageUseCase.FlipDirection.HORIZONTAL) "horizontally" else "vertically"
-        showProgress(context.getString(R.string.progress_flipping_image, directionText))
+        runEdit(
+            operation = EditOperation.Flip(direction),
+            progress = context.getString(R.string.progress_flipping_image, directionText),
+            doneText = R.string.toast_image_flipped,
+            failedText = R.string.toast_flip_failed,
+        )
+    }
+
+    private fun runEdit(
+        operation: EditOperation,
+        progress: String,
+        @StringRes doneText: Int,
+        @StringRes failedText: Int,
+    ) {
+        showProgress(progress)
         setButtonsEnabled(false)
-        
         dialogScope.launch {
-            // Check if it's a network file
-            val isNetworkFile = imagePath.startsWith("smb://") || 
-                               imagePath.startsWith("sftp://") || 
-                               imagePath.startsWith("ftp://")
-            
-            val result = if (isNetworkFile) {
-                Timber.d("Flipping network image: $imagePath")
-                networkImageEditUseCase.flipImage(imagePath, direction)
+            val copyPath = withContext(Dispatchers.IO) { copyPathOrNull() }
+            val result = if (isNetworkImage) {
+                networkImageEditUseCase.execute(imagePath, operation, copyName = copyPath?.substringAfterLast('/'))
             } else {
-                Timber.d("Flipping local image: $imagePath")
-                flipImageUseCase.execute(imagePath, direction)
+                editLocally(operation, copyPath)
             }
-            
-            launch(Dispatchers.Main) {
-                hideProgress()
-                setButtonsEnabled(true)
-                
-                result.fold(
-                    onSuccess = {
-                        Toast.makeText(context, R.string.toast_image_flipped, Toast.LENGTH_SHORT).show()
-                        onEditComplete()
-                        dismiss()
-                    },
-                    onFailure = { error ->
-                        Timber.e(error, "Failed to flip image")
-                        Toast.makeText(context, context.getString(R.string.toast_flip_failed), Toast.LENGTH_LONG).show()
-                    }
-                )
-            }
+            hideProgress()
+            setButtonsEnabled(true)
+            result.fold(
+                onSuccess = {
+                    Toast.makeText(context, doneText, Toast.LENGTH_SHORT).show()
+                    if (copyPath == null) onEditComplete() else onCopySaved(copyPath)
+                    dismiss()
+                },
+                onFailure = { error ->
+                    Timber.e(error, "Image edit failed")
+                    Toast.makeText(context, error.imageEditFailureText(context, failedText), Toast.LENGTH_LONG).show()
+                }
+            )
         }
     }
 
+    private suspend fun editLocally(operation: EditOperation, copyPath: String?): Result<Unit> = when (operation) {
+        is EditOperation.Rotate ->
+            rotateImageUseCase.execute(imagePath, operation.angle, outputPath = copyPath)
+
+        is EditOperation.Flip ->
+            flipImageUseCase.execute(imagePath, operation.direction, outputPath = copyPath)
+
+        is EditOperation.Filter ->
+            applyImageFilterUseCase.execute(imagePath, operation.filterType, outputPath = copyPath)
+
+        is EditOperation.Adjust ->
+            adjustImageUseCase.execute(imagePath, operation.adjustments, outputPath = copyPath)
+    }
+
+    /** Where the result goes when this file may not be overwritten; null edits it in place. */
+    private fun copyPathOrNull(): String? {
+        if (ImageSavePlan.blockFor(imagePath) == null) return null
+        val name = ImageEditorFileNamer.buildName(
+            baseName = imagePath.substringAfterLast('/').substringBeforeLast('.'),
+            ext = ImageSavePlan.copyExtension(imagePath),
+            operation = ImageEditorFileNamer.EDIT,
+        )
+        return if (isNetworkImage) {
+            "${imagePath.substringBeforeLast('/')}/$name"
+        } else {
+            ImageSavePlan.copyTarget(File(imagePath), name).path
+        }
+    }
     private fun setButtonsEnabled(enabled: Boolean) {
         binding.apply {
             btnRotateLeft.isEnabled = enabled

@@ -59,6 +59,35 @@ class StandardSettingsSerializerTest {
     }
 
     @Test
+    fun `inspect tells a readable payload from a newer one and from a damaged one`() {
+        val ok = StandardSettingsSerializer.Inspection.OK
+        val unsupported = StandardSettingsSerializer.Inspection.UNSUPPORTED
+        val malformed = StandardSettingsSerializer.Inspection.MALFORMED
+
+        assertEquals(ok, StandardSettingsSerializer.inspect(StandardSettingsSerializer.serialize(AppSettings())))
+        assertEquals(ok, StandardSettingsSerializer.inspect("""{"version":1,"groups":{}}"""))
+        assertEquals(unsupported, StandardSettingsSerializer.inspect("""{"version":2,"groups":{}}"""))
+        assertEquals(malformed, StandardSettingsSerializer.inspect("""{"version":1,"groups":[]}"""))
+        assertEquals(malformed, StandardSettingsSerializer.inspect("""{"version":1}"""))
+        assertEquals(malformed, StandardSettingsSerializer.inspect("""{"groups":{}}"""))
+        assertEquals(malformed, StandardSettingsSerializer.inspect("""{"version":"x","groups":{}}"""))
+        assertEquals(malformed, StandardSettingsSerializer.inspect("[]"))
+        assertEquals(malformed, StandardSettingsSerializer.inspect("not json"))
+    }
+
+    @Test
+    fun `the clear payload bound is 65536 bytes of UTF-8 inclusive`() {
+        val bound = 65_536
+        val prefix = """{"version":1,"groups":{"general":{"k":""""
+        val suffix = """"}}}"""
+        val filler = bound - prefix.length - suffix.length
+
+        assertTrue(StandardSettingsSerializer.fitsClearBound(prefix + "a".repeat(filler) + suffix))
+        assertFalse(StandardSettingsSerializer.fitsClearBound(prefix + "a".repeat(filler + 1) + suffix))
+        assertFalse(StandardSettingsSerializer.fitsClearBound(prefix + "é".repeat(filler / 2 + 1) + suffix))
+    }
+
+    @Test
     fun `round trip restores every exchangeable value`() {
         val source = changedSettings()
         val payload = StandardSettingsSerializer.serialize(source)

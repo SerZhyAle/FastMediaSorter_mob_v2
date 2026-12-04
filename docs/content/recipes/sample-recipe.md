@@ -1,83 +1,77 @@
 ---
 page_id: audio.music-playback-and-organization
 title: How to Play and Organize Music Files
-description: A practical cookbook recipe for playing, queuing, and organizing music tracks across local and network storage.
+description: A practical cookbook recipe for playing, controlling playback order, and organizing music tracks across local and network storage.
 category: Audio & Music
 category_slug: audio
 ticket: S2946
 availability: SUPPORT_AUDIO
+availability_note: All editions except Photos; background playback not in Lite
 recipe_number: "01"
 canonical_url: documentation/sample-recipe.html
+noindex: true
 ingredients:
-  - Fast Media Sorter & Organizer installed on your Android device (version 2.6 or later).
-  - "**Read Media Audio** permission granted upon first launch."
-  - Local music files (MP3, FLAC, AAC, OGG, or WAV format).
-  - (Optional) Local Wi-Fi network for streaming directly from <a href="network/smb-samba-shares.html" class="doc-link">SMB / SFTP servers</a>.
+  - "Fast Media Sorter & Organizer in any [edition](term:edition) except Photos."
+  - "Audio permission granted so the app can read music files on your device."
+  - "Local music files (MP3, FLAC, AAC, M4A, OGG, Opus, WAV, or MIDI)."
+  - "(Optional) Local Wi-Fi network for streaming directly from a configured [network folder](term:network-folder) ([SMB / SFTP](page:network.smb-samba-shares))."
 steps:
   - number: 1
     id: step-1
-    title: Locate and Open Your Music Directory
-    text: Launch Fast Media Sorter & Organizer. From the home drawer or bottom navigation bar, tap **Local Storage** or choose a configured network bookmark. Navigate to your music directory.
+    title: Open Your Music Folder
+    text: Launch Fast Media Sorter & Organizer. In the [resource list](term:resource-list), switch to the **Local** tab (or stay on **ALL**) and open **All Music**, a local music folder, or a configured [network folder](term:network-folder). The [file browser](term:file-browser) lists your tracks with file size, date, duration, selection checkboxes, and quick play and favorite buttons.
     image:
-      src: assets/images/sample-step1.svg
-      alt: Folder Browser showing Music albums with metadata badges and track counts
-      caption: "Figure 1: Navigating music folders with live duration badges and track counts."
+      src: assets/images/sample-step1.png
+      alt: File browser opened on the Music folder showing audio tracks with checkboxes, file size, date, duration, and quick play and favorite buttons
+      caption: "Figure 1: Music folder in the file browser with file size, date, duration, and selection checkboxes."
   - number: 2
     id: step-2
     title: Start Playback and Control the Queue
     text: |
-      Tap any audio track to begin immediate playback using the integrated Media3 engine. The persistent bottom mini-player will appear:
-      
-      * **Tap the mini-player:** Expands the full-screen playback deck with album art, waveform scrubber, and equalizer controls.
-      * **Swipe left/right on the mini-player:** Skips to the previous or next track in the queue.
-      * **Queue management:** Tap the playlist icon to drag and reorder songs or remove duplicates.
+      Tap any audio track to open the full-screen [audio player](term:audio-player) and start playback through the integrated Media3 engine:
+
+      * **Progress and track navigation:** Drag the seek bar to jump within the track, or swipe left and right (or use the previous and next buttons) to move through the folder's audio files.
+      * **Playback order:** Tap the repeat button on the left of the playback controls to cycle through **Loop list**, **Play through**, **Shuffle**, and **Repeat one**. The [queue](term:queue) follows the current folder's sort order.
+      * **Background playback and Now Playing:** When you leave the player with music continuing in the background (not in Lite), the **[Now Playing](term:now-playing)** bar stays at the bottom of other screens. Tap it to open the **Now Playing** sheet with play/pause, previous/next, a seek bar, and the **Queue** list to jump directly to another track.
     image:
-      src: assets/images/audio-playback-deck.svg
-      alt: Audio player deck showing active track playback, album art, and queue playlist controls
-      caption: "Figure 2: Audio playback deck with waveform scrubber and track queue."
+      src: assets/images/audio-playback-deck.png
+      alt: Audio player showing track artwork, spinning vinyl indicator, title, seek bar, playback controls, and Copy to and Move to bars at the bottom
+      caption: "Figure 2: Full-screen audio player with seek bar, playback controls, and Copy to.. / Move to.. bars."
     callout:
       type: tip
-      title: Background Playback & Headset Controls
-      text: Fast Media Sorter & Organizer continues playback in the background with lock screen controls and supports Bluetooth headset buttons (single tap pause, double tap next track).
+      title: Background Playback & Media Controls
+      text: In all editions except Photos and Lite, Fast Media Sorter & Organizer continues playing in the background with notification and lock-screen controls, a Quick Settings tile, and Bluetooth headset media button support.
   - number: 3
     id: step-3
-    title: Quick Sorting & File Operations
+    title: Sort Tracks into Folders
     text: |
-      To organize messy tracks into proper artist folders, enter multi-selection mode by long-pressing any item:
-      
-      1. Select the target tracks or whole albums.
-      2. Tap the **Copy/Move Panel** button in the top action bar.
-      3. Pick your destination folder from your predefined destination bookmarks.
-    image_bookmark:
-      shot_id: audio.queue-reorder
-      device_profile: phone
-      screen_state: audio-queue-active
-      alt: Batch file copy and move panel showing predefined destination folder bookmarks
-      caption: "Figure 3: Quick file move and copy destination targets."
-      title: "Screenshot: Quick Move & Copy Panel"
-      desc: Shows destination folder bookmarks and batch selection action bar.
+      You can organize tracks either while listening or in batches from the file browser:
+
+      1. **While listening:** Tap **Copy to..** or **Move to..** at the bottom of the audio player and pick one of your configured [destinations](term:destination). Playback advances to the next track.
+      2. **Batch selection in the file browser:** Tick the checkboxes next to the tracks or folders you want (or tick the first item and long-press the last to select a range).
+      3. Tap **Copy** or **Move** in the bottom operations bar and choose a destination folder (or **Select Folder**).
     callout:
       type: warning
-      title: Keep Your Android Screen On During Large Network Transfers
-      text: When moving files across network shares (<span class="doc-link-term" data-term="SMB">SMB</span> or <span class="doc-link-term" data-term="SFTP">SFTP</span>), keep the transfer window in the foreground or ensure Fast Media Sorter & Organizer is excluded from aggressive vendor battery-killer rules.
-snippets:
-  - title: Sample Equalizer Configuration Preset
-    path: docs/content/snippets/audio-equalizer-config.json
-    language: json
+      title: Keep Large Network Transfers Running Reliably
+      text: When copying or moving files across network shares (<span class="doc-link-term" data-term="SMB">SMB</span> or <span class="doc-link-term" data-term="SFTP">SFTP</span>), you can tap **Background** on the progress window, and excluding Fast Media Sorter & Organizer from aggressive vendor battery optimization helps long transfers finish without interruption.
 next_recipes:
-  - title: Fine-Tuning the 10-Band Equalizer
-    url: design-system/index.html
+  - title: Playing and Organizing Music Files
+    url: page:audio.playing-and-organizing-music
     badge: Audio
     badge_type: music
-    description: Learn how to save custom EQ presets for headphones, car audio, and Bluetooth speakers.
+    description: Covers, lyrics, animated backgrounds, Chromecast, and sorting tracks while you listen.
+  - title: Playback Order, Sleep Timer and Listening in the Background
+    url: page:audio.playlists-and-audio-queues
+    badge: Audio
+    badge_type: music
+    description: Shuffle, repeat, sleep timer, Now Playing bar, notification controls, and Quick Settings tile.
   - title: Setting Up SMB Streaming on Home NAS
-    page_id: network.smb-samba-shares
-    target: S2950
+    url: page:network.smb-samba-shares
     badge: Network
     badge_type: docs
     description: Stream your high-resolution FLAC library directly without filling your device storage.
 ---
 
-<sub class="doc-stamp">26.11.20 00:35</sub>
+<sub class="doc-stamp">26.12.01 21:06</sub>
 
-Whether you have thousands of lossless FLAC tracks on an SD card or albums shared across a home <span class="doc-link-term" data-term="NAS">NAS</span> server, Fast Media Sorter & Organizer lets you browse, queue, and sort your audio library without altering your physical folder hierarchy.
+Whether you have thousands of lossless FLAC tracks on an SD card or albums shared across a home <span class="doc-link-term" data-term="NAS">NAS</span> server, Fast Media Sorter & Organizer lets you browse, play, and sort your audio library without altering your physical folder hierarchy.

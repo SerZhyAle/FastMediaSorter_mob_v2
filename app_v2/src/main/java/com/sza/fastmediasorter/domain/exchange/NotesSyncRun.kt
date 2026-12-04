@@ -14,8 +14,8 @@ import com.sza.fastmediasorter.domain.repository.NotesPutOutcome
 import com.sza.fastmediasorter.domain.repository.NotesSyncRemote
 import com.sza.fastmediasorter.domain.repository.RemoteNote
 import com.sza.fastmediasorter.domain.repository.RemoteNoteContent
+import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.util.NotesFolderPolicy
-import com.sza.fastmediasorter.util.TextNoteFileNameProvider
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
@@ -36,6 +36,7 @@ internal class NotesSyncRun(
     private val persist: suspend (NotesSyncState) -> Unit,
 ) {
     private val notes = initial.notes.toMutableMap()
+    private val capacityRejectedDigests = initial.capacityRejectedDigests.toMutableMap()
     private var notesRevision = initial.notesRevision
     private val tooLarge = mutableListOf<String>()
     private var received = 0
@@ -75,7 +76,12 @@ internal class NotesSyncRun(
         limitReached = limitReached,
     )
 
-    private fun state() = NotesSyncState(entry.identity, notesRevision, notes.toMap())
+    private fun state() = NotesSyncState(
+        entry.identity,
+        notesRevision,
+        notes.toMap(),
+        capacityRejectedDigests.toMap(),
+    )
 
     private fun pull(listed: NotesListOutcome.Listed) {
         listed.notes.forEach(::applyRecord)
@@ -99,11 +105,19 @@ internal class NotesSyncRun(
     }
 
     private fun applyRemoteDelete(name: String) {
-        val synced = notes.remove(name) ?: return
+        val synced = notes[name] ?: return
         val file = File(folder, name)
-        // An edited local copy outlives the delete: with no mapping left, the push sends it as a new note.
-        val unchanged = file.isFile && readText(file)?.let(NoteFileMapper::sha256Of) == synced.syncedSha256
-        if (unchanged && file.delete()) received++
+        val local = if (file.isFile) readText(file) ?: return else null
+        // An edited local copy outlives the delete, while a failed delete must not turn into a new note.
+        val unchanged = local != null && NoteFileMapper.sha256Of(local) == synced.syncedSha256
+        when {
+            !unchanged -> notes.remove(name)
+            file.delete() -> {
+                notes.remove(name)
+                received++
+            }
+            else -> skipped++
+        }
     }
 
     private fun applyRemotePayload(record: RemoteNote, json: ByteArray, name: String?) {
@@ -133,6 +147,7 @@ internal class NotesSyncRun(
     }
 
     private suspend fun push() {
+        capacityRejectedDigests.keys.removeAll { !File(folder, it).isFile }
         noteFiles().forEach { file -> if (stopped == null) pushFile(file) }
         notes.keys.filterNot { File(folder, it).exists() }
             .forEach { name -> if (stopped == null) pushDelete(name) }
@@ -147,7 +162,8 @@ internal class NotesSyncRun(
         val stamp = Instant.ofEpochMilli(File(folder, name).lastModified()).toString()
         val payload = NoteFileMapper.fromFileText(text, previous, createdAt = stamp, updatedAt = stamp)
         val bytes = NotePayloadCodec.encode(payload)
-        if (bytes.size > NotePayloadCodec.MAX_PAYLOAD_BYTES) {
+        val digest = NoteFileMapper.sha256Of(text)
+        if (capacityRejectedDigests[name] == digest || bytes.size > NotePayloadCodec.MAX_PAYLOAD_BYTES) {
             tooLarge += name
             return
         }
@@ -155,9 +171,15 @@ internal class NotesSyncRun(
         when (val outcome = remote.put(entry, noteId, previous?.revision ?: 0L, bytes)) {
             is NotesPutOutcome.Stored -> {
                 notes[name] = syncedOf(noteId, outcome.revision, text, payload)
+                capacityRejectedDigests.remove(name)
                 sent++
             }
             is NotesPutOutcome.Conflict -> onEditConflict(name, text, previous, outcome.current, attempt)
+            NotesPutOutcome.TooLarge -> {
+                capacityRejectedDigests[name] = digest
+                tooLarge += name
+                persist(state())
+            }
             else -> onRefusal(name, outcome)
         }
     }
@@ -166,20 +188,30 @@ internal class NotesSyncRun(
         name: String,
         text: String,
         previous: SyncedNote?,
-        current: RemoteNote,
+        current: RemoteNote?,
         attempt: Int,
     ) {
         conflicts++
+        val deleted = current == null || current.content == RemoteNoteContent.Deleted
+        if (deleted) applyRemoteDelete(name)
         if (attempt >= MAX_ATTEMPTS) {
             // A second conflict in one run means another device is still writing; the next sync tries again.
             Timber.w("Notes sync: note stopped after a repeated conflict")
             return
         }
-        when (val content = current.content) {
-            // The stored record is a tombstone: the local text survives as a new note.
-            RemoteNoteContent.Deleted -> send(name, text, previous?.asNewNote(), attempt + 1)
-            is RemoteNoteContent.Payload -> keepBoth(name, text, previous, current, content.json, attempt)
-            RemoteNoteContent.Unopened, RemoteNoteContent.Unsupported -> skipped++
+        if (deleted) {
+            val file = File(folder, name)
+            val local = if (file.isFile) readText(file) else null
+            if (local != null && notes[name] == null) {
+                send(name, local, previous?.asNewNote(), attempt + 1)
+            }
+        } else if (current != null) {
+            val content = current.content
+            if (content is RemoteNoteContent.Payload) {
+                keepBoth(name, text, previous, current, content.json, attempt)
+            } else {
+                skipped++
+            }
         }
     }
 
@@ -218,13 +250,14 @@ internal class NotesSyncRun(
         }
     }
 
-    private fun onDeleteConflict(name: String, current: RemoteNote) {
+    private fun onDeleteConflict(name: String, current: RemoteNote?) {
         conflicts++
-        when (val content = current.content) {
-            RemoteNoteContent.Deleted -> notes.remove(name)
+        if (current == null || current.content == RemoteNoteContent.Deleted) {
+            notes.remove(name)
+        } else {
             // The local act was a delete and the stored record is a live edit: the edit wins and the note stays.
-            is RemoteNoteContent.Payload -> restore(name, current, content.json)
-            RemoteNoteContent.Unopened, RemoteNoteContent.Unsupported -> skipped++
+            val content = current.content
+            if (content is RemoteNoteContent.Payload) restore(name, current, content.json) else skipped++
         }
     }
 
@@ -276,7 +309,7 @@ internal class NotesSyncRun(
                 Timber.w("Notes sync: unparsable createdAt (%s)", e.javaClass.simpleName)
                 System.currentTimeMillis()
             }
-            TextNoteFileNameProvider.defaultName(now = created)
+            CaptureFileNamer.nameAt(CaptureFileNamer.CaptureKind.TEXT, NotesFolderPolicy.NOTE_EXTENSION, created)
         } else {
             "$title.${NotesFolderPolicy.NOTE_EXTENSION}"
         }

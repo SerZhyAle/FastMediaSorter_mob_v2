@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.StringRes
@@ -35,6 +36,7 @@ class FormCheckboxRow @JvmOverloads constructor(
     private val titleView: TextView
     private val subtitleView: TextView
     private val help: HelpRowDelegate
+    private val helpTarget: HelpTargetPlacer
 
     private var checkedChangeListener: ((Boolean) -> Unit)? = null
 
@@ -65,12 +67,28 @@ class FormCheckboxRow @JvmOverloads constructor(
         checkBox = findViewById(R.id.fcr_checkbox)
         titleView = findViewById(R.id.fcr_title)
         subtitleView = findViewById(R.id.fcr_subtitle)
-        help = HelpRowDelegate(findViewById(R.id.fcr_iconHelp), "FormCheckboxRow")
+        val helpButton = findViewById<ImageButton>(R.id.fcr_iconHelp)
+        val helpSlot = findViewById<View>(R.id.fcr_helpSlot)
+        help = HelpRowDelegate(helpButton, "FormCheckboxRow", helpSlot)
+        helpTarget = HelpTargetPlacer(this, helpButton, helpSlot)
 
         bindRowClicks()
         bindAccessibility()
         applyAttributes(attrs, defStyleAttr)
         help.syncVisibility()
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        val floor = helpTarget.heightFloor()
+        if (measuredHeight < floor) {
+            setMeasuredDimension(measuredWidth, resolveSize(floor, heightMeasureSpec))
+        }
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        helpTarget.place()
     }
 
     /**

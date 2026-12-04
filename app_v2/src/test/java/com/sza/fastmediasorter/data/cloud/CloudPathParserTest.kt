@@ -47,7 +47,7 @@ class CloudPathParserTest {
 
     @Test
     fun `parseCloudPath resolves google aliases`() {
-        for (alias in listOf("google_drive", "gdrive", "google")) {
+        for (alias in listOf("google_drive", "googledrive", "gdrive", "google")) {
             val info = parser.parseCloudPath("cloud://$alias/folder/file")
             assertEquals(CloudProvider.GOOGLE_DRIVE, info!!.provider)
         }

@@ -404,6 +404,22 @@ object SettingsDocScopeCatalog {
             titleEn = "Right outer button",
             titleRu = "Правая внешняя кнопка",
             titleUk = "Права зовнішня кнопка"
+        ),
+        WearDocEntry(
+            key = "wearFaceSlot5",
+            layout = "wear_face_slots_settings",
+            kind = "RADIO_GROUP",
+            titleEn = "Top left button",
+            titleRu = "Верхняя левая кнопка",
+            titleUk = "Верхня ліва кнопка"
+        ),
+        WearDocEntry(
+            key = "wearFaceSlot6",
+            layout = "wear_face_slots_settings",
+            kind = "RADIO_GROUP",
+            titleEn = "Top right button",
+            titleRu = "Верхняя правая кнопка",
+            titleUk = "Верхня права кнопка"
         )
     )
 }

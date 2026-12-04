@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    S4950: the launcher icon at the size Wear quality rule WO-V15 asks for, centred. One drawable for
+    both startup mechanisms - the system splash on API 31+ (values-v31) and the starting window below it
+    (wear_splash_window). It must keep pointing at the launcher icon itself, never at another mark.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="48dp"
+        android:height="48dp"
+        android:drawable="@mipmap/ic_launcher"
+        android:gravity="center" />
+</layer-list>

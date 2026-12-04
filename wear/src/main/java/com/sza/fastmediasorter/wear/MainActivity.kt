@@ -311,8 +311,8 @@ class MainActivity : ComponentActivity() {
     // and handed to composition here - a screen popped off the back stack takes its own state with it.
     @Inject lateinit var listPositions: WearListPositionStore
 
-    // S2806: which groups of a grouped report were open survives the screen for the same reason its
-    // scroll anchor does - the screen is destroyed by navigation, the process is not.
+    // S2806: which groups of a grouped report were open outlives the screen that navigation destroys;
+    // unlike the scroll anchor it is also kept across launches.
     @Inject lateinit var sectionExpansion: WearSectionExpansionStore
 
     // S2795: handed to composition here for the same reason the two stores above are - every screen
@@ -341,6 +341,9 @@ class MainActivity : ComponentActivity() {
     private val pendingScreenOff = MutableStateFlow(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // S4950: the launch theme's splash picture is for the starting window only. The theme has to be
+        // replaced before the window is created, or the icon would stay behind the app UI.
+        setTheme(R.style.Theme_FastMediaSorterWear)
         super.onCreate(savedInstanceState)
 
         // Log app info and configuration

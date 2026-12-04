@@ -2,6 +2,11 @@ package com.sza.fastmediasorter.data.cloud
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.util.Base64
 import com.microsoft.identity.client.AuthenticationCallback
 import com.microsoft.identity.client.IAccount
 import com.microsoft.identity.client.IAuthenticationResult
@@ -16,17 +21,24 @@ import com.sza.fastmediasorter.core.network.applyTimeouts
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.db.NetworkCredentialsEntity
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
+import com.sza.fastmediasorter.util.getPackageInfoCompat
+import com.sza.fastmediasorter.util.queryIntentActivitiesCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import timber.log.Timber
+import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import kotlin.coroutines.resume
 
 /**
@@ -122,23 +134,89 @@ class OneDriveAuthCoordinator(
     private suspend fun obtainMsalApp(): ISingleAccountPublicClientApplication? =
         msalApp ?: msalInitMutex.withLock { msalApp ?: createMsalApp()?.also { msalApp = it } }
 
-    private suspend fun createMsalApp(): ISingleAccountPublicClientApplication? =
-        suspendCancellableCoroutine { continuation ->
-            PublicClientApplication.createSingleAccountPublicClientApplication(
-                context,
-                com.sza.fastmediasorter.R.raw.msal_config,
-                object : IPublicClientApplication.ISingleAccountApplicationCreatedListener {
-                    override fun onCreated(application: ISingleAccountPublicClientApplication) {
-                        Timber.d("MSAL app initialized successfully")
-                        continuation.resume(application)
-                    }
-                    override fun onError(exception: MsalException) {
-                        Timber.e(exception, "MSAL initialization failed")
-                        continuation.resume(null)
-                    }
-                }
-            )
+    private suspend fun createMsalApp(): ISingleAccountPublicClientApplication? {
+        val runtimeConfigFile = withContext(Dispatchers.IO) {
+            resolveRuntimeMsalConfigFile()
         }
+        return suspendCancellableCoroutine { continuation ->
+            val listener = object : IPublicClientApplication.ISingleAccountApplicationCreatedListener {
+                override fun onCreated(application: ISingleAccountPublicClientApplication) {
+                    Timber.d("MSAL app initialized successfully")
+                    continuation.resume(application)
+                }
+
+                override fun onError(exception: MsalException) {
+                    Timber.e(exception, "MSAL initialization failed")
+                    continuation.resume(null)
+                }
+            }
+            if (runtimeConfigFile != null) {
+                PublicClientApplication.createSingleAccountPublicClientApplication(
+                    context,
+                    runtimeConfigFile,
+                    listener
+                )
+            } else {
+                PublicClientApplication.createSingleAccountPublicClientApplication(
+                    context,
+                    R.raw.msal_config,
+                    listener
+                )
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION", "PackageManagerGetSignatures")
+    private fun resolveRuntimeMsalConfigFile(): File? = runCatching {
+        val pm = context.packageManager
+        val pkg = context.packageName
+        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            pm.getPackageInfoCompat(pkg, PackageManager.GET_SIGNING_CERTIFICATES)
+                .signingInfo
+                ?.apkContentsSigners
+        } else {
+            pm.getPackageInfoCompat(pkg, PackageManager.GET_SIGNATURES).signatures
+        }
+        val firstCert = signatures?.firstOrNull()
+        val signatureHash = firstCert?.let { cert ->
+            val digest = MessageDigest.getInstance(MSAL_SIGNATURE_DIGEST).digest(cert.toByteArray())
+            Base64.encodeToString(digest, Base64.NO_WRAP)
+        }
+        val candidateUri = signatureHash?.let { hash ->
+            Uri.Builder()
+                .scheme(MSAL_REDIRECT_SCHEME)
+                .authority(MSAL_REDIRECT_HOST)
+                .appendPath(hash)
+                .build()
+        }
+        val hasManifestFilter = candidateUri?.let { uri ->
+            pm.queryIntentActivitiesCompat(
+                Intent(Intent.ACTION_VIEW, uri).apply {
+                    addCategory(Intent.CATEGORY_DEFAULT)
+                    addCategory(Intent.CATEGORY_BROWSABLE)
+                }
+            ).any { it.activityInfo?.packageName == pkg }
+        } == true
+        if (hasManifestFilter && candidateUri != null) {
+            val rawJson = context.resources.openRawResource(R.raw.msal_config)
+                .bufferedReader()
+                .use { it.readText() }
+            val json = JSONObject(rawJson)
+            val targetRedirectUri = candidateUri.toString()
+            if (!json.optString(KEY_REDIRECT_URI).equals(targetRedirectUri, ignoreCase = true)) {
+                json.put(KEY_REDIRECT_URI, targetRedirectUri)
+                File(context.cacheDir, RUNTIME_MSAL_CONFIG_FILE).apply {
+                    writeText(json.toString())
+                }
+            } else {
+                null
+            }
+        } else {
+            null
+        }
+    }.onFailure { error ->
+        Timber.w(error, "Failed to resolve runtime MSAL config; using raw resource")
+    }.getOrNull()
 
     suspend fun authenticate(): AuthResult = withContext(Dispatchers.IO) {
         try {
@@ -239,6 +317,7 @@ class OneDriveAuthCoordinator(
         callback: (AuthResult) -> Unit
     ) {
         Timber.d("OneDrive signInInternal: starting interactive login, scopes=${SCOPES.toList()}")
+        Timber.d("S5105: interactive OneDrive sign-in on upgraded MSAL")
         val signInCallback = object : AuthenticationCallback {
             override fun onSuccess(authenticationResult: IAuthenticationResult) {
                 applicationScope.launch(Dispatchers.Main) {
@@ -323,6 +402,7 @@ class OneDriveAuthCoordinator(
         }
 
         val scopesToUse = scopes.ifEmpty { SCOPES }
+        Timber.d("S5105: silent OneDrive token acquisition on upgraded MSAL")
 
         @Suppress("DEPRECATION")
         app.acquireTokenSilentAsync(
@@ -479,55 +559,107 @@ class OneDriveAuthCoordinator(
             }
 
             val responseCode = connection.responseCode
+            val locationHeader = connection.getHeaderField("Location")
+            val retryAfterSeconds = connection.getHeaderField("Retry-After")?.trim()?.toLongOrNull()
 
-            if (responseCode == 401 && retryCount < TOKEN_MAX_RETRY_ATTEMPTS) {
+            if ((responseCode == HTTP_TOO_MANY_REQUESTS || responseCode in HTTP_SERVER_MIN..HTTP_SERVER_MAX) &&
+                retryCount < TOKEN_MAX_RETRY_ATTEMPTS
+            ) {
                 connection.disconnect()
-                Timber.w("Received 401 Unauthorized (attempt ${retryCount + 1}/$TOKEN_MAX_RETRY_ATTEMPTS). Attempting silent token refresh..")
-
-                if (retryCount > 0) delay(TOKEN_RETRY_DELAY_MS)
-
-                val app = msalApp
-                val account = app?.currentAccount?.currentAccount
-                if (app != null && account != null) {
-                    val result = acquireTokenSilently(account)
-                    if (result != null) {
-                        storeToken(result, includeEmail = false)
-                        Timber.i("Silent token refresh successful. Retrying request (attempt ${retryCount + 2})..")
-                        return makeAuthenticatedRequest(url, method, result.accessToken, body, retryCount + 1)
-                    }
-                }
-
-                if (retryCount < TOKEN_MAX_RETRY_ATTEMPTS - 1) {
-                    Timber.w("Silent token refresh failed, but will retry again..")
-                    delay(TOKEN_RETRY_DELAY_MS)
-                    return makeAuthenticatedRequest(url, method, token, body, retryCount + 1)
-                }
-
-                Timber.e("All retry attempts exhausted ($TOKEN_MAX_RETRY_ATTEMPTS attempts). Returning 401 error.")
-                return OneDriveRestClientUtils.ApiResponse(
-                    isSuccess = false,
-                    data = null,
-                    errorMessage = context.getString(
-                        R.string.cloud_auth_required,
-                        context.getString(R.string.onedrive)
-                    )
-                )
+                currentCoroutineContext().ensureActive()
+                val delayMs = computeBackoffMs(retryAfterSeconds, retryCount)
+                Timber.w("OneDrive HTTP $responseCode; retrying in ${delayMs}ms (attempt ${retryCount + 1})")
+                delay(delayMs)
+                return makeAuthenticatedRequest(url, method, token, body, retryCount + 1)
             }
 
-            return if (responseCode in 200..299) {
-                val data = connection.inputStream.bufferedReader().use { it.readText() }
-                OneDriveRestClientUtils.ApiResponse(isSuccess = true, data = data, errorMessage = null)
-            } else {
-                val error = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP $responseCode"
-                OneDriveRestClientUtils.ApiResponse(isSuccess = false, data = null, errorMessage = error)
+            if (responseCode == HTTP_UNAUTHORIZED && retryCount < TOKEN_MAX_RETRY_ATTEMPTS) {
+                connection.disconnect()
+                return retryUnauthorizedRequest(url, method, token, body, retryCount)
             }
+
+            return buildApiResponse(connection, responseCode, locationHeader, retryAfterSeconds)
         } catch (e: Exception) {
             e.rethrowIfCancellation()
-            Timber.e(e, "Request failed: $method $url")
+            Timber.e(e, "Request failed: $method ${OneDriveRestClientUtils.redactUrlForLog(url)}")
             return OneDriveRestClientUtils.ApiResponse(isSuccess = false, data = null, errorMessage = e.message)
         } finally {
             connection?.disconnect()
         }
+    }
+
+    private suspend fun retryUnauthorizedRequest(
+        url: URL,
+        method: String,
+        token: String,
+        body: String?,
+        retryCount: Int
+    ): OneDriveRestClientUtils.ApiResponse {
+        Timber.w(
+            "Received 401 Unauthorized (attempt ${retryCount + 1}/$TOKEN_MAX_RETRY_ATTEMPTS). " +
+                "Attempting silent token refresh.."
+        )
+        if (retryCount > 0) delay(TOKEN_RETRY_DELAY_MS)
+        val app = msalApp
+        val account = app?.currentAccount?.currentAccount
+        val refreshedToken = if (app != null && account != null) {
+            acquireTokenSilently(account)?.also { storeToken(it, includeEmail = false) }?.accessToken
+        } else {
+            null
+        }
+        return if (refreshedToken != null) {
+            Timber.i("Silent token refresh successful. Retrying request (attempt ${retryCount + 2})..")
+            makeAuthenticatedRequest(url, method, refreshedToken, body, retryCount + 1)
+        } else if (retryCount < TOKEN_MAX_RETRY_ATTEMPTS - 1) {
+            Timber.w("Silent token refresh failed, but will retry again..")
+            delay(TOKEN_RETRY_DELAY_MS)
+            makeAuthenticatedRequest(url, method, token, body, retryCount + 1)
+        } else {
+            Timber.e("All retry attempts exhausted ($TOKEN_MAX_RETRY_ATTEMPTS attempts). Returning 401 error.")
+            OneDriveRestClientUtils.ApiResponse(
+                isSuccess = false,
+                data = null,
+                errorMessage = context.getString(R.string.cloud_auth_required, context.getString(R.string.onedrive)),
+                httpCode = HTTP_UNAUTHORIZED
+            )
+        }
+    }
+
+    private fun buildApiResponse(
+        connection: HttpURLConnection,
+        responseCode: Int,
+        locationHeader: String?,
+        retryAfterSeconds: Long?
+    ): OneDriveRestClientUtils.ApiResponse = if (responseCode in 200..299) {
+        val data = if (responseCode == HttpURLConnection.HTTP_NO_CONTENT) {
+            ""
+        } else {
+            connection.inputStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        }
+        OneDriveRestClientUtils.ApiResponse(
+            isSuccess = true,
+            data = data,
+            errorMessage = null,
+            httpCode = responseCode,
+            locationHeader = locationHeader,
+            retryAfterSeconds = retryAfterSeconds
+        )
+    } else {
+        val error = connection.errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP $responseCode"
+        OneDriveRestClientUtils.ApiResponse(
+            isSuccess = false,
+            data = null,
+            errorMessage = error,
+            httpCode = responseCode,
+            locationHeader = locationHeader,
+            retryAfterSeconds = retryAfterSeconds
+        )
+    }
+
+    private fun computeBackoffMs(retryAfterSeconds: Long?, retryCount: Int): Long {
+        val defaultDelay = (BACKOFF_BASE_MS shl retryCount).coerceAtMost(MAX_RETRY_DELAY_MS)
+        val headerMs = retryAfterSeconds?.takeIf { it > 0L }?.let { it * MS_PER_SECOND }
+        return (headerMs ?: defaultDelay).coerceIn(BACKOFF_BASE_MS, MAX_RETRY_DELAY_MS)
     }
 
     companion object {
@@ -535,5 +667,17 @@ class OneDriveAuthCoordinator(
         private const val TOKEN_REFRESH_THRESHOLD_MS = 50 * 60 * 1000L  // 50 minutes
         private const val TOKEN_MAX_RETRY_ATTEMPTS = 3
         private const val TOKEN_RETRY_DELAY_MS = 2000L
+        private const val BACKOFF_BASE_MS = 1000L
+        private const val MAX_RETRY_DELAY_MS = 30_000L
+        private const val MS_PER_SECOND = 1000L
+        private const val HTTP_UNAUTHORIZED = 401
+        private const val HTTP_TOO_MANY_REQUESTS = 429
+        private const val HTTP_SERVER_MIN = 500
+        private const val HTTP_SERVER_MAX = 599
+        private const val MSAL_SIGNATURE_DIGEST = "SHA"
+        private const val MSAL_REDIRECT_SCHEME = "msauth"
+        private const val MSAL_REDIRECT_HOST = "com.sza.fastmediasorter"
+        private const val KEY_REDIRECT_URI = "redirect_uri"
+        private const val RUNTIME_MSAL_CONFIG_FILE = "msal_config_runtime.json"
     }
 }

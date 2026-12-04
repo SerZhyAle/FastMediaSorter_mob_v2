@@ -22,11 +22,14 @@ object WearTestTags {
     const val WEAR_NAV_ROOT = "wear_nav_root"
     const val WEAR_SETTINGS_ENTRY = "wear_settings_entry"
     const val WEAR_ABOUT_VERSION = "wear_about_version"
+    const val WEAR_ABOUT_AUTHOR = "wear_about_author"
     const val WEAR_ABOUT_WEB_PORTAL = "wear_about_web_portal"
     const val WEAR_ABOUT_WEB_PORTAL_ON_PHONE = "wear_about_web_portal_on_phone"
     const val WEAR_ABOUT_SEND_LOGS = "wear_about_send_logs"
     const val WEAR_ABOUT_WATCH_FACE = "wear_about_watch_face"
     const val WEAR_ABOUT_INSTALL_ON_PHONE = "wear_about_install_on_phone"
+    const val WEAR_ABOUT_PHONE_APP_MENTION = "wear_about_phone_app_mention"
+    const val WEAR_ABOUT_WATCH_FACE_MENTION = "wear_about_watch_face_mention"
     const val WEAR_HOME_COMPANION_HINT = "wear_home_companion_hint"
 
     /**

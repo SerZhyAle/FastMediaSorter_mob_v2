@@ -51,6 +51,7 @@ enum class WearFaceSlotOption(val wireId: String, val group: WearFaceSlotOptionG
     SYS_NEXT_ALARM("sys:NEXT_ALARM", WearFaceSlotOptionGroup.SYSTEM),
     SYS_ALARMS("sys:ALARMS", WearFaceSlotOptionGroup.SYSTEM),
     SYS_TIMER("sys:TIMER", WearFaceSlotOptionGroup.SYSTEM),
+    SYS_SCREEN_OFF("sys:SCREEN_OFF", WearFaceSlotOptionGroup.SYSTEM),
     NONE("none", WearFaceSlotOptionGroup.NONE),
     ;
 
@@ -62,7 +63,7 @@ enum class WearFaceSlotOption(val wireId: String, val group: WearFaceSlotOptionG
 }
 
 /**
- * S3558: the four buttons of the watch face, named by where they sit. The order is the wire order -
+ * S3558 / S4944: the six buttons of the watch face, named by where they sit. The order is the wire order -
  * [ordinal] 0 travels as `slot1` - so a new position may only be appended.
  */
 enum class WearFaceSlot(val defaultOption: WearFaceSlotOption) {
@@ -70,6 +71,21 @@ enum class WearFaceSlot(val defaultOption: WearFaceSlotOption) {
     INNER_LEFT(WearFaceSlotOption.DATA_LAST_RESOURCE),
     INNER_RIGHT(WearFaceSlotOption.DATA_NOW_PLAYING),
     OUTER_RIGHT(WearFaceSlotOption.NONE),
+    TOP_LEFT(WearFaceSlotOption.NONE),
+    TOP_RIGHT(WearFaceSlotOption.SYS_SCREEN_OFF),
+    ;
+
+    companion object {
+        /** S4944: spatial top-to-bottom dial order for the companion UI list and summary. */
+        val DISPLAY_ORDER: List<WearFaceSlot> = listOf(
+            TOP_LEFT,
+            TOP_RIGHT,
+            OUTER_LEFT,
+            INNER_LEFT,
+            INNER_RIGHT,
+            OUTER_RIGHT,
+        )
+    }
 }
 
 /** S3558: what each of the four watch face buttons is set to, in [WearFaceSlot] order. */

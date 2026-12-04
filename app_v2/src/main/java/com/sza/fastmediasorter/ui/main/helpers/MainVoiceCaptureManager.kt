@@ -13,12 +13,9 @@ import androidx.core.content.getSystemService
 import androidx.fragment.app.FragmentActivity
 import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.data.capture.LocalCaptureDestinationWriter
-import com.sza.fastmediasorter.domain.stats.CaptureKind
-import com.sza.fastmediasorter.domain.stats.StatsEvent
-import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.fastmediasorter.core.save.SaveFallbackNotifier
+import com.sza.fastmediasorter.data.capture.MicRecordingSaver
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationale
-import com.sza.fastmediasorter.util.CaptureDestinationPolicy
 import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.util.RecordingElapsedTimer
 import kotlinx.coroutines.CancellationException
@@ -36,8 +33,8 @@ import java.io.IOException
 /**
  * S0523: host-neutral quick voice capture launched from the main-screen overflow menu. Records a
  * microphone note (mirroring the proven [com.sza.fastmediasorter.ui.browse.managers.BrowseMicRecordingManager]
- * recorder + audio-focus + too-short-artifact guard) and writes it straight to the phone's public
- * recordings folder via the MediaStore-aware writer - never into a sorting resource. The start/stop UX
+ * recorder + audio-focus + too-short-artifact guard) and writes it to the phone's public recordings
+ * folder, Download when that folder refuses - never into a sorting resource. The start/stop UX
  * is the shared, non-modal [RecordingIndicatorOverlayManager] (timer + pause/resume + stop + discard) -
  * also used by [MainScreenRecordingManager] for a consistent UX between both programs-panel recording
  * scenarios (S0774 rework 2026-07-03, replacing a full-screen modal dialog). Permission and the recorder
@@ -46,8 +43,9 @@ import java.io.IOException
 class MainVoiceCaptureManager(
     private val activity: FragmentActivity,
     private val coroutineScope: CoroutineScope,
-    private val captureWriter: LocalCaptureDestinationWriter,
-    private val statsSink: StatsSink,
+    // S5223: resolved at the first save - the main window builds this manager on every launch.
+    private val micRecordingSaver: dagger.Lazy<MicRecordingSaver>,
+    private val saveFallbackNotifier: SaveFallbackNotifier,
     private val ioDispatcher: CoroutineDispatcher,
     // RECORD_AUDIO launcher is owned by the host Activity (must be registered before STARTED);
     // start() invokes this when permission is missing, and the host calls back into onRecordAudioResult.
@@ -226,19 +224,24 @@ class MainVoiceCaptureManager(
     private suspend fun save(tempFile: File, name: String) {
         // S0861: pendingTempFile ownership was transferred out of the field in stop() before this
         // coroutine launched - only the local tempFile is deleted, never the field.
-        val savedName = writeThenDeleteTemp(tempFile) {
-            val dest = CaptureDestinationPolicy.resolveQuickVoiceDestination()
-            // S3746: the capture writer picks a free name in the recordings folder and reports it.
-            captureWriter.writeCapture(tempFile, dest.absolutePath, name)
-                .onFailure { e -> Timber.e(e, "quick voice save: write failed for %s in %s", name, dest) }
-                .getOrNull()
-                ?.displayName
+        val saved = writeThenDeleteTemp(tempFile) {
+            val saver = withContext(ioDispatcher) { micRecordingSaver.get() }
+            saver.saveToDefaultFolders(tempFile, name).takeIf { it.success }
+        }
+        // Ahead of the main-thread hop: the notice needs no window, so a redirect is still told when
+        // the host died mid-save (CAPTURE-OUTPUT rule 11).
+        saved?.fallbackReason?.let { reason ->
+            saveFallbackNotifier.notify(
+                reason = reason,
+                folderLabel = saved.folderLabel.orEmpty(),
+                resourceName = saved.resourceName.orEmpty(),
+                background = false,
+            )
         }
         // A host destroyed mid-save cancels the scope here, so no snackbar is posted to a dead window.
         withContext(Dispatchers.Main) {
-            if (savedName != null) {
-                statsSink.record(StatsEvent.Capture(CaptureKind.VOICE))
-                showSnackbar(activity.getString(R.string.mic_recording_saved, savedName))
+            if (saved != null) {
+                showSnackbar(activity.getString(R.string.mic_recording_saved, saved.savedName ?: name))
             } else {
                 showSnackbar(R.string.mic_recording_error_save)
             }
@@ -346,28 +349,14 @@ class MainVoiceCaptureManager(
 
 /**
  * The save is launched in the host's lifecycleScope and is the only owner of the recording once stop()
- * cleared the field. Cancelling that scope mid-copy made the writer abort its sink and the delete run
- * right after, losing both copies; running [write] and the delete NonCancellable finishes the copy first.
+ * cleared the field. Cancelling that scope mid-copy made the writer abort its sink, so [write] and the
+ * delete run NonCancellable. [write] answers null when no folder took the clip: the temp file is then
+ * the only copy and stays (CAPTURE-OUTPUT rule 11).
  */
-internal suspend fun writeThenDeleteTemp(tempFile: File, write: suspend () -> String?): String? =
+internal suspend fun <T : Any> writeThenDeleteTemp(tempFile: File, write: suspend () -> T?): T? =
     withContext(NonCancellable) {
-        try {
-            write()
-        } catch (e: IOException) {
-            saveFailed(tempFile, e)
-        } catch (e: SecurityException) {
-            saveFailed(tempFile, e)
-        } catch (e: IllegalStateException) {
-            saveFailed(tempFile, e)
-        } finally {
-            tempFile.delete()
-        }
+        write()?.also { tempFile.delete() }
     }
-
-private fun saveFailed(tempFile: File, e: Exception): String? {
-    Timber.e(e, "quick voice: save failed name=%s", tempFile.name)
-    return null
-}
 
 /**
  * Creates the `.m4a` recording temp file off the main thread. The blocking create cannot be

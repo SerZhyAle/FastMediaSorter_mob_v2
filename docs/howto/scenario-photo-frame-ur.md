@@ -3,11 +3,13 @@ layout: doc
 title: "ٹیبلٹ پر ڈیجیٹل فوٹو فریم - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-photo-frame-ur.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="ur" dir="rtl" markdown="1">
 
-# 🖼️ ٹیبلٹ پر ڈیجیٹل فوٹو فریم
+<a id="️-ٹیبلٹ-پر-ڈیجیٹل-فوٹو-فریم"></a>
+
+# ٹیبلٹ پر ڈیجیٹل فوٹو فریم
 
 > **سطح:** ابتدائی &bull; **وقت:** ~15 منٹ &bull; **فلیور:** Standard, Photos, Legacy, VR, noLegal (NAS/cloud تصاویر کے لیے) یا کوئی بھی فلیور (مقامی تصاویر کے لیے)
 

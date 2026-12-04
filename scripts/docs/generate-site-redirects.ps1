@@ -13,7 +13,8 @@
     scripts/quality/assert-site-addresses.ps1 compares against, so the writer and the gate cannot drift.
 
 .PARAMETER Check
-    Write nothing; exit 1 when a forwarder is missing or differs from what the manifest produces.
+    Write nothing; exit 1 when a forwarder, or a derived row of the local docs/DOCUMENT_REGISTRY.jsonl,
+    is missing or differs from what the manifest produces. Without that file the rows cannot be verified.
 
 .PARAMETER ManifestPath
     Redirect manifest; defaults to docs/site-redirects.jsonl. Overridable for tests.
@@ -26,9 +27,9 @@
 
 .NOTES
     Exit codes:
-      0  every forwarder was written, or -Check found them all current
-      1  -Check found a missing or outdated forwarder
-      2  could not verify: a record is malformed, or two records share a from_path
+      0  every forwarder was written, or -Check found them all and the registry rows current
+      1  -Check found a missing or outdated forwarder or registry row
+      2  could not verify: a malformed or duplicate record, or -Check without docs/DOCUMENT_REGISTRY.jsonl
 #>
 [CmdletBinding()]
 param(
@@ -107,6 +108,11 @@ if ($Check) {
     if ($stale -gt 0) {
         Write-Host "generate-site-redirects: $stale forwarder(s) missing or outdated; run without -Check." -ForegroundColor Red
         exit 1
+    }
+    # DOC-INTERNAL-QUALITY item AA.3: an absent local registry is never a pass.
+    if ($null -eq $registryText) {
+        Write-Host "generate-site-redirects: COULD NOT VERIFY - docs/DOCUMENT_REGISTRY.jsonl is missing ($($records.Count) forwarder(s) current)" -ForegroundColor Yellow
+        exit 2
     }
     Write-Host "generate-site-redirects: PASS ($($records.Count) forwarder(s) current)" -ForegroundColor Green
     exit 0

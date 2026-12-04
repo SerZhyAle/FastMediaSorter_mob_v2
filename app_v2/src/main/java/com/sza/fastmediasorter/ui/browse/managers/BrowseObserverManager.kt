@@ -190,7 +190,6 @@ class BrowseObserverManager(
     }
 
     private fun renderEmptyState(ctx: android.content.Context, state: BrowseState) {
-        Timber.d("S4852: renderEmptyState searchActive=${!state.filter?.nameContains.isNullOrBlank()}")
         val resource = state.resource
         val isFavorites = resource?.id == -100L
         if (isFavorites) {

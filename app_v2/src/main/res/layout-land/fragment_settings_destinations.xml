@@ -268,9 +268,7 @@
 
                             <ImageButton
                                 android:id="@+id/btnClearTrash"
-                                android:layout_width="@dimen/settings_help_icon_size"
-                                android:layout_height="@dimen/settings_help_icon_size"
-                                android:background="?attr/selectableItemBackgroundBorderless"
+                                style="@style/Widget.FastMediaSorter.SettingsIconTarget"
                                 android:contentDescription="@string/clear_trash"
                                 android:src="@drawable/ic_delete"
                                 android:visibility="gone"
@@ -361,10 +359,7 @@
 
                             <ImageButton
                                 android:id="@+id/iconHelpDestinations"
-                                android:layout_width="@dimen/settings_help_icon_size"
-                                android:layout_height="@dimen/settings_help_icon_size"
-                                android:layout_marginStart="@dimen/settings_help_icon_margin"
-                                android:background="?attr/selectableItemBackgroundBorderless"
+                                style="@style/Widget.FastMediaSorter.SettingsIconTarget"
                                 android:contentDescription="@string/cd_help_destinations"
                                 android:src="@drawable/ic_help_outline"
                                 app:tint="@color/text_color_secondary" />
@@ -659,51 +654,15 @@
                             app:str_subtitle="@string/setting_camera_geotag_desc" />
 
                         <!-- S0367: Camera photos destination selector (full-width row). Empty = device camera folder (DCIM/Camera). -->
-                        <LinearLayout
-                            android:id="@+id/layoutCameraPhotosDestSelector"
+                        <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
+                            android:id="@+id/rowCameraPhotosDest"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
                             android:layout_marginTop="@dimen/margin_tiny"
-                            android:layout_marginBottom="@dimen/margin_tiny">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/setting_camera_photos_destination_title"
-                                android:textColor="@color/text_color_primary"
-                                android:textSize="@dimen/toggler_title_text_size"
-                                android:layout_marginBottom="@dimen/margin_tiny" />
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:baselineAligned="false"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnSelectCameraPhotosDest"
-                                    style="@style/Widget.Material3.Button.IconButton.Outlined"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginEnd="@dimen/margin_small"
-                                    android:contentDescription="@string/setting_select_destination"
-                                    app:icon="@drawable/ic_resource"
-                                    app:iconTint="?attr/colorOnSurface" />
-
-                                <TextView
-                                    android:id="@+id/tvCameraPhotosDest"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:ellipsize="end"
-                                    android:maxLines="1"
-                                    android:text="@string/setting_camera_photos_destination_default_camera"
-                                    android:textColor="@color/text_color_secondary"
-                                    android:textSize="@dimen/toggler_title_text_size" />
-                            </LinearLayout>
-                        </LinearLayout>
+                            android:layout_marginBottom="@dimen/margin_tiny"
+                            app:ssr_icon="@drawable/ic_resource"
+                            app:ssr_title="@string/setting_camera_photos_destination_title"
+                            app:ssr_value="@string/setting_camera_photos_destination_default_camera" />
                     </LinearLayout>
 
                 </LinearLayout>
@@ -752,51 +711,15 @@
                         <!-- S0375: Video recordings destination selector (full-width row). Used
                              when the current resource is not a usable save target; empty/stale
                              falls back to Movies. -->
-                        <LinearLayout
-                            android:id="@+id/layoutVideoRecordingDestSelector"
+                        <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
+                            android:id="@+id/rowVideoRecordingDest"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
                             android:layout_marginTop="@dimen/margin_tiny"
-                            android:layout_marginBottom="@dimen/margin_tiny">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/setting_video_recording_destination_title"
-                                android:textColor="@color/text_color_primary"
-                                android:textSize="@dimen/toggler_title_text_size"
-                                android:layout_marginBottom="@dimen/margin_tiny" />
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:baselineAligned="false"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnSelectVideoRecordingDest"
-                                    style="@style/Widget.Material3.Button.IconButton.Outlined"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginEnd="@dimen/margin_small"
-                                    android:contentDescription="@string/setting_select_destination"
-                                    app:icon="@drawable/ic_resource"
-                                    app:iconTint="?attr/colorOnSurface" />
-
-                                <TextView
-                                    android:id="@+id/tvVideoRecordingDest"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:ellipsize="end"
-                                    android:maxLines="1"
-                                    android:text="@string/setting_video_recording_destination_default_movies"
-                                    android:textColor="@color/text_color_secondary"
-                                    android:textSize="@dimen/toggler_title_text_size" />
-                            </LinearLayout>
-                        </LinearLayout>
+                            android:layout_marginBottom="@dimen/margin_tiny"
+                            app:ssr_icon="@drawable/ic_resource"
+                            app:ssr_title="@string/setting_video_recording_destination_title"
+                            app:ssr_value="@string/setting_video_recording_destination_default_camera" />
                     </LinearLayout>
 
                 </LinearLayout>
@@ -845,51 +768,15 @@
                     </LinearLayout>
 
                     <!-- S0367: Microphone recordings destination selector (full-width row). Empty = public Downloads. -->
-                    <LinearLayout
-                        android:id="@+id/layoutMicRecordingDestSelector"
+                    <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
+                        android:id="@+id/rowMicRecordingDest"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
+                        android:layout_marginBottom="@dimen/margin_tiny"
                         android:paddingStart="@dimen/settings_nested_margin_start"
-                        android:layout_marginBottom="@dimen/margin_tiny">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/setting_mic_recording_destination_title"
-                            android:textColor="@color/text_color_primary"
-                            android:textSize="@dimen/toggler_title_text_size"
-                            android:layout_marginBottom="@dimen/margin_tiny" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:baselineAligned="false"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnSelectMicRecordingDest"
-                                style="@style/Widget.Material3.Button.IconButton.Outlined"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginEnd="@dimen/margin_small"
-                                android:contentDescription="@string/setting_select_destination"
-                                app:icon="@drawable/ic_resource"
-                                app:iconTint="?attr/colorOnSurface" />
-
-                            <TextView
-                                android:id="@+id/tvMicRecordingDest"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:ellipsize="end"
-                                android:maxLines="1"
-                                android:text="@string/setting_mic_recording_destination_default_recordings"
-                                android:textColor="@color/text_color_secondary"
-                                android:textSize="@dimen/toggler_title_text_size" />
-                        </LinearLayout>
-                    </LinearLayout>
+                        app:ssr_icon="@drawable/ic_resource"
+                        app:ssr_title="@string/setting_mic_recording_destination_title"
+                        app:ssr_value="@string/setting_mic_recording_destination_default_recordings" />
 
                 </LinearLayout>
             </LinearLayout>
@@ -920,51 +807,15 @@
                         app:str_title="@string/settings_screen_recording_enable_title"
                         app:str_subtitle="@string/settings_screen_recording_enable_desc" />
 
-                    <LinearLayout
-                        android:id="@+id/layoutScreenRecordingDestSelector"
+                    <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
+                        android:id="@+id/rowScreenRecordingDest"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
+                        android:layout_marginBottom="@dimen/margin_tiny"
                         android:paddingStart="@dimen/settings_nested_margin_start"
-                        android:layout_marginBottom="@dimen/margin_tiny">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/setting_screen_recording_destination_title"
-                            android:textColor="@color/text_color_primary"
-                            android:textSize="@dimen/toggler_title_text_size"
-                            android:layout_marginBottom="@dimen/margin_tiny" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:baselineAligned="false"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnSelectScreenRecordingDest"
-                                style="@style/Widget.Material3.Button.IconButton.Outlined"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginEnd="@dimen/margin_small"
-                                android:contentDescription="@string/setting_select_destination"
-                                app:icon="@drawable/ic_resource"
-                                app:iconTint="?attr/colorOnSurface" />
-
-                            <TextView
-                                android:id="@+id/tvScreenRecordingDest"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:ellipsize="end"
-                                android:maxLines="1"
-                                android:text="@string/setting_screen_recording_destination_default_movies"
-                                android:textColor="@color/text_color_secondary"
-                                android:textSize="@dimen/toggler_title_text_size" />
-                        </LinearLayout>
-                    </LinearLayout>
+                        app:ssr_icon="@drawable/ic_resource"
+                        app:ssr_title="@string/setting_screen_recording_destination_title"
+                        app:ssr_value="@string/setting_screen_recording_destination_default_movies" />
 
                     <!-- S0649: Calculator + Embedded game moved to the Additional-programs group below. -->
 
@@ -1053,7 +904,7 @@
 
                             <com.google.android.material.button.MaterialButton android:id="@+id/btnWearCompanion" style="@style/Widget.FastMediaSorter.SettingsButton.Tonal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/wear_companion" app:icon="@drawable/ic_watch" app:iconGravity="start" />
 
-                            <ImageButton android:id="@+id/iconHelpWearCompanion" android:layout_width="@dimen/settings_help_icon_size" android:layout_height="@dimen/settings_help_icon_size" android:layout_marginStart="@dimen/settings_help_icon_margin" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/cd_help_wear_companion" android:src="@drawable/ic_help_outline" app:tint="@color/text_color_secondary" />
+                            <ImageButton android:id="@+id/iconHelpWearCompanion" style="@style/Widget.FastMediaSorter.SettingsIconTarget" android:contentDescription="@string/cd_help_wear_companion" android:src="@drawable/ic_help_outline" app:tint="@color/text_color_secondary" />
 
                         </LinearLayout>
 
@@ -1356,61 +1207,27 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="@dimen/margin_tiny"
+                            app:str_icon="@drawable/ic_cloud_download"
                             app:str_title="@string/link_autodownload_master_label"
                             app:str_subtitle="@string/link_autodownload_master_summary" />
 
                         <!-- S0648: button-pattern destination selector (label + value + Select) to match the camera/video folder rows; full-width block, open-in-player toggle stacked below (Rule 11 parity). -->
-                        <LinearLayout
-                            android:id="@+id/layoutLinkAutodownloadResourceSelector"
+                        <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
+                            android:id="@+id/rowLinkAutodownloadResource"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
                             android:layout_marginTop="@dimen/margin_small"
-                            android:layout_marginBottom="@dimen/margin_small">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@string/link_autodownload_resource_label"
-                                android:textColor="@color/text_color_primary"
-                                android:textSize="@dimen/toggler_title_text_size"
-                                android:layout_marginBottom="@dimen/margin_small" />
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:baselineAligned="false"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnSelectLinkAutodownloadResource"
-                                    style="@style/Widget.Material3.Button.IconButton.Outlined"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginEnd="@dimen/margin_small"
-                                    android:contentDescription="@string/setting_select_destination"
-                                    app:icon="@drawable/ic_resource"
-                                    app:iconTint="?attr/colorOnSurface" />
-
-                                <TextView
-                                    android:id="@+id/tvLinkAutodownloadResource"
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:ellipsize="end"
-                                    android:maxLines="1"
-                                    android:text="@string/link_autodownload_resource_not_set"
-                                    android:textColor="@color/text_color_secondary"
-                                    android:textSize="@dimen/toggler_title_text_size" />
-                            </LinearLayout>
-                        </LinearLayout>
+                            android:layout_marginBottom="@dimen/margin_small"
+                            app:ssr_icon="@drawable/ic_resource"
+                            app:ssr_title="@string/link_autodownload_resource_label"
+                            app:ssr_value="@string/link_autodownload_resource_not_set" />
 
                         <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
                             android:id="@+id/rowLinkAutodownloadOpenInPlayer"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="@dimen/margin_tiny"
+                            app:str_icon="@drawable/ic_play"
                             app:str_title="@string/link_autodownload_open_in_player_label"
                             app:str_subtitle="@string/link_autodownload_open_in_player_summary" />
 
@@ -1596,7 +1413,7 @@
 
         </com.google.android.material.card.MaterialCardView>
 
-        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetOperationsSection" style="@style/Widget.FastMediaSorter.SettingsButton.OutlinedIcon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:layout_marginTop="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:text="@string/reset_operations_section" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnResetOperationsSection" style="@style/Widget.FastMediaSorter.SettingsButton.Text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="end" android:layout_marginTop="@dimen/margin_small" android:layout_marginEnd="@dimen/margin_small" android:text="@string/reset_operations_section" app:icon="@drawable/ic_restore_defaults" app:iconSize="@dimen/settings_icon_size" />
 
     </LinearLayout>
 

@@ -1,15 +1,16 @@
 ---
 layout: doc
 title: "Fast Media Sorter & Organizer"
+description: "Android-এর জন্য Fast Media Sorter & Organizer: হোম স্ক্রিন লঞ্চার, মিডিয়া প্লেয়ার এবং লোকাল স্টোরেজ, SMB, SFTP, FTP ও ক্লাউডের জন্য ফাইল ম্যানেজার।"
 permalink: /docs/README-bn.html
 ---
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.12.01 18:01</sub>
 
 <div lang="bn" dir="ltr" markdown="1">
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
-# Fast Media Sorter & Organizer 🚀 {#fastmediasorter-v2-}
+# Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
@@ -119,9 +120,9 @@ Fast Media Sorter & Organizer **সাতটি সংস্করণ** নি�
 
 | Main Screen | File Actions | Settings |
 |:-----------:|:------------:|:--------:|
-| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200"></a> |
+| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200" alt="প্রথম চালুর পরিচিতির স্বাগত পাতা, অ্যাপটি কী করে তার তালিকা সহ"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200" alt="প্রথম চালুর পরিচিতির পাতা, প্লেয়ারের অঙ্গভঙ্গি নিয়ন্ত্রণ নিয়ে"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200" alt="প্রথম চালুর পরিচিতির পাতা, উৎস ও দ্রুত গন্তব্য ফোল্ডার নিয়ে"></a> |
 | **Player View** | | |
-| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200"></a> | | |
+| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200" alt="ট্যাবলেটে পরিচিতির পাতা, প্লেয়ারের নয়টি স্পর্শ অঞ্চল দেখায়"></a> | | |
 
 সম্পূর্ণ আকারের ছবি:
 
@@ -322,7 +323,7 @@ Wear OS ডকুমেন্টেশন:
 - 🌟 **[Wear OS Web Portal](wear/index.md)** - সম্পূর্ণ ফিচার শোকেস, স্ক্রিনশট, এবং অ্যাপ স্টোর ডাউনলোড
 - [Wear OS Quick Start](WEAR_OS_QUICK_START.md) - ধাপে ধাপে পেয়ারিং ও সেটআপ গাইড
 - [Wear OS Setup](WEAR_OS_SETUP.md) - মডিউল আর্কিটেকচার ও কম্প্যানিয়ন ব্রিজ কনফিগারেশন
-- [Wear OS section in Features](FEATURES.md#16-settings--navigation)
+- [Wear OS section in Features](FEATURES.md#6-a-companion-on-the-watch)
 
 ## বিল্ড নির্দেশনা {#build-instructions}
 
@@ -447,7 +448,7 @@ GitHub Actions-এর মাধ্যমে প্রতিটি push-এ স�
 - **মিডিয়া**: ExoPlayer (Media3 1.2.1)
 - **ইমেজ লোডিং**: Glide 5.0.9, কাস্টম NetworkFileModelLoader-সহ
 - **নেটওয়ার্ক প্রোটোকল**:
-  - SMB: SMBJ 0.12.1, BouncyCastle-সহ (transitive)
+  - SMB: SMBJ 0.15.0, BouncyCastle-সহ (transitive)
   - SFTP: JSch 0.2.26 (com.github.mwiede fork, Ed25519 বিল্ট-ইন)
   - FTP: Apache Commons Net 3.10.0
 - **ক্লাউড**: Google Drive API, OneDrive (MSAL), OAuth 2.0-সহ Dropbox API

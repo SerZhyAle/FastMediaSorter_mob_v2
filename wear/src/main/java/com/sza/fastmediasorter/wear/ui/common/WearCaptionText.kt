@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -99,6 +100,24 @@ internal fun breaksMidWord(text: String, lineEnds: List<Int>): Boolean = lineEnd
 }
 
 /**
+ * Whether one layout report is the caption's last at the size and line budget it was laid out with (S5051).
+ *
+ * The shrink loop steps one size per recomposition, so every size between the ceiling and the settled
+ * one is laid out and, unless held back, drawn - a first frame at the ceiling is where a word shows torn.
+ * A report is final when the caption fits, or when it cannot step down and keeps its word whole: the
+ * ellipsis it ends with at the floor is the settled look. A report that will still step down, or that
+ * will collapse a torn word to one line, is not.
+ *
+ * Pure so the rule is checkable without a composition.
+ *
+ * @param needsStep the layout overflowed or tore a word.
+ * @param canStepDown [WearCaptionScale.nextSmaller] has a smaller size to answer.
+ * @param torn the layout broke a word across lines ([breaksMidWord]).
+ */
+internal fun captionSettled(needsStep: Boolean, canStepDown: Boolean, torn: Boolean): Boolean =
+    !needsStep || (!canStepDown && !torn)
+
+/**
  * A caption that starts at [WearCaptionScale.Ceiling] and steps down until it fits.
  *
  * Hand-rolled on purpose: `androidx.wear.compose:compose-material` is pinned at 1.2.1 on Compose
@@ -120,6 +139,10 @@ internal fun breaksMidWord(text: String, lineEnds: List<Int>): Boolean = lineEnd
  *
  * Colour and the remaining typography come from the ambient text style, so a caller inside a chip
  * slot keeps that slot's colour; only the size is owned here.
+ *
+ * Nothing is drawn until a layout report is final ([captionSettled]), so a cell laid out for the first
+ * time never shows the ceiling-size frames the loop passes through (S5051). Layout and the report are
+ * not held back - only the drawing - which is why the loop converges exactly as before.
  *
  * @param color overrides that inherited colour. The default [Color.Unspecified] is Compose's own
  * "keep whatever the ambient style says", so a caller that does not ask is unaffected. A caption
@@ -152,15 +175,22 @@ fun WearCaptionText(
             ownSize = smaller
         }
     }
+    var settled by remember(text, maxLines) { mutableStateOf(false) }
     val shrinkOnOverflow: (TextLayoutResult) -> Unit = { result ->
         val torn = breaksMidWord(text, (0 until result.lineCount - 1).map { line -> result.getLineEnd(line) })
-        if (result.hasVisualOverflow || torn) {
-            val smaller = WearCaptionScale.nextSmaller(size)
-            if (smaller != null) {
-                lowerSize(smaller)
-            } else if (torn) {
-                collapsed = true
-            }
+        val needsStep = result.hasVisualOverflow || torn
+        val smaller = if (needsStep) WearCaptionScale.nextSmaller(size) else null
+        if (smaller != null) {
+            lowerSize(smaller)
+        } else if (needsStep && torn) {
+            collapsed = true
+        }
+        settled = captionSettled(needsStep = needsStep, canStepDown = smaller != null, torn = torn)
+    }
+    // Read in the draw phase, so a report flipping it redraws the caption without recomposing it.
+    val hideUntilSettled = Modifier.drawWithContent {
+        if (settled) {
+            drawContent()
         }
     }
     if (outlineColor == Color.Unspecified) {
@@ -171,7 +201,7 @@ fun WearCaptionText(
             maxLines = lines,
             overflow = TextOverflow.Ellipsis,
             textAlign = textAlign,
-            modifier = modifier,
+            modifier = modifier.then(hideUntilSettled),
             onTextLayout = shrinkOnOverflow
         )
         return
@@ -187,7 +217,7 @@ fun WearCaptionText(
     // caption to its text - a row centring an icon and its label as one pair got a full-width text
     // node back and drifted left again (2026-09-04). Same text, same `size`, so the two passes
     // measure identically and stay registered without being forced to a common width.
-    Box(modifier = modifier) {
+    Box(modifier = modifier.then(hideUntilSettled)) {
         // The stroke pass reports no layout on purpose. Both passes read the same `size`, so letting
         // each report an overflow would step the scale twice per frame and the caption would jump two
         // sizes down at once instead of one.

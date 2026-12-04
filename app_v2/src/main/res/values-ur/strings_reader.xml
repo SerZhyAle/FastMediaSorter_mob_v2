@@ -34,7 +34,6 @@
     <string name="epub_controls_hidden">کنٹرولز پوشیدہ ہیں۔ دکھانے کے لیے اوپر سوائپ کریں۔</string>
     <string name="epub_display_error">اس EPUB کو ڈسپلے نہیں کیا جا سکا۔ دوبارہ کوشش کریں۔</string>
     <string name="epub_e">EPUB (E)</string>
-    <string name="epub_exit_fullscreen">فل سکرین موڈ سے باہر ہو گیا۔</string>
     <string name="epub_file_not_found">یہ EPUB فائل اب دستیاب نہیں ہے۔</string>
     <string name="epub_go_to_chapter_cancel">منسوخ کریں۔</string>
     <string name="epub_go_to_chapter_hint">باب نمبر (1-%1$d)</string>
@@ -84,4 +83,17 @@
     <string name="text_page_indicator_estimated">صفحہ %1$d / ~%2$d</string>
     <string name="text_size_limit">ٹیکسٹ فائل سائز کی حد (اندرونی ناظر)</string>
     <string name="text_t">متن (T)</string>
+    <string name="pdf_export_selected_to_jpg">منتخب صفحات JPG کے طور پر ایکسپورٹ کریں</string>
+    <string name="pdf_export_pages_hint">صفحات، مثلاً 1-3, 5</string>
+    <string name="pdf_export_pages_invalid">1 سے %1$d تک صفحہ نمبر درج کریں، مثلاً 1-3, 5</string>
+    <string name="pdf_links_need_android_15">PDF صفحات کے اندر کے لنکس Android 15 یا بعد کے ورژن پر کھولے جا سکتے ہیں</string>
+    <string name="search_options">تلاش کے اختیارات ایڈجسٹ کریں</string>
+    <string name="search_option_regex">ریگولر ایکسپریشن</string>
+    <string name="search_option_whole_word">صرف پورے الفاظ</string>
+    <string name="search_option_invalid_regex">غلط پیٹرن</string>
+    <string name="text_file_binary_refused">یہ فائل بائنری ڈیٹا لگتی ہے، اس لیے اسے متن کے طور پر نہیں کھولا گیا۔</string>
+    <string name="text_encoding_guessed">اینکوڈنگ پہچانی نہیں گئی۔ فائل %1$s کے طور پر دکھائی جا رہی ہے۔</string>
+    <string name="text_unreadable_bytes">کچھ حروف %1$s کے طور پر پڑھے نہیں جا سکتے اور متبادل نشانات کے طور پر دکھائے گئے ہیں۔</string>
+    <string name="pdf_search_scanning_page">صفحہ %1$d..</string>
+    <string name="pdf_search_document_no_text">اس دستاویز میں کوئی متن نہیں ملا</string>
 </resources>

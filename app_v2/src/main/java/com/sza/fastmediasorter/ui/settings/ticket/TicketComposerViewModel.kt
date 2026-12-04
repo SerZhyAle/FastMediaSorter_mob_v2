@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.settings.ticket
 import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.identity.IdentitySignInResult
 import com.sza.fastmediasorter.domain.model.feedback.FeedbackFolderChoice
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
@@ -11,6 +12,7 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
 import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
 import com.sza.fastmediasorter.domain.ticket.TicketDraft
+import com.sza.fastmediasorter.domain.usecase.feedback.AttachFeedbackLogsUseCase
 import com.sza.fastmediasorter.domain.usecase.feedback.ObserveFeedbackFoldersUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.FileTicketUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.GetTicketProjectsUseCase
@@ -37,7 +39,20 @@ sealed interface TicketComposerNotice {
     data object DriveAccessGranted : TicketComposerNotice
     data object DriveAccessDeclined : TicketComposerNotice
     data object DriveAccessFailed : TicketComposerNotice
+
+    /** S4975: attaching diagnostic logs found no log files or failed to package the archive. */
+    data object NoLogs : TicketComposerNotice
+    data object LogsFailed : TicketComposerNotice
+
+    /** S5090: outbox resend and draft restoration outcomes. */
+    data object Resent : TicketComposerNotice
+    data class ResendFailed(val reason: String) : TicketComposerNotice
+    data object Restored : TicketComposerNotice
+    data class RestoreFailed(val reason: String) : TicketComposerNotice
 }
+
+/** S5090: one-shot form content payload when restoring an outbox packet into the composer. */
+data class RestoredComposerForm(val token: Long, val text: String, val project: String?)
 
 /** S4554: what the composer shows; [projects] null means `projects.json` is not available. */
 data class TicketComposerUiState(
@@ -45,12 +60,16 @@ data class TicketComposerUiState(
     val projects: List<TicketProject>? = null,
     val projectsLoaded: Boolean = false,
     val busy: Boolean = false,
+    val buildingLogs: Boolean = false,
+    val logArchiveUri: String? = null,
     val notice: TicketComposerNotice? = null,
     val sentCount: Int = 0,
     /** S4663: the chosen destination's resource; null is Google Drive, the default on every open. */
     val destinationId: Long? = null,
     /** S4765: a Drive packet waits only for the consent no worker can ask for. */
-    val driveAccessNeeded: Boolean = false
+    val driveAccessNeeded: Boolean = false,
+    /** S5090: one-shot text and project restored from an outbox row. */
+    val restoredForm: RestoredComposerForm? = null
 )
 
 @HiltViewModel
@@ -59,11 +78,13 @@ class TicketComposerViewModel @Inject constructor(
     private val getProjects: GetTicketProjectsUseCase,
     private val observeOutbox: ObserveTicketOutboxUseCase,
     private val grantAccess: GrantTicketDriveAccessUseCase,
+    private val attachFeedbackLogs: AttachFeedbackLogsUseCase,
     observeFolders: ObserveFeedbackFoldersUseCase
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(TicketComposerUiState())
     val state: StateFlow<TicketComposerUiState> = mutableState.asStateFlow()
+    private var restoreCounter = 0L
 
     val outbox: StateFlow<List<TicketOutboxEntry>> = observeOutbox()
 
@@ -79,7 +100,6 @@ class TicketComposerViewModel @Inject constructor(
         viewModelScope.launch {
             outbox.collect { rows ->
                 val needed = rows.any(TicketOutboxEntry::needsDriveAccess)
-                Timber.d("S4765: driveAccessNeeded=%b rows=%d", needed, rows.size)
                 mutableState.update { it.copy(driveAccessNeeded = needed) }
             }
         }
@@ -98,19 +118,59 @@ class TicketComposerViewModel @Inject constructor(
     }
 
     fun removeAttachment(uri: String) {
-        mutableState.update { state -> state.copy(attachments = state.attachments.filterNot { it.uri == uri }) }
+        mutableState.update { state ->
+            state.copy(
+                attachments = state.attachments.filterNot { it.uri == uri },
+                logArchiveUri = state.logArchiveUri.takeUnless { it == uri }
+            )
+        }
+    }
+
+    /**
+     * S4975: builds the diagnostic archive off the main thread and attaches it as a log entry.
+     * Replaces any previously generated archive URI because LogExportHelper removes stale cache
+     * archives before writing the new ZIP, so keeping the earlier URI would break staging on Send.
+     */
+    fun attachLogs() {
+        val current = mutableState.value
+        if (current.buildingLogs || current.busy) return
+        mutableState.update { it.copy(buildingLogs = true) }
+        viewModelScope.launch {
+            val outcome = runCatching { attachFeedbackLogs() }
+            outcome.exceptionOrNull()?.rethrowIfCancellation()
+            mutableState.update { state ->
+                outcome.fold(
+                    onSuccess = { source ->
+                        if (source == null) {
+                            state.copy(buildingLogs = false, notice = TicketComposerNotice.NoLogs)
+                        } else {
+                            val kept = state.logArchiveUri
+                                ?.let { old -> state.attachments.filterNot { it.uri == old } }
+                                ?: state.attachments
+                            state.copy(
+                                buildingLogs = false,
+                                attachments = (kept + source).distinctBy { it.uri },
+                                logArchiveUri = source.uri
+                            )
+                        }
+                    },
+                    onFailure = {
+                        state.copy(buildingLogs = false, notice = TicketComposerNotice.LogsFailed)
+                    }
+                )
+            }
+        }
     }
 
     /** [projectIndex] is the spinner position; 0 is "no project". */
     fun send(text: String, projectIndex: Int) {
         val current = mutableState.value
-        if (current.busy) return
+        if (current.busy || current.buildingLogs) return
         if (text.isBlank() && current.attachments.isEmpty()) {
             mutableState.update { it.copy(notice = TicketComposerNotice.EmptyDraft) }
             return
         }
         val project = current.projects?.getOrNull(projectIndex - 1)?.key
-        Timber.d("S4663: send destination=%s project=%s", current.destinationId ?: "drive", project ?: "none")
         mutableState.update { it.copy(busy = true) }
         viewModelScope.launch {
             val draft = TicketDraft(
@@ -127,6 +187,7 @@ class TicketComposerViewModel @Inject constructor(
                         state.copy(
                             busy = false,
                             attachments = emptyList(),
+                            logArchiveUri = null,
                             notice = TicketComposerNotice.Queued,
                             sentCount = state.sentCount + 1
                         )
@@ -147,11 +208,11 @@ class TicketComposerViewModel @Inject constructor(
     /** S4765: shows the Drive consent screen; a grant reloads the project list and asks for a delivery pass. */
     fun grantDriveAccess(activity: Activity) {
         if (mutableState.value.busy) return
-        Timber.d("S4765: grantDriveAccess tapped")
         mutableState.update { it.copy(busy = true) }
         viewModelScope.launch {
             val result = grantAccess(activity)
-            Timber.d("S4765: consent result=%s", result::class.simpleName)
+            Timber.i("Ticket Drive access grant: ${result.javaClass.simpleName}")
+            Timber.d("S4909: Drive grant finished, a success starts an immediate delivery pass")
             if (result is IdentitySignInResult.Success) {
                 loadProjects()
                 refresh()
@@ -171,6 +232,56 @@ class TicketComposerViewModel @Inject constructor(
 
     fun discard(packetId: String) {
         viewModelScope.launch { observeOutbox.discard(packetId) }
+    }
+
+    /** S5090: restage an existing outbox packet under a fresh packetId and queue delivery. */
+    fun resend(packetId: String) {
+        if (mutableState.value.busy || mutableState.value.buildingLogs) return
+        mutableState.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            val result = observeOutbox.resend(packetId)
+            mutableState.update { state ->
+                result.fold(
+                    onSuccess = { state.copy(busy = false, notice = TicketComposerNotice.Resent) },
+                    onFailure = { error ->
+                        val reason = error.message ?: error.javaClass.simpleName
+                        state.copy(busy = false, notice = TicketComposerNotice.ResendFailed(reason))
+                    }
+                )
+            }
+        }
+    }
+
+    /** S5090: load text, project, destination and attachments of [packetId] back into the form. */
+    fun restore(packetId: String) {
+        if (mutableState.value.busy || mutableState.value.buildingLogs) return
+        mutableState.update { it.copy(busy = true) }
+        viewModelScope.launch {
+            val result = observeOutbox.restore(packetId)
+            mutableState.update { state ->
+                result.fold(
+                    onSuccess = { draft ->
+                        val destId = (draft.destination as? TicketDestination.Folder)?.resourceId
+                        state.copy(
+                            busy = false,
+                            attachments = draft.attachments,
+                            logArchiveUri = null,
+                            destinationId = destId,
+                            restoredForm = RestoredComposerForm(++restoreCounter, draft.text, draft.project),
+                            notice = TicketComposerNotice.Restored
+                        )
+                    },
+                    onFailure = { error ->
+                        val reason = error.message ?: error.javaClass.simpleName
+                        state.copy(busy = false, notice = TicketComposerNotice.RestoreFailed(reason))
+                    }
+                )
+            }
+        }
+    }
+
+    fun consumeRestoredForm() {
+        mutableState.update { it.copy(restoredForm = null) }
     }
 
     fun consumeNotice() {

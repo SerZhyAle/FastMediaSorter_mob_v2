@@ -30,7 +30,9 @@
             android:src="@drawable/ic_compass" />
 
         <!-- S4476: keeps the heading whole and leaves out the altitude line when a short tile has no
-             room for it next to the heading. -->
+             room for it next to the heading.
+             S5011: two altitude lines, because "Waiting for a position.." is wider than half a
+             two-column tile; the column cuts it back to one line when two do not fit. -->
         <com.sza.fastmediasorter.ui.launcher.gadget.GadgetValueColumn
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -60,7 +62,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:textColor="?attr/launcherDesktopTextSecondary"
                 android:textSize="12sp"
                 app:otv_outlineWidth="@dimen/launcher_cell_outline_width"

@@ -31,11 +31,6 @@ class PlayerUiStateCoordinator(
 ) {
     private val safeViews = PlayerBindingSafeViews(binding)
 
-    /** Counts distinct IMAGE/GIF files shown since app launch. Resets on process death. */
-    private var imageViewCount = 0
-    private var lastTrackedFilePath: String? = null
-    private val touchZonesHelpMaxViews = 2
-
     /**
      * Tracks the last known pause state so we can detect the transition to paused.
      * Used to notify FilenameOverlayAutoHideManager on pause interaction.
@@ -95,6 +90,10 @@ class PlayerUiStateCoordinator(
         fun updateVolumeButtonsVisibility()
 
         fun showTouchZoneHintOverlay(type: TouchZoneHintType)
+
+        /** Takes down a hint that is up without waiting for its dismiss tap. */
+        fun dismissTouchZoneHintOverlay()
+
         fun showSlideshowEnabledMessage()
         fun toggleSlideShow()
         fun startSlideshow(intervalSeconds: Int)
@@ -148,7 +147,6 @@ class PlayerUiStateCoordinator(
             return
         }
 
-
         if (state.files.isEmpty()) {
             Timber.d("PlayerUiStateCoordinator.updateUI: Files not loaded yet, skipping")
             return
@@ -169,10 +167,10 @@ class PlayerUiStateCoordinator(
                     callback.startSlideshow(intervalSeconds)
                     callback.showSlideshowEnabledMessage()
                     callback.updateSlideShowButton()
-                    
+
                     // Check if we need to enter audio slideshow photo mode
                     callback.enterAudioSlideshowPhotoModeIfNeeded()
-                    
+
                     Timber.d("PlayerUiStateCoordinator: Slideshow auto-start COMPLETE")
                 } else {
                     Timber.d("PlayerUiStateCoordinator: Slideshow already active, skipping auto-start")
@@ -181,7 +179,6 @@ class PlayerUiStateCoordinator(
         } else {
             Timber.d("PlayerUiStateCoordinator.updateUI: Slideshow auto-start NOT triggered")
         }
-
 
         // Show context-aware touch zone hint if enabled and not shown yet for this mode.
         // S0620: the hint type depends on the nine-zone-grid flag, so resolve it after reading
@@ -198,8 +195,12 @@ class PlayerUiStateCoordinator(
                     val alreadyShownPersistently = settingsRepository.isTouchZoneHintShown(hintType)
 
                     if (settings.showPlayerHintOnFirstRun && isFirstRun && !alreadyShownPersistently) {
-                        Timber.d("PlayerUiStateCoordinator.updateUI: Showing touch zone hint overlay type=$hintType")
                         delay(500)
+                        // The intent auto-start puts a photo slideshow up at 300 ms. A hint shown into
+                        // it would wait for a tap nobody owes it, so it stays unshown and unmarked and
+                        // appears on the next plain open instead.
+                        if (callback.getLatestState().isPhotoSlideshowActive) return@launch
+                        Timber.d("PlayerUiStateCoordinator.updateUI: Showing touch zone hint overlay type=$hintType")
                         callback.showTouchZoneHintOverlay(hintType)
                         settingsRepository.setTouchZoneHintShown(hintType, true)
                         // Mark 9-zone first run as done when any hint is shown (backward compat)
@@ -241,7 +242,7 @@ class PlayerUiStateCoordinator(
             val isImageType = file.type == MediaType.IMAGE || file.type == MediaType.GIF
             val imageVisible = callback.isImageVisible()
             val hasDrawable = callback.hasImageDrawable()
-            
+
             if (currentFilePath != file.path) {
                 Timber.d("updateUI[$updateId]: 📂 FILE CHANGED - reloading media")
                 callback.setCurrentFilePath(file.path)
@@ -296,20 +297,7 @@ class PlayerUiStateCoordinator(
         binding.controlsOverlay.isVisible = shouldShowControls
 
         val currentFile = state.currentFile
-        val settings = callback.getCurrentSettings()
-        // The 9-zone hint draws its own labels in the same cells; both at once doubles every label.
-        safeViews.touchZonesOverlayNew.isVisible =
-            !state.showCommandPanel &&
-                !safeViews.audioTouchZonesOverlay.isVisible &&
-                settings?.alwaysShowTouchZonesOverlay == true &&
-                currentFile != null &&
-                (currentFile.type == MediaType.IMAGE || currentFile.type == MediaType.GIF)
-        if (safeViews.touchZonesOverlayNew.isVisible && settings != null) {
-            (safeViews.touchZonesOverlayNew as? TouchZoneOverlayView)?.zoneMap =
-                TouchZoneConfig.getZoneMapForMediaType(
-                    currentFile?.type, isFullscreen = true, nineZoneGridEnabled = settings.nineZoneGridEnabled
-                )
-        }
+        syncTouchZonesOverlay(state, callback.getCurrentSettings())
 
         callback.updatePlayPauseButton()
         callback.updateSlideShowButton()
@@ -341,6 +329,38 @@ class PlayerUiStateCoordinator(
     }
 
     /**
+     * Sync visibility and active zone map of the always-on touch-zone grid.
+     *
+     * Gated on [AppSettings.nineZoneGridEnabled] because [PlaybackSettingsFragment] hides the
+     * toggle whenever 9-zone tracking is off, so an enabled flag would otherwise lock the 3-zone
+     * overlay on screen with no UI switch to turn it off.
+     *
+     * A photo slideshow is the one fullscreen state that has to stay bare: the grid yields for its
+     * duration and a hint still up is taken down, whichever way the slideshow was started. The
+     * first pass after the slideshow brings the grid back.
+     */
+    fun syncTouchZonesOverlay(state: PlayerViewModel.PlayerState, settings: AppSettings?) {
+        val currentFile = state.currentFile
+        val photoSlideshow = state.isPhotoSlideshowActive
+        if (photoSlideshow) callback.dismissTouchZoneHintOverlay()
+        // The 9-zone hint draws its own labels in the same cells; both at once doubles every label.
+        val shouldShow = !state.showCommandPanel &&
+            !photoSlideshow &&
+            !safeViews.audioTouchZonesOverlay.isVisible &&
+            settings?.nineZoneGridEnabled == true &&
+            settings.alwaysShowTouchZonesOverlay &&
+            currentFile != null &&
+            (currentFile.type == MediaType.IMAGE || currentFile.type == MediaType.GIF)
+        safeViews.touchZonesOverlayNew.isVisible = shouldShow
+        if (shouldShow) {
+            (safeViews.touchZonesOverlayNew as? TouchZoneOverlayView)?.zoneMap =
+                TouchZoneConfig.getZoneMapForMediaType(
+                    currentFile?.type, isFullscreen = true, nineZoneGridEnabled = true
+                )
+        }
+    }
+
+    /**
      * Determine the current hint type based on latest state (for manual help button trigger).
      * S0620: pass the live grid flag so the manual help overlay matches the active layout.
      */
@@ -349,5 +369,14 @@ class PlayerUiStateCoordinator(
         nineZoneGridEnabled: Boolean
     ): TouchZoneHintType? {
         return determineTouchZoneHintType(state.showCommandPanel, state.currentFile, nineZoneGridEnabled)
+    }
+
+    companion object {
+        // S4910: process lifetime. The coordinator is rebuilt on every player open, so instance
+        // fields restarted the "first images since app launch" counter each time.
+        /** Counts distinct IMAGE/GIF files shown since app launch. Resets on process death. */
+        private var imageViewCount = 0
+        private var lastTrackedFilePath: String? = null
+        private const val touchZonesHelpMaxViews = 2
     }
 }

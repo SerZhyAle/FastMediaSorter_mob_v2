@@ -319,7 +319,7 @@ class ScreenshotGestureActionDispatcher @Inject constructor(
 
     private fun launchVideoCamera(context: Context) {
         // S0795: reuse the S0788 camera trampoline but force video mode - the user frames and taps
-        // record, then the clip is saved to the public Movies folder like the camera widget.
+        // record, then the clip is saved to the camera folder like the camera widget.
         val intent = CameraLaunchActivity.videoIntent(context)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(intent) }

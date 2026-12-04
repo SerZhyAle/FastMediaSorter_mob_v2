@@ -16,7 +16,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.PopupMainDropdownGridBinding
-import timber.log.Timber
 
 /**
  * Anchored grid popup whose height never leaves the system-bar/cutout safe area: when the cells are
@@ -90,12 +89,10 @@ class BoundedGridPopupManager {
                 binding.scrollView.layoutParams = binding.scrollView.layoutParams.apply { height = maxHeight }
             }
             if (!equalColumns) trimOverflowingCells(grid, maxWidth, columnCount, gridPadding)
-            Timber.d("S4796: wrapped=${cells.count { it is android.widget.TextView && it.lineCount > 1 }}")
         }
 
         val popupWidth = measurePopupWidth(binding.root, popup, equalColumns, maxWidth)
         val offset = resolveAnchorOffset(anchor, popupWidth, metrics.widthPixels, safe)
-        Timber.d("S4837: dropdown popup width=$popupWidth offset=$offset screen=${metrics.widthPixels}")
         activePopup = popup
         popup.showAsDropDown(anchor, offset, 0)
         return popup
@@ -153,7 +150,6 @@ class BoundedGridPopupManager {
         val rightmost = laidOut.maxOfOrNull { it.right } ?: return
         val share = resolveCellMaxWidth(maxWidth, columnCount, gridPadding)
         if (share <= 0 || resolveOverflow(rightmost, grid.paddingRight, maxWidth) == 0) return
-        Timber.d("S4709: dropdown overflow trimmed, rightmost=$rightmost max=$maxWidth share=$share")
         laidOut.filter { it.width > share }.forEach { pinCellWidth(it, share) }
     }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-    Remove the draft release records from one Google Play track - a one-way write, gated by -Confirm.
+    Remove the draft release records from one Google Play track - a one-way write, gated by -Confirm and -Go.
 
 .DESCRIPTION
     Wraps scripts/release/clear-play-track-release.py in the project virtual environment. The Play
@@ -27,6 +27,10 @@
 .PARAMETER Confirm
     Required for the write. Without it the run is a dry run that reports what would be cleared.
 
+.PARAMETER Go
+    Required with -Confirm. A ticket id (its spec under PLAN/) or a release plan file that carries
+    the owner's go line for this application and target. The dry run prints the line to record.
+
 .PARAMETER AllowNonDraft
     Retired: it no longer overrides anything. Play removes drafts only, so a track holding any other
     status is refused (exit 1) with or without this switch. Kept so an old invocation reaches the
@@ -39,13 +43,14 @@
     pwsh -NoProfile -File scripts/release/clear-play-track-release.ps1 -Track wear:internal
 
 .EXAMPLE
-    pwsh -NoProfile -File scripts/release/clear-play-track-release.ps1 -Track wear:internal -Confirm
+    pwsh -NoProfile -File scripts/release/clear-play-track-release.ps1 -Track wear:internal -Confirm -Preflight <approved JSON> -Go <Sxxxx>
 
 .NOTES
     Exit codes:
       0 - the track was cleared (or, without -Confirm, the dry run reported what it would clear)
       1 - refused: the track carries a release that is not a draft, and Play removes drafts only
-      2 - could not verify: no virtual environment, no service-account key, or the API call failed
+      2 - could not verify: no virtual environment, no service-account key, the API call failed,
+          or a write without the owner's recorded go (-Go)
       3 - nothing to do: the track already holds no release records
 #>
 [CmdletBinding()]
@@ -55,7 +60,8 @@ param(
     [switch] $Confirm,
     [switch] $AllowNonDraft,
     [string] $Package = 'com.sza.fastmediasorter',
-    [string] $Preflight
+    [string] $Preflight,
+    [string] $Go
 )
 
 $ErrorActionPreference = 'Stop'
@@ -77,6 +83,11 @@ $pyArgs = @($pyScript, '--track', $Track, '--package', $Package)
 if (-not $Confirm) { $pyArgs += '--dry-run' }
 if ($AllowNonDraft) { $pyArgs += '--allow-non-draft' }
 if ($Preflight) { $pyArgs += @('--preflight', (Resolve-Path -LiteralPath $Preflight).Path) }
+if ($Go) {
+    # A plan file path is relative to the caller; the run below changes directory.
+    if ($Go -notmatch '^S\d{4}$') { $Go = [IO.Path]::GetFullPath($Go, (Get-Location).ProviderPath) }
+    $pyArgs += @('--go', $Go)
+}
 
 if (-not $Confirm) {
     Write-Host "clear-play-track-release: DRY RUN - pass -Confirm to actually clear '$Track'." -ForegroundColor Yellow
@@ -91,4 +102,9 @@ finally {
     Pop-Location
 }
 
-exit $pyExit
+if ($pyExit -eq 0) { exit 0 }
+Write-Host "clear-play-track-release: the worker exited $pyExit." -ForegroundColor Yellow
+# CHECK-VERDICT 2.15: 1 is the worker's refusal and 3 its "nothing to do"; anything else is no verdict.
+if ($pyExit -eq 1) { exit 1 }
+if ($pyExit -eq 3) { exit 3 }
+exit 2

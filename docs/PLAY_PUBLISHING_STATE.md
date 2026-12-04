@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.24 15:19</sub>
+<sub class="doc-stamp">26.12.03 23:30</sub>
 
 # Play publishing state
 
@@ -246,9 +246,15 @@ to internal testers`, with `Pause track` and `Create new release` offered.
 
 <!-- s4030:transcribed:contacts-declaration -->
 
-**State:** not filed
-**Date:** -
+**State:** filed
+**Date:** 2026-12-03
 **Extension requested:** -
+
+Filed 2026-12-03 (S5222): saved in `App content -> Contacts permission`, with the ticked feature and the
+text recorded in the source file. Managed publishing is on, so the declaration is not in review yet. It
+waits in `Publishing overview` under `Changes not yet submitted for review` as "App content: 'Contacts
+permissions' declaration updated", and goes to Google with the next `Send for review`. The console shows the
+compliance deadline as Jan 28, 2027.
 
 Allowed states: `not filed`, `filed`, `approved`, `rejected`, `extension requested`. The owner writes
 the state and its date here right after submitting the form and after reading each Play verdict; the
@@ -269,19 +275,36 @@ submitted, the video steps and the rollback are in `store_assets/PLAY_FGS_DECLAR
 states are the same as for the Contacts declaration above; the owner updates this block after
 reading each Play verdict.
 
+### Boot foreground-service flag (S5112)
+
+Whether the Console's release page shows "Restricted foreground service types: `BOOT_COMPLETED` receivers"
+(`GOOGLE-PLAY` section 12 item A). The publishing agent adds one row per track after every upload: step 7 of
+the [Play publishing procedure](../scripts/release/README.md#google-play-publishing-procedure).
+
+| Read (UTC) | Track | versionCode | Flag | Symbol and what it is in the shipped bundle | Verdict |
+|------------|-------|-------------|------|---------------------------------------------|---------|
+
+Allowed verdicts: `no flag`, `real path` (with its ticket), `R8 merge only`, `not in mapping`. A flag seen once
+is cleared only by a row of a later upload that reads `no flag`. No row means the page was not read.
+
 ### Location permissions declaration (S4501)
 
 <!-- s4501:transcribed:location-declaration -->
 
-**State:** not filed
-**Date:** -
-**Deadline:** 2027-01-27 (Google's announcement of 2026-10-29)
+**State:** filed
+**Date:** 2026-12-03
+**Deadline:** 2027-01-27 (Google's announcement of 2026-10-29; the console shows Jan 28, 2027)
+
+Filed 2026-12-03 (S5222): saved in `App content -> Location permissions`, with `Live tracking` and `Other`
+ticked and the texts of the source file. Like the Contacts declaration it waits in `Publishing overview`
+for the next `Send for review`, listed there as "App content: 'Update Background location permissions'
+declaration". That is the console's name for the page: the form declares `ACCESS_FINE_LOCATION` only, and
+its background-location fields stay hidden.
 
 Allowed states are the same as for the Contacts declaration above. The text to paste, the evidence by
 consumer and the points a reviewer can challenge are in `store_assets/PLAY_PERMISSIONS_DECLARATION.md`,
 section `ACCESS_FINE_LOCATION declaration (S4501)`; the walk-through is `store_assets/PLAY_CONSOLE_CHECKLIST.md`
-section C8. Google's text does not say whether the declaration waits for targetSdk 37, so the text is ready
-ahead of the bump (S4502).
+section C8.
 
 ### Local Network declaration (S4502)
 
@@ -296,7 +319,8 @@ Allowed states are the same as for the Contacts declaration above. The text to p
 
 **Upload order (S4502).** `app_v2/build.gradle.kts` targets 37 since S4502. The first upload of a build
 targeting 37 follows the filing of all three declarations above - Contacts, Location and Local Network.
-Until then the release stays off Play tracks, or is rebuilt with `targetSdk = 36`.
+Until then the release stays off Play tracks, or is rebuilt with `targetSdk = 36`. On 2026-12-03 Contacts
+and Location were filed, and the `Need attention` tab of `App content` listed no Local Network form.
 
 ### Developer account - trader status (S4501)
 
@@ -330,7 +354,7 @@ the only writer of this block and the only script that reads that API.
 
 <!-- s2272:measured:vitals:begin -->
 
-**Verdict:** `insufficient-data` - measured 2026-11-25 (UTC), window 2026-10-27..2026-11-23 America/Los_Angeles, source api. Rates as the API returns them, read as fraction (S2917 research 6).
+**Verdict:** `insufficient-data` - measured 2026-12-03 (UTC), window 2026-11-04..2026-12-01 America/Los_Angeles, source api. Rates as the API returns them, read as fraction (S2917 research 6).
 
 | Finding | Scope | Value | Band | Colour | Distinct users |
 |---------|-------|-------|------|--------|----------------|
@@ -342,7 +366,7 @@ the only writer of this block and the only script that reads that API.
 Google anomalies in the window: none.
 
 Top error issues by distinct users (9):
-- `CRASH` android.os.Parcel.createExceptionOrNull at `java.lang.IllegalArgumentException` - 4 users, 9 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/80bc1efd6a749a1926821f75f2e881d0/details)
+- `CRASH` android.os.Parcel.createExceptionOrNull at `java.lang.IllegalArgumentException` - 4 users, 11 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/80bc1efd6a749a1926821f75f2e881d0/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
   - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
@@ -352,17 +376,7 @@ Top error issues by distinct users (9):
   - `at android.os.Looper.loop (Looper.java:288)`
   - `at android.app.ActivityThread.main (ActivityThread.java:8010)`
   - `at java.lang.reflect.Method.invoke`
-- `CRASH` Unknown Source - v9k.c at `java.lang.IllegalArgumentException` - 4 users, 101 reports, last versionCode 261020235 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/9ffdb283b34782c07a5413220051334c/details)
-  - `Exception java.lang.RuntimeException:`
-  - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
-  - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
-  - `at android.app.ActivityThread$H.handleMessage (ActivityThread.java:2192)`
-  - `at android.os.Handler.dispatchMessage (Handler.java:106)`
-  - `at android.os.Looper.loopOnce (Looper.java:201)`
-  - `at android.os.Looper.loop (Looper.java:288)`
-  - `at android.app.ActivityThread.main (ActivityThread.java:8010)`
-  - `at java.lang.reflect.Method.invoke`
-- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 4 users, 49 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/c833ca20a5b60832aa73b7f3b1773204/details)
+- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 4 users, 53 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/c833ca20a5b60832aa73b7f3b1773204/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4720)`
   - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
@@ -392,6 +406,16 @@ Top error issues by distinct users (9):
   - `at androidx.recyclerview.widget.RecyclerView.processAdapterUpdatesAndSetAnimationFlags (RecyclerView.java:4278)`
   - `at androidx.recyclerview.widget.RecyclerView.dispatchLayoutStep1 (RecyclerView.java:4545)`
   - `at androidx.recyclerview.widget.RecyclerView.dispatchLayout (RecyclerView.java:4346)`
+- `APPLICATION_NOT_RESPONDING` androidx.recyclerview.widget.OpReorderer.getLastMoveOutOfOrder at `Input dispatching timed out` - 1 users, 6 reports, last versionCode 261112175 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/4973f43d832111cb3ab08b3f52aa3823/details)
+  - `"main" tid=1 Runnable`
+  - `at androidx.recyclerview.widget.OpReorderer.getLastMoveOutOfOrder (OpReorderer.java:214)`
+  - `at androidx.recyclerview.widget.OpReorderer.reorderOps (OpReorderer.java:33)`
+  - `at androidx.recyclerview.widget.AdapterHelper.preProcess (AdapterHelper.java:93)`
+  - `at androidx.recyclerview.widget.RecyclerView.processAdapterUpdatesAndSetAnimationFlags (RecyclerView.java:4278)`
+  - `at androidx.recyclerview.widget.RecyclerView.dispatchLayoutStep1 (RecyclerView.java:4545)`
+  - `at androidx.recyclerview.widget.RecyclerView.dispatchLayout (RecyclerView.java:4346)`
+  - `at androidx.recyclerview.widget.RecyclerView.onLayout (RecyclerView.java:4919)`
+  - `at android.view.View.layout (View.java:25856)`
 - `APPLICATION_NOT_RESPONDING` com.sza.fastmediasorter.core.util.GmsAvailabilityProbe.evaluate at `Executing service com.sza.fastmediasorter/androidx.work.impl.background.systemjob.SystemJobService` - 1 users, 1 reports, last versionCode 261029214 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/ade2a10382cade9f63b2d5810f0c364b/details)
   - `"main" tid=1 Runnable`
   - `#00  pc 0x00000000003716ed  /apex/com.android.art/lib/libart.so (art::DumpNativeStack(std::__1::basic_ostream<char, std::__1::char_traits<char> >&, int, BacktraceMap*, char const*, art::ArtMethod*, void*, bool)+76)`
@@ -402,7 +426,7 @@ Top error issues by distinct users (9):
   - `at java.lang.Class.getPublicFieldRecursive (Native method)`
   - `at java.lang.Class.getField (Class.java:1633)`
   - `at android.os.Parcel.readParcelableCreator (Parcel.java:3419)`
-- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 1 users, 40 reports, last versionCode 261020235 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/b617f727a74914b7d454d84e7ba86fcd/details)
+- `CRASH` com.android.server.am.ActiveServices.setServiceForegroundInnerLocked at `android.os.RemoteException` - 1 users, 34 reports, last versionCode 261020235 - [console](https://play.google.com/console/developers/8446656778368889827/app/4976011497161631822/vitals/crashes/b617f727a74914b7d454d84e7ba86fcd/details)
   - `Exception java.lang.RuntimeException:`
   - `at android.app.ActivityThread.handleServiceArgs (ActivityThread.java:4945)`
   - `at android.app.ActivityThread.-$$Nest$mhandleServiceArgs (ActivityThread.java)`
@@ -721,16 +745,22 @@ The phone (`production`) and watch (`wear:production`) share `com.sza.fastmedias
 review and pending Console changes apply to the entire app. The face,
 `com.sza.fastmediasorter.watchface`, has a separate edit and review batch.
 
-Apply `GOOGLE-PLAY` rules 28-31 and the [Play publishing procedure](../scripts/release/README.md#google-play-publishing-procedure).
-An authorized joint phone and Wear release uses one edit and one guarded commit. For independent
-submissions, schedule the Wear release on its own cadence and wait for any active same-app review
-to clear. Check Publishing overview immediately before each commit.
+Apply `GOOGLE-PLAY` rules 28-31 with section 10 and the [Play publishing procedure](../scripts/release/README.md#google-play-publishing-procedure).
+A phone release that carries the watch sends both tracks and the changed listing in one edit with one
+guarded commit, and the face right after (`/skill-release` Step 12a). A watch release between phone
+releases is its own submission and waits for any active same-app review to clear. Check Publishing
+overview immediately before each commit.
 
-When changes are already held, the owner checks the unsent list and uses **Save for later** on an
-artifact group outside the authorized review. Run `pwsh -NoProfile -File scripts/release/assert-play-review-batches.ps1 -Send phone -Hold watch -PhoneCode <vc> -WearCode <vc>`
-after the publishing edit ends. A result of 1 means the stated plan shares a batch. The script reads
-the track configuration. Confirm the app-wide batch in Publishing overview before each authorized
-send, then record the disposition in the review batch log.
+When changes land held in `Publishing overview`, verify the batch plan against the live tracks after
+the publishing edit ends. For the standing one-salvo release (`GOOGLE-PLAY` section 10, CLAUDE.md
+Rule 38), run `pwsh -NoProfile -File scripts/release/assert-play-review-batches.ps1 -Send phone,watch -PhoneCode <vc> -WearCode <vc>`
+(or `-Send phone` when the watch is unchanged and left out): a result of 1 means a group was held
+back or left off `-Send` while its session artifact sits on the track. When an unauthorized or
+rejected group is already held and must be kept out of a single-track submission with **Save for
+later** (`GOOGLE-PLAY` rules 16-17), pass `-SplitBatch`:
+`pwsh -NoProfile -File scripts/release/assert-play-review-batches.ps1 -SplitBatch -Send phone -Hold watch -PhoneCode <vc> -WearCode <vc>`.
+The script reads the track configuration. Confirm the app-wide batch in Publishing overview before
+each authorized send, then record the disposition in the review batch log.
 
 ---
 
@@ -738,17 +768,57 @@ send, then record the disposition in the review batch log.
 
 Public certificate fingerprints only; no key material is ever written to this file. One row per console
 app. The upload key is the release keystore that signs every bundle and APK this repository builds; the
-app signing key is the one Play re-signs with, which only the Console's `App integrity` page shows.
+app signing key is the one Play re-signs the served APKs with, shown on the Console's `App signing` page.
 
 | Console app | Upload key SHA-256 | Source of the upload key | App signing key SHA-256 | Source class |
 |-------------|--------------------|--------------------------|-------------------------|--------------|
-| `com.sza.fastmediasorter` (phone and watch app) | `6A:A6:EA:72:75:2A:E9:44:09:29:F1:E0:BA:F8:F2:AD:13:CC:21:CE:C4:60:6B:F6:22:9D:69:02:06:C4:35:A6` | `keytool -list -v` of `.secrets/fastmediasorter.keystore`, alias `fastmediasorter`, exit 0 on 2026-11-15; equal to the pin in `scripts/release/expected-signing-fingerprint.txt` (`apksigner` of the release APKs, 2026-05-15) | not read | `transcribed` - the owner copies the SHA-256 from `App integrity` > `App signing` |
-| `com.sza.fastmediasorter.watchface` | `6A:A6:EA:72:75:2A:E9:44:09:29:F1:E0:BA:F8:F2:AD:13:CC:21:CE:C4:60:6B:F6:22:9D:69:02:06:C4:35:A6` | `scripts/builders/build-watchface-release.ps1` refuses a bundle whose fingerprint differs from the same pin | not read | `transcribed` - same page of the watch face's own console app |
+| `com.sza.fastmediasorter` (phone and watch app) | `6A:A6:EA:72:75:2A:E9:44:09:29:F1:E0:BA:F8:F2:AD:13:CC:21:CE:C4:60:6B:F6:22:9D:69:02:06:C4:35:A6` | `keytool -list -v` of `.secrets/fastmediasorter.keystore`, alias `fastmediasorter`, exit 0 on 2026-11-15; equal to the pin in `scripts/release/expected-signing-fingerprint.txt` (`apksigner` of the release APKs, 2026-05-15) and to the Console's `Upload key` row, 2026-11-26 | `C3:56:11:48:FE:BA:01:8B:8D:8F:78:95:22:3A:A1:3F:8B:E8:88:E5:10:98:05:EF:07:01:1D:1D:62:B1:8E:7E` | `measured` 2026-11-26 - Console `App signing`, and `generatedapks.list` for 261112175, 261125022, 261125027 |
+| `com.sza.fastmediasorter.watchface` | `6A:A6:EA:72:75:2A:E9:44:09:29:F1:E0:BA:F8:F2:AD:13:CC:21:CE:C4:60:6B:F6:22:9D:69:02:06:C4:35:A6` | `scripts/builders/build-watchface-release.ps1` refuses a bundle whose fingerprint differs from the same pin; equal to the Console's `Upload key` row, 2026-11-26 | `96:D4:B5:DF:22:DD:25:53:3D:28:D1:8D:2D:98:DD:B2:A6:26:3C:D5:21:DA:76:4F:73:42:C9:C7:EA:2E:5A:68` signs the served APKs of 261125027; the page's current pair is listed below | `measured` 2026-11-26 - `generatedapks.list` for 261125027 and Console `App signing` |
 
-Whether Google manages the app signing key or the upload key is also the app signing key is read from
-the same page and is not recorded here yet; until both app signing rows are filled, rung 1 of
-`GOOGLE-PLAY` is not claimed for this product. The release-readiness check "Signing fingerprint
-confirmation" (`docs/RELEASE_READINESS_STANDARD.md`) compares a release against this table.
+- **Who holds the key.** Google manages the app signing key of both apps (Play App Signing; the page reads
+  "Google Play manages and protects your app's signing key for you"). In neither app is the upload key the
+  app signing key. The page does not show whether a key was generated by Google or uploaded by the developer.
+- **Phone and watch app.** One key, `In use`, install base 100%, `Upgrade key` offered. SHA-1
+  `89:13:1E:FF:B7:E1:51:ED:CF:96:3F:32:DB:3E:4D:20:E3:97:B1:9F`; upload key SHA-1
+  `AE:4F:41:E3:D9:11:31:6A:B9:39:9F:B5:64:5E:FA:30:06:AF:00:88`.
+- **Watch face, current key.** Marked `In use` and `Quantum-ready (beta)`, install base 0.0%, next upgrade
+  offered from 30 September 2027. Classical key SHA-256
+  `06:71:D0:CF:67:AB:57:DE:AB:5B:37:85:0A:50:E9:E0:3A:1D:76:74:F0:BE:22:30:18:0F:24:08:DA:03:31:43`;
+  post-quantum key SHA-256
+  `BD:CD:5C:E4:C2:AC:C6:81:68:60:C5:38:4A:B1:5A:C5:9A:5B:A9:59:56:67:AC:58:B5:F5:B8:3D:CC:55:6C:BB`.
+- **Watch face, previous key.** `96:D4:..:5A:68` is the row under `Previous app signing keys` (first used
+  30 Sep 2026 08:58, install base 0%). It is also the one in the page's Digital Asset Links snippet.
+- **What a Play install carries.** The app signing certificate, so an OAuth, MSAL or signature check on a Play
+  install compares against that column, and an APK this repository builds (upload key) cannot update a Play
+  install of the same application id, nor be updated by one.
+
+The release-readiness check "Signing fingerprint confirmation" (`docs/RELEASE_READINESS_STANDARD.md`)
+compares a release against this table. Rung 1 of `GOOGLE-PLAY` asks for more than these fingerprints
+(countries, internal-testing join link, batches, verdicts) and is not judged by this section.
+
+---
+
+## Reach read from the bundles (GOOGLE-PLAY rule 9)
+
+Read 2026-11-26. Device counts, ABIs and API levels from the Console's App bundle explorer. Required features
+from `aapt2 dump badging` of each shipped bundle's base module (`aapt2 convert --output-format binary`; each
+bundle holds the base module only). The Console's `Features` list mixes required and optional features, so it
+does not answer rule 9 by itself. Since S4957 `scripts/release/assert-required-features-vs-previous.ps1` also
+judges minSdk and ABIs from the same dump, so this table is a record, not the check.
+
+| Artifact | versionCode | Supported devices | Required features | ABIs | minSdk / target |
+|----------|-------------|-------------------|-------------------|------|-----------------|
+| phone app (`production`) | `261125022` | 21,284 | `android.hardware.bluetooth` (implied by `BLUETOOTH`, `BLUETOOTH_ADMIN`) | arm64-v8a, armeabi-v7a, x86, x86_64 | 26 / 37 |
+| watch app (`wear:production`) | `261125027` | 116 | `android.hardware.type.watch`; implied: `bluetooth`, `faketouch`, `location`, `microphone`, `wifi` | arm64-v8a, armeabi-v7a, x86, x86_64 | 28 / 36 |
+| watch face | `261125027` | 59 | `android.hardware.type.watch`; implied: `faketouch` | no native code | 36 / 36 |
+
+- **Against the release before:** `261112175` reads 21,284 devices, `261112178` (watch app) 116 and `261112178`
+  (watch face) 59, each with the same `Features` list, ABIs and API levels as its successor. No reach regression.
+- **Bundle identity:** the phone and watch face files read are byte-identical to the publisher's committed
+  records (SHA-256 `0a14fa6b..`, `a14f409a..`); the watch app file (`bc991ca8..`) matches by versionCode, no
+  committed record of it was found.
+- **Not run:** the universal-APK comparison of `scripts/release/assert-required-features-vs-previous.ps1` -
+  bundletool is not installed on the workstation and the previous release's bundle is not retained.
 
 ## Review batch log (GOOGLE-PLAY rules 16 and 21)
 
@@ -768,32 +838,44 @@ arrives; the verdict letters themselves stay in block 3.
 | 2026-10-18 | `com.sza.fastmediasorter.watchface` | verdict: `Rejected`, listing icon | not recorded | `ZLFS` | `261014176` | no ticket | block 3 |
 | 2026-10-18 | `com.sza.fastmediasorter.watchface` | republished bundle `261018159` and the three-locale listing, both held | not recorded | not recorded | `261018159` | not recorded | block 3 |
 
-| 2026-11-12 | `com.sza.fastmediasorter` | standard-app submission entered review; still open on 2026-11-23 | not recorded | not recorded | not recorded | S4831 | Play Developer Support reply, case 6-7601000042237, 2026-11-23 |
-| not recorded | `com.sza.fastmediasorter` | the 2026-11-12 submission passed review and was released | not recorded | not recorded | not recorded | S4831 | owner statement, 2026-11-25 |
+| 2026-11-12 | `com.sza.fastmediasorter` | submission 126, source API, sent 18:53; approved 2026-11-23 20:05, published 20:31 | 13 | not recorded | `261112175`, `261112178` | S4831 | Console `Submission activity`, read 2026-11-26; Play Developer Support reply, case 6-7601000042237 |
+| 2026-11-12 | `com.sza.fastmediasorter.watchface` | submission 16, source API, sent 17:42; approved 2026-11-20 04:16, published 17:45 | 10 | not recorded | `261112178` | not recorded | same page of the watch face app, read 2026-11-26 |
+| 2026-11-25 | `com.sza.fastmediasorter` | submission 127, source API, sent 10:52; canceled 10:55 by the next commit | 1 | not recorded | `261125022` | not recorded | Console `Submission activity`, read 2026-11-26 |
+| 2026-11-25 | `com.sza.fastmediasorter` | submission 128, source API, sent 10:55; canceled 11:45 by the next commit | 5 | not recorded | `261125022` | not recorded | same |
+| 2026-11-25 | `com.sza.fastmediasorter` | submission 129 (phone, watch app, listing), source API, sent 11:45; `In review` on 2026-11-26 | 6 | not recorded | `261125022`, `261125027` | not recorded | same; `releases.list` reads `IN_REVIEW` for both tracks |
+| 2026-11-25 | `com.sza.fastmediasorter.watchface` | submission 17, source API, sent 11:26; `Ready to publish` since 2026-11-26 17:20, not published at the read | 1 | not recorded | `261125027` | not recorded | same page of the watch face app; `releases.list` reads `APPROVED_NOT_PUBLISHED` |
+
+Console times above are the Console's local time (UTC+1). A batch's review state is also readable through the
+Developer API without opening an edit: `applications.tracks.releases.list` returns `releaseLifecycleState`
+(`IN_REVIEW`, `APPROVED_NOT_PUBLISHED`, `PUBLISHED`) while the edit-based track read reports the same release
+as `completed`. Managed publishing was on for both apps on 2026-11-26, so an approved batch waits for
+`Publish` in `Publishing overview`.
 
 ## Pending review hold (S4831)
 
-- **State: closed (owner statement, 2026-11-25).** The 2026-11-12 submission passed review and was released;
-  no submission of `com.sza.fastmediasorter` is in review.
+- **S4831 state: closed.** The 2026-11-12 submission passed review and was published 2026-11-23 (submission 126
+  in the log above).
+- **Read 2026-11-26:** submission 129 of `com.sza.fastmediasorter` is in review, so `GOOGLE-PLAY` rule 29 applies
+  until `Publishing overview` shows it resolved.
 - **Rule while a hold is open:** upload and send nothing for this app; each new submission resets the review
   turnaround, which is counted from the most recent change.
 - **Where the status is read:** Play Console, `Publishing overview` (`Changes in review`) and the app's
-  status banner. `read-play-tracks.ps1` cannot see it - the edit-based reader reports track releases, not the
-  review queue.
+  status banner, or `applications.tracks.releases.list`. `read-play-tracks.ps1` cannot see it - the edit-based
+  reader reports track releases, not the review queue.
 - **Release flow:** `.claude/commands/release.md` distribution step checks this section first; an open hold
   stops any upload until the Console status changes.
 
-## Open measurement - release notes language code (GOOGLE-PLAY rule 26)
+## Measurement - release notes language code (GOOGLE-PLAY rule 26)
 
 - **Question:** `scripts/release/publish-play-release.py` sends the Ukrainian release notes under `uk-UA`,
-  while the console's own code is `uk`. Whether Play stores the API's `uk-UA` as `uk` is unmeasured; for a
-  listing it does (S1266), for release notes nobody has read it back.
-- **Measure:** after a release that carried notes, run
-  `pwsh -NoProfile -File scripts/release/read-play-tracks.ps1`; its `notes=` column lists the language
-  codes of each release as Play stores them. It needs `.secrets/play-console-key.json`, which was not on the
-  workstation of 2026-11-15.
-- **Decision:** `uk` stored -> map the folder `uk-UA` to the code `uk` in `get_release_notes()`; `uk-UA`
-  stored, alone or beside `uk` -> record the measurement as a correction proposal to the contract.
+  while the console's own code is `uk`. For a listing Play stores `uk-UA` as `uk` (S1266).
+- **Read back 2026-11-26** (`scripts/release/read-play-tracks.ps1`, `notes=` column): `production` `261125022`
+  sent under `uk-UA` is stored as `uk-UA`; `wear:production` `261125027` reads `uk-UA`; the watch face's
+  `261125027`, sent under `uk`, reads `uk`. Release notes are stored under the code sent.
+- **Served:** the public listing page with `hl=uk` showed the Ukrainian text of the published release,
+  `fastlane/metadata/android/uk-UA/changelogs/261112175.txt`.
+- **Decision applied:** `uk-UA` stored -> no publisher change; the measurement is filed as the correction
+  proposal `PROPOSAL-2026-11-26-fms-play-live-reads` beside `GOOGLE-PLAY` in the contracts catalog.
 
 ## How this file is kept current
 

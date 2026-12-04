@@ -7,6 +7,9 @@ data class ResourceFormData(
     val mode: ResourceEditorMode = ResourceEditorMode.CREATE,
     val type: ResourceType = ResourceType.LOCAL,
 
+    /** The stored resource a COPY form was filled from: its save inherits fields the form does not carry. */
+    val copySourceId: Long? = null,
+
     val name: String = "",
     val path: String = "",
     val comment: String = "",

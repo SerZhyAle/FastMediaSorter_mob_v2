@@ -45,6 +45,25 @@
             Mode   = 'Mirrored'
             Reason = ''
         },
+        # S4948: the About author credit and the own-page label read the same on both About surfaces.
+        @{
+            Phone  = 'about_author_line'
+            Watch  = 'about_author_line'
+            Mode   = 'Mirrored'
+            Reason = ''
+        },
+        @{
+            Phone  = 'about_official_site'
+            Watch  = 'about_official_site'
+            Mode   = 'Mirrored'
+            Reason = ''
+        },
+        @{
+            Phone  = 'about_app_description'
+            Watch  = 'about_app_description'
+            Mode   = 'Independent'
+            Reason = 'Each module describes its own app: the phone sorts files, the watch browses and plays on the wrist.'
+        },
         # S2550: one session, ended from either end, and the two controls stop the same thing. The
         # owner may be looking at the phone or at the watch when the microphone goes off, so a
         # different wording on each side would read as two features rather than one.

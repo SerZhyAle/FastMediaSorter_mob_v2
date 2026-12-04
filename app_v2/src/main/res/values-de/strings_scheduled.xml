@@ -11,7 +11,7 @@
     <string name="scheduled_op_filter_video">Video</string>
     <string name="scheduled_op_run_now">Jetzt laufen</string>
     <string name="scheduled_op_schedule_label">Zeitplan</string>
-    <string name="scheduled_op_schedule_summary">Bei %1$s · Alle %2$s</string>
+    <string name="scheduled_op_schedule_summary">Um %1$s · Alle %2$s</string>
     <string name="scheduled_op_time_last_day">Letzter Tag</string>
     <string name="scheduled_op_time_last_hour">Letzte Stunde</string>
     <string name="scheduled_op_time_since_last">Seit dem letzten Lauf</string>

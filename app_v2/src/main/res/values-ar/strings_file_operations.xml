@@ -39,7 +39,7 @@
     <string name="import_fav_result_skipped">تم التخطي: %d</string>
     <string name="import_fav_result_unresolved">غير محلول: %d</string>
     <string name="import_fav_success_title">اكتملت عملية الاستيراد</string>
-    <string name="import_file_not_found">لم يتم العثور على الملف. يرجى وضع ملف FastMediaSorter_export.xml في مجلد التنزيلات.</string>
+    <string name="import_file_not_found">لم يتم العثور على الملف. ضع FastMediaSorter_backup.json في مجلد التنزيلات</string>
     <string name="import_method_title">استيراد الإعدادات</string>
     <string name="import_settings">استيراد الإعدادات من ملف</string>
     <string name="import_settings_confirm_message">سيؤدي الاستيراد إلى استبدال قيم الإعدادات الحالية. هل تريد المتابعة؟</string>
@@ -51,16 +51,15 @@
     <string name="export_fav_share_failed">فشل مشاركة ملف المفضلة</string>
     <string name="export_fav_success_message">تم تصدير المفضلة بنجاح</string>
     <string name="export_fav_success_title">تم إتمام عملية التصدير</string>
-    <string name="export_import_file_info">باستخدام الملف: Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_import_file_info">الملف المستخدم: Downloads/FastMediaSorter_backup.json</string>
     <string name="export_logs">تصدير سجلات تصحيح الأخطاء</string>
-    <string name="export_logs_failed">فشل تصدير السجلات</string>
     <string name="export_logs_no_files">لا توجد ملفات سجل متاحة للتصدير</string>
     <string name="export_logs_no_share_target">لا يوجد تطبيق متاح لمشاركة أرشيف السجلات</string>
     <string name="export_logs_subject">سجلات تصحيح أخطاء Fast Media Sorter &amp; Organizer</string>
     <string name="export_settings">تصدير جميع الإعدادات إلى ملف</string>
-    <string name="export_settings_confirm_message">هل تريد إنشاء ملف تصدير بالإعدادات الحالية؟</string>
+    <string name="export_settings_confirm_message">هل تريد إنشاء ملف تصدير بالإعدادات الحالية؟ كلمات مرور الشبكة ومفاتيح SSH وتسجيلات الدخول إلى المواقع ورموز PIN للمصادر غير مضمّنة - ستدخلها من جديد بعد الاستعادة.</string>
     <string name="export_settings_confirm_title">إعدادات التصدير</string>
-    <string name="export_success">تم تصدير الإعدادات إلى Downloads/FastMediaSorter_export.xml</string>
+    <string name="export_success">تم تصدير الإعدادات إلى Downloads/FastMediaSorter_backup.json</string>
     <string name="delete">حذف</string>
     <string name="delete_action_cannot_be_undone_title">لا يمكن التراجع عن هذا الإجراء</string>
     <string name="delete_by_size_analyze">تحليل</string>
@@ -139,4 +138,17 @@
     <string name="undo_folder_copy_done">تم حذف النسخ.</string>
     <string name="undo_mixed_move_started">جارٍ إعادة المجلدات، واستعادة %1$d ملفات..</string>
     <string name="undo_mixed_copy_done">تم حذف النسخ: %1$d ملفات، %2$d مجلدات.</string>
+    <string name="export_replace_confirm_title">هل تريد استبدال النسخة الاحتياطية الموجودة؟</string>
+    <string name="export_replace_confirm_message">يوجد بالفعل FastMediaSorter_backup.json في التنزيلات. سيستبدله التصدير، ولا يمكن استعادة النسخة القديمة.</string>
+    <string name="export_replace_confirm_action">استبدال</string>
+    <string name="restore_preview_message">تاريخ النسخة الاحتياطية: %1$s\nالجهاز: %2$s\nالموارد: %3$d\nالمفضلة: %4$d\nالإعدادات التي سيتخطاها هذا الجهاز: %5$d\n\nتُضاف الموارد والمفضلة إلى ما لديك.\n\nاستبدال: تُؤخذ جميع الإعدادات وتخطيط الشاشة الرئيسية من النسخة الاحتياطية.</string>
+    <string name="restore_preview_merge">دمج: تتغير فقط الإعدادات المحفوظة في النسخة الاحتياطية. يبقى تخطيط شاشتك الرئيسية كما هو.</string>
+    <string name="restore_mode_merge">دمج</string>
+    <string name="import_previous_settings">الإعدادات قبل آخر استعادة أو إعادة ضبط</string>
+    <string name="restore_error_too_large">ملف النسخة الاحتياطية هذا كبير جدًا. لم يتغير شيء.</string>
+    <string name="restore_error_damaged">ملف النسخة الاحتياطية هذا تالف. لم يتغير شيء.</string>
+    <string name="restore_error_newer_version">أُنشئت هذه النسخة الاحتياطية بإصدار أحدث من التطبيق. حدّث التطبيق وحاول مجددًا.</string>
+    <string name="restore_error_snapshot">تعذّر حفظ إعداداتك الحالية أولًا، لذا لم يتغير شيء. أفرغ بعض المساحة وحاول مجددًا.</string>
+    <string name="restore_error_rollback">فشل التغيير، وقد تكون بعض الإعدادات مختلفة الآن. لاستعادتها، استورد الإعدادات السابقة لآخر استعادة.</string>
+    <string name="restore_preview_secrets_excluded">لم تُستعَد: كلمات مرور الشبكة ومفاتيح SSH وتسجيلات الدخول إلى المواقع ورموز PIN للمصادر. أدخلها من جديد؛ يبقى المصدر المحمي مقفلًا حتى يُعيَّن رمز PIN الخاص به.</string>
 </resources>

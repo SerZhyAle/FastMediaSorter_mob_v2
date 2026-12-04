@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.view.View
+import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,9 +28,12 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.ui.player.DefaultPlayerProbe
 import com.sza.fastmediasorter.ui.player.StandalonePlayerViewModel
+import com.sza.fastmediasorter.ui.player.buildEncodingPickerDialogBuilder
 import com.sza.fastmediasorter.ui.player.helpers.DocumentPrintHost
 import com.sza.fastmediasorter.ui.player.helpers.DocumentPrintManager
 import com.sza.fastmediasorter.ui.player.helpers.NetworkFileManager
+import com.sza.fastmediasorter.ui.player.helpers.PlayerBindingSafeViews
+import com.sza.fastmediasorter.ui.player.helpers.SearchControlsManager
 import com.sza.fastmediasorter.ui.player.helpers.StandaloneFileOperationsHandler
 import com.sza.fastmediasorter.ui.player.helpers.TextViewerManager
 import com.sza.fastmediasorter.ui.player.helpers.TranslationManager
@@ -184,7 +188,10 @@ class TextStandaloneActivity : BaseActivity<ActivityStandaloneTextBinding>(), Sh
                 override fun showTranslationSettingsDialog() { /* not exposed in standalone */ }
                 override fun exitFullscreenMode() { /* not exposed in standalone */ }
                 override fun setTouchZonesEnabled(enabled: Boolean) { /* not exposed in standalone */ }
-                override fun showEncodingDialog() { /* not exposed in standalone */ }
+                override fun showEncodingDialog() {
+                    buildEncodingPickerDialogBuilder(this@TextStandaloneActivity, textViewerManager)
+                        .showBoundTo(this@TextStandaloneActivity)
+                }
                 override fun launchEditorCalculator(initialInput: String) { /* read-only standalone text */ }
                 override fun launchSelectionCalculator(initialInput: String) { /* read-only standalone text */ }
                 override fun finishActivity() { finish() }
@@ -193,6 +200,24 @@ class TextStandaloneActivity : BaseActivity<ActivityStandaloneTextBinding>(), Sh
         )
     }
     private val textViewerManager: TextViewerManager by textViewerManagerDelegate
+
+    // The shared find panel; this host renders neither PDF nor EPUB.
+    private val searchControls: SearchControlsManager by lazy {
+        SearchControlsManager(
+            safeViews = PlayerBindingSafeViews(binding.root),
+            textViewerManagerProvider = { textViewerManager },
+            pdfViewerManagerProvider = null,
+            epubViewerManagerProvider = null,
+            lifecycleScope = lifecycleScope,
+            inputMethodManager = getSystemService(InputMethodManager::class.java),
+            callback = object : SearchControlsManager.SearchControlsCallback {
+                override fun getCurrentMediaFile(): MediaFile? = viewModel.state.value.mediaFile
+                override fun scheduleHideControls() = Unit
+                override fun onEpubTranslate() = Unit
+                override fun showTranslationSettingsDialog() = Unit
+            },
+        )
+    }
 
     private val pagingControls: StandalonePagingControlsBinder by lazy {
         StandalonePagingControlsBinder(
@@ -256,25 +281,13 @@ class TextStandaloneActivity : BaseActivity<ActivityStandaloneTextBinding>(), Sh
         binding.btnCopyTextCmd.isVisible = true
         binding.btnTranslateTextCmd.isVisible = capabilityAvailability.isTranslationAvailable(this)
         binding.btnSearchTextCmd.isVisible = true
-        binding.btnSearchTextCmd.setOnClickListener { showTextSearchDialog() }
+        searchControls.setupSearchPanel()
+        binding.btnSearchTextCmd.setOnClickListener { openTextSearch() }
     }
 
-    // S0393 wave-C: simple find-in-text - prompt for a query, highlight the first match, report the count.
-    private fun showTextSearchDialog() {
-        val input = android.widget.EditText(this).apply { hint = getString(R.string.search) }
-        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.search)
-            .setView(input)
-            .setPositiveButton(R.string.ok) { _, _ ->
-                val q = input.text?.toString()?.trim().orEmpty()
-                if (q.isNotEmpty()) {
-                    val matches = textViewerManager.searchText(q)
-                    if (matches > 0) textViewerManager.highlightSearchMatch(q, 0)
-                    Toast.makeText(this, "${getString(R.string.search)}: $matches", Toast.LENGTH_SHORT).show()
-                }
-            }
-            .setNegativeButton(R.string.cancel, null)
-            .showBoundTo(this@TextStandaloneActivity)
+    private fun openTextSearch() {
+        // The editor has its own find bar, and the text this panel searches is hidden behind it.
+        if (!textViewerManager.isEditorOpen()) searchControls.showSearchPanel()
     }
 
     // S0393 U4/U5: keyboard / D-pad layer (text-scroll PAGE_UP/DOWN/HOME/END + paging), ported from legacy host.
@@ -291,7 +304,8 @@ class TextStandaloneActivity : BaseActivity<ActivityStandaloneTextBinding>(), Sh
             keyBindingManager = keyBindingManager,
             getCurrentMediaType = { viewModel.state.value.mediaType },
             onDelete = { fileOperations.deleteCurrentFile() },
-            onExit = { finish() },
+            onExit = { if (!searchControls.closeIfOpen()) finish() },
+            onDocumentSearch = { openTextSearch() },
             onShowRename = { fileOperations.showStandaloneRenameDialog() },
             onShowInfo = { showFileInfo() },
             onToggleCommandPanel = {
@@ -381,6 +395,7 @@ class TextStandaloneActivity : BaseActivity<ActivityStandaloneTextBinding>(), Sh
             this,
             object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
+                    if (searchControls.closeIfOpen()) return
                     if (isTaskRoot) {
                         val intent = Intent(
                             this@TextStandaloneActivity,
@@ -508,6 +523,7 @@ class TextStandaloneActivity : BaseActivity<ActivityStandaloneTextBinding>(), Sh
                 val writable = file.path.startsWith("/") && withContext(Dispatchers.IO) {
                     runCatching { java.io.File(file.path).canWrite() }.getOrDefault(false)
                 }
+                searchControls.closeIfOpen()
                 textViewerManager.displayText(file, isWritable = writable)
                 binding.btnEditTextCmd.isVisible = writable
                 destinationButtonsManager.populateDestinationButtons()

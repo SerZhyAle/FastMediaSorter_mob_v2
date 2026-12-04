@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
 
 /** S4573: a one-shot message of the feedback form. */
@@ -30,6 +29,7 @@ sealed interface FeedbackNotice {
     data object Queued : FeedbackNotice
     data object NoLogs : FeedbackNotice
     data object LogsFailed : FeedbackNotice
+    data object NoCamera : FeedbackNotice
     data class StageFailed(val reason: String) : FeedbackNotice
 }
 
@@ -51,6 +51,8 @@ data class FeedbackUiState(
     val buildingLogs: Boolean = false,
     val notice: FeedbackNotice? = null,
     val handoff: FeedbackHandoff? = null,
+    /** Uri of the log archive inside [attachments]; a new archive build deletes that file, so the entry is replaced. */
+    val logArchiveUri: String? = null,
 )
 
 /** S4573: holds the pictures and voice notes the owner gathered until Send, and runs Send. */
@@ -79,7 +81,12 @@ class FeedbackComposerViewModel @Inject constructor(
     }
 
     fun removeAttachment(uri: String) {
-        mutableState.update { state -> state.copy(attachments = state.attachments.filterNot { it.uri == uri }) }
+        mutableState.update { state ->
+            state.copy(
+                attachments = state.attachments.filterNot { it.uri == uri },
+                logArchiveUri = state.logArchiveUri.takeUnless { it == uri },
+            )
+        }
     }
 
     /** S4685: builds the diagnostic archive off the main thread and adds it; the two empty-set and
@@ -87,7 +94,6 @@ class FeedbackComposerViewModel @Inject constructor(
     fun attachLogs() {
         val current = mutableState.value
         if (current.buildingLogs || current.busy) return
-        Timber.d("S4685: attach logs pressed")
         mutableState.update { it.copy(buildingLogs = true) }
         viewModelScope.launch {
             val outcome = runCatching { attachFeedbackLogs() }
@@ -98,9 +104,13 @@ class FeedbackComposerViewModel @Inject constructor(
                         if (source == null) {
                             state.copy(buildingLogs = false, notice = FeedbackNotice.NoLogs)
                         } else {
+                            val kept = state.logArchiveUri
+                                ?.let { old -> state.attachments.filterNot { it.uri == old } }
+                                ?: state.attachments
                             state.copy(
                                 buildingLogs = false,
-                                attachments = (state.attachments + source).distinctBy { it.uri },
+                                attachments = (kept + source).distinctBy { it.uri },
+                                logArchiveUri = source.uri,
                             )
                         }
                     },
@@ -116,7 +126,6 @@ class FeedbackComposerViewModel @Inject constructor(
     }
 
     fun send(text: String) {
-        Timber.d("S4573: feedback send pressed attachments=${mutableState.value.attachments.size}")
         val current = mutableState.value
         if (current.busy) return
         val attachments = current.attachments
@@ -129,11 +138,11 @@ class FeedbackComposerViewModel @Inject constructor(
             sendFeedback(text.trim(), attachments).fold(
                 onSuccess = { result ->
                     val staged = result.packetId != null
-                    Timber.d("S4651: feedback send done staged=$staged keepsForm=${!staged}")
                     mutableState.update {
                         it.copy(
                             busy = false,
                             attachments = if (staged) emptyList() else it.attachments,
+                            logArchiveUri = if (staged) null else it.logArchiveUri,
                             notice = if (staged) FeedbackNotice.Queued else null,
                             handoff = FeedbackHandoff(text.trim(), attachments, result.settings, clearForm = staged),
                         )
@@ -142,7 +151,6 @@ class FeedbackComposerViewModel @Inject constructor(
                     // worker enqueue from stage() stays the fallback, so a cancelled pass only
                     // leaves the packet QUEUED for it.
                     if (staged) {
-                        Timber.d("S4685: immediate delivery pass started packetId=${result.packetId}")
                         launch { runCatching { deliverQueued() }.onFailure { it.rethrowIfCancellation() } }
                     }
                 },

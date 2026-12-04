@@ -1,17 +1,20 @@
 ---
 layout: doc
-title: "❓ अक्सर पूछे जाने वाले सवाल (FAQ)"
+title: "अक्सर पूछे जाने वाले सवाल (FAQ)"
+description: "Fast Media Sorter & Organizer के बारे में आम सवालों के जवाब: फ़ाइल ऑपरेशन, नेटवर्क और क्लाउड, प्लेबैक, कैप्चर, गोपनीयता, स्ट्रीम और Wear OS।"
 permalink: /docs/FAQ-hi.html
 lang: hi
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="hi" markdown="1">
 
 <div lang="hi" dir="ltr" markdown="1">
 
-# ❓ अक्सर पूछे जाने वाले सवाल (FAQ)
+<a id="-अक्सर-पूछे-जाने-वाले-सवाल-faq"></a>
+
+# अक्सर पूछे जाने वाले सवाल (FAQ)
 
 ---
 
@@ -46,12 +49,12 @@ Fast Media Sorter & Organizer मीडिया प्लेबैक और �
 ### क्या ऐप मेरी होम स्क्रीन का विकल्प बन सकता है?
 **Standard/noLegal** में **सेटिंग्स → सामान्य → मुख्य स्टार्टअप विंडो → डिवाइस की होम स्क्रीन** चुनें, फिर Android में Fast Media Sorter & Organizer को Home ऐप बनाएँ। **डेस्कटॉप मुख्य विंडो के रूप में** सिस्टम लॉन्चर नहीं बदलता।
 
-[संस्करण सुविधा सूची (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[संस्करण सुविधा सूची (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### मैं ऐप को अपनी होम स्क्रीन बनना कैसे बंद करूँ?
 Start में **लॉन्चर मोड से बाहर निकलें**, दूसरी शुरुआती विंडो या Android की डिफ़ॉल्ट ऐप सेटिंग्स में दूसरा Home चुनें। लेआउट सुरक्षित रहता है; सिस्टम सेटिंग्स का रास्ता डिवाइस अनुसार बदलता है।
 
-[संस्करण सुविधा सूची (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[संस्करण सुविधा सूची (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### रीस्टार्ट के बाद मेरा टैबलेट अपनी पुरानी होम स्क्रीन पर क्यों वापस चला गया?
 Android डिफ़ॉल्ट Home और शुरुआती विंडो जाँचें। उपलब्ध हो तो **हमेशा** चुनें। फ़र्मवेयर, अपडेट या डिफ़ॉल्ट रीसेट चयन बदल सकते हैं; केवल रीस्टार्ट कारण साबित नहीं करता। रिपोर्ट में मॉडल और Android दें।
@@ -122,7 +125,7 @@ Android डिफ़ॉल्ट Home और शुरुआती विंड�
 ### क्या मैं PC फ़ोल्डर ऐप के साथ शेयर कर सकता हूँ?
 **हाँ** - Fast Media Sorter & Sharing for Windows चुने गए PC फ़ोल्डर को SFTP पर पब्लिश करता है और एक QR कोड / `.fmscfg` कॉन्फ़िग दिखाता है. फोन पर, Add Resource स्क्रीन पर **Import from companion** या **Scan QR code** इस्तेमाल करें. PC-साइड गाइड देखें: [PC फ़ोल्डर को Android पर कैसे पब्लिश करें](https://serzhyale.github.io/FastMediaSorter_Lite/publish-folders-android.html).
 
-[संस्करण सुविधा सूची (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[संस्करण सुविधा सूची (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### नेटवर्क फ़ाइलों के लिए थंबनेल क्यों लोड नहीं हो रहे?
 बैंडविड्थ बचाने के लिए नेटवर्क थंबनेल **on-demand** जनरेट होते हैं. धीरे स्क्रॉल करें या उनके दिखने तक कुछ सेकंड इंतज़ार करें.
@@ -289,7 +292,7 @@ Settings → General → **"Clear Cache"**
 ### क्या यह सभी संस्करणों के साथ काम करता है?
 Standard, noLegal, Legacy, VR, XR, FOSS में लगातार पृष्ठभूमि ऑडियो है। Lite स्थानीय ऑडियो बिना स्थायी सेवा; Photos में ऑडियो नहीं। नेटवर्क/क्लाउड भी संस्करण पर निर्भर हैं।
 
-[संस्करण सुविधा सूची (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[संस्करण सुविधा सूची (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ---
 
@@ -300,7 +303,7 @@ Standard, noLegal, Legacy, VR, XR, FOSS में लगातार पृष�
 ### क्या Fast Media Sorter & Organizer इंटरनेट रेडियो चलाता है?
 **स्ट्रीम** HTTP(S)/ICY रेडियो, HLS/DASH, RTSP स्रोत/कोडेक अनुसार चलाता है। **Standard, noLegal, Legacy, VR, XR** में है, **Lite, Photos, FOSS** में नहीं। URL असमर्थित सेवा या DRM नहीं हटाता।
 
-[संस्करण सुविधा सूची (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[संस्करण सुविधा सूची (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### मैं Streams स्क्रीन कैसे खोलूँ?
 मुख्य विंडो के ड्रॉपडाउन में **Streams** टैप करें (Streams सक्षम होने पर दिखता है). आप इसे **Settings > Media > Streams** से भी खोल सकते हैं जहाँ मास्टर टॉगल है.
@@ -332,7 +335,7 @@ Streams टूलबार टॉगल को **Grid** व्यू पर स�
 ### क्या Fast Media Sorter & Organizer Wear OS स्मार्टवॉच पर काम करता है?
 अलग **Wear OS ऐप** न्यूनतम API 28; APK घड़ी पर इंस्टॉल करें। फ़ोन संपर्क में **Standard/noLegal** और संगत पैकेज/हस्ताक्षर चाहिए। अलग **WFF v4 वॉच फ़ेस** को Wear OS 6 / API 36 चाहिए।
 
-[संस्करण सुविधा सूची (EN)](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/blob/main/docs/FLAVOR_MATRIX.md)
+[संस्करण सुविधा सूची (EN)](../documentation/flavors/overview-and-comparison.html)
 
 ### मैं वॉच पर क्या कर सकता हूँ?
 वर्तमान Wear कोड में स्थानीय/नेटवर्क मीडिया, फ़ोन ट्रांसफ़र, स्ट्रीम, रिकॉर्डिंग और उपकरण हैं। समर्थित सेटिंग/संसाधन सिंक होते हैं, सभी फ़ोन सेटिंग नहीं; स्वतंत्र क्लाउड क्लाइंट नहीं है। **प्रकाशित बिल्ड में कोड से कम सुविधाएँ हो सकती हैं**; डाउनलोड/रिलीज़ विवरण देखें।

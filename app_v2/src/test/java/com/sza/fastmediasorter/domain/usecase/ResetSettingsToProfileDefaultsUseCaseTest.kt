@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.data.model.DeviceProfile
 import com.sza.fastmediasorter.data.model.DeviceProfileSource
 import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.domain.repository.DeviceProfileRepository
+import com.sza.fastmediasorter.domain.repository.RawSettingsRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -17,11 +18,13 @@ import org.junit.Test
 class ResetSettingsToProfileDefaultsUseCaseTest {
 
     private val settingsRepository = mockk<SettingsRepository>(relaxed = true)
+    private val rawSettingsRepository = mockk<RawSettingsRepository>(relaxed = true)
     private val profileRepository = mockk<DeviceProfileRepository>()
     private val applyProfilePresetUseCase = mockk<ApplyProfilePresetUseCase>()
 
     private fun useCase() = ResetSettingsToProfileDefaultsUseCase(
         settingsRepository,
+        rawSettingsRepository,
         profileRepository,
         applyProfilePresetUseCase,
     )
@@ -62,6 +65,15 @@ class ResetSettingsToProfileDefaultsUseCaseTest {
         useCase()()
 
         coVerify(exactly = 1) { applyProfilePresetUseCase.applySettingsOnly(DeviceProfileType.PERSONAL_SMARTPHONE) }
+    }
+
+    @Test
+    fun `S5118 nothing is reset when the snapshot fails`() = runTest {
+        coEvery { rawSettingsRepository.saveSnapshot() } throws IllegalStateException("full")
+
+        runCatching { useCase()() }
+
+        coVerify(exactly = 0) { settingsRepository.resetToDefaults() }
     }
 
     @Test

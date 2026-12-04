@@ -45,7 +45,6 @@
     <string name="calculator_history_cleared">Historial aclarado.</string>
     <string name="calculator_history_empty">Aún no hay historial.</string>
     <string name="calculator_history_save_failed">No se pudo guardar el historial.</string>
-    <string name="calculator_history_saved_to_downloads">Historial guardado en Descargas: %1$s</string>
     <string name="calculator_open_settings">Abrir configuración</string>
     <string name="calculator_share_result_no_target">No hay ninguna aplicación disponible para enviar el resultado.</string>
     <string name="calculator_title">Calculadora</string>

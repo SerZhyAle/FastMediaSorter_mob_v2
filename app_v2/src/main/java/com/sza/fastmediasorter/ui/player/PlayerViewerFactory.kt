@@ -6,7 +6,6 @@ import com.sza.fastmediasorter.ui.player.helpers.EpubViewerManager
 import com.sza.fastmediasorter.ui.player.helpers.PdfViewerManager
 import com.sza.fastmediasorter.ui.player.helpers.TextViewerManager
 import com.sza.fastmediasorter.ui.player.helpers.openCalculatorForSelection
-import timber.log.Timber
 
 internal class PlayerViewerFactory(private val activity: PlayerActivity) {
 
@@ -117,16 +116,6 @@ internal class PlayerViewerFactory(private val activity: PlayerActivity) {
                 override fun displayTranslatedText(text: String) {
                     activity.textViewerManager.displayTranslatedText(text)
                 }
-
-                override fun onEnterFullscreenMode() {
-                    if (activity.currentSettings?.hideSystemUiInFullscreen != false) {
-                        activity.systemBarsManager.enterFullscreenMode()
-                    }
-                }
-
-                override fun onExitFullscreenMode() {
-                    activity.systemBarsManager.exitFullscreenMode()
-                }
             },
             playbackPositionRepository = activity.playerHostFactory.playbackPositionRepository,
             translationManager = activity.translationManager,
@@ -190,7 +179,6 @@ internal class PlayerViewerFactory(private val activity: PlayerActivity) {
                         activity.dialogAndUiStateManager.filenameOverlayManager
                             ?.setSuppressed(activity._textViewerManager?.isEditorOpen() == true)
                     }
-                    Timber.d("S4724: editor visibility changed, command panel layout re-run requested")
                     if (activity.isCommandPanelControllerReady()) {
                         activity.updateCommandAvailability(activity.viewModel.state.value)
                     }

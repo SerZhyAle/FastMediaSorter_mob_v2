@@ -26,6 +26,33 @@
         tag.textContent = version;
         link.append(flavor, document.createTextNode(' '), tag);
     }
+    function renderEditionStatus(status, entry, lookupError) {
+        status.textContent = status.dataset.readyLabel + ' ' + entry.version;
+        if (entry.date) {
+            status.appendChild(document.createTextNode(' \u00b7 '));
+            var time = document.createElement('time');
+            time.setAttribute('data-edition-date', '');
+            time.dateTime = entry.date;
+            time.textContent = entry.date;
+            status.appendChild(time);
+        }
+        if (entry.prerelease) {
+            status.appendChild(document.createTextNode(' (' + status.dataset.previewLabel + ')'));
+        }
+        if (entry.checksumUrl) {
+            status.appendChild(document.createTextNode(' \u00b7 '));
+            var checksum = document.createElement('a');
+            checksum.className = 'edition-checksum';
+            checksum.setAttribute('data-edition-checksum', '');
+            checksum.href = entry.checksumUrl;
+            if (entry.sha256) checksum.title = 'SHA-256: ' + entry.sha256;
+            checksum.target = '_blank';
+            checksum.rel = 'noopener';
+            checksum.textContent = 'SHA-256';
+            status.appendChild(checksum);
+        }
+        if (lookupError) status.appendChild(document.createTextNode(' ' + status.dataset.errorLabel));
+    }
     function loadReleaseDownloads(box) {
         if (!box) return;
         var repo = 'SerZhyAle/FastMediaSorter_mob_v2';
@@ -52,7 +79,21 @@
                                         item.name.endsWith('.apk') && releaseUrl(item.browser_download_url, repo);
                                 });
                                 if (asset) {
-                                    var entry = { url: asset.browser_download_url, version: release.tag_name || '', prerelease: !!release.prerelease };
+                                    var rawDate = String(release.published_at || release.created_at || '');
+                                    var date = /^\d{4}-\d{2}-\d{2}/.test(rawDate) ? rawDate.slice(0, 10) : '';
+                                    var sidecar = (release.assets || []).find(function (item) {
+                                        return item && typeof item.name === 'string' && item.name === asset.name + '.sha256' &&
+                                            releaseUrl(item.browser_download_url, repo);
+                                    });
+                                    var tagName = release.tag_name || '';
+                                    var checksumUrl = sidecar ? sidecar.browser_download_url :
+                                        (tagName ? 'https://github.com/' + repo + '/releases/tag/' + encodeURIComponent(tagName) : '');
+                                    var sha256 = typeof asset.digest === 'string' && /^sha256:[0-9a-f]{64}$/i.test(asset.digest) ?
+                                        asset.digest.slice(7).toLowerCase() : '';
+                                    var entry = {
+                                        url: asset.browser_download_url, version: tagName, date: date,
+                                        checksumUrl: checksumUrl, sha256: sha256, prerelease: !!release.prerelease
+                                    };
                                     if (!latestBuilds[flavor]) latestBuilds[flavor] = entry;
                                     if (!release.prerelease && !found[flavor]) found[flavor] = entry;
                                 }
@@ -73,26 +114,35 @@
                 if (entry) {
                     link.href = entry.url;
                     link.hidden = false;
-                    status.textContent = status.dataset.readyLabel + ' ' + entry.version +
-                        (entry.prerelease ? ' (' + status.dataset.previewLabel + ')' : '');
+                    renderEditionStatus(status, entry, lookupError);
                 } else if (!lookupError) {
                     link.hidden = true;
                     link.removeAttribute('href');
                     status.textContent = status.dataset.missingLabel;
+                } else if (lookupError) {
+                    status.appendChild(document.createTextNode(' ' + status.dataset.errorLabel));
                 }
-                if (lookupError) status.textContent += ' ' + status.dataset.errorLabel;
             });
-            var fragment = document.createDocumentFragment();
-            listed.forEach(function (flavor) {
-                if (!found[flavor]) return;
-                var link = document.createElement('a');
-                link.className = 'apk-btn' + (flavor === 'noLegal' ? ' apk-btn-nolegal' : '');
-                link.href = found[flavor].url;
-                link.setAttribute('rel', 'noopener');
-                releaseLabel(link, labels[flavor] || flavor, found[flavor].version);
-                fragment.appendChild(link);
-            });
-            box.insertBefore(fragment, box.firstChild);
+            if (!lookupError || Object.keys(found).length > 0) {
+                Array.from(box.querySelectorAll('.apk-btn')).forEach(function (node) { node.remove(); });
+                var fragment = document.createDocumentFragment();
+                listed.forEach(function (flavor) {
+                    if (!found[flavor]) return;
+                    var item = found[flavor];
+                    var link = document.createElement('a');
+                    link.className = 'apk-btn' + (flavor === 'noLegal' ? ' apk-btn-nolegal' : '');
+                    link.href = item.url;
+                    if (item.date) link.setAttribute('data-release-date', item.date);
+                    if (item.checksumUrl) link.setAttribute('data-checksum-url', item.checksumUrl);
+                    var titleParts = [item.date, item.sha256 ? 'SHA-256: ' + item.sha256 : ''].filter(Boolean);
+                    if (titleParts.length) link.title = titleParts.join(' \u00b7 ');
+                    link.setAttribute('rel', 'noopener');
+                    releaseLabel(link, labels[flavor] || flavor, item.version);
+                    fragment.appendChild(link);
+                });
+                box.insertBefore(fragment, box.firstChild);
+            }
+            box.setAttribute('data-release-checked', lookupError ? 'error' : 'true');
         });
     }
     function prepareInventory(main, source) {

@@ -40,10 +40,13 @@ appId: com.sza.fastmediasorter.debug
 # (screen_tour / settings_search). An unconditional tap on the header would then COLLAPSE it and hide
 # the rows. Expand only when the first row is not already present, so the section ends up expanded
 # regardless of the prior toggle state.
+# S5216: the marker is rowLanguage, the FIRST row of containerInterface, right under the header (the
+# first card on the tab). rowEnableFavorites sits near the end, below the fold in an expanded
+# section, so guarding on it read an expanded section as collapsed and the tap shut it.
 - runFlow:
     when:
       notVisible:
-        id: "com.sza.fastmediasorter.debug:id/rowEnableFavorites"
+        id: "com.sza.fastmediasorter.debug:id/rowLanguage"
     commands:
       - tapOn:
           id: "com.sza.fastmediasorter.debug:id/headerInterface"

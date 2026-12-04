@@ -50,5 +50,13 @@ class WaterFlashlightExitGate {
         const val HOLD_MS = 1_500L
         const val STREAK_WINDOW_MS = 2_000L
         const val STREAK_EVENTS = 3
+
+        /**
+         * `INPUT-PARITY` 0.9 K.3 counts a physical Back only for an identified hardware event. A missing
+         * device, the virtual keyboard that gesture and on-screen navigation inject through, and a
+         * capacitive key drawn on the glass are not identified - wet glass can raise any of them.
+         */
+        fun isIdentifiedHardwareKey(deviceIsVirtual: Boolean?, flags: Int): Boolean =
+            deviceIsVirtual == false && flags and KeyEvent.FLAG_VIRTUAL_HARD_KEY == 0
     }
 }

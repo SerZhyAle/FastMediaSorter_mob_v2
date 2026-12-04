@@ -26,6 +26,15 @@ object ExchangeSettingsEnvelopes {
     const val APP_ID_FMS_A = "fms_a"
     const val CURRENT_FORMAT_VERSION = 1
 
+    /** Item GZ: the sealed standard; `settingsPayload` then wraps one item DH box. */
+    const val FORMAT_VERSION_SEALED = 2
+
+    /** Item GZ bounds: the clear groups before sealing, and the whole outer `settingsPayload`, in UTF-8 bytes. */
+    const val MAX_CLEAR_BYTES = 65_536
+    const val MAX_SEALED_PAYLOAD_BYTES = 122_880
+
+    const val KEY_SEALED = "sealed"
+
     const val REASON_NOT_FOUND = "not-found"
     const val REASON_INVALID_PAYLOAD = "invalid-payload"
     const val REASON_APP_ID_MISMATCH = "app-id-mismatch"
@@ -66,6 +75,18 @@ object ExchangeSettingsEnvelopes {
         }
         return DeviceExchangeEnvelope(TYPE_SETTINGS_GET_STANDARD, members)
     }
+
+    /** The outer `settingsPayload` of a sealed standard: compact `{"version":2,"sealed":{box}}` (item GZ). */
+    fun buildSealedPayload(box: JsonObject): String = JsonObject().apply {
+        addProperty(KEY_VERSION, FORMAT_VERSION_SEALED)
+        add(KEY_SEALED, box)
+    }.toString()
+
+    /** The box of a sealed `settingsPayload`, or null when the wrapper is not the item GZ shape. */
+    fun parseSealedBox(settingsPayload: String): JsonObject? = runCatching {
+        val root = com.google.gson.JsonParser.parseString(settingsPayload).asJsonObject
+        root.takeIf { it.get(KEY_VERSION)?.asInt == FORMAT_VERSION_SEALED }?.getAsJsonObject(KEY_SEALED)
+    }.getOrNull()
 
     fun parseSettingsSaved(envelope: DeviceExchangeEnvelope): SettingsSaved? {
         if (envelope.type != TYPE_SETTINGS_SAVED) return null

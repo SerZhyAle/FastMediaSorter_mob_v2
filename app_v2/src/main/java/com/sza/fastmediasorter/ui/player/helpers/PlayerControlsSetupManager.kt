@@ -331,23 +331,23 @@ class PlayerControlsSetupManager(
             epubViewerManagerProvider().increaseFontSize()
             activity.scheduleHideControls()
         }
-
-        // EPUB Exit Fullscreen Button
-        binding.btnExitEpubFullscreen.setOnClickListener {
-            UserActionLogger.logButtonClick("ExitEpubFullscreen", "PlayerActivity")
-            epubViewerManagerProvider().exitFullscreenMode()
-        }
     }
 
     /**
      * Setup translation controls (image, PDF, EPUB, text translation buttons).
      */
     private fun setupTranslationControls() {
+        // S4977: on a device class the licence forbids, the toast installed by TranslationButtonManager
+        // owns these clicks; a listener set here would replace it with a run that cannot succeed.
+        val translationRunnable = translationButtonManager.canRunTranslation()
+
         // Image Translation Button (deprecated - kept for compatibility)
-        safeViews.btnTranslateImage.setOnClickListener {
-            UserActionLogger.logButtonClick("TranslateImage", "PlayerActivity (deprecated)")
-            activity.translateCurrentImage()
-            activity.scheduleHideControls()
+        if (translationRunnable) {
+            safeViews.btnTranslateImage.setOnClickListener {
+                UserActionLogger.logButtonClick("TranslateImage", "PlayerActivity (deprecated)")
+                activity.translateCurrentImage()
+                activity.scheduleHideControls()
+            }
         }
         safeViews.btnTranslateImage.setOnLongClickListener {
             Timber.d("PlayerActivity: btnTranslateImage long-clicked (deprecated)")
@@ -356,10 +356,12 @@ class PlayerControlsSetupManager(
         }
 
         // Image Translation Button (command panel)
-        binding.btnTranslateImageCmd.setOnClickListener {
-            UserActionLogger.logButtonClick("TranslateImageCmd", "PlayerActivity")
-            activity.translateCurrentImage()
-            activity.scheduleHideControls()
+        if (translationRunnable) {
+            binding.btnTranslateImageCmd.setOnClickListener {
+                UserActionLogger.logButtonClick("TranslateImageCmd", "PlayerActivity")
+                activity.translateCurrentImage()
+                activity.scheduleHideControls()
+            }
         }
         binding.btnTranslateImageCmd.setOnLongClickListener {
             Timber.d("PlayerActivity: btnTranslateImageCmd long-clicked")
@@ -539,6 +541,9 @@ class PlayerControlsSetupManager(
      * Tapping it re-displays the audio touch zones overlay (first-run hint layout).
      */
     fun setupTouchZonesHelpButton() {
+        // S4910: floats over the edge-to-edge media area, which starts at window y=0 once the
+        // command panel is hidden - without the inset the button sits inside the visible status bar.
+        binding.btnTouchZonesHelp?.applyTopSystemBarInsetMargin()
         binding.btnTouchZonesHelp?.setOnClickListener {
             UserActionLogger.logButtonClick("TouchZonesHelp", "PlayerActivity")
             activity.showTouchZonesHelpOverlay()

@@ -3,9 +3,11 @@ layout: doc
 title: "Internet Radio & Streams - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-internet-radio.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 📻 Internet Radio & Streams
+<a id="-internet-radio--streams"></a>
+
+# Internet Radio & Streams
 
 > **Level:** Beginner - **Time:** ~10 minutes - **Flavor:** Standard, Legacy, VR, noLegal (Streams are absent in Lite and Photos)
 

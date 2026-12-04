@@ -439,7 +439,6 @@ class MainLayoutChromeManager(
         val windowWidthPx = res.configuration.screenWidthDp * res.displayMetrics.density
         val fittingColumns = (windowWidthPx / res.getDimension(R.dimen.resource_row_inline_min_cell_width)).toInt()
         val capped = fittingColumns.coerceIn(1, configured)
-        Timber.d("S4792: inline-action column cap configured=$configured fitting=$fittingColumns used=$capped")
         return capped
     }
 
@@ -566,7 +565,6 @@ class MainLayoutChromeManager(
             val bottom = if (binding.tvMediaTypeLegend.isVisible) 0 else navBar.bottom
             view.setPadding(view.paddingLeft, view.paddingTop, view.paddingRight, bottom)
             (view as? android.view.ViewGroup)?.clipToPadding = true
-            Timber.d("S4710: rvResources clipped at nav bar, bottom inset=$bottom")
             insets
         }
         androidx.core.view.ViewCompat.requestApplyInsets(binding.rvResources)
@@ -608,7 +606,6 @@ class MainLayoutChromeManager(
         if (wasVisible != binding.tvMediaTypeLegend.isVisible) {
             androidx.core.view.ViewCompat.requestApplyInsets(binding.rvResources)
         }
-        Timber.d("S4847: main legend visible=${binding.tvMediaTypeLegend.isVisible} types=${usedTypes.size}")
     }
 
     /**

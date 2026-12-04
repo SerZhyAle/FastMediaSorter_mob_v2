@@ -1,6 +1,6 @@
-<sub class="doc-stamp">26.11.20 00:04</sub>
+<sub class="doc-stamp">26.12.04 01:32</sub>
 
-<img src="assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/identity/out/readme-head-128-dark.png"><img src="assets/identity/out/readme-head-128.png" width="64" height="64" alt=""></picture>
 
 # Fast Media Sorter & Organizer 🚀
 
@@ -84,23 +84,23 @@ Fast Media Sorter & Organizer is a complete shell for an Android device - home s
 
 > *Honesty notes: the calculator and archiver are basic (evaluate-from-text / ZIP extraction), not full replacements. Settings backup covers the app's own setup, not full-device backup. The VR player is VR-edition only.*
 
-## What's New in v2.61.1250.223 (November 2026)
+## What's New in v2.61.2040.130 (December 2026)
+
+**New:**
+Unified settings backup with sources, PIN protection for sources, PDF search across the whole document, whole-file text search with an encoding picker, redo and safe saving in the drawing editor, a launcher category view with clearer captions, one camera entry for photo and video, a buffering indicator and a local copy offer for network video, diagnostics search with masked export, resending problem reports, SOS signal and mirror improvements, split-screen support, watch face buttons set up from the phone, watch broadcast through Wi-Fi drops.
+
+**Fixed:**
+Captures overwriting files, truncated files after an interrupted copy or move, the network cache lost on leaving a folder, a slow desktop cold start, stream link downloads, saved logins lost on editing a source, photo metadata after edits, player delete under Safe Mode, voice note and capture folders, buttons under system bars.
+
+[Full release notes →](docs/WHATS_NEW.md)
+
+## Previous Release: v2.61.1250.223 (November 2026)
 
 **New:**
 Notes with sync and send to Keep, a text editor with separate Save and Save and close, feedback with the log attached, external control from your other devices, broadcasts announced through Google Drive, Recent and Own in Streams with search by rubric, language changes without a restart, help from dialogs with a subject index, a first-step card, a gyroscope tile in Tourist, camera geotagging, media keys and number-key shortcuts, folder order by your language, a trash-aware delete confirmation, the FastMediaSorter mark on every surface, broadcast failover on the watch.
 
 **Fixed:**
 Live audio reconnecting after a server close, ended broadcasts recognised everywhere, the mini control after a finished track, a skipped transfer announced, the move result message, the Send to.. hint, the main list under the navigation bar, large-font settings, browse row names, no-match search, watch onboarding Back, shared folder guidance, audio player back-exit.
-
-[Full release notes →](docs/WHATS_NEW.md)
-
-## Previous Release: v2.61.1121.756 (November 2026)
-
-**New:**
-All apps in category groups and from anywhere, desktop swipes that turn the screen first, a map gadget that asks for approximate location only, battery and extended hardware details in System info, a storage filler with a scheduled run, settings exchange through a Media Exchange Server, an alert for stalled schedules, filing a ticket from the app, switched-off programs that stay off, more Tourist tiles, a framed battery bar on the watch face.
-
-**Fixed:**
-TikTok, Threads and signed-in Instagram downloads, web sign-in saving, PDF thumbnails, the surprise local network picker on Android 17, local network access prompts, the local folder picker crash, stream language codes, companion error messages, fewer freezes and crashes.
 
 [Full release notes →](docs/WHATS_NEW.md)
 
@@ -539,7 +539,7 @@ Tests run automatically on every push via GitHub Actions. See [`.github/workflow
 - **Media**: ExoPlayer (Media3 1.2.1)
 - **Image Loading**: Glide 4.16.0 with custom NetworkFileModelLoader
 - **Network Protocols**:
-  - SMB: SMBJ 0.12.1 with BouncyCastle (transitive)
+  - SMB: SMBJ 0.15.0 with BouncyCastle (transitive)
   - SFTP: JSch 0.2.26 (com.github.mwiede fork, Ed25519 built in)
   - FTP: Apache Commons Net 3.10.0
 - **Cloud**: Google Drive API, OneDrive (MSAL), Dropbox API with OAuth 2.0

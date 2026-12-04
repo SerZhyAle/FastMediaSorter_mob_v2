@@ -104,6 +104,20 @@
         tools:visibility="visible"
             android:contentDescription="@null" />
 
+    <!-- S5116, SOURCE-PIN 0.1 rule 1: protection is a separate neutral mark, so it never replaces "not writable". -->
+    <ImageView
+        android:id="@+id/ivPinProtected"
+        android:layout_width="@dimen/item_icon_size_tiny"
+        android:layout_height="@dimen/item_icon_size_tiny"
+        android:layout_margin="@dimen/item_margin_tiny"
+        android:contentDescription="@string/cd_resource_pin_protected"
+        android:src="@drawable/ic_lock"
+        android:visibility="gone"
+        app:layout_constraintEnd_toStartOf="@id/tvWritableIndicator"
+        app:layout_constraintTop_toTopOf="parent"
+        app:tint="?attr/colorOnSurfaceVariant"
+        tools:visibility="visible" />
+
     <ImageView
         android:id="@+id/ivDragHandle"
         android:layout_width="40dp"

@@ -1,0 +1,69 @@
+package com.sza.fastmediasorter.ui.settings.ticket.helpers
+
+import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketRefusalTextManager.Companion.reasonRes
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class TicketRefusalTextManagerTest {
+
+    private val groups = mapOf(
+        R.string.ticket_inbox_refusal_damaged to listOf(
+            "FolderMissing", "ManifestMissing", "ManifestInvalidJson", "FilesMemberMissing",
+            "FileSizeMismatch", "FileHashMismatch", "UnexpectedFile", "TotalSizeMismatch", "FileNamesMismatch"
+        ),
+        R.string.ticket_inbox_refusal_incomplete to listOf("FileMissing"),
+        R.string.ticket_inbox_refusal_too_big to listOf("PacketTooLarge", "TooManyFiles"),
+        R.string.ticket_inbox_refusal_empty to listOf("TextInvalid"),
+        R.string.ticket_inbox_refusal_file_name to listOf("FileNameUnsafe"),
+        R.string.ticket_inbox_refusal_project to listOf("ProjectKeyInvalid"),
+        R.string.ticket_inbox_refusal_version to listOf("SchemaVersionUnsupported", "PayloadKindNotTicket"),
+        R.string.ticket_inbox_refusal_filing to listOf(
+            "DedupHit", "DuplicateActiveRecord", "CaptureFailed", "RetryCeiling"
+        ),
+        R.string.ticket_inbox_refusal_generic to listOf(
+            "PacketIdInvalid", "CreatedAtInvalid", "SenderDeviceNameInvalid", "MemberInvalid", "TtlInvalid",
+            "StatusInvalid", "FileEntryInvalid", "RoleInvalid", "AuthInvalid"
+        )
+    )
+
+    @Test
+    fun `every reason name of the contract lands in its group`() {
+        groups.forEach { (expected, names) ->
+            names.forEach { name ->
+                assertEquals(name, expected, reasonRes("$name: detail from the PC"))
+            }
+        }
+    }
+
+    @Test
+    fun `all thirty distinct reason names are covered`() {
+        assertEquals(30, groups.values.sumOf { it.size })
+    }
+
+    @Test
+    fun `a doubled FileMissing reason shows the incomplete-transfer line`() {
+        val raw = "FileMissing: FileMissing: the payload file 'text.md' is not in the folder"
+        assertEquals(R.string.ticket_inbox_refusal_incomplete, reasonRes(raw))
+    }
+
+    @Test
+    fun `a doubled FileHashMismatch reason shows the damaged-data line`() {
+        val raw = "FileHashMismatch: FileHashMismatch: sha256 mismatch"
+        assertEquals(R.string.ticket_inbox_refusal_damaged, reasonRes(raw))
+    }
+
+    @Test
+    fun `a bare reason name without detail is still mapped`() {
+        assertEquals(R.string.ticket_inbox_refusal_too_big, reasonRes("PacketTooLarge"))
+    }
+
+    @Test
+    fun `null blank and unknown text fall back to the generic line`() {
+        assertEquals(R.string.ticket_inbox_refusal_generic, reasonRes(null))
+        assertEquals(R.string.ticket_inbox_refusal_generic, reasonRes(""))
+        assertEquals(R.string.ticket_inbox_refusal_generic, reasonRes("   "))
+        assertEquals(R.string.ticket_inbox_refusal_generic, reasonRes("SomethingNew: detail"))
+        assertEquals(R.string.ticket_inbox_refusal_generic, reasonRes(": no name"))
+    }
+}

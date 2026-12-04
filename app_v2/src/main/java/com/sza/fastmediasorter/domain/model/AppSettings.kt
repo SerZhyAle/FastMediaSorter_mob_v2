@@ -170,6 +170,9 @@ data class AppSettings(
     // Translation settings (always available, works with Images/PDF/TXT)
     val enableTranslation: Boolean = false, // S0386: default OFF - translation engine delivered on demand
     val translationSourceLanguage: String = "auto", // Source language code (auto = auto-detect, en, ru, uk, etc.)
+    // OCR-OVERLAY rule 2: recognition language is its own choice. Empty follows translationSourceLanguage,
+    // so a store written before the split keeps its recognition language without a migration write.
+    val ocrLanguage: String = "",
     val translationTargetLanguage: String = "ru", // Target language code (en, ru, uk, etc.)
     val translationLensStyle: Boolean = true, // Google Lens style - draw translated text blocks over original positions (for images and PDFs)
     // S0452: share-command visibility overrides. Empty = every target follows its registry default
@@ -188,7 +191,6 @@ data class AppSettings(
     // Playback and Sorting settings
     val defaultSortMode: SortMode = SortMode.NAME_ASC,
     val slideshowInterval: Int = 10, // seconds (default 10, range 1-3600)
-    val slideshowMusicUri: String? = null, // URI of background music file for slideshow (legacy - unused)
     val enableSlideshowBackgroundMusic: Boolean = false, // Enable background music during image/GIF slideshows
     val slideshowMusicResourceId: Long? = null, // ID of resource containing music files for slideshow background
     val playToEndInSlideshow: Boolean = true,
@@ -257,12 +259,12 @@ data class AppSettings(
     val disableVideoCapture: Boolean = false, // Hide video-capture command in Browse globally
     val videoCaptureOpenInPlayer: Boolean = false, // Open the recorded video in the player after saving
     // S0375: default destination for video recordings when the current resource is not a usable
-    // target; null = fallback to the public Movies folder.
+    // target; null = fallback to the camera folder (DCIM/Camera).
     val videoRecordingDestinationResourceId: String? = null,
     val micRecordingEnabled: Boolean = false, // S0100: Show mic record button in Browse
     val micRecordingAskFilename: Boolean = true, // S0100: Show rename dialog before saving recording
     // S0367: default destination for microphone recordings; null = the public recordings folder.
-    // Resolved by CaptureDestinationPolicy.resolveMicDestination.
+    // Resolved by MicRecordingSaver.
     val micRecordingDestinationResourceId: String? = null,
     // S0367: default destination for camera photos; null = fallback to device camera folder (DCIM/Camera).
     // Resolved by CaptureDestinationPolicy.resolveCameraDestination.
@@ -479,6 +481,7 @@ data class AppSettings(
     val launcherScreenBlackoutTimeoutSeconds: Int get() = launcher.screenBlackoutTimeoutSeconds
     val launcherScreenBlackoutTimeoutOnChargeSeconds: Int
         get() = launcher.screenBlackoutTimeoutOnChargeSeconds
+    val launcherKeepScreenOnWhileCharging: Boolean get() = launcher.keepScreenOnWhileCharging
     val launcherWidgetBackdropAlpha: Float get() = launcher.widgetBackdropAlpha
     val launcherWeatherLastLocation: String get() = launcher.weatherLastLocation
     val launcherStepsResetCount: Long get() = launcher.stepsResetCount
@@ -782,6 +785,9 @@ data class AppSettings(
      * same shape as [withLauncher].
      */
     fun withPrograms(edit: ProgramsSettings.() -> ProgramsSettings): AppSettings = copy(programs = programs.edit())
+
+    /** Recognition language code: [ocrLanguage] when chosen, otherwise the translation source as before the split. */
+    fun effectiveOcrLanguage(): String = ocrLanguage.ifBlank { translationSourceLanguage }
 
     /**
      * Returns set of MediaTypes that are globally enabled in app settings.

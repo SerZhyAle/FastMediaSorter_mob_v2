@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.launcher.AppCategory
 import com.sza.fastmediasorter.domain.model.launcher.AppCategoryCatalog
+import com.sza.fastmediasorter.domain.model.launcher.AppCategoryColor
 import com.sza.fastmediasorter.domain.model.launcher.AppCategoryNameTakenException
 import com.sza.fastmediasorter.domain.model.launcher.InstalledApp
 import com.sza.fastmediasorter.domain.model.launcher.InstalledAppSortOrder
@@ -14,7 +15,6 @@ import com.sza.fastmediasorter.domain.usecase.apps.CreateAppCategoryUseCase
 import com.sza.fastmediasorter.domain.usecase.apps.MoveAppCategoryUseCase
 import com.sza.fastmediasorter.domain.usecase.apps.ObserveAppCategoryCatalogUseCase
 import com.sza.fastmediasorter.domain.usecase.apps.QueryAllAppsUseCase
-import com.sza.fastmediasorter.domain.usecase.apps.RenameAppCategoryUseCase
 import com.sza.fastmediasorter.domain.usecase.apps.SeedAppCategoriesUseCase
 import com.sza.fastmediasorter.domain.usecase.apps.SetAppCategoriesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -29,7 +29,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -48,7 +47,7 @@ class LauncherAllAppsViewModel @Inject constructor(
     private val setAppCategoriesUseCase: SetAppCategoriesUseCase,
     private val createAppCategory: CreateAppCategoryUseCase,
     private val moveAppCategory: MoveAppCategoryUseCase,
-    private val renameAppCategory: RenameAppCategoryUseCase,
+    private val editCategory: AppCategoryEditUseCases,
 ) : ViewModel() {
 
     init {
@@ -126,9 +125,9 @@ class LauncherAllAppsViewModel @Inject constructor(
         }
     }
 
-    fun createCategory(name: String, onCreated: (String) -> Unit) {
+    fun createCategory(name: String, color: AppCategoryColor?, onCreated: (String) -> Unit) {
         viewModelScope.launch {
-            val result = createAppCategory(name)
+            val result = createAppCategory(name, color)
             result.onSuccess(onCreated)
             reportFailure(result)
         }
@@ -141,14 +140,19 @@ class LauncherAllAppsViewModel @Inject constructor(
     }
 
     fun renameCategory(categoryId: String, name: String, labelOf: (AppCategory) -> String) {
-        Timber.d("S4563: rename category submitted")
         viewModelScope.launch {
-            val result = renameAppCategory(categoryId, name, labelOf)
+            val result = editCategory.rename(categoryId, name, labelOf)
             if (result.exceptionOrNull() is AppCategoryNameTakenException) {
                 _categoryNameTaken.tryEmit(Unit)
             } else {
                 reportFailure(result)
             }
+        }
+    }
+
+    fun changeCategoryColor(categoryId: String, color: AppCategoryColor) {
+        viewModelScope.launch {
+            reportFailure(editCategory.changeColor(categoryId, color))
         }
     }
 

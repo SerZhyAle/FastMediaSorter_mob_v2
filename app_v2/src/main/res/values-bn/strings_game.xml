@@ -25,7 +25,6 @@
     <string name="game_move_up">উপরে উঠুন</string>
     <string name="game_new_game">নতুন খেলা</string>
     <string name="game_next_level">পরবর্তী স্তর</string>
-    <string name="game_reset">রিসেট</string>
     <string name="game_restart_level">পুনরায় শুরু করার স্তর</string>
     <string name="game_score">স্কোর: %1$d</string>
     <string name="game_settings_help_message">এটি একটি স্থানীয় পালা-ভিত্তিক পাজল চালু করে। আপনি চালু না করা পর্যন্ত গেমটি বন্ধ থাকে।</string>

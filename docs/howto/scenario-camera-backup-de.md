@@ -3,11 +3,13 @@ layout: doc
 title: "Geplantes Kamera-Backup auf den PC - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-camera-backup-de.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="de" dir="ltr" markdown="1">
 
-# 📷 Geplantes Kamera-Backup auf den PC
+<a id="-geplantes-kamera-backup-auf-den-pc"></a>
+
+# Geplantes Kamera-Backup auf den PC
 
 > **Niveau:** Anfänger &bull; **Zeit:** ~15 Minuten Einrichtung &bull; **Edition:** Standard, Photos, Legacy, VR, noLegal (benötigt Netzwerkquellen - Lite hat keine)
 

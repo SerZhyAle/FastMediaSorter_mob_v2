@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.wear.complication
 import android.content.res.Resources
 import com.sza.fastmediasorter.wear.R
 import com.sza.fastmediasorter.wear.domain.model.WearComplicationContent
+import com.sza.fastmediasorter.wear.domain.model.WearDestinationId
 import com.sza.fastmediasorter.wear.domain.model.WearLaunchTarget
 import com.sza.fastmediasorter.wear.domain.model.WearTileTargetRef
 import io.mockk.every
@@ -17,6 +18,9 @@ class WearComplicationTextFormatterTest {
     private val formatter = WearComplicationTextFormatter(resources)
     private val favoritesTarget = WearLaunchTarget.Open(WearTileTargetRef.Favourites)
     private val streamTarget = WearLaunchTarget.Open(WearTileTargetRef.Stream("ch1"))
+
+    // S4944: a Now Playing slot opens the watch app's Home screen on tap.
+    private val homeTarget = WearLaunchTarget.Destination(WearDestinationId.HOME)
 
     @Test
     fun emptyContentRendersNothing() {
@@ -56,7 +60,7 @@ class WearComplicationTextFormatterTest {
 
         val text = formatter.format(WearComplicationContent.NowPlaying("Track A", "Artist B", isPlaying = true))
 
-        assertEquals(WearComplicationText("Track A", "Track A - Artist B", "Playing: Track A", null), text)
+        assertEquals(WearComplicationText("Track A", "Track A - Artist B", "Playing: Track A", homeTarget), text)
     }
 
     @Test
@@ -67,6 +71,6 @@ class WearComplicationTextFormatterTest {
 
         val text = formatter.format(WearComplicationContent.NowPlaying("Track A", " ", isPlaying = false))
 
-        assertEquals(WearComplicationText("Track A", "Track A", "Last played: Track A", null), text)
+        assertEquals(WearComplicationText("Track A", "Track A", "Last played: Track A", homeTarget), text)
     }
 }

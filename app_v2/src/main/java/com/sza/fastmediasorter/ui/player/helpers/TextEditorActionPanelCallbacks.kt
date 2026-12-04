@@ -3,7 +3,6 @@ package com.sza.fastmediasorter.ui.player.helpers
 import com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry
 import com.sza.fastmediasorter.domain.usecase.SaveTextNoteUseCase
 import com.sza.fastmediasorter.ui.editor.actions.EditorActionCallbacks
-import timber.log.Timber
 import java.io.File
 
 internal class FallbackEditorActions(
@@ -93,7 +92,6 @@ internal class TextEditorActionPanelCallbacks(
         val capturedContent = safeViews.etTextContent.text.toString()
         // A staged new note has no real name yet: it must still pass through the save dialog on a clean buffer.
         val isStagedNote = localFile != null && getTextNoteStagingRegistry()?.lookup(localFile) != null
-        Timber.d("S4833: editor send-to dirty=${fallbackActions.isDirty()} staged=$isStagedNote")
         if (!fallbackActions.isDirty() && !isStagedNote) {
             fallbackActions.sendTo(capturedContent)
             return

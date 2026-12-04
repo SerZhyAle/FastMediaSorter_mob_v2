@@ -1,9 +1,10 @@
 ---
 layout: doc
 title: "Wear OS - How to Set Up SMB Network Storage"
+description: "How to set up SMB network storage for the Fast Media Sorter Wear OS app: connections added on the phone, browsing shares and playing from the watch."
 permalink: /docs/WEAR_OS_SMB_SETUP.html
 ---
-<sub class="doc-stamp">26.10.21 16:08</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 # Wear OS - How to Set Up SMB Network Storage
 

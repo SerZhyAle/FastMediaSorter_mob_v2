@@ -15,6 +15,9 @@ data class TouristCounterState(
     val history: List<TouristCounterRecord> = emptyList(),
 ) {
 
+    /** False when a reset would change nothing, so the screen does not ask to confirm an empty operation. */
+    val canReset: Boolean get() = value != startValue || sessionStartedAtMillis != null
+
     /** The count never goes below zero: -1 at zero is a no-op rather than a negative tally. */
     fun plus(delta: Long, nowMillis: Long): TouristCounterState {
         val next = (value + delta).coerceIn(0L, MAX_VALUE)

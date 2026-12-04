@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "📖 Guides pratiques"
+title: "Guides pratiques"
+description: "Guides pas à pas pour les tâches courantes dans Fast Media Sorter & Organizer : d'abord des scénarios concrets, puis des fiches par fonction."
 permalink: /docs/HOW_TO-fr.html
 ---
-<sub class="doc-stamp">26.10.21 16:00</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="fr" dir="ltr" markdown="1">
 
-# 📖 Guides pratiques
+<a id="-guides-pratiques"></a>
+
+# Guides pratiques
 
 Instructions étape par étape pour les tâches courantes.
 

@@ -7,7 +7,6 @@
 <meta name="color-scheme" content="light dark">
 <title>Справка - Добавить ресурс</title>
 <link rel="stylesheet" href="../help.css">
-<link rel="icon" type="image/png" href="../img/product-mark.png">
 </head>
 <body class="help">
 <main class="container">
@@ -15,8 +14,10 @@
 <a href="index.html">Оглавление справки</a><span class="sep" aria-hidden="true">/</span><span>Добавить ресурс</span>
 </nav>
 <header class="hero">
-<img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter">
+<div class="title-line">
+<picture><source media="(prefers-color-scheme: dark)" srcset="../img/product-mark-dark.png"><img class="product-mark" src="../img/product-mark.png" width="48" height="48" alt="Fast Media Sorter &amp; Organizer"></picture>
 <h1>Добавить ресурс</h1>
+</div>
 </header>
 <h2>Для чего этот экран</h2>
 <p class="lead">«Добавить ресурс» - экран, где вы подключаете к приложению новое место с файлами: папку на устройстве, сетевую папку, сервер SFTP или FTP, облачную папку, интернет-трансляцию или часы. Выберите тип, заполните короткую форму - и новый ресурс появится в списке в списке ресурсов.</p>
@@ -38,7 +39,7 @@
 <div class="elements">
 <h3>Что добавить</h3>
 <details class="el" id="back">
-<summary><span class="mk">1</span><span><span class="name">Назад</span><span class="one">Закрывает экран, не добавляя то, что вы ещё не сохранили.</span></span></summary>
+<summary><span class="mk">1</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z" fill="currentColor"/></svg>Назад</span><span class="one">Закрывает экран, не добавляя то, что вы ещё не сохранили.</span></span></summary>
 <div class="full">
 <p>И из списка типов, и из любой формы кнопка возвращает на экран, с которого вы пришли, - обычно на главный. Из формы к списку типов она не возвращает: чтобы выбрать другой тип, откройте «Добавить» заново. Введённое в форме, но не добавленное пропадёт.</p>
 <dl class="facts">
@@ -95,7 +96,7 @@
 </div>
 </details>
 <details class="el" id="import-barcode">
-<summary><span class="mk">10</span><span><span class="name">Импорт по штрих-коду</span><span class="one">Создаёт ресурсы по QR-коду, который показывает программа на компьютере.</span></span></summary>
+<summary><span class="mk">10</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5,6.5v3h-3v-3H9.5M11,5H5v6h6V5L11,5zM9.5,14.5v3h-3v-3H9.5M11,13H5v6h6v-6L11,13zM17.5,6.5v3h-3v-3H17.5M19,5h-6v6h6V5L19,5zM13,13h1.5v1.5H13V13zM14.5,14.5H16V16h-1.5V14.5zM16,13h1.5v1.5H16V13zM13,16h1.5v1.5H13V16zM14.5,17.5H16V19h-1.5V17.5zM16,16h1.5v1.5H16V16zM17.5,14.5H19V16h-1.5V14.5zM17.5,17.5H19V19h-1.5V17.5zM22,7h-2V4h-3V2h5V7zM22,22v-5h-2v3h-3v2H22zM2,22h5v-2H4v-3H2V22zM2,2v5h2V4h3V2H2z" fill="currentColor"/></svg>Импорт по штрих-коду</span><span class="one">Создаёт ресурсы по QR-коду, который показывает программа на компьютере.</span></span></summary>
 <div class="full">
 <p>Открывает камеру для сканирования кода и затем импортирует всё так же, как из файла. Код сопряжения со встроенного SFTP-сервера другого телефона тоже подойдёт: он заполнит форму SFTP / FTP, а вам останется проверить данные и сохранить. На устройствах без камеры, включая VR-гарнитуры, кнопки нет - используйте кнопку «Импорт из файла».</p>
 </div>
@@ -347,7 +348,7 @@
 <li><a href="settings-general.html"><b>Настройки: Общие</b><span class="pill">Экран</span></a></li>
 <li><a href="resource-editor.html"><b>Редактировать ресурс</b><span class="pill">Экран</span></a></li>
 <li><a href="auth-sessions.html"><b>Сохранённые авторизации</b><span class="pill">Экран</span></a></li>
-<li><a href="my-devices.html"><b>Мои устройства</b><span class="pill">Экран</span></a></li>
+<li><a href="my-devices.html"><b>Media Exchange Server: Мои устройства</b><span class="pill">Экран</span></a></li>
 <li><a href="streams.html"><b>Трансляции</b><span class="pill">Экран</span></a></li>
 <li><a href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/storage/storage-sources-setup-ru.html"><b>Adding Folders from Your Phone, Memory Card and USB Drive</b><span class="pill gold">Руководство</span></a></li>
 <li><a href="https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/storage/network-and-cloud-sources-ru.html"><b>Adding Network Folders and Cloud Storage as Sources</b><span class="pill gold">Руководство</span></a></li>
@@ -355,7 +356,7 @@
 <li><a href="index.html"><b>Оглавление справки</b></a></li>
 </ul>
 <footer class="help-foot">
-<span>Fast Media Sorter, 2026-11-24</span>
+<span>Fast Media Sorter &amp; Organizer</span>
 <a href="index.html">Оглавление справки</a>
 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">Задать вопрос или сообщить о проблеме</a>
 </footer>

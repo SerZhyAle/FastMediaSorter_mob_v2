@@ -18,8 +18,20 @@
     A confirmed fgs-types.json that already exists for the versionCode wins: the pending file is
     removed and nothing else changes.
 
+    The same run promotes the versionCode's required-features.pending.txt (S4937, the baseline of
+    assert-required-features-vs-previous.ps1) to required-features.txt, under the same
+    confirmed-wins rule. It happens whatever the FGS verdict is and does not change the exit code.
+
+    -Artifact wear or watchface (S4952) confirms that watch artifact alone: its
+    required-features.<artifact>.pending.txt becomes required-features.<artifact>.txt, no FGS
+    snapshot is read, and the exit code answers for that snapshot. The two share a versionCode and
+    are published as separate commits, so one is never confirmed on the other's behalf.
+
 .PARAMETER VersionCode
     The versionCode Play production now carries; the archive key of the snapshot.
+
+.PARAMETER Artifact
+    The committed artifact: phone (default), wear or watchface.
 
 .PARAMETER ArchiveRoot
     The deobfuscation archive root that holds <versionCode>/fgs-types.pending.json. Default: the
@@ -31,16 +43,21 @@
 .EXAMPLE
     pwsh -NoProfile -File scripts/release/confirm-fgs-snapshot.ps1 -VersionCode 261030100
 
+.EXAMPLE
+    pwsh -NoProfile -File scripts/release/confirm-fgs-snapshot.ps1 -VersionCode 261030107 -Artifact wear
+
 .NOTES
     Exit codes (CLAUDE.md Rule 7):
-      0 - the snapshot is confirmed: promoted now, or fgs-types.json already existed.
+      0 - the snapshot is confirmed: promoted now, or already confirmed (phone: fgs-types.json;
+          wear and watchface: that artifact's required-features file).
       1 - there is no snapshot of that versionCode, pending or confirmed: nothing to confirm.
-      2 - could not verify: the archive root is unreachable, or the pending file is unreadable,
+      2 - could not verify: the archive root is unreachable, or the pending FGS file is unreadable,
           has no types, or names another versionCode.
 #>
 [CmdletBinding()]
 param(
     [long] $VersionCode,
+    [ValidateSet('phone', 'wear', 'watchface')] [string] $Artifact = 'phone',
     [string] $ArchiveRoot,
     [switch] $Help
 )
@@ -68,6 +85,29 @@ if (-not $ArchiveRoot -or -not (Test-Path -LiteralPath $ArchiveRoot -PathType Co
 }
 
 $releaseDir = Join-Path $ArchiveRoot "$VersionCode"
+
+$snapshotStem = if ($Artifact -eq 'phone') { 'required-features' } else { "required-features.$($Artifact.ToLowerInvariant())" }
+$featuresPending = Join-Path $releaseDir "$snapshotStem.pending.txt"
+$featuresConfirmed = Join-Path $releaseDir "$snapshotStem.txt"
+if (Test-Path -LiteralPath $featuresPending -PathType Leaf) {
+    if (Test-Path -LiteralPath $featuresConfirmed -PathType Leaf) {
+        Remove-Item -LiteralPath $featuresPending -Force
+    }
+    else {
+        Move-Item -LiteralPath $featuresPending -Destination $featuresConfirmed
+        Write-Host "confirm-fgs-snapshot: required-features snapshot confirmed -> $featuresConfirmed" -ForegroundColor Green
+    }
+}
+
+if ($Artifact -ne 'phone') {
+    if (Test-Path -LiteralPath $featuresConfirmed -PathType Leaf) {
+        Write-Host "confirm-fgs-snapshot: PASS (versionCode $VersionCode $Artifact confirmed: $featuresConfirmed)" -ForegroundColor Green
+        exit 0
+    }
+    Write-Host "confirm-fgs-snapshot: FAIL (no $Artifact required-features snapshot for versionCode $VersionCode under $ArchiveRoot - run assert-required-features-vs-previous.ps1 -Artifact $Artifact -SnapshotTo from the shipped bundle)" -ForegroundColor Red
+    exit 1
+}
+
 $pendingPath = Join-Path $releaseDir 'fgs-types.pending.json'
 $confirmedPath = Join-Path $releaseDir 'fgs-types.json'
 $hasPending = Test-Path -LiteralPath $pendingPath -PathType Leaf

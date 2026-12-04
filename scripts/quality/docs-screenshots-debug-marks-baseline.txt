@@ -1,0 +1,8 @@
+# Known published documentation PNGs carrying debug-build marks - baseline of assert-docs-screenshots-clean.ps1 (S4993).
+# One repo-relative path per line (sorted); shrink-only set baseline cleared when Phase 02 recaptures from standardRelease.
+documentation/assets/images/flavors/settings-version-line.png
+documentation/assets/images/getting-started/main-screen-permissions-open-settings.png
+documentation/assets/images/settings/overview-collapsible-groups.png
+documentation/assets/images/settings/playback-remote-source-and-send-to.png
+documentation/assets/images/storage/settings-app-data-card.png
+documentation/assets/images/wear/about-web-portal-links.png

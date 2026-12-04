@@ -1,9 +1,12 @@
 package com.sza.fastmediasorter.core.security
 
+import com.sza.fastmediasorter.ui.settings.helpers.readTailLines
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Test
+import java.io.BufferedReader
+import java.io.StringReader
 
 class SecretMaskerTest {
 
@@ -198,6 +201,48 @@ class SecretMaskerTest {
     fun `empty inputs report empty`() {
         assertEquals("(empty)", SecretMasker.maskPath(""))
         assertEquals("(empty)", SecretMasker.maskFull(null))
+    }
+
+    @Test
+    fun `line sanitizer swallows a private key spread over lines`() {
+        val sanitizer = SecretMasker.LineSanitizer()
+        val lines = listOf(
+            "E/Net: -----BEGIN RSA PRIVATE KEY-----",
+            "E/Net: FAKEKEYBYTES0005",
+            "E/Net: -----END RSA PRIVATE KEY-----",
+            "E/Net: token=abc",
+        )
+
+        assertEquals(
+            listOf("E/Net: [REDACTED]", "E/Net: token=[REDACTED]"),
+            lines.mapNotNull(sanitizer::sanitizeLine),
+        )
+    }
+
+    @Test
+    fun `line sanitizer swallows the rest of the stream after a key that never ends`() {
+        val sanitizer = SecretMasker.LineSanitizer()
+        val lines = listOf("-----BEGIN PRIVATE KEY-----", "FAKEKEYBYTES0004", "later text")
+
+        assertEquals(listOf("[REDACTED]"), lines.mapNotNull(sanitizer::sanitizeLine))
+    }
+
+    @Test
+    fun `a log tail is cut after redaction so it never begins inside a private key`() {
+        val dump = "-----BEGIN PRIVATE KEY-----\nFAKEKEYBYTES0006\nFAKEKEYBYTES0007\n" +
+            "-----END PRIVATE KEY-----\npassword=hunter"
+
+        val tail = readTailLines(BufferedReader(StringReader(dump)), 3)
+
+        assertEquals(listOf("[REDACTED]", "password=[REDACTED]"), tail)
+    }
+
+    @Test
+    fun `line sanitizer keeps a key closed on its own line from opening a block`() {
+        val sanitizer = SecretMasker.LineSanitizer()
+        val lines = listOf("k -----BEGIN PRIVATE KEY-----abc-----END PRIVATE KEY----- k", "next")
+
+        assertEquals(listOf("k [REDACTED] k", "next"), lines.mapNotNull(sanitizer::sanitizeLine))
     }
 
     private companion object {

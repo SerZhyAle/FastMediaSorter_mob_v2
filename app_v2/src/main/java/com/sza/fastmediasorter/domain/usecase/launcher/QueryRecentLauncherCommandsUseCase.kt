@@ -61,15 +61,24 @@ class QueryRecentLauncherCommandsUseCase @Inject constructor(
      * The system-menu surface has no independent resource/program quotas: journal recency decides
      * every available place, and commands that cannot become an Android shortcut drop before ranks do.
      */
-    fun osAppShortcuts(limit: Int): Flow<List<RecentLauncherCommand>> =
+    fun osAppShortcuts(limit: Int): Flow<List<Pair<RecentLauncherCommand, Long>>> =
         journal.recentCommands(limit * 2)
             .map { recentCommands ->
+                // S5143: the publisher ranks every source by time of use, so each entry carries its launch time.
+                val launchedAt = statsDao.getAllSync().associate { it.target to it.lastLaunchedAt }
                 recentCommands
                     .filter { isOpenableFromShortcut(it) }
                     .mapNotNull { resolveVisual.shortcutPublication(it) }
                     .take(limit)
+                    .map { it to (launchedAt[it.command.encode()] ?: 0L) }
             }
             .flowOn(Dispatchers.IO)
+
+    /** S5143: a program launched outside the launcher, held to the same publication rules as a journal entry. */
+    suspend fun shortcutPublicationFor(routeKey: String): RecentLauncherCommand? {
+        val command = LauncherCellCommand.Feature(routeKey)
+        return if (isOpenableFromShortcut(command)) resolveVisual.shortcutPublication(command) else null
+    }
 
     // A switched-off sub-program would open its settings instead of itself, which is not what its caption promises.
     private suspend fun isOpenableFromShortcut(command: LauncherCellCommand): Boolean =

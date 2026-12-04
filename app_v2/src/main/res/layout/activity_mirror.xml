@@ -57,15 +57,47 @@
             app:scaleType="fitCenter" />
     </FrameLayout>
 
-    <!-- Strategic 3.3 fixes the corner assignment: close top-start; backlight then flip top-end;
+    <!-- Strategic 3.3 fixes the corner assignment: close top-start; backlight, flip and help top-end;
          the zoom row bottom-start; photo then video bottom-end.
 
-         The tint is a fixed colour, never ?attr/colorOnSurface: these controls sit on the glow field,
-         not on the theme's surface. In the dark theme colorOnSurface resolves to white, which on a white
-         field is five invisible buttons in the mirror's own default state (the backlight starts on).
-         The front-flashlight screen fixes its tint to black for exactly this reason. Black is the
-         backlight-on value; MirrorActivity swaps it to white when the field is hidden and the black
-         root shows through. -->
+         The tint is fixed @color/white rather than ?attr/colorOnSurface: all six icon controls sit on
+         an opaque dark circle (S2847), so white reads on both the white glow field and the black root
+         and stays consistent with MirrorActivity.applyControlTint(). -->
+
+    <!-- S5142: shown instead of a dead preview when the camera is refused, absent or failing. Opaque on
+         purpose: the white glow field shows through an unbound preview. -->
+    <LinearLayout
+        android:id="@+id/mirrorUnavailablePanel"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/mirror_glow_field_width"
+        android:layout_marginEnd="@dimen/mirror_glow_field_width"
+        android:background="?attr/colorSurface"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="@dimen/margin_medium"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextView
+            android:id="@+id/tvMirrorUnavailableReason"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:textColor="?attr/colorOnSurface" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMirrorUnavailableAction"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/margin_medium"
+            android:focusable="true"
+            android:minHeight="@dimen/touch_target_min_height" />
+    </LinearLayout>
 
     <LinearLayout
         android:id="@+id/mirrorCornerTopStart"
@@ -85,7 +117,7 @@
             android:padding="@dimen/padding_normal"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_clear"
-            app:tint="@color/black" />
+            app:tint="@color/white" />
 
     </LinearLayout>
 
@@ -107,7 +139,7 @@
             android:padding="@dimen/padding_normal"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_front_flashlight"
-            app:tint="@color/black" />
+            app:tint="@color/white" />
 
         <ImageButton
             android:id="@+id/btnMirrorFlip"
@@ -119,7 +151,7 @@
             android:padding="@dimen/padding_normal"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_flip"
-            app:tint="@color/black" />
+            app:tint="@color/white" />
 
         <!-- S4328: the "?" of the screen, last in the top-end corner group. -->
         <ImageButton
@@ -132,7 +164,7 @@
             android:padding="@dimen/padding_normal"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_help_outline"
-            app:tint="@color/black" />
+            app:tint="@color/white" />
 
     </LinearLayout>
 
@@ -164,7 +196,7 @@
             android:padding="@dimen/padding_normal"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_camera_capture"
-            app:tint="@color/black" />
+            app:tint="@color/white" />
 
         <ImageButton
             android:id="@+id/btnMirrorVideo"
@@ -176,7 +208,7 @@
             android:padding="@dimen/padding_normal"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_shutter_video_idle"
-            app:tint="@color/black" />
+            app:tint="@color/white" />
 
     </LinearLayout>
 

@@ -107,6 +107,42 @@ function Get-SiblingPath {
     Join-Path (Split-Path -Parent (Get-ProjectRoot)) $Name
 }
 
+# S4959: the release ledger (docs/releases/) is gitignored, so each checkout holds its own copy. The
+# release publishers run in the release worktree, and the 2.61.1250.223 rows landed there and never
+# reached the development checkout. Every ledger write goes to the main worktree instead.
+function Get-MainWorktreeRoot {
+    <#
+    .SYNOPSIS
+        Absolute path of the main worktree of the repository that holds -From; -From itself when
+        it is the main worktree, not a git checkout, or the main worktree is not a project root.
+    .PARAMETER From
+        A directory inside any worktree of the repository.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$From
+    )
+
+    $fallback = (Resolve-Path -LiteralPath $From).Path
+    $common = $null
+    try {
+        $common = & git -C $fallback rev-parse --path-format=absolute --git-common-dir 2>$null
+        if ($LASTEXITCODE -ne 0) { $common = $null }
+    } catch [System.Management.Automation.CommandNotFoundException] {
+        return $fallback
+    }
+    if ([string]::IsNullOrWhiteSpace([string]$common)) { return $fallback }
+
+    $common = ([string]$common).Trim()
+    # A bare repository or a separated git dir has no main worktree beside its git directory.
+    if ((Split-Path -Leaf $common) -ne '.git') { return $fallback }
+    $main = Split-Path -Parent $common
+    foreach ($marker in $script:FmsRootMarkers) {
+        if (-not (Test-Path -LiteralPath (Join-Path $main $marker) -PathType Leaf)) { return $fallback }
+    }
+    return (Resolve-Path -LiteralPath $main).Path
+}
+
 # S2452: the SZA canon checkout, which is the last of the three places a harness forwarder looks
 # for the shipped harness (S2402). Its default belongs here rather than at the call sites for the
 # reason this whole file exists - and the measurement is unusually blunt: on 2026-09-03 that one

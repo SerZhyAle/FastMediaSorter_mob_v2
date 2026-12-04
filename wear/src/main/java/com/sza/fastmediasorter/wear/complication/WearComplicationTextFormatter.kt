@@ -66,7 +66,7 @@ class WearComplicationTextFormatter(private val resources: Resources) {
             shortText = content.title,
             longText = longText,
             contentDescription = resources.getString(descriptionRes, content.title),
-            launchTarget = null
+            launchTarget = content.launchTarget
         )
     }
 }

@@ -1,11 +1,13 @@
 package com.sza.fastmediasorter.domain.usecase
 
+import android.content.Context
 import com.sza.fastmediasorter.data.cloud.CloudFileOperationHandler
 import com.sza.fastmediasorter.data.cloud.CloudPathParser
 import com.sza.fastmediasorter.data.network.SmbFileOperationHandler
 import com.sza.fastmediasorter.data.transfer.TempFileNamingStrategy
 import com.sza.fastmediasorter.util.VirtualPathUtils
 import com.sza.fastmediasorter.utils.SafHelper
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -22,6 +24,7 @@ import javax.inject.Inject
  * This UseCase runs on resource open to clean up any leftover temporary files.
  */
 class CleanupOrphanedTempFilesUseCase @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val smbFileOperationHandler: SmbFileOperationHandler,
     private val cloudFileOperationHandler: CloudFileOperationHandler,
     private val cloudPathParser: CloudPathParser
@@ -49,17 +52,16 @@ class CleanupOrphanedTempFilesUseCase @Inject constructor(
             return@withContext Result.success(0)
         }
 
-        // S4540: document-tree (content://) folders are written by SafOperationStrategy, which sits outside
-        // AtomicFileOperationStrategy, so no *.temp_copy is ever created there; and no strategy behind
-        // SmbFileOperationHandler accepts a content URI, so listing it only produced a W-level stack trace.
-        if (SafHelper.isContentUri(directoryPath)) {
-            Timber.d("CleanupOrphanedTempFilesUseCase: Skipping document-tree path: $directoryPath")
-            return@withContext Result.success(0)
-        }
-
         Timber.d("CleanupOrphanedTempFilesUseCase: Starting cleanup in: $directoryPath")
 
         try {
+            // No strategy behind SmbFileOperationHandler accepts a content URI (listing it only produced a
+            // W-level stack trace), so a document tree is listed through SafHelper. It does hold orphans:
+            // a copy or move into a tree writes a pending "<name>.temp_copy" document that a kill leaves behind.
+            if (SafHelper.isContentUri(directoryPath)) {
+                return@withContext cleanupDocumentTree(directoryPath)
+            }
+
             // Determine handler based on path protocol
             val handler = when {
                 directoryPath.startsWith("gdrive:", ignoreCase = true) -> cloudFileOperationHandler
@@ -136,5 +138,31 @@ class CleanupOrphanedTempFilesUseCase @Inject constructor(
             Timber.e(e, "CleanupOrphanedTempFilesUseCase: Exception during cleanup")
             Result.failure(e)
         }
+    }
+
+    /**
+     * An unusable tree is success(0), not a failure: a revoked grant must not turn a browse into an error.
+     * A refused delete is skipped and left out of the count, like the other branches.
+     */
+    private fun cleanupDocumentTree(treeUri: String): Result<Int> {
+        val children = SafHelper.listChildFiles(context, treeUri)
+        if (children == null) {
+            Timber.d("CleanupOrphanedTempFilesUseCase: Document tree is not listable: $treeUri")
+            return Result.success(0)
+        }
+
+        val orphans = children.filter { child -> child.name?.let(TempFileNamingStrategy::isTempFile) == true }
+        var deletedCount = 0
+        orphans.forEach { orphan ->
+            if (orphan.delete()) {
+                deletedCount++
+            } else {
+                Timber.w("CleanupOrphanedTempFilesUseCase: Failed to delete document: ${orphan.name}")
+            }
+        }
+        if (deletedCount > 0) {
+            Timber.i("CleanupOrphanedTempFilesUseCase: Deleted $deletedCount orphaned temp documents")
+        }
+        return Result.success(deletedCount)
     }
 }

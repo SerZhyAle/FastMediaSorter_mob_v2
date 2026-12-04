@@ -369,6 +369,139 @@ class StreamQualityStepDownControllerTest {
         assertTrue(controller.isProbeDue(lastFailureMs + PROBE_MAX_WAIT_MS))
     }
 
+    // --- S5110: seek-induced rebuffering is excluded from stall accounting ---------------------
+
+    @Test
+    fun `S5110 - startup buffering before first frame is ignored`() {
+        controller.setRenditions(ladder3())
+
+        controller.onBuffering(clockMs)
+        assertNull(controller.onReady(clockMs + STALL_DURATION_MS))
+        controller.onBuffering(clockMs + AFTER_SEEK_STALL_DELAY_MS)
+        assertNull(controller.onReady(clockMs + AFTER_SEEK_STALL_DELAY_MS + STALL_DURATION_MS))
+        assertEquals(2, controller.currentCeilingIndex)
+    }
+
+    @Test
+    fun `S5110 - two seek rebuffers inside decay window do not step down`() {
+        controller.setRenditions(ladder3())
+        controller.onFirstFrame()
+
+        simulateSeekRebuffer(SEEK_TO_BUFFERING_DELAY_MS, STALL_DURATION_MS)
+        simulateSeekRebuffer(AFTER_SEEK_STALL_DELAY_MS, STALL_DURATION_MS)
+
+        assertEquals(2, controller.currentCeilingIndex)
+    }
+
+    @Test
+    fun `S5110 - seek rebuffer lasting longer than seek grace window is still ignored`() {
+        controller.setRenditions(ladder3())
+        controller.onFirstFrame()
+
+        simulateSeekRebuffer(SEEK_TO_BUFFERING_DELAY_MS, LONG_SEEK_REBUFFER_MS)
+        simulateSeekRebuffer(AFTER_SEEK_STALL_DELAY_MS, LONG_SEEK_REBUFFER_MS)
+
+        assertEquals(2, controller.currentCeilingIndex)
+    }
+
+    @Test
+    fun `S5110 - in-buffer seek does not swallow a genuine stall occurring later`() {
+        controller.setRenditions(ladder3())
+        controller.onFirstFrame()
+
+        // Seek finishes inside existing buffer without triggering BUFFERING.
+        clockMs += SEEK_TO_BUFFERING_DELAY_MS
+        controller.onSeek(clockMs)
+
+        // Two genuine stalls later (well past SEEK_GRACE_MS) must still step down.
+        assertNull(simulateGenuineStall(AFTER_SEEK_STALL_DELAY_MS, STALL_DURATION_MS))
+        val cap = simulateGenuineStall(STALL_DURATION_MS, STALL_DURATION_MS)
+
+        assertEquals(720, cap?.maxHeightPx)
+        assertEquals(1, controller.currentCeilingIndex)
+    }
+
+    @Test
+    fun `S5110 - seek during open buffering cancels pending stall`() {
+        controller.setRenditions(ladder3())
+        controller.onFirstFrame()
+
+        // First genuine stall arms the window.
+        assertNull(simulateGenuineStall(STALL_DURATION_MS, STALL_DURATION_MS))
+
+        // Second buffering starts, then the user seeks before it resolves -> not a stall.
+        clockMs += STALL_DURATION_MS
+        controller.onBuffering(clockMs)
+        clockMs += SEEK_TO_BUFFERING_DELAY_MS
+        controller.onSeek(clockMs)
+        assertNull(controller.onReady(clockMs + STALL_DURATION_MS))
+
+        assertEquals(2, controller.currentCeilingIndex)
+    }
+
+    @Test
+    fun `S5110 - seek rebuffer during an open upward probe does not fail the probe`() {
+        controller.setRenditions(ladder3(), Memory(Rendition(640, 360, 800_000), 0))
+        controller.onFirstFrame()
+        assertFalse(controller.isProbeDue(clockMs))
+
+        val probeAtMs = clockMs + PROBE_BASE_WAIT_MS
+        clockMs = probeAtMs
+        val raised = controller.startProbe(clockMs)
+        assertEquals(720, raised?.maxHeightPx)
+        assertTrue(controller.isProbeOpen)
+
+        simulateSeekRebuffer(SEEK_TO_BUFFERING_DELAY_MS, STALL_DURATION_MS)
+
+        assertTrue(controller.isProbeOpen)
+        assertEquals(1, controller.currentCeilingIndex)
+    }
+
+    @Test
+    fun `S5110 - buffering while paused does not count as a stall`() {
+        controller.setRenditions(ladder3())
+        controller.onFirstFrame()
+
+        clockMs += STALL_DURATION_MS
+        controller.onBuffering(clockMs, playWhenReady = false)
+        assertNull(controller.onReady(clockMs + STALL_DURATION_MS))
+
+        clockMs += STALL_DURATION_MS
+        controller.onBuffering(clockMs, playWhenReady = false)
+        assertNull(controller.onReady(clockMs + STALL_DURATION_MS))
+
+        assertEquals(2, controller.currentCeilingIndex)
+    }
+
+    @Test
+    fun `S5110 - two genuine stalls with an intervening seek still step quality down once`() {
+        controller.setRenditions(ladder3())
+        controller.onFirstFrame()
+
+        assertNull(simulateGenuineStall(STALL_DURATION_MS, STALL_DURATION_MS))
+        simulateSeekRebuffer(SEEK_TO_BUFFERING_DELAY_MS, STALL_DURATION_MS)
+        val cap = simulateGenuineStall(STALL_DURATION_MS, STALL_DURATION_MS)
+
+        assertEquals(720, cap?.maxHeightPx)
+        assertEquals(1, controller.currentCeilingIndex)
+    }
+
+    private fun simulateSeekRebuffer(bufferingDelayMs: Long, readyDelayMs: Long) {
+        clockMs += bufferingDelayMs
+        controller.onSeek(clockMs)
+        clockMs += bufferingDelayMs
+        controller.onBuffering(clockMs)
+        clockMs += readyDelayMs
+        assertNull(controller.onReady(clockMs))
+    }
+
+    private fun simulateGenuineStall(bufferingDelayMs: Long, readyDelayMs: Long): Cap? {
+        clockMs += bufferingDelayMs
+        controller.onBuffering(clockMs)
+        clockMs += readyDelayMs
+        return controller.onReady(clockMs)
+    }
+
     /** Open the probe that is due at [dueMs] and kill it with a stall; returns the instant it failed. */
     private fun failOneProbe(dueMs: Long): Long {
         assertTrue(controller.isProbeDue(dueMs))
@@ -389,5 +522,11 @@ class StreamQualityStepDownControllerTest {
 
         /** Enough failures to pass `PROBE_WAIT_DOUBLINGS_MAX` and land on the cap. */
         const val FAILURES_PAST_THE_CAP = 5
+
+        /** S5110 seek-classification constants (mirroring `SEEK_REBUFFER_GRACE_MS` and test deltas). */
+        const val SEEK_TO_BUFFERING_DELAY_MS = 50L
+        const val STALL_DURATION_MS = 1_500L
+        const val LONG_SEEK_REBUFFER_MS = 8_000L
+        const val AFTER_SEEK_STALL_DELAY_MS = 30_000L
     }
 }

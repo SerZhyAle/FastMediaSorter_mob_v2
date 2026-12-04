@@ -9,6 +9,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.FragmentSettingsAudioBinding
+import com.sza.fastmediasorter.ui.settings.SettingsOptionLabels
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.ui.settings.exitAllFilesForManualSupportToggle
 import com.sza.fastmediasorter.ui.settings.helpers.DefaultPlayerHelper
@@ -192,13 +193,7 @@ class AudioSettingsFragment : BaseSettingsFragment() {
     }
 
     // Ordered labels index-aligned with [emptyStateModeKeys].
-    private fun emptyStateModeLabels(): List<String> = listOf(
-        getString(R.string.audio_empty_state_none),
-        getString(R.string.audio_empty_state_avd_pulse),
-        getString(R.string.audio_empty_state_canvas_bars),
-        getString(R.string.audio_empty_state_canvas_waves),
-        getString(R.string.audio_empty_state_visualization)
-    )
+    private fun emptyStateModeLabels(): List<String> = SettingsOptionLabels.audioEmptyState.map { getString(it) }
 
     // Map the legacy "GIF_LOOP" DataStore value onto the current VISUALIZATION key for UI display.
     private fun normalizeEmptyStateMode(mode: String): String =

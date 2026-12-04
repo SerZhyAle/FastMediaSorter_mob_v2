@@ -77,6 +77,9 @@ enum class ExchangeMessage(val code: String, val kind: Kind, val step: ExchangeC
     SETTINGS_APP_ID_MISMATCH("app-id-mismatch", Kind.WIRE, ExchangeCheckStep.OPERATOR),
     SETTINGS_VERSION_INCOMPATIBLE("version-incompatible", Kind.WIRE, ExchangeCheckStep.OPERATOR),
 
+    /** 1.28 item HB: this device was added after the sealed standard was saved, so no box is addressed to it. */
+    SETTINGS_NOT_ADDRESSED("settings-not-addressed", Kind.LOCAL, null),
+
     /** This device's secret store refused the token it was given; not a table row. */
     TOKEN_NOT_STORED("token-not-stored", Kind.PRODUCT, null);
 

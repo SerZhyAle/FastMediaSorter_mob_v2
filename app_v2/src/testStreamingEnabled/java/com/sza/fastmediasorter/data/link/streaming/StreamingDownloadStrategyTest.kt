@@ -4,6 +4,7 @@ import android.content.Context
 import com.sza.fastmediasorter.domain.model.link.MediaQualityPreference
 import com.sza.fastmediasorter.domain.model.link.StreamingManifest
 import com.sza.fastmediasorter.domain.usecase.link.streaming.PipelineOutcome
+import com.sza.fastmediasorter.domain.usecase.link.streaming.StreamRefusal
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -71,13 +72,26 @@ class StreamingDownloadStrategyTest {
     }
 
     @Test
-    fun `returns NetworkError when preflight space check fails`() = runBlocking {
+    fun `refuses when preflight space check fails`() = runBlocking {
         coEvery { drmDetector.isDrmProtected(any()) } returns false
         every { cacheCleaner.preflightCheck(any(), any()) } returns false
 
         val outcome = strategy.fetchAndRemux(manifest, "out.mp4", quality, null) { _, _ -> }
 
-        assertTrue(outcome is PipelineOutcome.NetworkError)
+        assertEquals(PipelineOutcome.Refused(StreamRefusal.NO_SPACE), outcome)
+    }
+
+    @Test
+    fun `live refusal from the downloader keeps its reason and cleans up`() = runBlocking {
+        coEvery { drmDetector.isDrmProtected(any()) } returns false
+        every { cacheCleaner.preflightCheck(any(), any()) } returns true
+        coEvery { segmentDownloader.downloadVariant(any(), any(), any(), any(), any()) } throws
+            StreamRefusedException(StreamRefusal.LIVE)
+
+        val outcome = strategy.fetchAndRemux(manifest, "out.mp4", quality, null) { _, _ -> }
+
+        assertEquals(PipelineOutcome.Refused(StreamRefusal.LIVE), outcome)
+        coVerify { cacheCleaner.cleanupSession(cacheDir, "sess0001") }
     }
 
     @Test

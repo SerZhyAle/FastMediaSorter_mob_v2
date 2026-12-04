@@ -25,11 +25,20 @@ class NotesSyncStateStoreTest {
                     SyncedNote(NOTE_ID, REVISION, "ab", "Shopping", NoteKind.CHECKLIST, listOf(ITEM), CREATED),
                 "Idea.txt" to SyncedNote(OTHER_ID, 2L, "cd", null, NoteKind.TEXT, emptyList(), CREATED),
             ),
+            capacityRejectedDigests = mapOf("Idea.txt" to "rejected"),
         )
 
         store.write(state)
 
         assertEquals(state, NotesSyncStateStore(file).read())
+    }
+
+    @Test
+    fun `an older state has no capacity rejections`() = runBlocking {
+        file.parentFile?.mkdirs()
+        file.writeText("""{"version":1,"entryIdentity":"old","notesRevision":5,"notes":{}}""")
+
+        assertEquals(NotesSyncState("old", REVISION, emptyMap()), NotesSyncStateStore(file).read())
     }
 
     @Test

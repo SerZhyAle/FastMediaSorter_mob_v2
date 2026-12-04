@@ -193,8 +193,21 @@ class WearPhoneResourcePayloadTest {
 
     @Test
     fun `schema version is the one both modules declare`() {
-        // S3359: the delete pair joined this contract, so the stamp moved on both sides in one change.
-        assertEquals(7, WEAR_PHONE_RESOURCE_SCHEMA_VERSION)
+        // S5146: the locked source row joined this contract, so the stamp moved on both sides in one change.
+        assertEquals(8, WEAR_PHONE_RESOURCE_SCHEMA_VERSION)
+    }
+
+    @Test
+    fun `a locked source row carries the flag and nothing about the PIN`() {
+        val json = JsonParser
+            .parseString(
+                gson.toJson(
+                    WearPhoneResourceItem(token = "2:", name = "Private", isDirectory = true, isPinProtected = true)
+                )
+            )
+            .asJsonObject
+
+        assertEquals(setOf("token", "name", "isDirectory", "isPinProtected"), json.keySet())
     }
 
     @Test

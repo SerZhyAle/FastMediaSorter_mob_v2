@@ -903,7 +903,7 @@
     <string name="wear_filedo_result_not_viewable">O relógio não abre este tipo de arquivo.</string>
     <string name="wear_filedo_remember">Lembrar senha</string>
     <string name="wear_filedo_remembered_forgotten">A senha salva não serviu e foi esquecida. Digite a senha.</string>
-    <string name="wear_water_flashlight_exit_hint">Bloqueado. Deslize para voltar 3 vezes rápido para sair</string>
+    <string name="wear_water_flashlight_exit_hint">Bloqueado. Mantenha ou prima um botão do relógio para sair</string>
     <string name="wear_complication_last_resource_a11y">Último recurso: %1$s</string>
     <string name="wear_complication_now_playing_a11y">Reproduzindo: %1$s</string>
     <string name="wear_complication_last_played_a11y">Última reprodução: %1$s</string>
@@ -1101,11 +1101,26 @@
     <string name="wear_scheduled_message_channel_name">Mensagens agendadas</string>
     <string name="wear_audio_fetching">Carregando a faixa..</string>
     <string name="wear_stream_ended">Esta transmissão não está mais no ar. Tente de novo quando ela voltar.</string>
-    <string name="wear_tourist_lock_exit_hint">Bloqueado. Deslize para trás 3 vezes depressa para desbloquear</string>
+    <string name="wear_tourist_lock_exit_hint">Bloqueado. Mantenha ou prima um botão do relógio para desbloquear</string>
     <string name="wear_broadcast_waiting_until">A difusão ainda não começou. O link funciona até %1$s</string>
     <string name="wear_broadcast_started">A difusão começou</string>
     <string name="wear_broadcast_expired">Este link já não funciona</string>
     <string name="wear_broadcast_play">Reproduzir</string>
     <string name="wear_tourist_no_fix_approximate">A procurar localização..</string>
     <string name="wear_tourist_precise_needed">É necessária localização precisa</string>
+    <string name="wear_complication_face_slot_5_label">Botão do mostrador 5</string>
+    <string name="wear_complication_face_slot_6_label">Botão do mostrador 6</string>
+    <string name="about_app_description">Navegue e reproduza fotos, vídeos e música no relógio.</string>
+    <string name="about_author_line">Autor: %1$s</string>
+    <string name="about_official_site">Site oficial</string>
+    <string name="about_help">Ajuda</string>
+    <string name="about_phone_app_mention">Aplicação para telemóvel: Fast Media Sorter &amp; Organizer, para Android.</string>
+    <string name="about_watch_face_mention">Mostrador: FastMediaSorter, para Wear OS 6 e superior.</string>
+    <string name="wear_tourist_detail_max_speed">Máx: %1$s %2$s</string>
+    <string name="wear_sos_flashing_notice">Os modos de luz piscam com força. Evite-os se luzes a piscar puderem causar convulsões.</string>
+    <string name="wear_sos_no_responders">Apenas som e luz. A emergência não é contactada.</string>
+    <string name="wear_sos_sound_unavailable">Som indisponível neste relógio. A luz funciona.</string>
+    <string name="phone_resource_pin_locked">Bloqueado com PIN</string>
+    <string name="system_info_state_expanded">Expandido</string>
+    <string name="system_info_state_collapsed">Recolhido</string>
 </resources>

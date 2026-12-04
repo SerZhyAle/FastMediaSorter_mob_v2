@@ -58,7 +58,6 @@ internal class TextDocumentSaveManager(
         isCurrent: () -> Boolean,
         showError: (String) -> Unit,
     ): Destination? {
-        Timber.d("S4839: SAF text commit requested, overwrite allowed=%s", canOverwrite)
         val failure = if (canOverwrite) {
             writeOriginal(Uri.parse(source.path), content, pager)
         } else {

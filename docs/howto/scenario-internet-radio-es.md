@@ -3,11 +3,13 @@ layout: doc
 title: "Radio por Internet y Transmisiones - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-internet-radio-es.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="es" dir="ltr" markdown="1">
 
-# 📻 Radio por Internet y Transmisiones
+<a id="-radio-por-internet-y-transmisiones"></a>
+
+# Radio por Internet y Transmisiones
 
 > **Nivel:** Principiante - **Tiempo:** ~10 minutos - **Edición:** Standard, Legacy, VR, noLegal (Streams está ausente en Lite y Photos)
 

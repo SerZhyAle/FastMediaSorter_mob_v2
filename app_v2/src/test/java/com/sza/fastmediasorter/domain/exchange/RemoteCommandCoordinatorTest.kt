@@ -8,6 +8,7 @@ import com.sza.fastmediasorter.data.security.e2e.E2eSealedBox
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -101,7 +102,10 @@ class RemoteCommandCoordinatorTest {
     }
 
     private fun assertSealedFailed() {
-        assertEquals(RemoteCommandLogEntry.STATUS_SEALED_FAILED, bench.repository.recentLog.value.single().status)
+        val entry = bench.repository.recentLog.value.single()
+        assertEquals(RemoteCommandLogEntry.STATUS_SEALED_FAILED, entry.status)
+        assertEquals("", entry.deviceId)
+        assertFalse(entry.verified)
         assertEquals(0, bench.safeVerb.runs)
     }
 }

@@ -18,8 +18,10 @@ import com.sza.fastmediasorter.ui.common.widget.DimHeadingProvider
 import com.sza.fastmediasorter.ui.common.widget.DimOverlayView
 import com.sza.fastmediasorter.ui.common.widget.dimclock.DimClockOverlayView
 import com.sza.fastmediasorter.ui.common.widget.dimclock.DimClockStyleProvider
+import com.sza.fastmediasorter.ui.common.widget.dimclock.DimKeyRoute
 import com.sza.fastmediasorter.ui.common.widget.dimclock.DimStatusContentProvider
 import com.sza.fastmediasorter.ui.common.widget.dimclock.di.DimClockEntryPoint
+import com.sza.fastmediasorter.ui.common.widget.dimclock.dimKeyRouteFor
 import dagger.Lazy
 import dagger.hilt.EntryPoints
 import kotlinx.coroutines.Dispatchers
@@ -211,6 +213,26 @@ class BlackScreenOverlayManager(
         val target: View? = if (isVisible) dimClockView ?: overlayView else null
         target?.dispatchTouchEvent(event)
         return target != null
+    }
+
+    /**
+     * For a host that intercepts keys before the view tree (the player). The plain black screen has
+     * nothing to restore, so any key wakes it; with the clock up, [dimKeyRouteFor] decides. Returns
+     * false when the host must still deliver the event.
+     */
+    fun onHostKeyEvent(event: KeyEvent): Boolean {
+        val clockView = dimClockView
+        val route = if (clockView == null) DimKeyRoute.EXIT else dimKeyRouteFor(event.keyCode)
+        if (event.action == KeyEvent.ACTION_DOWN) {
+            if (route == DimKeyRoute.EXIT) hide() else clockView?.onHostInteraction()
+        }
+        return route != DimKeyRoute.PASS_TO_HOST
+    }
+
+    /** The generic-motion half of [onHostKeyEvent]: hover, scroll and stick motion are never an exit. */
+    fun onHostMotionEvent() {
+        val clockView = dimClockView
+        if (clockView == null) hide() else clockView.onHostInteraction()
     }
 
     fun hide() {

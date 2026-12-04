@@ -8,7 +8,6 @@ import com.sza.fastmediasorter.wear.domain.repository.WearEnvironmentDataSource
 import com.sza.fastmediasorter.wear.domain.repository.WearEnvironmentKind
 import com.sza.fastmediasorter.wear.domain.repository.WearEnvironmentReading
 import com.sza.fastmediasorter.wear.domain.repository.WearReadingAccuracy
-import java.util.Locale
 import javax.inject.Inject
 
 /**
@@ -69,17 +68,18 @@ class EnvironmentInfoContributor @Inject constructor(
         if (reading.accuracy == WearReadingAccuracy.UNRELIABLE) {
             WearSystemInfoValue.Label(R.string.system_info_environment_unreliable)
         } else {
-            WearSystemInfoValue.Text(format(reading.kind, reading.value))
+            WearSystemInfoValue.Formatted(formatOf(reading.kind), reading.value)
         }
 
     /**
-     * Formatted with [Locale.US] on the reasoning the rest of the report uses: these are measurements,
-     * and a decimal separator following the watch's locale would print one reading two ways. Lux carries
-     * no decimals - daylight runs to five figures, where a tenth of one says nothing.
+     * The number and its unit live in one format string per kind, so the unit word and the decimal
+     * separator follow the interface language instead of printing "lx", "hPa" and a point under a
+     * Russian label (S5035). Lux carries no decimals - daylight runs to five figures, where a tenth of
+     * one says nothing.
      */
-    private fun format(kind: WearEnvironmentKind, value: Float): String = when (kind) {
-        WearEnvironmentKind.ILLUMINANCE -> String.format(Locale.US, "%.0f lx", value)
-        WearEnvironmentKind.PRESSURE -> String.format(Locale.US, "%.1f hPa", value)
-        WearEnvironmentKind.MAGNETIC_FIELD -> String.format(Locale.US, "%.1f uT", value)
+    private fun formatOf(kind: WearEnvironmentKind): Int = when (kind) {
+        WearEnvironmentKind.ILLUMINANCE -> R.string.system_info_environment_value_lux
+        WearEnvironmentKind.PRESSURE -> R.string.system_info_environment_value_pressure
+        WearEnvironmentKind.MAGNETIC_FIELD -> R.string.system_info_environment_value_magnetic
     }
 }

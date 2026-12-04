@@ -295,12 +295,13 @@
       "label": "@string/edit",
       "exactLabel": true,
       "from": "main",
-      "viaLabel": "more_options:Download/FastMediaSorter_UiSweep",
+      "viaLabel": "@string/resource_more_actions_for",
+      "viaLabelArg": "Download/FastMediaSorter_UiSweep",
       "expect": "Edit Resource",
       "expectRes": "title_edit_resource",
       "backAfter": 1,
       "secure": true,
-      "note": "The seeded resource's overflow menu, Edit item. The inline pencil (btnEdit in layoutInlineActions) is not drawn on a 360 dp list, and the FIRST overflow on Main belongs to a virtual resource, so the opener is named by the description that carries the seeded row's path. FLAG_SECURE like the wizard; the title is set on the toolbar for ResourceEditorMode.EDIT."
+      "note": "The seeded resource's overflow menu, Edit item. The inline pencil (btnEdit in layoutInlineActions) is not drawn on a 360 dp list, and the FIRST overflow on Main belongs to a virtual resource, so ResourceAdapter sets btnMoreActions.contentDescription via R.string.resource_more_actions_for (More actions: %1$s / Ещё действия: %1$s), resolved per combination language with viaLabelArg. FLAG_SECURE like the wizard; the title is set on the toolbar for ResourceEditorMode.EDIT."
     },
     {
       "id": "settings",
@@ -374,10 +375,10 @@
       "name": "Settings - Media tab",
       "label": "@string/settings_tab_media",
       "from": "settings",
-      "expect": "Visualizer when no cover art",
-      "expectRes": "audio_empty_state_label",
+      "expect": "Audio playback, covers and visuals",
+      "expectRes": "settings_category_audio",
       "backAfter": 0,
-      "note": "The tab's own container has no unique static string of its own; the marker is taken from the first sub-page, which the container attaches on expand.",
+      "note": "audio_empty_state_label lives inside collapsed headerAudio (which settings-audio expands next), whereas settings_category_audio is the always-visible collapsible section header in fragment_settings_media_container.xml, matching settings-general, settings-playback, and settings-operations.",
       "expand": [
         {
           "resourceId": "headerVr",
@@ -593,10 +594,12 @@
       "name": "Settings - Edge gestures dialog",
       "resourceId": "btnOpenEdgeGestureConfig",
       "section": "headerScreenGestures",
+      "enableToggle": "rowGestureOverlayEnabled",
       "from": "settings-operations",
       "expect": "Edge gestures",
       "expectRes": "edge_gesture_config_dialog_title",
-      "backAfter": 1
+      "backAfter": 1,
+      "note": "OperationsGesturesManager disables btnOpenEdgeGestureConfig while gestureOverlayEnabled is off. The walker grants SYSTEM_ALERT_WINDOW, switches rowGestureOverlayEnabled on to open EdgeGestureConfigDialogFragment, and switches it back off afterwards so edge strips do not appear on other screens."
     },
     {
       "id": "settings-stopwatch",
@@ -626,15 +629,16 @@
       "resourceId": "rowLauncherSettings",
       "section": "headerInterface",
       "from": "settings-general",
-      "expect": "Change home screen",
-      "expectRes": "launcher_settings_open_home_chooser_title",
+      "expect": "Hide system status bar",
+      "expectRes": "launcher_settings_replace_status_area_title",
       "backAfter": 0,
-      "note": "launcher_settings_dialog_title is NOT the marker - it is also the label of the row that opens it."
+      "note": "dialog_launcher_settings.xml opens with only headerLauncherTopBar expanded (rowLauncherReplaceStatusArea is visible immediately), while launcher_settings_open_home_chooser_title sits inside collapsed headerLauncherSystem."
     },
     {
       "id": "settings-launcher-wallpaper",
       "name": "Settings - Launcher wallpaper dialog",
       "resourceId": "rowLauncherWallpaper",
+      "section": "headerLauncherAppearance",
       "from": "settings-launcher",
       "expect": "What is drawn",
       "expectRes": "launcher_wallpaper_section_mode",
@@ -644,6 +648,7 @@
       "id": "settings-launcher-reset",
       "name": "Settings - Launcher reset confirmation",
       "resourceId": "btnResetLauncher",
+      "section": "headerLauncherSystem",
       "from": "settings-launcher",
       "expect": "System launcher settings will be reset",
       "expectRes": "launcher_settings_reset_message",
@@ -711,10 +716,10 @@
       "name": "Wear resource selection",
       "label": "@string/wear_resource_selection_title",
       "from": "wear-companion",
-      "expect": "Select all",
-      "expectRes": "wear_resource_selection_select_all",
+      "expect": "Only network resources",
+      "expectRes": "wear_resource_selection_hint",
       "backAfter": 2,
-      "note": "wear_resource_selection_title is the opening button's own label on the parent, so a row inside the screen is the marker instead."
+      "note": "btnSelectAll is hidden when no network resources exist (the sweep seeds a local folder), while tvHint (wear_resource_selection_hint) is always visible."
     },
     {
       "id": "calculator",
@@ -735,9 +740,10 @@
       "label": "@string/stopwatch_title",
       "from": "main",
       "via": "btnMainDropdownMenu",
-      "expect": "Start all",
-      "expectRes": "stopwatch_action_start_all",
-      "backAfter": 1
+      "expect": "Reset all",
+      "expectRes": "stopwatch_action_reset_all",
+      "backAfter": 1,
+      "note": "StopwatchRegionBinder hides btnStopwatchStartAll when participantCount == 1 (the default on a fresh install); btnStopwatchResetAll (stopwatch_action_reset_all) is always visible."
     },
     {
       "id": "mirror",
@@ -851,6 +857,7 @@
       "expect": "Photo",
       "expectRes": "camera_mode_photo",
       "backAfter": 0,
+      "ownsOrientation": "CameraCaptureActivity declares android:screenOrientation=\"portrait\" in AndroidManifest.xml (S0754/S0918), so both capture and its hosted settings dialog remain portrait regardless of forced user_rotation.",
       "note": "The popup item is the route label widget_camera_quick_capture_label (\"Quick capture\"); the mode toggle on the screen reads \"Photo\"."
     },
     {
@@ -861,6 +868,7 @@
       "expect": "Exposure",
       "expectRes": "camera_setting_exposure",
       "backAfter": 0,
+      "ownsOrientation": "CameraCaptureActivity declares android:screenOrientation=\"portrait\" in AndroidManifest.xml (S0754/S0918), so both capture and its hosted settings dialog remain portrait regardless of forced user_rotation.",
       "note": "The `camera` settings section is covered here. It is not reachable from the Settings entry point: CameraSettingsDialogFragment has exactly one call site, the gear button on the capture screen. camera_settings_title is NOT the marker - it is the content description of that same gear button on the host screen. The section's second layout, dialog_camera_ocr_settings, belongs to CameraOcrTranslateActivity, which is excluded no-static-marker; the section stays covered by this entry."
     }
   ],

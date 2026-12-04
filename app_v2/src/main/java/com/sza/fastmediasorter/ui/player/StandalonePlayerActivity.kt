@@ -720,7 +720,6 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
         binding.btnEpubFontSizeDecrease.setOnClickListener { viewManager.decreaseEpubFontSize() }
         binding.btnEpubFontSizeIncrease.setOnClickListener { viewManager.increaseEpubFontSize() }
         binding.btnEpubTextSettingsCmd.setOnClickListener { viewManager.showEpubReaderSettings() }
-        binding.btnExitEpubFullscreen.setOnClickListener { viewManager.exitEpubFullscreen() }
         // btnTranslateEpubCmd listener is set by SearchControlsManager.setupSearchControls() (ADR-4)
     }
 
@@ -769,7 +768,7 @@ class StandalonePlayerActivity : BaseActivity<ActivityPlayerUnifiedBinding>(), P
     private fun setupSearchControls() {
         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
         searchControlsManager = SearchControlsManager(
-            binding = binding,
+            safeViews = com.sza.fastmediasorter.ui.player.helpers.PlayerBindingSafeViews(binding),
             textViewerManagerProvider = { viewManager.textViewerManagerProvider() },
             pdfViewerManagerProvider = { viewManager.pdfViewerManagerProvider() },
             epubViewerManagerProvider = { viewManager.epubViewerManagerProvider() },

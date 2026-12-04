@@ -102,6 +102,10 @@ function Test-IsGenerated {
 
     if ($Folder -like 'values*' -and $File -like '*.arsc') { return $true }
     if ($Folder -eq 'mipmap-anydpi' -and $File -like 'ic_launcher*') { return $true }
+    # S5143: static shortcuts are written per variant by generateStaticShortcuts<Variant> into a generated
+    # res directory, so no src/*/res file exists for them; the template is their source.
+    if ($Folder -eq 'xml' -and $File -eq 'shortcuts.xml' -and
+        (Test-Path -LiteralPath (Join-Path $modulePath 'shortcuts/shortcuts.template.xml'))) { return $true }
     return $false
 }
 

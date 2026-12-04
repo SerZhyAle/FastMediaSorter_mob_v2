@@ -15,6 +15,9 @@
         android:id="@+id/draw_overflow_undo_last"
         android:title="@string/draw_overflow_undo_last" />
     <item
+        android:id="@+id/draw_overflow_redo"
+        android:title="@string/draw_overflow_redo" />
+    <item
         android:id="@+id/draw_overflow_undo_all"
         android:title="@string/draw_overflow_undo_all" />
     <item

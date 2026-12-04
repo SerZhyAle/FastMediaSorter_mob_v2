@@ -23,7 +23,6 @@
     <string name="game_move_up">Move up</string>
     <string name="game_new_game">New game</string>
     <string name="game_next_level">Next level</string>
-    <string name="game_reset">Reset</string>
     <string name="game_restart_level">Restart level</string>
     <string name="game_score">Score: %1$d</string>
     <string name="game_settings_help_message">Enables a local turn-based puzzle. The game stays off until you turn it on.</string>

@@ -57,6 +57,7 @@ class WearSystemInfoReportRenderer @Inject constructor(
         when (val value = field.value) {
             is WearSystemInfoValue.Text -> appendLine("$label: ${value.text}")
             is WearSystemInfoValue.Label -> appendLine("$label: ${context.getString(value.res)}")
+            is WearSystemInfoValue.Formatted -> appendLine("$label: ${context.getString(value.res, value.value)}")
             // Written out whole rather than as the count the screen shows collapsed: the file is read
             // where there is room for it, and the count is the one thing a reader can recompute.
             is WearSystemInfoValue.Enumerated -> {

@@ -73,6 +73,7 @@ class ResolvePlayerStreamUseCaseTest {
             Playback.Unreachable,
             Playback.NotStarted(Long.MAX_VALUE),
             Playback.Expired,
+            Playback.Ended,
         )
         for (failure in failures) {
             coEvery { resolve(STORED, source.broadcastEndpoints, source.id) } returns failure

@@ -15,6 +15,7 @@ import com.sza.fastmediasorter.databinding.FragmentSettingsGeneralBinding
 import com.sza.fastmediasorter.domain.model.FavoritesConflictStrategy
 import com.sza.fastmediasorter.domain.model.FavoritesImportResult
 import com.sza.fastmediasorter.domain.model.ResourceShareFormat
+import com.sza.fastmediasorter.domain.model.SettingsRestorePreview
 import com.sza.fastmediasorter.domain.usecase.RestoreFromGoogleDriveUseCase
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.settings.BackupRestoreUiState
@@ -122,14 +123,12 @@ class GeneralSettingsBackupHelper(
         }
     }
 
-    private fun showRestoreConfirmDialog(info: RestoreFromGoogleDriveUseCase.BackupInfo) {
-        MaterialAlertDialogBuilder(fragment.requireContext())
-            .setTitle(R.string.restore_confirm_title)
-            .setMessage(fragment.getString(R.string.restore_confirm_message, info.createdAt, info.deviceModel, info.resourceCount, info.favoritesCount))
-            .setPositiveButton(R.string.restore_from_google_drive) { _, _ -> backupViewModel.confirmRestore() }
-            .setNegativeButton(R.string.cancel) { _, _ -> backupViewModel.resetState() }
-            .setOnCancelListener { backupViewModel.resetState() }
-            .showBoundTo(fragment)
+    private fun showRestoreConfirmDialog(info: SettingsRestorePreview) {
+        fragment.showSettingsRestorePreview(
+            preview = info,
+            onCancel = { backupViewModel.resetState() },
+            onConfirm = { mode -> backupViewModel.confirmRestore(mode) }
+        )
     }
 
     private fun showRestoreSuccessMessage(result: RestoreFromGoogleDriveUseCase.RestoreResult) {

@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.10.15 14:25</sub>
+<sub class="doc-stamp">26.11.30 19:56</sub>
 
 # Play Console - Data safety and account deletion, exchange between devices (S4241)
 
@@ -41,7 +41,7 @@ Google's definitions and exemptions, read 2026-10-15 from
   recipient as a result of end-to-end encryption", which "must not be readable by any intermediary entity,
   including the developer".
 - Own cloud storage: "If the user chooses to upload their data directly to their own external drive or cloud
-  storage account ... and your app never collects or accesses the data in question".
+  storage account .. and your app never collects or accesses the data in question".
 - Sharing exemption: "Transferring user data to a third party based on a specific user-initiated action".
 
 What the page does **not** say: it has no rule for a server the user configures. The decision below rests on

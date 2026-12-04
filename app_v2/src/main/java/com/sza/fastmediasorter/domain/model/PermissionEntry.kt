@@ -79,6 +79,7 @@ enum class PermissionTask {
     SCREEN_RECORDING,
     SCHEDULED_OPERATIONS,
     CONTACT_CELL_PINNING,
+    WATCH_NOTICES,
 }
 
 /**

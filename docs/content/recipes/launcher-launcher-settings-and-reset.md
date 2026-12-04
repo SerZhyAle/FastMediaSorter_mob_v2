@@ -23,7 +23,7 @@ steps:
       shot_id: launcher.settings-collapsible-groups
       device_profile: phone
       screen_state: launcher-settings-groups-overview
-      alt: The System launcher settings dialog with its collapsible groups - Taskbar, Top bar, Desktop, System, Gestures, Appearance and System tray
+      alt: The System launcher settings dialog with its collapsible groups - Taskbar, System tray, Top bar, Desktop, Gestures, Appearance and System
       caption: "The launcher settings, folded into groups."
       title: "Screenshot: Launcher settings groups"
       desc: System launcher settings dialog, several groups expanded and collapsed, scroll position near the top.
@@ -75,7 +75,7 @@ steps:
     id: reorder-sections
     title: Move a whole section at once
     text: |
-      While arranging the desktop, dragging a section heading moves the section and every cell under it together, one orientation at a time. The same **Section Actions** menu that offers **Rename Section**, **Re-sort Section** and **Delete Section** also carries **Move up** and **Move down**, for a keyboard, a D-pad or a screen reader. More on arranging sections is in [Arranging the desktop](page:launcher.desktop-folders-and-pages).
+      While arranging the desktop, dragging a section heading moves the section and every cell under it together, one orientation at a time. The same **Section Actions** menu that offers **Rename Section**, **Re-sort Section** and **Delete Section** also carries **Move up** and **Move down**, for a keyboard, a D-pad or a screen reader, and **Remove Header Only**, which takes just the heading off and keeps its shortcuts. More on arranging sections is in [Arranging the desktop](page:launcher.desktop-folders-and-pages).
   - number: 7
     id: legible-surfaces
     title: Icons and surfaces that stay legible
@@ -110,6 +110,6 @@ next_recipes:
     description: Edge swipes, the clock's own gestures, and the double tap that locks the screen.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.03 10:20</sub>
 
 Fourteen-odd rows of launcher settings are easier to use folded into a few groups than laid out in one long list, and a single **Reset launcher settings** button undoes an experiment without touching anything outside the [launcher](term:launcher). This page covers both, plus how a fresh [desktop](term:desktop) is seeded and how its sections and icons stay readable.

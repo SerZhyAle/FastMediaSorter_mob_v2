@@ -19,7 +19,7 @@
   "sideloadFlavor": "noLegal",
 
   "standardAllowlist": {
-    "$comment": "The whole surface the store build offers. Nothing outside this list may appear in the standard merged manifest. S3555: POST_NOTIFICATIONS carries the stopwatch's WO-V4 indicator. S4029: media, microphone, network, radios, foreground location, foreground services and every entry-point component returned from the noLegal-only categories; each is listed under the capability it serves. An entry point survives hiding its screen, so a withheld command is also refused where it arrives - WatchWearListenerService refuses the distress-signal start and ResolveWearLaunchAddressUseCase refuses a withheld destination. S4085: WearExchangeCastActionReceiver is the non-exported target of the Listen and Decline buttons of a cast-offer notification; it starts playback only after the owner's tap, so it serves the already-allowed broadcast capability.",
+    "$comment": "The whole surface the store build offers. Nothing outside this list may appear in the standard merged manifest. S3555: POST_NOTIFICATIONS carries the stopwatch's WO-V4 indicator. S4029: media, microphone, network, radios, foreground location, foreground services and every entry-point component returned from the noLegal-only categories; each is listed under the capability it serves. An entry point survives hiding its screen, so a withheld command is also refused where it arrives - WatchWearListenerService refuses the distress-signal start and ResolveWearLaunchAddressUseCase refuses a withheld destination. S4085: WearExchangeCastActionReceiver is the non-exported target of the Listen and Decline buttons of a cast-offer notification; it starts playback only after the owner's tap, so it serves the already-allowed broadcast capability. S5209: SET_ALARM serves the face slot's Timer and Alarms zones, which open the system alarm screens; the platform refuses that start without the grant.",
     "permissions": [
       "android.permission.VIBRATE",
       "android.permission.WAKE_LOCK",
@@ -40,7 +40,8 @@
       "android.permission.BLUETOOTH",
       "android.permission.BLUETOOTH_ADMIN",
       "android.permission.BLUETOOTH_CONNECT",
-      "android.permission.FOREGROUND_SERVICE"
+      "android.permission.FOREGROUND_SERVICE",
+      "com.android.alarm.permission.SET_ALARM"
     ],
     "components": [
       ".MainActivity",
@@ -49,6 +50,8 @@
       ".complication.WearFaceSlot2ComplicationService",
       ".complication.WearFaceSlot3ComplicationService",
       ".complication.WearFaceSlot4ComplicationService",
+      ".complication.WearFaceSlot5ComplicationService",
+      ".complication.WearFaceSlot6ComplicationService",
       ".service.WearPlaybackService",
       ".complication.WearLastResourceComplicationService",
       ".complication.WearFavouritesComplicationService",

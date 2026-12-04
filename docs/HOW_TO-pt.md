@@ -1,13 +1,16 @@
 ---
 layout: doc
-title: "📖 Guias Práticos"
+title: "Guias Práticos"
+description: "Guias passo a passo para as tarefas do dia a dia no Fast Media Sorter & Organizer: primeiro cenários reais, depois receitas para cada função."
 permalink: /docs/HOW_TO-pt.html
 ---
-<sub class="doc-stamp">26.10.21 16:00</sub>
+<sub class="doc-stamp">26.12.03 05:59</sub>
 
 <div lang="pt" dir="ltr" markdown="1">
 
-# 📖 Guias Práticos
+<a id="-guias-práticos"></a>
+
+# Guias Práticos
 
 Instruções passo a passo para tarefas comuns.
 
@@ -1309,7 +1312,7 @@ O Fast Media Sorter & Organizer roda em qualquer Android TV box ou set-top box (
 **Dicas:**
 
 - Toque em qualquer lugar do visor para focar e ajustar a exposição naquele ponto - um pequeno anel marca onde.
-- A ação **Iniciar gravação de vídeo** do gesto de borda abre a câmera já no modo Vídeo e começa a gravar assim que a pré-visualização estiver pronta - rápido, mas esse atalho específico salva na pasta Movies do seu dispositivo em vez do recurso navegado.
+- A ação **Iniciar gravação de vídeo** do gesto de borda abre a câmera já no modo Vídeo e começa a gravar assim que a pré-visualização estiver pronta - rápido, mas esse atalho específico salva na pasta DCIM/Camera do seu dispositivo em vez do recurso navegado.
 - Ative **Marcar fotos com geolocalização** perto das configurações da câmera para embutir a localização GPS em cada JPEG capturado - fica desativado até você ativá-lo. **Informações do Arquivo** então mostra a data da captura e o ponto GPS do EXIF da foto como um link tocável que abre no seu aplicativo de mapas ou navegador.
 
 **Onde encontrar as configurações da câmera:** Configurações → Gerenciamento → Fotografia.

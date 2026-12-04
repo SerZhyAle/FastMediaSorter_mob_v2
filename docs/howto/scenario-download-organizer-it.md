@@ -3,11 +3,13 @@ layout: doc
 title: "Organizzatore dei download (ordinamento rapido) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-download-organizer-it.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="it" dir="ltr" markdown="1">
 
-# 🧹 Organizzatore dei download - Ordina i file con un tocco
+<a id="-organizzatore-dei-download---ordina-i-file-con-un-tocco"></a>
+
+# Organizzatore dei download - Ordina i file con un tocco
 
 > **Livello:** Principiante &bull; **Edizione:** Qualsiasi (Standard, Lite, Photos, Legacy, VR, noLegal)
 

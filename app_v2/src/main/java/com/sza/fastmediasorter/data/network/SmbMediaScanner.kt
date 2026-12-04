@@ -629,7 +629,8 @@ class SmbMediaScanner @Inject constructor(
                 credentialsRepository.getByCredentialId(credentialsId)
             } else {
                 // Fallback to old behavior for backward compatibility
-                credentialsRepository.getByServerAndShare(server, share)
+                credentialsRepository.getByResourcePath(path)
+                    ?: credentialsRepository.getByServerAndShare(server, share)
             }
             
             SmbConnectionInfoWithPath(

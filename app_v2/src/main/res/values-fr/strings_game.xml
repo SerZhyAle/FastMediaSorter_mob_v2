@@ -25,7 +25,6 @@
     <string name="game_move_up">Monter en gamme</string>
     <string name="game_new_game">Nouveau jeu</string>
     <string name="game_next_level">Niveau suivant</string>
-    <string name="game_reset">Réinitialiser</string>
     <string name="game_restart_level">Niveau de redémarrage</string>
     <string name="game_score">Score : %1$d</string>
     <string name="game_settings_help_message">Permet de jouer à un jeu de puzzle local au tour par tour. Le jeu reste désactivé jusqu\'à ce que vous l\'activiez.</string>

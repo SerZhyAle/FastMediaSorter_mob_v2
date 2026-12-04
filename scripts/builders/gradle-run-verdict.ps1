@@ -20,6 +20,8 @@
 # Deliberately no Set-StrictMode here: this file is dot-sourced, so it would impose strict mode on
 # every consumer's whole scope - a side effect none of them asked for.
 
+. (Join-Path $PSScriptRoot '../utils/spawn-handle-isolation.ps1')
+
 # Gradle prints one of these whenever the worker process itself failed rather than a test inside it.
 # 'unexpected problem' is the generic wrapper; the executor line names the process and its exit code.
 $script:GradleWorkerDeathPatterns = @(
@@ -64,8 +66,8 @@ function Invoke-GradleClientWithFileOutput {
         $startInfo.Environment[$name] = $Arguments[$index]
         '"%' + $name + '%"'
     }
-    # Native file handles prevent the daemon from inheriting either the caller's output pipe or
-    # a managed redirection pipe whose asynchronous EOF wait could outlive the client.
+    # cmd's own file redirection leaves no managed redirection pipe whose asynchronous EOF wait
+    # could outlive the client; the caller's pipes are withheld at the start below (S4900).
     $command = '"%FMS_GRADLE_WRAPPER%" ' + ($references -join ' ') +
         ' >> "%FMS_GRADLE_OUTPUT%" 2>&1 < NUL'
     $startInfo.Arguments = '/d /v:off /s /c "' + $command + '"'
@@ -79,7 +81,7 @@ function Invoke-GradleClientWithFileOutput {
     $lines = [System.Collections.Generic.List[string]]::new()
     $pending = ''
     try {
-        $null = $process.Start()
+        $null = Invoke-WithoutHandleInheritance -Spawn { $process.Start() }
         do {
             $exited = $process.WaitForExit(100)
             $pending += $reader.ReadToEnd()
@@ -290,6 +292,64 @@ function Get-JUnitSuiteOutcome {
     $outcome.FailureTypes = @($types)
     $outcome.Reason = 'executed'
     return $outcome
+}
+
+function Get-JUnitRunCount {
+    <#
+    .SYNOPSIS
+        Sums the executed and skipped tests of a set of JUnit XML reports (CHECK-VERDICT 2.13).
+
+    .DESCRIPTION
+        S4934: Gradle ends green over skipped tests, so a wrapper of a test task reads the counters
+        itself. The caller passes only the reports its own run wrote and decides which skip covers a
+        declared input.
+
+    .OUTPUTS
+        Reports      - number of report files read.
+        Run          - executed tests (tests minus skipped), failures included.
+        Skipped      - skipped tests.
+        SkippedNames - "Class.method" of every skipped test case the reports name.
+        Unreadable   - paths of reports that are missing or are not XML.
+    #>
+    param(
+        [AllowNull()][AllowEmptyCollection()][string[]]$ReportPath
+    )
+
+    $reports = 0
+    $tests = 0
+    $skippedTotal = 0
+    $names = [System.Collections.Generic.List[string]]::new()
+    $unreadable = [System.Collections.Generic.List[string]]::new()
+
+    foreach ($path in @($ReportPath | Where-Object { $_ })) {
+        try {
+            $xml = [System.Xml.XmlDocument]::new()
+            $xml.LoadXml([System.IO.File]::ReadAllText($path))
+        } catch {
+            $unreadable.Add($path)
+            continue
+        }
+        $reports++
+        # Only suites without a child suite are summed, so a <testsuites> or nested wrapper that
+        # repeats its children's totals is not counted twice.
+        foreach ($suite in $xml.SelectNodes('//testsuite[not(testsuite)]')) {
+            $rawTests = $suite.GetAttribute('tests')
+            $rawSkipped = $suite.GetAttribute('skipped')
+            if ($rawTests) { $tests += [int]$rawTests }
+            if ($rawSkipped) { $skippedTotal += [int]$rawSkipped }
+        }
+        foreach ($case in $xml.SelectNodes('//testcase[skipped]')) {
+            $names.Add("$($case.GetAttribute('classname')).$($case.GetAttribute('name'))")
+        }
+    }
+
+    return [pscustomobject]@{
+        Reports      = $reports
+        Run          = $tests - $skippedTotal
+        Skipped      = $skippedTotal
+        SkippedNames = @($names)
+        Unreadable   = @($unreadable)
+    }
 }
 
 function Invoke-GradleRunWithRetry {

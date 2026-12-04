@@ -11,6 +11,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipFile
@@ -36,10 +37,12 @@ import java.util.zip.ZipFile
 class StreamTilePackReader(
     private val packFileProvider: () -> File?,
     cacheBudgetBytes: Int,
-) {
+) : Closeable {
     private val mutex = Mutex()
+    private val handleLock = Any()
     private var archive: ZipFile? = null
     private var opened = false
+    private var closed = false
 
     // Sized in bytes rather than entries: a tile is a fixed-size bitmap per payload, but the two
     // payloads have different tile sizes and would otherwise need different entry counts.
@@ -55,19 +58,21 @@ class StreamTilePackReader(
      * entry does not decode. Runs off the main thread; a cache hit answers without touching disk.
      */
     suspend fun tile(index: Int): Bitmap? {
-        if (index < 0) return null
+        if (index < 0 || isClosed()) return null
         return cache.get(index) ?: withContext(Dispatchers.IO) { readTile(index) }
     }
 
     private suspend fun readTile(index: Int): Bitmap? {
         val zip = archive() ?: return null
-        // archive() releases the mutex before returning, so invalidate() can close this handle at any
-        // moment and every later access on it throws - entry lookup as much as the read. Keep both
-        // inside this try (the S1220 lesson from the region-decoder path).
+        // archive() releases the mutex before returning, so invalidate() or close() can close this
+        // handle at any moment and every later access on it throws - entry lookup as much as the
+        // read. Keep both inside this try (the S1220 lesson from the region-decoder path).
         return try {
             zip.getEntry(index.toString())
                 ?.let { entry -> zip.getInputStream(entry).use { BitmapFactory.decodeStream(it) } }
-                ?.also { cache.put(index, it) }
+                ?.also { bitmap ->
+                    if (!isClosed()) cache.put(index, bitmap)
+                }
         } catch (e: IOException) {
             Timber.i(e, "Stream tile pack entry unreadable for index=$index")
             null
@@ -83,23 +88,76 @@ class StreamTilePackReader(
 
     /** Closes the container and drops every cached tile, so the next [tile] re-reads the provider. */
     suspend fun invalidate() = mutex.withLock {
-        try {
-            archive?.close()
-        } catch (e: IOException) {
-            Timber.i(e, "Stream tile pack close failed")
+        val toClose = synchronized(handleLock) {
+            val old = archive
+            archive = null
+            if (!closed) opened = false
+            old
         }
-        archive = null
-        opened = false
+        closeQuietly(toClose)
         cache.evictAll()
     }
 
-    private suspend fun archive(): ZipFile? = mutex.withLock {
-        if (!opened) {
+    /**
+     * Permanently closes the open [ZipFile] and clears cached tiles. Non-suspending so Activity
+     * teardown releases the handle without blocking on an in-flight open; a racing [openArchive]
+     * closes its handle immediately once [closed] is observed.
+     */
+    override fun close() {
+        val toClose = synchronized(handleLock) {
+            closed = true
             opened = true
-            val file = packFileProvider()
-            archive = if (file != null && file.isFile) openArchive(file) else null
+            val old = archive
+            archive = null
+            old
         }
-        archive
+        closeQuietly(toClose)
+        cache.evictAll()
+    }
+
+    private fun isClosed(): Boolean = synchronized(handleLock) { closed }
+
+    private suspend fun archive(): ZipFile? {
+        var cached: ZipFile? = null
+        val needsOpen = synchronized(handleLock) {
+            cached = if (closed) null else archive
+            !closed && !opened
+        }
+        return if (needsOpen) mutex.withLock { openAndPublishArchive() } else cached
+    }
+
+    private fun openAndPublishArchive(): ZipFile? {
+        var cached: ZipFile? = null
+        val needsOpen = synchronized(handleLock) {
+            cached = if (closed) null else archive
+            !closed && !opened
+        }
+        if (!needsOpen) return cached
+        val file = packFileProvider()
+        val newlyOpened = if (file != null && file.isFile) openArchive(file) else null
+        var toClose: ZipFile? = null
+        val published = synchronized(handleLock) {
+            if (closed) {
+                toClose = newlyOpened
+                null
+            } else {
+                toClose = archive
+                archive = newlyOpened
+                opened = true
+                newlyOpened
+            }
+        }
+        closeQuietly(toClose)
+        return published
+    }
+
+    private fun closeQuietly(zip: ZipFile?) {
+        if (zip == null) return
+        try {
+            zip.close()
+        } catch (e: IOException) {
+            Timber.i(e, "Stream tile pack close failed")
+        }
     }
 
     private fun openArchive(file: File): ZipFile? = try {

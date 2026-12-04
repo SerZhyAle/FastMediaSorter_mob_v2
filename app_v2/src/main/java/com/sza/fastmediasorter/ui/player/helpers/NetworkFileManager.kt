@@ -21,6 +21,7 @@ import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.allowsWriteOperations
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
+import com.sza.fastmediasorter.domain.streams.StreamAddressSchemes
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import dagger.Lazy
@@ -112,7 +113,7 @@ class NetworkFileManager(
 
         // Streaming URLs (http://, https://, rtsp://) - played directly, not downloaded as local files
         val mediaPath = mediaFile.path
-        if (mediaPath.startsWith("http://") || mediaPath.startsWith("https://") || mediaPath.startsWith("rtsp://")) {
+        if (StreamAddressSchemes.isStream(mediaPath)) {
             Timber.w("NetworkFileManager: Skipping file download for stream URL: ${mediaFile.path}")
             throw IllegalArgumentException("Unsupported streaming protocol for local file operation: ${mediaFile.path}")
         }

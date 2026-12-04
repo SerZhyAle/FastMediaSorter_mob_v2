@@ -3,11 +3,13 @@ layout: doc
 title: "منظم التنزيلات (الفرز السريع) - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-download-organizer-ar.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="ar" dir="rtl" markdown="1">
 
-# 🧹 منظم التنزيلات - فرز الملفات بلمسة واحدة
+<a id="-منظم-التنزيلات---فرز-الملفات-بلمسة-واحدة"></a>
+
+# منظم التنزيلات - فرز الملفات بلمسة واحدة
 
 > **المستوى:** مبتدئ &bull; **الإصدار:** أي إصدار (Standard وLite وPhotos وLegacy وVR وnoLegal)
 

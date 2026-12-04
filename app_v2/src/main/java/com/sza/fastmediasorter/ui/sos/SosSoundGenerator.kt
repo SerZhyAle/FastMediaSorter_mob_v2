@@ -5,7 +5,11 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import com.sza.fastmediasorter.domain.model.sos.SosMorseCadence
 import com.sza.fastmediasorter.domain.model.sos.SosSirenWaveform
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -24,27 +28,74 @@ import javax.inject.Singleton
  * emergency would be a defect of its own.
  */
 @Singleton
-class SosSoundGenerator @Inject constructor() {
+class SosSoundGenerator @Inject constructor(
+    private val signalClock: SosSignalClock,
+) {
 
     private var track: AudioTrack? = null
     private var restoreAlarmVolume: Int? = null
+    private val availableState = MutableStateFlow(true)
 
     val isPlaying: Boolean get() = track != null
+
+    /**
+     * S5141: false once an attempt to open the siren failed, true again after one succeeded. Only an
+     * attempt can tell - the alarm track either opens on this device at this moment or it does not - so
+     * the screen names the failure after the fact and stops offering the sound-only mode.
+     */
+    val available: StateFlow<Boolean> = availableState.asStateFlow()
 
     /** Idempotent: a second call while the siren runs is a no-op rather than a second track. */
     fun start(context: Context) {
         if (track != null) return
         raiseAlarmVolume(context)
         runCatching { buildLoopingTrack() }
-            .onFailure { Timber.w(it, "SosSoundGenerator: could not open the alarm track") }
+            .mapCatching { built -> playInPhase(built) }
+            .onFailure { failure ->
+                Timber.w(failure, "SosSoundGenerator: could not open the alarm track")
+                availableState.value = false
+                // No siren to stop later, so the raised channel has to be given back now.
+                restoreAlarmVolume(context)
+            }
             .onSuccess { built ->
                 track = built
-                built.play()
+                availableState.value = true
             }
+    }
+
+    /**
+     * Seeks the looped buffer to the signal's current phase before it plays, then lends the clock the
+     * speaker's position (S5141, research/02).
+     *
+     * The position is taken as a delta from the head read right after `play()`: a STATIC track reports
+     * frames played since reset from API 23 and the offset inside the buffer before it, and the delta
+     * plus the start offset names the same phase under both readings.
+     */
+    private fun playInPhase(built: AudioTrack): AudioTrack {
+        val cycleFrames = (SosMorseCadence.cycleMs * SAMPLE_RATE_HZ / MILLIS_PER_SECOND).toInt()
+        val offsetFrames = (signalClock.positionMs() * SAMPLE_RATE_HZ / MILLIS_PER_SECOND).toInt()
+            .coerceIn(0, cycleFrames - 1)
+        try {
+            built.setPlaybackHeadPosition(offsetFrames)
+            built.play()
+            check(built.playState == AudioTrack.PLAYSTATE_PLAYING) { "alarm track did not start playing" }
+        } catch (e: IllegalStateException) {
+            built.release()
+            throw e
+        }
+        val headAtStart = built.playbackHeadPosition
+        signalClock.attachAudio {
+            runCatching {
+                val frames = Math.floorMod(offsetFrames + built.playbackHeadPosition - headAtStart, cycleFrames)
+                frames * MILLIS_PER_SECOND / SAMPLE_RATE_HZ
+            }.getOrNull()
+        }
+        return built
     }
 
     /** Safe to call when nothing is playing, so the caller never has to track state of its own. */
     fun stop(context: Context) {
+        if (track != null) signalClock.detachAudio()
         track?.let { active ->
             runCatching {
                 active.stop()
@@ -71,18 +122,36 @@ class SosSoundGenerator @Inject constructor() {
             .setSampleRate(SAMPLE_RATE_HZ)
             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
             .build()
-        return AudioTrack.Builder()
+        val built = AudioTrack.Builder()
             .setAudioAttributes(attributes)
             .setAudioFormat(format)
             .setTransferMode(AudioTrack.MODE_STATIC)
             .setBufferSizeInBytes(samples.size * Short.SIZE_BYTES)
             .build()
-            .apply {
-                write(samples, 0, samples.size)
-                setVolume(AudioTrack.getMaxVolume())
-                // -1 loops until stop(); the cadence then survives a starved process.
-                setLoopPoints(0, samples.size, INFINITE_LOOP)
-            }
+        // The native track exists from build() on; a configuration failure must release it here, because
+        // the caller never receives it and so cannot.
+        try {
+            configureLoop(built, samples)
+        } catch (e: IllegalStateException) {
+            built.release()
+            throw e
+        }
+        return built
+    }
+
+    /**
+     * S5141: every step is checked, as the watch copy already did - an unchecked write or loop point
+     * left a silent track counted as a playing siren, which is exactly the failure the screen must name.
+     */
+    private fun configureLoop(built: AudioTrack, samples: ShortArray) {
+        // A STATIC track reads STATE_NO_STATIC_DATA until its buffer is written; only UNINITIALIZED is fatal.
+        check(built.state != AudioTrack.STATE_UNINITIALIZED) { "alarm track not initialized" }
+        val written = built.write(samples, 0, samples.size)
+        check(written == samples.size) { "alarm track took $written of ${samples.size} samples" }
+        built.setVolume(AudioTrack.getMaxVolume())
+        // -1 loops until stop(); the cadence then survives a starved process.
+        val looped = built.setLoopPoints(0, samples.size, INFINITE_LOOP)
+        check(looped == AudioTrack.SUCCESS) { "alarm track refused the loop points: $looped" }
     }
 
     /**
@@ -173,5 +242,7 @@ class SosSoundGenerator @Inject constructor() {
         const val SAMPLE_RATE_HZ = 22_050
 
         const val INFINITE_LOOP = -1
+
+        const val MILLIS_PER_SECOND = 1_000L
     }
 }

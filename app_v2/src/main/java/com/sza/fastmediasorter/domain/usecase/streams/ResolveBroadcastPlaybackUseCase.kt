@@ -50,6 +50,9 @@ class ResolveBroadcastPlaybackUseCase @Inject constructor(
 
         /** S4247: the link of a waiting row passed its `until` before the broadcast started. */
         data object Expired : Playback
+
+        /** S5073: the relay of a waiting row answered `410`: the broadcast ended before the first play. */
+        data object Ended : Playback
     }
 
     /**
@@ -67,8 +70,8 @@ class ResolveBroadcastPlaybackUseCase @Inject constructor(
         val playback = withContext(ioDispatcher) {
             when {
                 waitUntil == null -> resolve(url, endpoints, pair)
-                waitUntil <= now || !onAir(endpoints, url) -> Playback.Unreachable
-                else -> resolve(url, endpoints, pair)
+                waitUntil <= now -> Playback.Unreachable
+                else -> resolveWaiting(url, endpoints, pair)
             }
         }
         return if (streamId == null || waitUntil == null) playback else settle(streamId, waitUntil, now, playback)
@@ -85,22 +88,29 @@ class ResolveBroadcastPlaybackUseCase @Inject constructor(
 
     // S4247: the relay of a broadcast that has not started still passes the TLS probe, so its start is asked of
     // the relay's own answer first. A list with no relay has nothing to ask and walks as before.
-    private fun onAir(endpoints: String, url: String): Boolean =
-        BroadcastExchangeEndpoints.playOrder(endpoints, url)
+    // S5073: a relay `410` is a deliberate end (LIVE-BROADCAST item T), not "not started"; every other status that
+    // is not on air, `404` and `503` included, keeps the row waiting.
+    private fun resolveWaiting(url: String, endpoints: String, pair: BroadcastCredentialPair?): Playback {
+        val relay = BroadcastExchangeEndpoints.playOrder(endpoints, url)
             .filterIsInstance<BroadcastExchangeEndpoint.Relay>()
-            .firstOrNull()
-            ?.let { probe.relayStatus(it) in WatchBroadcastStartUseCase.ON_AIR_STATUSES } ?: true
+            .firstOrNull() ?: return resolve(url, endpoints, pair)
+        val status = probe.relayStatus(relay)
+        return when {
+            status == RELAY_GONE -> Playback.Ended
+            status in WatchBroadcastStartUseCase.ON_AIR_STATUSES -> resolve(url, endpoints, pair)
+            else -> Playback.Unreachable
+        }
+    }
 
-    /** S4247, LIVE-BROADCAST item S: a waiting row ends its wait when it plays or its link expires. */
+    /** S4247, LIVE-BROADCAST items S and T: a waiting row ends its wait when it plays, ends or its link expires. */
     private suspend fun settle(streamId: String, waitUntil: Long, now: Long, playback: Playback): Playback = when {
-        playback is Playback.Playable -> playback.also { pendingStore.clear(streamId) }
+        playback is Playback.Playable || playback == Playback.Ended -> playback.also { pendingStore.clear(streamId) }
         waitUntil <= now -> Playback.Expired.also { pendingStore.clear(streamId) }
         playback == Playback.Unreachable -> Playback.NotStarted(waitUntil)
         else -> playback
     }
 
     private fun resolve(url: String, endpoints: String, pair: BroadcastCredentialPair?): Playback {
-        Timber.d("S4675: resolving a saved broadcast through its opened endpoints")
         var refusedBy: String? = null
         for (endpoint in BroadcastExchangeEndpoints.playOrder(endpoints, url)) {
             // The relay checks the pair on its own address, whichever proxy the player reaches it through.
@@ -113,7 +123,7 @@ class ResolveBroadcastPlaybackUseCase @Inject constructor(
                 is Playback.Playable -> return outcome.also { BroadcastPlaybackPairs.bind(it.url, pair) }
                 is Playback.TrustRefused -> refusedBy = refusedBy ?: outcome.server
                 // A single endpoint is never "not started" or "expired": those are the row's, decided by settle().
-                Playback.Unreachable, is Playback.NotStarted, Playback.Expired -> Unit
+                Playback.Unreachable, is Playback.NotStarted, Playback.Expired, Playback.Ended -> Unit
             }
         }
         return refusedBy?.let(Playback::TrustRefused) ?: Playback.Unreachable

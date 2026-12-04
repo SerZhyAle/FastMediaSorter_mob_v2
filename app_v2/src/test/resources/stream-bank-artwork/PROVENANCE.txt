@@ -1,0 +1,22 @@
+# Conformance vectors for STREAM-BANK rules 8, 9, and 12 (doc 04, doc 09, doc 12 item L).
+# Generated deterministically from StreamPublisher.Artwork.ps1; never edit by hand.
+contract: STREAM-BANK
+version: 2.14
+generator: pwsh -NoProfile -File scripts/streams/export-artwork-vectors.ps1
+sha256 catalog-sheet-over-cap.zip 0e3ada29214f74db5e43d6fcb123b4fa5a47775f210563c6580c8c132e71fae0
+sha256 channel-preview-coords-valid.json eb11e3d6ebbaac5605f4705e908e428838546d49e0981e99c7318f88a7b9a062
+sha256 channel-preview-sheet-valid.webp 40141f4860017f874a12090a0969a8aba4f7a60d447a7226ec87fc744e0b327b
+sha256 channel-preview-tiles-valid.zip b306d0431c96447a3bc4b8c51bc19c2662b593640cd6dde4163a6f314ed2af90
+sha256 coords-stale-index.json b2ed07ce2e51af0b701cb2dbad21b0f7b65d6d320cbbc9b9c9e8a5dbb154d82e
+sha256 manifest-higher-schema.json a3e9c2971133b9bfa95d18eb39174e5f6022b818be39f5a5fd810442dcfe5828
+sha256 manifest-over-cap.json aa19e957df39397a5d34b1e5ca86a0ee9530c669906947538f5c9bce6b698aa7
+sha256 manifest-unknown-set.json 8fe26b131cf7a4daa21da6acff25a1cc51f5569672e737ab06ce203e6e50c6cc
+sha256 manifest-unparseable.json 323f362962a79e9e389ea0c1d47d8cafb150e8ed9bc3f66979e32ca85618b054
+sha256 manifest-valid.json 44316d49d0962f19c1c13df24d5bd4d34f9cd1711bc103e55622833f56f4b90b
+sha256 sheet-over-cap-logo.webp.zip e6c8662564da9666fa18cf73aa42484e6c084e34c1aaf4f560a284f3e3713dab
+sha256 stream-logo-coords-valid.json 9dc50d5e233a895c8475f6aa542be33fd95236d6d3122078c484ccbadf020376
+sha256 stream-logo-sheet-valid.webp 582b12ca6fdfd1a4a8fe49e6ffa9eff2e8dd91154fde2df101c435c8fd414dd1
+sha256 stream-logo-tiles-valid.zip bd1a04a47f7c71b331f6487deada1ac3a1d5c1676e041a0f37fccd25de8df96a
+sha256 tile-pack-non-decimal-entry.zip 9fa9fef7fe879d4921d9f17fbe809119e5435accbb9ae1a204dc70d45571c7c3
+sha256 tile-pack-truncated.zip 3e6410a46d983f77f050c6153d3d5a92e51f17c8433660debed2b1188746b282
+sha256 vectors.json d926c013723d36bf33933b29f668adbec6d4e2b5e7dec050fc4e59b6d24c4789

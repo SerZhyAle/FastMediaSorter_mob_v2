@@ -67,7 +67,9 @@ class StoreBoundaryTest {
                 WearFaceSlotOption.System(WearFaceSystemItem.BATTERY),
                 WearFaceSlotOption.System(WearFaceSystemItem.DATE),
                 WearFaceSlotOption.System(WearFaceSystemItem.NEXT_ALARM),
-                WearFaceSlotOption.Destination(WearDestinationId.APPS)
+                WearFaceSlotOption.Destination(WearDestinationId.APPS),
+                WearFaceSlotOption.None,
+                WearFaceSlotOption.System(WearFaceSystemItem.SCREEN_OFF)
             ),
             defaults
         )

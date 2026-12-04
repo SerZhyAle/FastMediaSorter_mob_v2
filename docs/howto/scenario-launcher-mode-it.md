@@ -3,11 +3,13 @@ layout: doc
 title: "Usa l'app come schermata Home - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-launcher-mode-it.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="it" dir="ltr" markdown="1">
 
-# 🖥️ Usa l'app come schermata Home
+<a id="️-usa-lapp-come-schermata-home"></a>
+
+# Usa l'app come schermata Home
 
 > **Livello:** Principiante &bull; **Edizione:** Standard / noLegal
 

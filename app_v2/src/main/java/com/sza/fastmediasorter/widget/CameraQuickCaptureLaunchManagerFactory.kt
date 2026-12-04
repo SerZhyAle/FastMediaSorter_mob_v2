@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.widget
 
 import android.app.Activity
 import android.content.Intent
+import com.sza.fastmediasorter.core.save.SaveFallbackNotifier
 import com.sza.fastmediasorter.data.capture.CameraCaptureSaver
 import com.sza.fastmediasorter.data.transfer.UnifiedFileOperationHandler
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -18,6 +19,7 @@ import javax.inject.Inject
 class CameraQuickCaptureLaunchManagerFactory @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val cameraCaptureSaver: CameraCaptureSaver,
+    private val saveFallbackNotifier: SaveFallbackNotifier,
     private val fileOperationHandler: UnifiedFileOperationHandler,
 ) {
 
@@ -34,6 +36,7 @@ class CameraQuickCaptureLaunchManagerFactory @Inject constructor(
         appWidgetId = appWidgetId,
         settingsRepository = settingsRepository,
         cameraCaptureSaver = cameraCaptureSaver,
+        saveFallbackNotifier = saveFallbackNotifier,
         fileOperationHandler = fileOperationHandler,
         coroutineScope = coroutineScope,
         requestPermission = requestPermission,

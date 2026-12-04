@@ -4,14 +4,21 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.content.res.Resources
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import android.text.TextPaint
+import android.view.KeyEvent
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
 import com.sza.fastmediasorter.core.di.IoDispatcher
@@ -26,6 +33,8 @@ import com.sza.fastmediasorter.ui.systeminfo.adapter.SystemInfoAdapter
 import com.sza.fastmediasorter.ui.systeminfo.model.SystemInfoListItem
 import com.sza.fastmediasorter.util.queryIntentActivitiesCompat
 import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
+import com.sza.fastmediasorter.utils.dimenIgnoringFontScale
+import com.sza.fastmediasorter.utils.keepHintOnOneLine
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
@@ -36,6 +45,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
+import kotlin.math.ceil
 
 /** Keeps report gathering, rendering and export behaviour out of the screen host. */
 class SystemInfoWindowManager @Inject constructor(
@@ -43,11 +53,21 @@ class SystemInfoWindowManager @Inject constructor(
     @ApplicationContext private val appContext: Context,
     groupStateRepository: SystemInfoGroupStateRepository,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val viewportStore: SystemInfoViewportStore,
 ) {
     private var currentReport: SystemInfoReport? = null
     private var systemInfoAdapter: SystemInfoAdapter? = null
     private val expansionState = SystemInfoExpansionState(groupStateRepository)
     private var currentQuery: String = ""
+
+    /** Groups the user closed during the current search; a new search text or Expand/Collapse all forgets them. */
+    private val searchCollapsed = mutableSetOf<String>()
+    private var searchedText: String = ""
+
+    /** The saved viewport is applied once per screen instance, after the first non-search list is on screen. */
+    private var viewportPending = true
+    private var gridLayoutManager: GridLayoutManager? = null
+    private var recyclerView: RecyclerView? = null
 
     suspend fun gather(context: Context): SystemInfoReport = systemInfoDialogManager.gather(context)
 
@@ -55,34 +75,38 @@ class SystemInfoWindowManager @Inject constructor(
         binding.root.applySystemBarInsetPadding()
         binding.systemInfoToolbar.setUpNavigation(activity)
         binding.systemInfoToolbar.setOnMenuItemClickListener { item -> onAction(activity, binding, item.itemId) }
+        // A standalone toolbar's menu starts in numeric shortcut mode, which hides the Ctrl+S hint.
+        binding.systemInfoToolbar.menu.setQwertyMode(true)
+
+        // S5045: at a large font scale the title wraps and the search hint shrinks, so neither is cut.
+        val fitFloorPx = activity.resources.dimenIgnoringFontScale(R.dimen.text_size_small)
+        binding.systemInfoToolbar.wrapTitle(maxLines = 2)
+        binding.systemInfoSearchView.findViewById<TextView>(androidx.appcompat.R.id.search_src_text)
+            ?.keepHintOnOneLine(fitFloorPx)
 
         systemInfoAdapter = SystemInfoAdapter(
-            onToggleSection = { stateKey ->
-                expansionState.toggle(stateKey)
-                updateExpandCollapseIcon(binding)
-                filterAndSubmit(currentQuery)
-            },
+            onToggleSection = { stateKey -> onToggleSection(binding, stateKey) },
             onCopySection = { stateKey -> onCopySection(stateKey) },
             onCopyField = { label, value -> onCopyField(label, value) },
         )
 
-        val isLandscape = activity.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        val spanCount = if (isLandscape) SPAN_COUNT_LANDSCAPE else SPAN_COUNT_PORTRAIT
-        val gridLayoutManager = GridLayoutManager(activity, spanCount).apply {
-            spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-                override fun getSpanSize(position: Int): Int {
-                    val item = systemInfoAdapter?.currentList?.getOrNull(position) ?: return spanCount
-                    return when (item) {
-                        is SystemInfoListItem.SectionHeader -> if (item.isExpanded) spanCount else 1
-                        is SystemInfoListItem.Field -> spanCount
-                        is SystemInfoListItem.EmptyState -> spanCount
-                    }
+        // Titles are unknown until the report is rendered; render() lowers the count once they are measured.
+        val grid = GridLayoutManager(activity, resolveSpanCount(activity.resources, longestWordPx = 0))
+        grid.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            override fun getSpanSize(position: Int): Int {
+                val fullWidth = grid.spanCount
+                val item = systemInfoAdapter?.currentList?.getOrNull(position) ?: return fullWidth
+                return when (item) {
+                    is SystemInfoListItem.SectionHeader -> if (item.isExpanded) fullWidth else 1
+                    is SystemInfoListItem.Field -> fullWidth
+                    is SystemInfoListItem.EmptyState -> fullWidth
                 }
             }
         }
+        gridLayoutManager = grid
 
-        binding.systemInfoRecyclerView.apply {
-            layoutManager = gridLayoutManager
+        recyclerView = binding.systemInfoRecyclerView.apply {
+            layoutManager = grid
             adapter = systemInfoAdapter
         }
 
@@ -101,12 +125,33 @@ class SystemInfoWindowManager @Inject constructor(
         })
     }
 
+    /** Hardware-keyboard routes to the search field and to the same Save command the menu entry runs. */
+    fun handleShortcut(activity: AppCompatActivity, binding: ActivitySystemInfoBinding, event: KeyEvent): Boolean {
+        if (!event.hasModifiers(KeyEvent.META_CTRL_ON)) return false
+        return when (event.keyCode) {
+            KeyEvent.KEYCODE_F -> {
+                binding.systemInfoSearchView.requestFocus()
+                true
+            }
+            KeyEvent.KEYCODE_S -> {
+                // A held key auto-repeats, and every repeat would write one more file to Downloads.
+                if (event.repeatCount == 0) onAction(activity, binding, R.id.action_system_info_save)
+                true
+            }
+            else -> false
+        }
+    }
+
     private fun onAction(activity: AppCompatActivity, binding: ActivitySystemInfoBinding, itemId: Int): Boolean {
         val report = currentReport
         when (itemId) {
             R.id.action_system_info_copy -> report?.let(::copyReport)
+            R.id.action_system_info_copy_full ->
+                report?.takeIf { it.hasSensitive }?.let {
+                    systemInfoDialogManager.confirmAndCopyFullReport(activity, it.fullText)
+                }
             R.id.action_system_info_save -> report?.let { activity.lifecycleScope.launch { saveReport(it) } }
-            R.id.action_system_info_share -> report?.let { share(activity, it.fullText) }
+            R.id.action_system_info_share -> report?.let { share(activity, it.maskedText) }
             R.id.action_system_info_expand_collapse -> toggleExpandCollapseAll(binding)
             // S4328: the "?" of the screen's own toolbar menu; the map decides through the host's id.
             R.id.action_help -> HelpOpenManager.open(activity, activity::class.java.simpleName, null)
@@ -117,6 +162,8 @@ class SystemInfoWindowManager @Inject constructor(
 
     fun render(binding: ActivitySystemInfoBinding, report: SystemInfoReport) {
         currentReport = report
+        applySpanCount(binding.root.resources, report)
+        binding.systemInfoToolbar.menu.findItem(R.id.action_system_info_copy_full)?.isVisible = report.hasSensitive
         updateExpandCollapseIcon(binding)
         filterAndSubmit(currentQuery)
     }
@@ -124,8 +171,64 @@ class SystemInfoWindowManager @Inject constructor(
     private fun toggleExpandCollapseAll(binding: ActivitySystemInfoBinding) {
         val sections = nonEmptySections() ?: return
         expansionState.setAll(sections, expanded = !expansionState.allExpanded(sections))
+        searchCollapsed.clear()
         updateExpandCollapseIcon(binding)
         filterAndSubmit(currentQuery)
+    }
+
+    /**
+     * While a search shows, every group holding matches is open, so a header activation only closes or reopens
+     * that group for this search and leaves the remembered state alone. Either way the activated header keeps its
+     * place on screen.
+     */
+    private fun onToggleSection(binding: ActivitySystemInfoBinding, stateKey: String) {
+        val anchorTop = headerTop(stateKey)
+        if (currentQuery.isSearching()) {
+            if (!searchCollapsed.add(stateKey)) searchCollapsed.remove(stateKey)
+        } else {
+            expansionState.toggle(stateKey)
+        }
+        updateExpandCollapseIcon(binding)
+        filterAndSubmit(currentQuery) { restoreHeaderAnchor(stateKey, anchorTop) }
+    }
+
+    private fun String.isSearching(): Boolean = trim().isNotEmpty()
+
+    /**
+     * Remembers the first visible item and its offset. A search is only a view of the report, so its scroll
+     * position is not remembered, and nothing is saved before a list is shown.
+     */
+    fun saveViewport() {
+        if (currentQuery.isSearching()) return
+        currentViewportAnchor()?.let(viewportStore::save)
+    }
+
+    private fun currentViewportAnchor(): SystemInfoViewportAnchor? {
+        val list = recyclerView
+        val manager = gridLayoutManager
+        val position = manager?.findFirstVisibleItemPosition() ?: RecyclerView.NO_POSITION
+        val key = systemInfoAdapter?.currentList?.getOrNull(position)?.anchorKey()
+        val view = manager?.findViewByPosition(position)
+        return if (list != null && key != null && view != null) {
+            SystemInfoViewportAnchor(key, manager.getDecoratedTop(view) - list.paddingTop)
+        } else {
+            null
+        }
+    }
+
+    /**
+     * The layout manager clamps the offset at a scroll boundary instead of retrying, so a restore never
+     * oscillates; an anchor the list no longer holds restores nothing. A screen that opens onto a restored search
+     * spends its one restore there, so clearing the search later does not jump the list.
+     */
+    private fun restoreSavedViewportOnce(items: List<SystemInfoListItem>, isSearch: Boolean) {
+        val pending = viewportPending
+        viewportPending = false
+        if (!pending || isSearch) return
+        val position = viewportStore.load()?.let { anchor -> items.indexOfAnchor(anchor.key) to anchor.offsetPx }
+        if (position != null && position.first >= 0) {
+            gridLayoutManager?.scrollToPositionWithOffset(position.first, position.second)
+        }
     }
 
     private fun nonEmptySections(): List<SystemInfoSection>? =
@@ -143,11 +246,15 @@ class SystemInfoWindowManager @Inject constructor(
         }
     }
 
-    private fun filterAndSubmit(query: String) {
+    private fun filterAndSubmit(query: String, onCommitted: (() -> Unit)? = null) {
         val report = currentReport ?: return
         val items = mutableListOf<SystemInfoListItem>()
         val trimmedQuery = query.trim()
         val isSearch = trimmedQuery.isNotEmpty()
+        if (trimmedQuery != searchedText) {
+            searchedText = trimmedQuery
+            searchCollapsed.clear()
+        }
 
         report.sections.filter { it.fields.isNotEmpty() }.forEach { section ->
             val matchingFields = if (isSearch) {
@@ -163,7 +270,11 @@ class SystemInfoWindowManager @Inject constructor(
             if (matchingFields.isNotEmpty()) {
                 // A search expands every matching group for the view only; it must not overwrite what the
                 // user left remembered.
-                val isExpanded = isSearch || expansionState.isExpanded(section.stateKey)
+                val isExpanded = if (isSearch) {
+                    section.stateKey !in searchCollapsed
+                } else {
+                    expansionState.isExpanded(section.stateKey)
+                }
                 items.add(
                     SystemInfoListItem.SectionHeader(
                         title = section.title,
@@ -196,7 +307,32 @@ class SystemInfoWindowManager @Inject constructor(
             )
         }
 
-        systemInfoAdapter?.submitList(items)
+        systemInfoAdapter?.submitList(items) {
+            if (onCommitted != null) onCommitted() else restoreSavedViewportOnce(items, isSearch)
+        }
+    }
+
+    private fun headerPosition(stateKey: String): Int =
+        systemInfoAdapter?.currentList
+            ?.indexOfFirst { it is SystemInfoListItem.SectionHeader && it.stateKey == stateKey }
+            ?: -1
+
+    /** The decorated top is the coordinate [GridLayoutManager.scrollToPositionWithOffset] measures from. */
+    private fun headerTop(stateKey: String): Int? {
+        val position = headerPosition(stateKey).takeIf { it >= 0 } ?: return null
+        val view = recyclerView?.findViewHolderForAdapterPosition(position)?.itemView
+        return view?.let { gridLayoutManager?.getDecoratedTop(it) }
+    }
+
+    /**
+     * An expanded group takes a full grid line, so a tile in the last column or near the bottom edge would
+     * jump below the viewport; re-pinning the header at its old offset keeps it and its fields in sight.
+     * The layout manager clamps the offset when the list is too short to honour it.
+     */
+    private fun restoreHeaderAnchor(stateKey: String, top: Int?) {
+        val position = headerPosition(stateKey)
+        if (top == null || position < 0) return
+        gridLayoutManager?.scrollToPositionWithOffset(position, top)
     }
 
     private fun onCopySection(stateKey: String) {
@@ -213,7 +349,8 @@ class SystemInfoWindowManager @Inject constructor(
         Toast.makeText(appContext, textToCopy, Toast.LENGTH_SHORT).show()
     }
 
-    private fun copyReport(report: SystemInfoReport) = appContext.copyTextToClipboard("System info", report.fullText)
+    private fun copyReport(report: SystemInfoReport) =
+        appContext.copyTextToClipboard("System info", report.maskedText)
 
     private fun share(activity: AppCompatActivity, text: String) {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -236,7 +373,7 @@ class SystemInfoWindowManager @Inject constructor(
     private suspend fun saveReport(report: SystemInfoReport) {
         val name = "fms_system_info_${SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())}.txt"
         try {
-            withContext(ioDispatcher) { writeReport(name, report.fullText) }
+            withContext(ioDispatcher) { writeReport(name, report.maskedText) }
             val message = appContext.getString(R.string.s0116_toast_saved_to_downloads, name)
             Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show()
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
@@ -264,8 +401,53 @@ class SystemInfoWindowManager @Inject constructor(
         }
     }
 
+    private fun applySpanCount(resources: Resources, report: SystemInfoReport) {
+        val grid = gridLayoutManager ?: return
+        val spanCount = resolveSpanCount(resources, longestCaptionWordPx(resources, report))
+        if (grid.spanCount != spanCount) grid.spanCount = spanCount
+    }
+
+    /**
+     * The caption column cannot be a fixed width: the system text scale is non-linear above the default, so
+     * a dimension in sp stops tracking the 14 sp caption and words broke mid-word at the largest scale. The
+     * longest word of the real titles, measured at the caption's own size and weight, is the column's floor.
+     */
+    private fun longestCaptionWordPx(resources: Resources, report: SystemInfoReport): Int {
+        val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            textSize = resources.getDimension(R.dimen.system_info_group_title_text_size)
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        val longest = report.sections
+            .filter { it.fields.isNotEmpty() }
+            .flatMap { it.title.split(WHITESPACE) }
+            .maxOfOrNull { paint.measureText(it) } ?: 0f
+        return ceil(longest).toInt()
+    }
+
+    /**
+     * Orientation sets the ceiling; the window width and the measured caption can only lower it, so a tile
+     * always fits its longest caption word, the chevron, the icon and the 48 dp copy target.
+     */
+    private fun resolveSpanCount(resources: Resources, longestWordPx: Int): Int {
+        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val maxColumns = if (isLandscape) SPAN_COUNT_LANDSCAPE else SPAN_COUNT_PORTRAIT
+        val leadingSlot = resources.getDimensionPixelSize(R.dimen.settings_help_icon_size) +
+            resources.getDimensionPixelSize(R.dimen.system_info_group_leading_spacing)
+        val fixedParts = 2 * resources.getDimensionPixelSize(R.dimen.margin_tiny) +
+            2 * resources.getDimensionPixelSize(R.dimen.system_info_group_padding_horizontal) +
+            2 * leadingSlot +
+            resources.getDimensionPixelSize(R.dimen.touch_target_min_height)
+        val captionWidth = maxOf(
+            resources.getDimensionPixelSize(R.dimen.system_info_group_caption_min_width),
+            longestWordPx,
+        )
+        val windowWidth = resources.configuration.screenWidthDp * resources.displayMetrics.density
+        return (windowWidth / (fixedParts + captionWidth)).toInt().coerceIn(1, maxColumns)
+    }
+
     private companion object {
         const val SPAN_COUNT_PORTRAIT = 2
         const val SPAN_COUNT_LANDSCAPE = 4
+        val WHITESPACE = Regex("\\s+")
     }
 }

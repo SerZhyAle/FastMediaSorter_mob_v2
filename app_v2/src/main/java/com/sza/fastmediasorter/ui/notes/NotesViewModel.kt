@@ -15,8 +15,9 @@ import com.sza.fastmediasorter.domain.usecase.notes.DeleteNoteUseCase
 import com.sza.fastmediasorter.domain.usecase.notes.EnsureNotesResourceUseCase
 import com.sza.fastmediasorter.domain.usecase.notes.ListNotesUseCase
 import com.sza.fastmediasorter.domain.usecase.notes.SyncNotesThroughExchangeUseCase
+import com.sza.fastmediasorter.util.CaptureFileNamer
+import com.sza.fastmediasorter.util.CaptureFileNamer.CaptureKind
 import com.sza.fastmediasorter.util.NotesFolderPolicy
-import com.sza.fastmediasorter.util.TextNoteFileNameProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -145,9 +146,6 @@ class NotesViewModel @Inject constructor(
     }
 
     fun toggleSelection(note: NoteSummary) {
-        if (_state.value.selected.isEmpty()) {
-            Timber.d("S4865: selection mode entered")
-        }
         _state.update { state ->
             val next = if (note.path in state.selected) state.selected - note.path else state.selected + note.path
             state.copy(selected = next)
@@ -165,7 +163,6 @@ class NotesViewModel @Inject constructor(
     fun deleteSelected() {
         val paths = _state.value.selected.toList()
         if (paths.isEmpty()) return
-        Timber.d("S4865: delete of ${paths.size} selected notes confirmed")
         viewModelScope.launch {
             val failed = deleteNote.deleteAll(paths)
             _state.update { it.copy(selected = emptySet()) }
@@ -223,7 +220,7 @@ class NotesViewModel @Inject constructor(
                 createTextNote(
                     resource,
                     NotesFolderPolicy.notesDirectory().absolutePath,
-                    TextNoteFileNameProvider.defaultName(),
+                    CaptureFileNamer.shared.allocate(CaptureKind.TEXT, NotesFolderPolicy.NOTE_EXTENSION),
                 )
             }
             result

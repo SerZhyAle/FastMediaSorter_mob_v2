@@ -23,7 +23,7 @@ class DefaultDimStatusContentProvider @Inject constructor(
             val battery = getBatteryStatusUseCase.read()
             val percent = when (val p = battery.percent) {
                 is MetricValue.Known -> p.value
-                else -> DEFAULT_BATTERY_PERCENT
+                MetricValue.Unknown -> null
             }
             emit(
                 DimStatusSnapshot(
@@ -37,7 +37,6 @@ class DefaultDimStatusContentProvider @Inject constructor(
     }
 
     companion object {
-        private const val DEFAULT_BATTERY_PERCENT = 100
         private const val POLL_INTERVAL_MS = 15_000L
     }
 }

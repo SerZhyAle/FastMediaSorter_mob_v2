@@ -127,6 +127,9 @@ class StreamOffloadUseCase @Inject constructor(
         return (fileBytes * 11L / 10L) <= usable
     }
 
+    /** Free bytes where the copy would land, for the offer sheet. */
+    fun freeStorageBytes(): Long = externalStreamingRoot().usableSpace
+
     /**
      * File-system path for the downloaded copy. Shape:
      * `<externalFilesDir>/streaming_cache/<resourceHash>/<filename>`.

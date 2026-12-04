@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
 import android.graphics.Bitmap
+import com.sza.fastmediasorter.domain.ocr.OcrTextBlock
 
 /**
  * OCR/recognition surface split out of [TranslationManager] (S0386 Phase 01).
@@ -16,11 +17,17 @@ import android.graphics.Bitmap
  */
 interface TextRecognitionFacade {
 
+    /** True when the last recognition returned nothing and already told the user why; callers skip "no text found". */
+    val lastFailureExplained: Boolean get() = false
+
     suspend fun extractTextOnly(bitmap: Bitmap, sourceLang: String = "en"): String?
 
     suspend fun recognizeText(bitmap: Bitmap, sourceLangCode: String = "auto"): String?
 
     suspend fun recognizeTextBlocksForSelection(bitmap: Bitmap): List<TranslationManager.TranslatedTextBlock>?
+
+    /** Recognised lines with their word boxes; null when recognition could not run, after telling the user why. */
+    suspend fun recognizeTextLines(bitmap: Bitmap, sourceLangCode: String): List<OcrTextBlock>?
 
     fun release()
 }

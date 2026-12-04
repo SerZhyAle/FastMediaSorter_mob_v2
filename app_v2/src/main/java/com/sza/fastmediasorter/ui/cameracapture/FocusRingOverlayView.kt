@@ -6,10 +6,14 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.os.Build
+import android.provider.Settings
 import android.util.AttributeSet
 import android.view.View
 import androidx.core.content.ContextCompat
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.util.AnimationIntent
+import com.sza.fastmediasorter.core.util.AnimationPolicy
 
 /**
  * Lightweight tap-to-focus confirmation affordance: draws a short-lived focus ring at the tapped
@@ -31,7 +35,8 @@ class FocusRingOverlayView @JvmOverloads constructor(
     private var centerX = 0f
     private var centerY = 0f
     private var ringRadius = 0f
-    private var fadeAnimator: ValueAnimator? = null
+    private var fadeAnimator: Animator? = null
+    private val startFadeRunnable = Runnable { beginFadeOut() }
 
     init {
         // Decorative overlay: stay out of the touch path so the preview still receives tap events.
@@ -39,15 +44,29 @@ class FocusRingOverlayView @JvmOverloads constructor(
         isFocusable = false
     }
 
-    /** Shows the focus ring at the given coordinates and starts the auto-fade animation. */
+    /** Shows the focus ring at the given coordinates and schedules the auto-fade after the hold delay. */
     fun showAt(x: Float, y: Float) {
         centerX = x
         centerY = y
         ringRadius = resources.displayMetrics.density * RING_RADIUS_DP
+        removeCallbacks(startFadeRunnable)
         fadeAnimator?.cancel()
+        fadeAnimator = null
+        ringPaint.alpha = MAX_ALPHA
+        invalidate()
+        // Hold timing via postDelayed instead of the animator's start delay so the ring still shows
+        // for HOLD_DURATION_MS when system animations are disabled (animator_duration_scale == 0).
+        postDelayed(startFadeRunnable, HOLD_DURATION_MS)
+    }
+
+    private fun beginFadeOut() {
+        if (animatorsDisabled() || !AnimationPolicy.mayAnimate(AnimationIntent.FUNCTIONAL)) {
+            ringPaint.alpha = 0
+            invalidate()
+            return
+        }
         fadeAnimator = ValueAnimator.ofInt(MAX_ALPHA, 0).apply {
             duration = FADE_DURATION_MS
-            startDelay = HOLD_DURATION_MS
             addUpdateListener {
                 ringPaint.alpha = it.animatedValue as Int
                 invalidate()
@@ -59,10 +78,19 @@ class FocusRingOverlayView @JvmOverloads constructor(
                 }
             })
         }
-        ringPaint.alpha = MAX_ALPHA
-        invalidate()
         fadeAnimator?.start()
     }
+
+    private fun animatorsDisabled(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            !ValueAnimator.areAnimatorsEnabled()
+        } else {
+            Settings.Global.getFloat(
+                context.contentResolver,
+                Settings.Global.ANIMATOR_DURATION_SCALE,
+                ANIMATOR_SCALE_DEFAULT,
+            ) == 0f
+        }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -74,6 +102,7 @@ class FocusRingOverlayView @JvmOverloads constructor(
     }
 
     override fun onDetachedFromWindow() {
+        removeCallbacks(startFadeRunnable)
         fadeAnimator?.cancel()
         fadeAnimator = null
         super.onDetachedFromWindow()
@@ -86,5 +115,6 @@ class FocusRingOverlayView @JvmOverloads constructor(
         const val MAX_ALPHA = 255
         const val HOLD_DURATION_MS = 700L
         const val FADE_DURATION_MS = 350L
+        const val ANIMATOR_SCALE_DEFAULT = 1f
     }
 }

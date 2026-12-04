@@ -14,9 +14,13 @@
     landing in a further locale, written by scripts/site/generate-landing-pages.ps1 - plus
     `_layouts/doc.html` when it exists, the Jekyll template every docs/ reference page renders
     through (S4117); its RU / EN / UA links and its further-locale row are judged as template text.
+    Published portal pages using the documentation shell are also judged, including the order
+    and labels of their available RU / EN / UA links.
 
     Five finding kinds, per page (WIDTH also per stylesheet):
-      LANG   - the switcher has no `data-lang="ua"` link labelled UA, a language link is labelled UK,
+      LANG   - the switcher has no `data-lang="ua"` link labelled UA (on the docs/ layout, which is
+               not a landing, a picker entry keyed ua whose `lang-code` reads UA counts, PAGE-STYLE
+               4.2), a language link is labelled UK,
                the pre-kit `lang-switcher` markup is back, the pre-paint does not read `sza-lang` or
                does not map a stored `uk` to `ua`, no script writes `sza-lang`, or a link carries a
                `data-lang` other than ru / en / ua (sections 4.2 and 7: the key is origin-shared).
@@ -86,7 +90,8 @@ if ($Help) {
 }
 
 $handPages = @('index.html', 'index-ru.html', 'index-uk.html', 'nolegal.html', 'nolegal-ru.html', 'nolegal-uk.html')
-$product = 'FastMediaSorter website'
+$product = 'fms-a (website)'
+$productNames = @('fms-a (website)', 'FastMediaSorter website')
 
 function Stop-CannotVerify([string]$reason) {
     Write-Host "assert-page-style: COULD NOT VERIFY - $reason" -ForegroundColor Yellow
@@ -116,6 +121,19 @@ $pages = @($handPages) + $generatedPages
 $docLayout = '_layouts/doc.html'
 if (Test-Path -LiteralPath (Join-Path $Root $docLayout) -PathType Leaf) { $pages += $docLayout }
 
+$portalRoot = Join-Path $Root 'documentation'
+$portalPages = @{}
+if (Test-Path -LiteralPath $portalRoot -PathType Container) {
+    foreach ($file in (Get-ChildItem -LiteralPath $portalRoot -Filter '*.html' -File -Recurse)) {
+        $html = Get-Content -LiteralPath $file.FullName -Raw -Encoding utf8
+        if ($html -match 'id="langMenu"|<link\b[^>]*href="[^"]*\bassets/docs\.css"') {
+            $relative = [IO.Path]::GetRelativePath($Root, $file.FullName).Replace('\', '/')
+            $portalPages[$relative] = $html
+        }
+    }
+    $pages += @($portalPages.Keys | Sort-Object)
+}
+
 Write-Host "subject: root=$Root catalog=$CatalogRoot pages=$($pages.Count)"
 
 $failures = [System.Collections.Generic.List[string]]::new()
@@ -130,9 +148,41 @@ $kitLinked = $false
 foreach ($page in $pages) {
     $full = Join-Path $Root $page
     if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { Stop-CannotVerify "page not found: $page" }
-    $html = Get-Content -LiteralPath $full -Raw -Encoding utf8
+    $isPortal = $portalPages.ContainsKey($page)
+    $html = if ($isPortal) { $portalPages[$page] } else { Get-Content -LiteralPath $full -Raw -Encoding utf8 }
 
-    if ($html -notmatch 'data-lang="ua"[^>]*>\s*UA\s*<') {
+    # PAGE-STYLE 4.2 (1.6) and SITE-EXPERIENCE rule 10: a page that is not the landing may carry a picker,
+    # whose entry is the endonym plus the code, so there the family label is the entry's code.
+    $uaLabelled = $html -match 'data-lang="ua"[^>]*>\s*UA\s*<'
+    if (-not $uaLabelled -and $page -eq $docLayout) {
+        $uaLabelled = $html -match '<a\b[^>]*\bdata-lang="ua"[^>]*>(?:(?!</a>)[\s\S])*?<span class="lang-code">\s*UA\s*</span>'
+    }
+    if ($isPortal) {
+        $menu = [regex]::Match($html, '(?s)<div\b[^>]*\bid="langMenu"[^>]*>(.*?)</div>')
+        $links = [regex]::Matches($menu.Groups[1].Value, '(?s)<a\b[^>]*\bdata-lang="([^"]*)"[^>]*>(.*?)</a>')
+        $keys = @($links | ForEach-Object { $_.Groups[1].Value })
+        $stem = $page -replace '-(ru|uk)\.html$', '.html'
+        $expected = @(
+            if ($portalPages.ContainsKey(($stem -replace '\.html$', '-ru.html'))) { 'ru' }
+            if ($portalPages.ContainsKey($stem)) { 'en' }
+            if ($portalPages.ContainsKey(($stem -replace '\.html$', '-uk.html'))) { 'ua' }
+        )
+        if (($keys -join ',') -cne ($expected -join ',')) {
+            Add-Finding 'LANG' "${page}: picker keys [$($keys -join ', ')] must match available locales in RU / EN / UA order [$($expected -join ', ')]"
+        }
+        foreach ($link in $links) {
+            $label = $link.Groups[1].Value.ToUpperInvariant()
+            $labelPattern = '<span class="lang-code">\s*' + [regex]::Escape($label) + '\s*</span>'
+            if ($link.Groups[2].Value -cnotmatch $labelPattern) {
+                Add-Finding 'LANG' "${page}: picker key '$($link.Groups[1].Value)' must display $label"
+            }
+        }
+        $currentLabel = if ($page -match '-uk\.html$') { 'UA' } elseif ($page -match '-ru\.html$') { 'RU' } else { 'EN' }
+        if ($html -cnotmatch ('<button\b[^>]*\bid="langBtn"[^>]*>\s*' + $currentLabel + '\s*</button>')) {
+            Add-Finding 'LANG' "${page}: picker button must display $currentLabel"
+        }
+    }
+    elseif (-not $uaLabelled) {
         Add-Finding 'LANG' "${page}: no data-lang=`"ua`" link labelled UA"
     }
     if ($html -match 'data-lang="[^"]*"[^>]*>\s*UK\s*<') {
@@ -185,7 +235,8 @@ foreach ($page in $pages) {
     foreach ($m in [regex]::Matches($html, '<link\b[^>]*href="([^"]*sza-kit\.css)"')) {
         $kitLinked = $true
         $href = $m.Groups[1].Value
-        $kitPath = Join-Path $Root $href
+        $kitRoot = if ($isPortal) { Split-Path -Parent $full } else { $Root }
+        $kitPath = Join-Path $kitRoot $href
         if (-not (Test-Path -LiteralPath $kitPath -PathType Leaf)) {
             Add-Finding 'KIT' "${page}: links $href, which does not exist"
         }
@@ -204,7 +255,7 @@ if (-not $kitLinked) {
             if ($line -notmatch '^\|') { continue }
             $cells = @($line.Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
             if ($cells.Count -lt 5) { continue }
-            if ($cells[0] -notmatch '`PAGE-STYLE`' -or $cells[1] -ne $product) { continue }
+            if ($cells[0] -notmatch '`PAGE-STYLE`' -or ($productNames -notcontains $cells[1])) { continue }
             if ($cells[2] -notmatch 'sza-kit\.css' -or $cells[2].StartsWith('~~') -or $line -match '\*\*CLOSED') { continue }
             $open = $cells[-1]
             break

@@ -30,4 +30,14 @@ class GeneralSettingsLogHelperTailTest {
     fun `returns nothing for empty input`() {
         assertEquals(emptyList<String>(), readTailLines(BufferedReader(StringReader("")), 512))
     }
+
+    @Test
+    fun `judges the raw line and hands over the redacted one`() {
+        val dump = "open /data/user/0/com.example.app/files/a\nunrelated"
+        val kept = mutableListOf<String>()
+
+        forEachRedactedLine(BufferedReader(StringReader(dump)), keep = { "com.example.app" in it }) { kept.add(it) }
+
+        assertEquals(listOf("open <APP_DATA>/files/a"), kept)
+    }
 }

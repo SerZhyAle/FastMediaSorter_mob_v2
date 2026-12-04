@@ -25,6 +25,7 @@ class LauncherSectionActionsSheet : BaseAppBottomSheet() {
         RESORT,
         MOVE_UP,
         MOVE_DOWN,
+        REMOVE_HEADER,
         DELETE,
     }
 

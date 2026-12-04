@@ -3,7 +3,6 @@ package com.sza.fastmediasorter.domain.usecase
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.data.local.db.AppDatabase
 import com.sza.fastmediasorter.data.local.db.FavoritesDao
-import com.sza.fastmediasorter.domain.repository.AuthSessionRepository
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.RawSettingsRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
@@ -13,8 +12,8 @@ import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
 /**
- * S0406: single source of truth that gathers the full app state into a [BackupPayload],
- * including secrets (network passwords, saved site authorizations). Storage-agnostic - both
+ * S0406: single source of truth that gathers the app state into a [BackupPayload]. Since S5117 it
+ * carries no secret: no password, SSH key, site sign-in or source PIN. Storage-agnostic - both
  * the local-file and Google Drive paths build the payload through this use case so the two
  * backups share one structure.
  */
@@ -25,7 +24,6 @@ class BuildBackupPayloadUseCase @Inject constructor(
     private val favoritesDao: FavoritesDao,
     private val scheduledOperationRepository: ScheduledOperationRepository,
     private val credentialsRepository: NetworkCredentialsRepository,
-    private val authSessionRepository: AuthSessionRepository,
     // The launcher sections read three DAOs; one database handle keeps the constructor under detekt's limit.
     private val db: AppDatabase
 ) {
@@ -41,8 +39,6 @@ class BuildBackupPayloadUseCase @Inject constructor(
 
         val networkCredentials = credentialsRepository.getAllCredentials().first()
             .map { BackupMapper.toBackupNetworkCredential(it) }
-        val webAuthSessions = authSessionRepository.exportSessions()
-            .map { BackupMapper.toBackupWebAuthSession(it) }
         val launcherCells = db.launcherCellDao().getAllCellsSync()
             .map { BackupMapper.toBackupLauncherCell(it) }
         val launcherRecents = BackupMapper.toBackupLauncherRecents(
@@ -64,7 +60,6 @@ class BuildBackupPayloadUseCase @Inject constructor(
             scheduledOperations = scheduledOps
         ).copy(
             networkCredentials = networkCredentials,
-            webAuthSessions = webAuthSessions,
             launcherCells = launcherCells,
             rawSettings = rawSettings,
             launcherRecents = launcherRecents,

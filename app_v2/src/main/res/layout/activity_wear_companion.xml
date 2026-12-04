@@ -7,8 +7,8 @@
   The toolbar lives in this shell rather than inside the content: the content is a Compose island,
   and Rule 32 does not let one grow in `app_v2`. It stays free of a header of its own.
 
-  No landscape counterpart exists on purpose: the shell is a toolbar plus one scrolling container,
-  identical in both orientations, and the content is Compose and lays itself out per width.
+  No landscape counterpart exists on purpose: the shell is a toolbar, a notice strip and one scrolling
+  container, identical in both orientations, and the content is Compose and lays itself out per width.
 
   S3185: the settings sync action and its last-synced caption live in the toolbar, so the one control
   that sends edits to the watch stays reachable whichever group is collapsed. The toolbar grows past
@@ -74,10 +74,48 @@
         </com.sza.fastmediasorter.ui.common.widget.StandardToolbar>
     </com.google.android.material.appbar.AppBarLayout>
 
-    <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/wearCompanionContainer"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="?attr/colorSurface"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
+        android:orientation="vertical"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <!-- S5161: WearNotificationRecoveryManager shows this only while the app's notifications are off. -->
+        <LinearLayout
+            android:id="@+id/wearNotificationNotice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/colorSecondaryContainer"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/margin_medium"
+            android:paddingVertical="@dimen/margin_small"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:id="@+id/wearNotificationNoticeText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="?attr/textAppearanceBodyMedium"
+                android:textColor="?attr/colorOnSecondaryContainer"
+                tools:text="@string/perm_addendum_post_notifications_watch" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/wearNotificationNoticeAction"
+                style="@style/Widget.Material3.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:clickable="true"
+                android:focusable="true"
+                tools:text="@string/grant_permission" />
+        </LinearLayout>
+
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/wearCompanionContainer"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+    </LinearLayout>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -50,6 +50,15 @@ class StandaloneKeyboardManager(
 
     var viewerCommands: StandaloneViewerCommandManager? = null
 
+    /** Set by a host that shows still images; a supplier so the host can build the zoom surface lazily. */
+    var stillZoom: () -> StillImageZoomManager? = { null }
+
+    /** Set by a host with a draw editor: while it is open the keys that would leave its file are refused. */
+    var isDrawEditorOpen: () -> Boolean = { false }
+
+    /** Set by the same host to tell the user why a key did nothing. */
+    var onDrawRefused: () -> Unit = {}
+
     private val legacyCallback = object : PlayerKeyboardHandler.PlayerKeyboardCallback {
         override fun onDeleteFile() = onDelete()
         override fun onExitPlayer() = onExit()
@@ -105,8 +114,35 @@ class StandaloneKeyboardManager(
         override fun onUndoOperation() { /* delete-undo handled by the shared coordinator */ }
     }
 
+    // Still images only: the standalone video has no surface VideoZoom understands, a permanent
+    // MEDIA-VIEWER variant, so video zoom keys fall through unhandled.
+    private val zoomingCallback = object : PlayerKeyboardHandler.PlayerKeyboardCallback by legacyCallback {
+        override fun onZoom(action: ZoomAction): Boolean {
+            val zoom = stillZoomForCurrentType() ?: return false
+            return when (action) {
+                ZoomAction.IN -> zoom.zoomIn()
+                ZoomAction.OUT -> zoom.zoomOut()
+                ZoomAction.FIT -> zoom.fit()
+                ZoomAction.ACTUAL_SIZE -> zoom.actualSize()
+            }
+        }
+
+        override fun onZoomAt(factor: Float, x: Float, y: Float): Boolean =
+            stillZoomForCurrentType()?.zoomAt(factor, x, y) ?: false
+
+        private fun stillZoomForCurrentType(): StillImageZoomManager? =
+            when (getCurrentMediaType()) {
+                MediaType.IMAGE, MediaType.GIF -> stillZoom()
+                else -> null
+            }
+    }
+
     val handler: PlayerKeyboardHandler = PlayerKeyboardHandler(
-        callback = StandaloneViewerKeyboardCallback(legacyCallback) { viewerCommands },
+        callback = DrawEditorKeyboardGuard(
+            delegate = StandaloneViewerKeyboardCallback(zoomingCallback) { viewerCommands },
+            isDrawing = { isDrawEditorOpen() },
+            onRefused = { onDrawRefused() },
+        ),
         keyBindingManager = keyBindingManager,
     )
 }

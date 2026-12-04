@@ -129,6 +129,32 @@ class LauncherSectionMembershipTest {
     }
 
     @Test
+    fun `a press below a folded last section maps past its hidden rows when bottom is known`() {
+        val headers = listOf(0, 2)
+
+        // Section 2 owns hidden rows 3..6 (bottom exclusive = 7); drawn row 3 maps to stored row 7.
+        assertEquals(
+            7,
+            LauncherSectionMembership.storedRowFor(
+                renderRow = 3,
+                headerRows = headers,
+                collapsedHeaderRows = setOf(2),
+                lastSectionEndExclusive = 7,
+            ),
+        )
+        // Presses at or above the folded last header stay unaffected.
+        assertEquals(
+            2,
+            LauncherSectionMembership.storedRowFor(
+                renderRow = 2,
+                headerRows = headers,
+                collapsedHeaderRows = setOf(2),
+                lastSectionEndExclusive = 7,
+            ),
+        )
+    }
+
+    @Test
     fun `a press below every section on an empty desktop points at itself`() {
         assertEquals(7, LauncherSectionMembership.storedRowFor(7, emptyList(), emptySet()))
     }

@@ -2,7 +2,7 @@ package com.sza.fastmediasorter.wear.data.repository
 
 import android.content.Context
 import com.google.gson.Gson
-import com.google.gson.JsonSyntaxException
+import com.google.gson.JsonParseException
 import com.google.gson.reflect.TypeToken
 import com.sza.fastmediasorter.wear.data.exchange.WearBroadcastPassStore
 import com.sza.fastmediasorter.wear.domain.model.WearStreamChannel
@@ -11,7 +11,10 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -33,12 +36,10 @@ class WearStreamChannelRepositoryImpl @Inject constructor(
     private val dir: File get() = File(context.filesDir, "streams")
     private val channelsFile: File get() = File(dir, "channels.json")
 
-    private val _channelsFlow = MutableStateFlow<List<WearStreamChannel>>(emptyList())
-
-    init {
-        val initial = readChannelsFromFile()
-        _channelsFlow.value = initial
-    }
+    // S4942: nothing is read in the constructor - the file runs to megabytes and Hilt builds this class
+    // on the main thread while injecting MainActivity. Null until the first collector or write fills it.
+    private val _channelsFlow = MutableStateFlow<List<WearStreamChannel>?>(null)
+    private val firstLoad = Mutex()
 
     override suspend fun getAllChannels(): List<WearStreamChannel> = withContext(Dispatchers.IO) {
         val channels = readChannelsFromFile()
@@ -46,7 +47,11 @@ class WearStreamChannelRepositoryImpl @Inject constructor(
         channels
     }
 
-    override fun observeChannels(): Flow<List<WearStreamChannel>> = _channelsFlow.asStateFlow()
+    // S4942: the unloaded null is filtered out, so a collector's first value is the stored list - the
+    // streams screen reads an empty first value as "no catalog yet" and downloads one.
+    override fun observeChannels(): Flow<List<WearStreamChannel>> = _channelsFlow
+        .onStart { loadStoredChannels() }
+        .filterNotNull()
 
     override suspend fun saveChannels(channels: List<WearStreamChannel>) = withContext(Dispatchers.IO) {
         dir.mkdirs()
@@ -80,17 +85,30 @@ class WearStreamChannelRepositoryImpl @Inject constructor(
         passStore.retainOnly(emptySet())
     }
 
+    /** One read however many collectors arrive first; a write landing meanwhile keeps its newer value. */
+    private suspend fun loadStoredChannels() {
+        firstLoad.withLock {
+            if (_channelsFlow.value == null) {
+                val stored = withContext(Dispatchers.IO) { readChannelsFromFile() }
+                _channelsFlow.compareAndSet(null, stored)
+            }
+        }
+    }
+
+    // S4942: parsed straight from the reader - holding the whole file as a string first cost more than
+    // the parse itself on the watch.
     private fun readChannelsFromFile(): List<WearStreamChannel> {
         val file = channelsFile
         if (!file.isFile) return emptyList()
         return try {
-            val json = file.readText(Charsets.UTF_8)
             val type = object : TypeToken<List<WearStreamChannel>>() {}.type
-            gson.fromJson<List<WearStreamChannel>>(json, type) ?: emptyList()
+            file.bufferedReader(Charsets.UTF_8).use { reader ->
+                gson.fromJson<List<WearStreamChannel>>(reader, type)
+            } ?: emptyList()
         } catch (e: IOException) {
             Timber.w(e, "WearStreamChannelRepository: Failed to read channels from file")
             emptyList()
-        } catch (e: JsonSyntaxException) {
+        } catch (e: JsonParseException) {
             Timber.w(e, "WearStreamChannelRepository: Failed to read channels from file")
             emptyList()
         }

@@ -55,6 +55,7 @@ class GeneralSettingsRemoteSourceToggleTest {
             ensureAllFilesPredefinedResourceUseCase = mockk(relaxed = true),
             remoteSourceAvailabilityGate = mockk(relaxed = true),
             languageSplitInstaller = mockk(relaxed = true),
+            installSourceProvider = mockk(relaxed = true),
         )
     }
 

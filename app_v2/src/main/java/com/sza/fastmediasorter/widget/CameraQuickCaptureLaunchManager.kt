@@ -12,6 +12,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.save.SaveFallbackNotifier
 import com.sza.fastmediasorter.data.capture.CameraCaptureSaver
 import com.sza.fastmediasorter.data.capture.CameraCaptureTarget
 import com.sza.fastmediasorter.data.capture.SaveResult
@@ -24,6 +25,7 @@ import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.ui.cameracapture.CameraCaptureActivity
 import com.sza.fastmediasorter.ui.cameracapture.CameraCaptureContract
 import com.sza.fastmediasorter.ui.cameracapture.model.CameraCaptureMode
+import com.sza.fastmediasorter.util.CaptureDestinationPolicy
 import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.util.showBoundToHost
 import kotlinx.coroutines.CancellationException
@@ -48,11 +50,13 @@ import java.io.File
  * @param launchCapture invoked with the prepared capture intent; the trampoline owns the
  *   `ActivityResultLauncher` and routes the result back via [onCaptureResult].
  */
+@Suppress("LongParameterList") // Host-supplied surface plus the factory's injected dependencies.
 class CameraQuickCaptureLaunchManager(
     private val activity: Activity,
     private val appWidgetId: Int,
     private val settingsRepository: SettingsRepository,
     private val cameraCaptureSaver: CameraCaptureSaver,
+    private val saveFallbackNotifier: SaveFallbackNotifier,
     private val fileOperationHandler: UnifiedFileOperationHandler,
     private val coroutineScope: CoroutineScope,
     private val requestPermission: () -> Unit,
@@ -204,11 +208,19 @@ class CameraQuickCaptureLaunchManager(
                 uri,
                 tempFile.absolutePath,
                 if (isVideoMode) CameraCaptureMode.VIDEO else CameraCaptureMode.PHOTO,
-                destinationLabel = (target as? CameraCaptureTarget.Resource)?.name,
+                destinationLabel = destinationLabel(),
             )
             stage = Stage.CAPTURE
             launchCapture(intent)
         }
+    }
+
+    // The camera folder has no resource name, and without a label the camera header would show the
+    // scratch directory's name instead.
+    private fun destinationLabel(): String? = when (val bound = target) {
+        is CameraCaptureTarget.Resource -> bound.name
+        CameraCaptureTarget.CameraFolder -> CaptureDestinationPolicy.CAMERA_FOLDER_LABEL
+        null -> null
     }
 
     private fun showNameDialog(tempFile: File, defaultName: String, boundTarget: CameraCaptureTarget) {
@@ -244,7 +256,13 @@ class CameraQuickCaptureLaunchManager(
         withContext(Dispatchers.Main) {
             when (result) {
                 is SaveResult.Success -> {
-                    toast(activity.getString(R.string.camera_capture_saved, name))
+                    toast(activity.getString(R.string.camera_capture_saved, result.savedName))
+                    // A redirected capture is never silent (CAPTURE-OUTPUT rule 11).
+                    result.fallbackFolderLabel?.let { folder ->
+                        val missed = (boundTarget as? CameraCaptureTarget.Resource)?.name
+                            ?: CaptureDestinationPolicy.CAMERA_FOLDER_LABEL
+                        saveFallbackNotifier.notifyForeground(folder, missed)
+                    }
                     // S0469: unobtrusive confirmation that the photo also reached the clipboard.
                     if (result.copiedToClipboard) {
                         toast(activity.getString(R.string.camera_capture_copied_to_clipboard))

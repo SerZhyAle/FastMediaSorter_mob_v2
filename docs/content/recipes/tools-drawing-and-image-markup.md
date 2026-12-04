@@ -28,7 +28,7 @@ steps:
       shot_id: tools.drawing-editor-open
       device_profile: phone
       screen_state: draw-mode-blank-canvas
-      alt: A blank white canvas open in the drawing editor with the tool selector, four color swatches and the Save, Save and close, overflow and Cancel buttons at the bottom
+      alt: A blank white canvas open in the drawing editor with the tool selector, color swatches and the Save, Save and close, overflow and Cancel buttons at the bottom
       caption: "A new blank canvas in the drawing editor."
       title: "Screenshot: Drawing editor on a blank canvas"
       desc: Drawing editor opened from Create drawing, empty canvas, toolbar visible at the bottom, no strokes yet.
@@ -43,7 +43,7 @@ steps:
       shot_id: tools.drawing-tool-selector
       device_profile: phone
       screen_state: draw-mode-tool-popup
-      alt: The drawing editor's tool popup open over a photo, listing Brush, Rectangle, Oval, Eraser, Text and Crop, with the four color swatches visible behind it
+      alt: The drawing editor's tool popup open over a photo, listing Brush, Rectangle, Oval, Eraser, Text and Crop, with the color swatches in the bar below it
       caption: "Choosing a tool."
       title: "Screenshot: Drawing tool selector"
       desc: Tool selector popup open over a photo in draw mode, six tools listed, red swatch active.
@@ -76,12 +76,12 @@ steps:
     id: settings
     title: Adjust brush size, opacity and text size
     text: |
-      Open the overflow button <img src="../../docs/icons/doc/ic_more_vert.png" alt="More actions" width="18" height="18" class="doc-inline-icon"> and tap **Settings** to open **Draw settings**: sliders for **Brush size** and **Opacity**, and a **Text size** choice of **Small**, **Medium** or **Large**. These, like your last color, are remembered for next time.
+      Open the overflow button <img src="../../docs/icons/doc/ic_more_vert.png" alt="More actions" width="18" height="18" class="doc-inline-icon"> and tap **Settings** to open **Draw settings**: a **Brush size** slider, a **Text size** choice of **Small**, **Medium** or **Large**, and an **Opacity** choice from **0%** to **100%**. These, like your last color, are remembered for next time.
     image_bookmark:
       shot_id: tools.drawing-settings-dialog
       device_profile: phone
       screen_state: draw-settings-dialog-open
-      alt: The Draw settings dialog with Brush size and Opacity sliders and a Small, Medium, Large choice for text size
+      alt: The Draw settings dialog with a Brush size slider, a Small, Medium, Large choice for text size and Opacity steps from 0% to 100%
       caption: "The Draw settings dialog."
       title: "Screenshot: Draw settings"
       desc: Draw settings dialog open over the drawing editor, brush size slider near the middle.
@@ -89,10 +89,10 @@ steps:
     id: save
     title: Save your work
     text: |
-      - **Save** - writes your drawing into the picture you started from (or, for a blank canvas, saves it for the first time) and keeps the editor open. The toolbar tints itself while there is anything unsaved, so you can see at a glance that you still have work to save.
+      - **Save** - writes your drawing into the picture you started from (or, for a blank canvas, saves it for the first time) and keeps the editor open. The toolbar tints itself while there is anything unsaved, so you can see at a glance that you still have work to save. For a format the editor cannot write, such as GIF or HEIC, it opens **Save as..** with a PNG name instead.
       - **Save & close** - the same, then takes you back to the picture.
-      - **Save as..** - in the overflow menu, asks for a file name (the suggested one is the original name plus `_draw-` and the date and time, for example `beach_draw-260924-1530.jpg`) and keeps the original picture untouched.
-      - **Cancel** <img src="../../docs/icons/doc/ic_cancel.png" alt="Cancel" width="18" height="18" class="doc-inline-icon"> - leaves without saving; nothing changes.
+      - **Save as..** - in the overflow menu, asks for a file name (the suggested one is the original name plus `_draw-` and the date and time, for example `beach_draw-260924-1530.jpg`) and keeps the original picture untouched. If a file with that name is already there, the new one gets a number, such as `(2)`.
+      - **Cancel** <img src="../../docs/icons/doc/ic_cancel.png" alt="Cancel" width="18" height="18" class="doc-inline-icon"> - leaves the editor. If you have unsaved changes, the app first asks whether to save them, discard them or stay.
     callout:
       type: tip
       title: Pictures on another computer
@@ -103,7 +103,7 @@ steps:
     text: |
       The overflow button <img src="../../docs/icons/doc/ic_more_vert.png" alt="More actions" width="18" height="18" class="doc-inline-icon"> also holds:
 
-      - **Undo last** and **Undo all** - step back through your strokes, or clear every one of them at once.
+      - **Undo last**, **Redo** and **Undo all** - step back through your strokes, bring back what you undid, or clear every one of them at once.
       - **Delete file** - removes the picture you started from. Only shown when you opened an existing file, never for a blank canvas.
       - **Send to..** - merges your drawing into the picture and hands the result to the same [Send to..](page:tools.fast-sharing-and-export) menu used everywhere else in the app, so it can go straight to Google Keep, a messenger or any other receiver you have turned on.
 outcome: |
@@ -131,6 +131,6 @@ next_recipes:
     description: Pull the words out of a picture instead of drawing on it.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.03 01:43</sub>
 
 Open the drawing editor on any picture or a blank page, draw, write, erase, crop without leaving the session, save in place or as a new file, and send the result straight into the [Send to..](page:tools.fast-sharing-and-export) menu.

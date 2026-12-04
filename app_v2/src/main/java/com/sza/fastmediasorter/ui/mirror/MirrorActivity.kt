@@ -5,7 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -13,8 +17,10 @@ import androidx.annotation.StringRes
 import androidx.camera.core.CameraSelector
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -22,9 +28,11 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityMirrorBinding
 import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.model.MirrorSaveOutcome
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraCaptureSessionManager
 import com.sza.fastmediasorter.ui.cameracapture.helpers.CameraOrientationManager
 import com.sza.fastmediasorter.ui.mirror.helpers.MirrorCaptureManager
+import com.sza.fastmediasorter.ui.mirror.helpers.MirrorUnavailableManager
 import com.sza.fastmediasorter.ui.mirror.helpers.MirrorZoomManager
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
@@ -54,6 +62,13 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
     private val sessionManager = CameraCaptureSessionManager(this)
 
     private lateinit var zoomManager: MirrorZoomManager
+
+    private lateinit var unavailableManager: MirrorUnavailableManager
+
+    // The right is asked once per screen: the screen no longer closes on a refusal, so asking from every
+    // resume would re-prompt forever. Both flags survive a recreate with the request still on screen.
+    private var permissionAsked = false
+    private var permissionPending = false
 
     /**
      * Feeds CameraX the device's rotation bucket. Without it `targetRotation` keeps its ROTATION_0 seed
@@ -102,14 +117,11 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
 
     private val cameraPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            if (granted) {
-                // Before setupViews() the bind's onReady would reach an unbuilt zoomManager;
-                // onResumeWithViews() binds once the screen is ready, so the early grant is dropped.
-                if (::zoomManager.isInitialized) bindFrontLens()
-            } else {
-                // A dead black preview would leave the user guessing; say why and leave.
-                Toast.makeText(this, R.string.mirror_no_front_camera, Toast.LENGTH_LONG).show()
-                finish()
+            permissionPending = false
+            // Before setupViews() there is no preview and no panel yet; onResumeWithViews() acts on the
+            // answer once the screen is ready, so an early result is dropped.
+            if (::zoomManager.isInitialized) {
+                if (granted) bindFrontLens() else showPermissionUnavailable()
             }
         }
 
@@ -131,14 +143,29 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
      */
     override fun keepScreenAwakeFor(settings: AppSettings): Boolean = true
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        permissionAsked = savedInstanceState?.getBoolean(STATE_PERMISSION_ASKED) == true
+        permissionPending = savedInstanceState?.getBoolean(STATE_PERMISSION_PENDING) == true
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_PERMISSION_ASKED, permissionAsked)
+        outState.putBoolean(STATE_PERMISSION_PENDING, permissionPending)
+    }
+
     override fun setupViews() {
         applyControlInsets()
+        applyControlTint()
         zoomManager = MirrorZoomManager(
             container = binding.mirrorCornerBottomStart,
             sessionManager = sessionManager,
             onRatioPicked = { viewModel.setZoomRatio(it) },
         )
         zoomManager.attach()
+        // After attach(): the panel disarms the zoom row's children, which exist only from here on.
+        unavailableManager = MirrorUnavailableManager(binding)
         binding.btnMirrorClose.setOnClickListener { finish() }
         binding.btnMirrorBacklight.setOnClickListener {
             viewModel.setBacklightOn(!viewModel.backlightOn.value)
@@ -157,7 +184,7 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
     override fun observeData() {
         collectOnLifecycle(viewModel.backlightOn) { on ->
             binding.mirrorGlowField.isVisible = on
-            applyControlTint(on)
+            applySystemBarContrast(on)
             applyBrightness(on)
         }
         collectOnLifecycle(viewModel.horizontallyFlipped) { flipped ->
@@ -204,12 +231,32 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
     private fun ensurePermissionAndBind() {
         val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
-        if (granted) {
-            bindFrontLens()
-        } else {
+        when {
+            granted -> bindFrontLens()
             // Strategic 3.2: the right is asked on first entry into the mirror, never at app start.
-            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+            !permissionAsked -> requestCameraPermission()
+            !permissionPending -> showPermissionUnavailable()
         }
+    }
+
+    private fun requestCameraPermission() {
+        permissionAsked = true
+        permissionPending = true
+        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+    }
+
+    /** Without a rationale after a refusal the system will not prompt again, so only the settings can help. */
+    private fun showPermissionUnavailable() {
+        if (shouldShowRequestPermissionRationale(Manifest.permission.CAMERA)) {
+            unavailableManager.show(MirrorUnavailableManager.Reason.PERMISSION_DENIED) { requestCameraPermission() }
+        } else {
+            unavailableManager.show(MirrorUnavailableManager.Reason.PERMISSION_BLOCKED) { openAppSettings() }
+        }
+    }
+
+    private fun openAppSettings() {
+        val appUri = Uri.fromParts("package", packageName, null)
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, appUri))
     }
 
     /**
@@ -218,8 +265,14 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
      * mirror - the two screens remember different things about the same lens.
      */
     private fun bindFrontLens() {
+        // switchToFacing silently keeps the back lens where there is no front one, so this comes first.
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FRONT)) {
+            unavailableManager.show(MirrorUnavailableManager.Reason.NO_FRONT_CAMERA)
+            return
+        }
         if (cameraBound) return
         cameraBound = true
+        unavailableManager.hide()
         sessionManager.bind(
             previewView = binding.mirrorPreview,
             onReady = {
@@ -229,10 +282,15 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
             },
             onError = { error ->
                 Timber.e(error, "MirrorActivity: front lens bind failed")
-                Toast.makeText(this, R.string.mirror_no_front_camera, Toast.LENGTH_LONG).show()
-                finish()
+                if (!isFinishing && !isDestroyed) showBindFailure()
             },
         )
+    }
+
+    private fun showBindFailure() {
+        sessionManager.unbind()
+        cameraBound = false
+        unavailableManager.show(MirrorUnavailableManager.Reason.CAMERA_FAILED) { bindFrontLens() }
     }
 
     /**
@@ -270,17 +328,18 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
         val save = captureManager.savePhoto(tempFile)
         if (isFinishing || isDestroyed) return
         lifecycleScope.launch {
-            val saved = save.await()
+            val outcome = save.await()
             releaseShutter()
-            if (saved) {
-                Toast.makeText(
-                    this@MirrorActivity,
-                    getString(R.string.camera_capture_saved, tempFile.name),
-                    Toast.LENGTH_SHORT,
-                ).show()
-            } else {
-                showCaptureFailed(R.string.mirror_capture_error_save)
-            }
+            reportSave(outcome, tempFile.name)
+        }
+    }
+
+    /** A redirected capture is already announced by the save notice, which names the folder it went to. */
+    private fun reportSave(outcome: MirrorSaveOutcome, fileName: String) {
+        when {
+            !outcome.saved -> showCaptureFailed(R.string.mirror_capture_error_save)
+            outcome.fallback == null ->
+                Toast.makeText(this, getString(R.string.camera_capture_saved, fileName), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -352,15 +411,11 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
     }
 
     /** [save] is null when the recording itself failed and nothing was handed to the saver. */
-    private suspend fun reportRecording(save: Deferred<Boolean>?, fileName: String) {
-        when {
-            save == null -> showCaptureFailed(R.string.mirror_capture_error_camera)
-            !save.await() -> showCaptureFailed(R.string.mirror_capture_error_save)
-            else -> Toast.makeText(
-                this,
-                getString(R.string.camera_capture_saved, fileName),
-                Toast.LENGTH_SHORT,
-            ).show()
+    private suspend fun reportRecording(save: Deferred<MirrorSaveOutcome>?, fileName: String) {
+        if (save == null) {
+            showCaptureFailed(R.string.mirror_capture_error_camera)
+        } else {
+            reportSave(save.await(), fileName)
         }
     }
 
@@ -386,6 +441,7 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
     }
 
     private fun applyControlInsets() {
+        val glowFieldWidth = resources.getDimensionPixelSize(R.dimen.mirror_glow_field_width)
         ViewCompat.setOnApplyWindowInsetsListener(binding.mirrorRoot) { _, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
@@ -401,6 +457,23 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
             binding.mirrorCornerTopEnd.updatePaddingRelative(top = bars.top, end = endInset)
             binding.mirrorCornerBottomStart.updatePaddingRelative(bottom = bars.bottom, start = startInset)
             binding.mirrorCornerBottomEnd.updatePaddingRelative(bottom = bars.bottom, end = endInset)
+            // Keep mirrorPreviewFlipHost (and PreviewView's black letterbox) clear of systemBars
+            // and displayCutout while preserving at least mirror_glow_field_width on every side.
+            val previewLeft = maxOf(glowFieldWidth, bars.left)
+            val previewTop = maxOf(glowFieldWidth, bars.top)
+            val previewRight = maxOf(glowFieldWidth, bars.right)
+            val previewBottom = maxOf(glowFieldWidth, bars.bottom)
+            val previewLp = binding.mirrorPreviewFlipHost.layoutParams as ViewGroup.MarginLayoutParams
+            val horizontalChanged = previewLp.leftMargin != previewLeft || previewLp.rightMargin != previewRight
+            val verticalChanged = previewLp.topMargin != previewTop || previewLp.bottomMargin != previewBottom
+            if (horizontalChanged || verticalChanged) {
+                binding.mirrorPreviewFlipHost.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    leftMargin = previewLeft
+                    topMargin = previewTop
+                    rightMargin = previewRight
+                    bottomMargin = previewBottom
+                }
+            }
             insets
         }
         // BaseActivity defers setupViews to binding.root.post, which is after the window's first insets
@@ -412,6 +485,13 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
             ?: ViewCompat.requestApplyInsets(root)
     }
 
+    private fun applySystemBarContrast(backlightOn: Boolean) {
+        WindowCompat.getInsetsController(window, binding.mirrorRoot).apply {
+            isAppearanceLightStatusBars = backlightOn
+            isAppearanceLightNavigationBars = backlightOn
+        }
+    }
+
     /**
      * The icon controls sit on an opaque dark circle (S2847), so their tint is fixed white:
      * white on dark reads on both the white glow field and the black root, and the orange ring
@@ -420,12 +500,13 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
      * The zoom row is deliberately out of this: it carries an opaque body of its own, so it reads on
      * either state of the field without being repainted.
      */
-    private fun applyControlTint(@Suppress("UNUSED_PARAMETER") backlightOn: Boolean) {
+    private fun applyControlTint() {
         val tint = ContextCompat.getColor(this, R.color.white)
         listOf(
             binding.btnMirrorClose,
             binding.btnMirrorBacklight,
             binding.btnMirrorFlip,
+            binding.btnHelpHeader,
             binding.btnMirrorPhoto,
             binding.btnMirrorVideo,
         ).forEach { it.imageTintList = ColorStateList.valueOf(tint) }
@@ -434,7 +515,7 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
     /**
      * Re-applies the chosen preset after a mode switch. `applyMode` rebinds the session, and a rebind
      * resets the digital zoom while restoring only the optical ratio - and a front lens usually reports
-     * an optical maximum of 1.0, so every preset above x1 is entirely digital. Without this the x3 the
+     * an optical maximum of 1.0, so every preset above x1 is entirely digital. Without this the x2 the
      * mirror opens at would silently drop to x1 on the first tap of the record button.
      */
     private fun restoreZoom() {
@@ -454,6 +535,8 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
 
         // Hands the window back to whatever the device brightness says, rather than to a value of ours.
         private const val BRIGHTNESS_OVERRIDE_NONE = -1.0f
+        private const val STATE_PERMISSION_ASKED = "mirror_permission_asked"
+        private const val STATE_PERMISSION_PENDING = "mirror_permission_pending"
         private const val FLIP_SCALE = -1.0f
         private const val NORMAL_SCALE = 1.0f
     }

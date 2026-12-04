@@ -29,4 +29,15 @@
     <string name="draw_tool_selector_cd">Werkzeug auswählen</string>
     <string name="draw_tool_text">Text</string>
     <string name="draw_overflow_delete_file">Datei löschen</string>
+    <string name="draw_color_black_cd">Farbe Schwarz</string>
+    <string name="draw_color_white_cd">Farbe Weiß</string>
+    <string name="draw_color_red_cd">Farbe Rot</string>
+    <string name="draw_overflow_redo">Wiederholen</string>
+    <string name="draw_unsaved_title">Änderungen speichern?</string>
+    <string name="draw_unsaved_message">Änderungen seit dem letzten Speichern gehen verloren, wenn du sie verwirfst.</string>
+    <string name="draw_unsaved_new_message">Diese neue Zeichnung ist noch nicht gespeichert. Wenn du sie verwirfst, wird sie gelöscht.</string>
+    <string name="draw_unsaved_discard">Verwerfen</string>
+    <string name="draw_save_format_not_writable">Dieses Format kann nicht überschrieben werden. Speichere stattdessen eine PNG-Kopie.</string>
+    <string name="draw_close_editor_first">Schließe zuerst den Zeicheneditor</string>
+    <string name="draw_save_file_changed">Die angezeigte Datei hat sich geändert. Schließe den Editor und öffne ihn erneut mit der gewünschten Datei.</string>
 </resources>

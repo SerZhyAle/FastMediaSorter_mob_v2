@@ -25,7 +25,6 @@ import com.google.android.material.textfield.TextInputLayout
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ViewSettingsDropdownRowBinding
 import com.sza.fastmediasorter.utils.widestUnbreakableRunPx
-import timber.log.Timber
 import kotlin.math.ceil
 
 /**
@@ -55,11 +54,13 @@ class SettingsDropdownRow @JvmOverloads constructor(
     private val titleView: TextView = binding.sdrTitle
     private val subtitleView: TextView = binding.sdrSubtitle
     private val helpIcon: ImageButton = binding.sdrIconHelp
-    private val help = HelpRowDelegate(helpIcon, "SettingsDropdownRow")
+    private val helpSlot: View = binding.sdrHelpSlot
+    private val help = HelpRowDelegate(helpIcon, "SettingsDropdownRow", helpSlot) { syncCaptionLineFloor(it) }
     private val inputLayout: TextInputLayout = binding.sdrInputLayout
     private val valueView: TextInputEditText = binding.sdrValue
     private val valueTextView: TextView = binding.sdrValueText
     private val valueTextIcon: ImageView = binding.sdrValueTextIcon
+    private val helpTarget = HelpTargetPlacer(this, helpIcon, helpSlot) { listOf(inputLayout) }
 
     /**
      * `true` when the optional help icon is visible.
@@ -250,6 +251,33 @@ class SettingsDropdownRow @JvmOverloads constructor(
             }
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        applyHelpHeightFloor(heightMeasureSpec)
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        helpTarget.place()
+    }
+
+    /**
+     * S5185: the help target needs 48 dp inside the row. A value text or inline row grows to it (ADR-5);
+     * a stacked row grows its caption line instead ([syncCaptionLineFloor]), because the field directly
+     * below is a control (ADR-2).
+     */
+    private fun applyHelpHeightFloor(heightMeasureSpec: Int) {
+        if (orientation == VERTICAL) return
+        val floor = helpTarget.heightFloor()
+        if (measuredHeight < floor) {
+            setMeasuredDimension(measuredWidth, resolveSize(floor, heightMeasureSpec))
+        }
+    }
+
+    private fun syncCaptionLineFloor(helpVisible: Boolean) {
+        binding.sdrTitleLine.minimumHeight = if (helpVisible && orientation == VERTICAL) {
+            resources.getDimensionPixelSize(R.dimen.touch_target_min_height)
+        } else {
+            0
+        }
     }
 
     private fun bindItemSelection() {
@@ -298,7 +326,6 @@ class SettingsDropdownRow @JvmOverloads constructor(
         }
         optionsPopup = popup
         popup.show()
-        Timber.d("S4837: options list gravityEnd=$valueAsText checked=$selectedIndex")
         if (selectedIndex in entries.indices) {
             popup.listView?.let { list ->
                 list.choiceMode = ListView.CHOICE_MODE_SINGLE
@@ -436,7 +463,6 @@ class SettingsDropdownRow @JvmOverloads constructor(
     private fun setValueStacked(stacked: Boolean) {
         if (stacked == valueStacked) return
         valueStacked = stacked
-        Timber.d("S4788: SettingsDropdownRow value stacked=%b", stacked)
         binding.sdrTitleLine.orientation = if (stacked) VERTICAL else HORIZONTAL
         valueTextView.updateLayoutParams<LinearLayout.LayoutParams> {
             marginStart = if (stacked) 0 else resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)
@@ -468,9 +494,9 @@ class SettingsDropdownRow @JvmOverloads constructor(
             width += resources.getDimensionPixelSize(R.dimen.settings_help_icon_size) +
                 resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)
         }
-        if (helpIcon.visibility == View.VISIBLE) {
-            helpIcon.measure(unbounded, unbounded)
-            width += helpIcon.measuredWidth + resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)
+        if (helpSlot.visibility == View.VISIBLE) {
+            width += resources.getDimensionPixelSize(R.dimen.settings_help_icon_size) +
+                resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)
         }
         return width
     }

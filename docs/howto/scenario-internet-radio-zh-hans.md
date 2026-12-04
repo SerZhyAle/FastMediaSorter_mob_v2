@@ -3,11 +3,13 @@ layout: doc
 title: "网络电台与串流 - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-internet-radio-zh-hans.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
 <div lang="zh-Hans" dir="ltr" markdown="1">
 
-# 📻 网络电台与串流
+<a id="-网络电台与串流"></a>
+
+# 网络电台与串流
 
 > **难度：** 入门 - **用时：** 约 10 分钟 - **版本：** Standard、Legacy、VR、noLegal（Lite 和 Photos 没有串流功能）
 

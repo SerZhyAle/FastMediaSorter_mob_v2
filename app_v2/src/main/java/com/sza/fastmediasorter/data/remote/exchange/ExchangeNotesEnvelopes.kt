@@ -61,8 +61,11 @@ object ExchangeNotesEnvelopes {
     /** The lower-case 8-4-4-4-12 form of item FG; any other `noteId` is dropped by the parsers. */
     fun isValidNoteId(noteId: String?): Boolean = noteId != null && NOTE_ID.matches(noteId)
 
-    fun listEnvelope(since: Long): DeviceExchangeEnvelope =
-        DeviceExchangeEnvelope.of(TYPE_NOTES_LIST) { addProperty(KEY_SINCE, since.coerceAtLeast(0L)) }
+    fun listEnvelope(since: Long, full: Boolean = false): DeviceExchangeEnvelope =
+        DeviceExchangeEnvelope.of(TYPE_NOTES_LIST) {
+            addProperty(KEY_SINCE, since.coerceAtLeast(0L))
+            if (full) addProperty(KEY_FULL, true)
+        }
 
     /** A put of [sealed] over [baseRevision], or a delete when [deleted]; a delete carries no box. */
     fun putEnvelope(noteId: String, baseRevision: Long, deleted: Boolean, sealed: JsonObject?): DeviceExchangeEnvelope {
@@ -77,17 +80,27 @@ object ExchangeNotesEnvelopes {
 
     fun parseChanges(envelope: DeviceExchangeEnvelope): NotesChanges? {
         if (envelope.type != TYPE_NOTES_CHANGES) return null
-        val records = envelope.members.get(KEY_RECORDS)?.takeIf(JsonElement::isJsonArray)?.asJsonArray
+        val wireRecords = envelope.members.get(KEY_RECORDS)?.takeIf(JsonElement::isJsonArray)?.asJsonArray
+        val records = wireRecords
             ?.mapNotNull { element -> element.takeIf(JsonElement::isJsonObject)?.asJsonObject?.let(::recordOf) }
             .orEmpty()
             .sortedBy(NoteRecord::revision)
-        return NotesChanges(
-            notesRevision = longOf(envelope.members, KEY_NOTES_REVISION) ?: 0L,
-            notesHorizon = longOf(envelope.members, KEY_NOTES_HORIZON) ?: 0L,
-            records = records,
-            more = envelope.boolean(KEY_MORE) == true,
-            full = envelope.boolean(KEY_FULL) == true,
-        )
+        val revision = longOf(envelope.members, KEY_NOTES_REVISION)
+        val more = envelope.boolean(KEY_MORE)
+        val full = envelope.boolean(KEY_FULL) == true
+        // A missing record in a full snapshot would be interpreted as a deletion.
+        val incompleteSnapshot = full && (wireRecords?.size() != records.size || revision == null || more == null)
+        return if (incompleteSnapshot) {
+            null
+        } else {
+            NotesChanges(
+                notesRevision = revision ?: 0L,
+                notesHorizon = longOf(envelope.members, KEY_NOTES_HORIZON) ?: 0L,
+                records = records,
+                more = more == true,
+                full = full,
+            )
+        }
     }
 
     fun parseStored(envelope: DeviceExchangeEnvelope): NoteStored? {

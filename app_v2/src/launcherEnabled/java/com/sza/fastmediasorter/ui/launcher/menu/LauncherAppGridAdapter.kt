@@ -4,6 +4,9 @@ import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.text.bold
+import androidx.core.text.buildSpannedString
+import androidx.core.text.color
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -13,6 +16,7 @@ import com.sza.fastmediasorter.databinding.ItemLauncherAppCategoryTileBinding
 import com.sza.fastmediasorter.databinding.ItemLauncherAppGridCellBinding
 import com.sza.fastmediasorter.databinding.ItemLauncherAppGroupHeaderBinding
 import com.sza.fastmediasorter.databinding.ItemLauncherAppGroupTileBinding
+import com.sza.fastmediasorter.domain.model.launcher.AppCategoryColor
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleMarker
 import com.sza.fastmediasorter.ui.common.widget.MediaItemThumbnailBinder
 import java.io.File
@@ -28,8 +32,7 @@ class LauncherAppGridAdapter(
     // an ordinary un-long-pressable one.
     private val onAppLongClick: (View, AppItem) -> Boolean = { _, _ -> false },
     private val onGroupToggle: (String) -> Unit,
-    // S4530: a long press on a category header opens the reorder mode; false leaves the press unhandled.
-    private val onGroupLongClick: (String) -> Boolean = { false },
+    private val onCategoryEdit: (View, String) -> Boolean = { _, _ -> false },
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     /**
@@ -66,7 +69,7 @@ class LauncherAppGridAdapter(
                     add(DisplayItem.Header(group))
                 }
                 if (!group.isSingleApp && (group.isPreview || group.isExpanded)) {
-                    group.apps.forEach { add(DisplayItem.App(group.key, it)) }
+                    group.apps.forEach { add(DisplayItem.App(group.key, it, group.color)) }
                 }
             }
         }
@@ -96,7 +99,7 @@ class LauncherAppGridAdapter(
 
     override fun getItemViewType(position: Int): Int = when (val item = items[position]) {
         is DisplayItem.Header -> when {
-            item.group.isPreview -> VIEW_TYPE_PREVIEW_HEADER
+            item.group.isPreview || item.group.isAllApps -> VIEW_TYPE_WIDE_HEADER
             item.group.isCategory -> VIEW_TYPE_CATEGORY_TILE
             else -> VIEW_TYPE_GROUP_TILE
         }
@@ -106,8 +109,8 @@ class LauncherAppGridAdapter(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
         val inflater = LayoutInflater.from(parent.context)
         return when (viewType) {
-            VIEW_TYPE_PREVIEW_HEADER -> {
-                PreviewHeaderViewHolder(ItemLauncherAppGroupHeaderBinding.inflate(inflater, parent, false))
+            VIEW_TYPE_WIDE_HEADER -> {
+                WideHeaderViewHolder(ItemLauncherAppGroupHeaderBinding.inflate(inflater, parent, false))
             }
 
             VIEW_TYPE_CATEGORY_TILE -> {
@@ -125,13 +128,13 @@ class LauncherAppGridAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val item = items[position]) {
             is DisplayItem.Header -> when (holder) {
-                is PreviewHeaderViewHolder -> holder.bind(item.group)
+                is WideHeaderViewHolder -> holder.bind(item.group)
                 is CategoryTileViewHolder -> holder.bind(item.group)
                 is GroupTileViewHolder -> holder.bind(item.group)
                 else -> error("Unexpected holder for an app group")
             }
 
-            is DisplayItem.App -> (holder as AppViewHolder).bind(item.app)
+            is DisplayItem.App -> (holder as AppViewHolder).bind(item.app, item.color)
         }
     }
 
@@ -161,7 +164,7 @@ class LauncherAppGridAdapter(
             val child = recyclerView.getChildAt(index) ?: continue
             val height = child.height + verticalMarginsOf(child)
             when (recyclerView.getChildViewHolder(child)) {
-                is PreviewHeaderViewHolder -> if (header == 0) header = height
+                is WideHeaderViewHolder -> if (header == 0) header = height
                 is AppViewHolder -> if (app == 0) app = height
                 is GroupTileViewHolder -> if (tile == 0) tile = height
             }
@@ -176,11 +179,15 @@ class LauncherAppGridAdapter(
 
     fun getSpanSizeLookup(spanCount: Int): GridLayoutManager.SpanSizeLookup =
         object : GridLayoutManager.SpanSizeLookup() {
-            override fun getSpanSize(position: Int): Int =
-                if (getItemViewType(position) == VIEW_TYPE_PREVIEW_HEADER) spanCount else 1
+            // S4976: a category tile takes two cells, so ten icons and an unbroken title fit.
+            override fun getSpanSize(position: Int): Int = when (getItemViewType(position)) {
+                VIEW_TYPE_WIDE_HEADER -> spanCount
+                VIEW_TYPE_CATEGORY_TILE -> minOf(CATEGORY_TILE_SPAN, spanCount)
+                else -> 1
+            }
         }
 
-    inner class PreviewHeaderViewHolder(
+    inner class WideHeaderViewHolder(
         private val binding: ItemLauncherAppGroupHeaderBinding,
     ) : RecyclerView.ViewHolder(binding.root) {
 
@@ -194,31 +201,28 @@ class LauncherAppGridAdapter(
                 group.title.ifBlank { binding.root.context.getString(R.string.launcher_menu_all_apps) }
             }
             CollapsibleMarker.describe(binding.root, caption, group.isExpanded)
-            binding.root.isActivated = group.isReorderTarget
             // The resting fill is what sets the header apart from the app cells (COLLAPSIBLE-GROUP section 3
             // rule 1); the ripple lives in the layout's foreground, so replacing the background keeps it.
-            val fillAttr = if (group.isReorderTarget) {
-                com.google.android.material.R.attr.colorSecondaryContainer
-            } else {
-                com.google.android.material.R.attr.colorSurfaceVariant
-            }
+            val fillAttr = com.google.android.material.R.attr.colorSurfaceVariant
             binding.root.setBackgroundColor(MaterialColors.getColor(binding.root, fillAttr))
             binding.root.setOnClickListener { onGroupToggle(group.key) }
-            binding.root.setOnLongClickListener { onGroupLongClick(group.key) }
         }
     }
 
-    /** Restores the ripple a reorder highlight replaced; a recycled header must not keep the highlight. */
-    private fun selectableBackgroundOf(view: View): Int {
+    /** A recycled tile can move from a colored category to the neutral Other group. */
+    private fun selectableBackgroundOf(view: View, attr: Int = android.R.attr.selectableItemBackground): Int {
         val value = TypedValue()
-        view.context.theme.resolveAttribute(android.R.attr.selectableItemBackground, value, true)
+        view.context.theme.resolveAttribute(attr, value, true)
         return value.resourceId
     }
 
     inner class CategoryTileViewHolder(
         private val binding: ItemLauncherAppCategoryTileBinding,
     ) : RecyclerView.ViewHolder(binding.root) {
-        private val icons = listOf(binding.icon1, binding.icon2, binding.icon3, binding.icon4)
+        private val icons = listOf(
+            binding.icon1, binding.icon2, binding.icon3, binding.icon4, binding.icon5,
+            binding.icon6, binding.icon7, binding.icon8, binding.icon9, binding.icon10,
+        )
 
         fun bind(group: LauncherAppGroupSection) {
             clear()
@@ -231,20 +235,31 @@ class LauncherAppGridAdapter(
                     icon.setImageResource(R.drawable.ic_launcher_mode)
                 }
             }
-            binding.groupTitle.text = group.title
-            binding.groupCount.text = group.apps.size.toString()
+            val appCount = group.apps.size
+            val countColor = MaterialColors.getColor(
+                binding.groupTitle,
+                com.google.android.material.R.attr.colorOnSurfaceVariant,
+            )
+            // Keep the count with the last word when the caption wraps.
+            binding.groupTitle.text = buildSpannedString {
+                bold { append(group.title.trimEnd()) }
+                append('\u00A0')
+                color(countColor) { append("($appCount)") }
+            }
             CollapsibleMarker.apply(binding.groupIndicator, group.isExpanded)
-            CollapsibleMarker.describe(binding.root, "${group.title}, ${group.apps.size}", group.isExpanded)
-            binding.root.isActivated = group.isReorderTarget
-            if (group.isReorderTarget) {
-                binding.root.setBackgroundColor(
-                    MaterialColors.getColor(binding.root, com.google.android.material.R.attr.colorSecondaryContainer)
-                )
+            CollapsibleMarker.describe(binding.root, "${group.title}, $appCount", group.isExpanded)
+            val color = group.color
+            if (color != null) {
+                binding.root.background = AppCategoryColorResources.groupBackground(binding.root, color, isBody = false)
             } else {
                 binding.root.setBackgroundResource(selectableBackgroundOf(binding.root))
             }
             binding.root.setOnClickListener { onGroupToggle(group.key) }
-            binding.root.setOnLongClickListener { onGroupLongClick(group.key) }
+            binding.root.setOnLongClickListener { onCategoryEdit(it, group.key) }
+            binding.root.setOnContextClickListener { onCategoryEdit(it, group.key) }
+            val canEdit = group.key != LauncherCategoryAppGroupManager.KEY_UNKNOWN
+            binding.root.isLongClickable = canEdit
+            binding.root.isContextClickable = canEdit
         }
 
         fun clear() {
@@ -282,7 +297,15 @@ class LauncherAppGridAdapter(
     inner class AppViewHolder(private val binding: ItemLauncherAppGridCellBinding) :
         RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(item: AppItem) {
+        /** [color] paints the cell as part of an expanded category group; null restores the plain ripple. */
+        fun bind(item: AppItem, color: AppCategoryColor?) {
+            if (color != null) {
+                binding.root.background = AppCategoryColorResources.groupBackground(binding.root, color, isBody = true)
+            } else {
+                binding.root.setBackgroundResource(
+                    selectableBackgroundOf(binding.root, android.R.attr.selectableItemBackgroundBorderless)
+                )
+            }
             thumbnailBinder.bindIcon(
                 view = binding.appIcon,
                 iconFile = item.iconFile,
@@ -308,16 +331,17 @@ class LauncherAppGridAdapter(
             override val stableKey: String get() = "header:${group.key}"
         }
 
-        data class App(val sectionKey: String, val app: AppItem) : DisplayItem {
+        data class App(val sectionKey: String, val app: AppItem, val color: AppCategoryColor? = null) : DisplayItem {
             override val stableKey: String get() = "app:$sectionKey:${app.id}"
         }
     }
 
     private companion object {
-        const val VIEW_TYPE_PREVIEW_HEADER = 0
+        const val VIEW_TYPE_WIDE_HEADER = 0
         const val VIEW_TYPE_GROUP_TILE = 1
         const val VIEW_TYPE_APP = 2
         const val VIEW_TYPE_CATEGORY_TILE = 3
+        const val CATEGORY_TILE_SPAN = 2
         const val SYMBOL_GROUP = "#"
 
         val VOWEL_GROUPS = setOf(

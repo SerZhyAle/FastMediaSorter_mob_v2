@@ -58,6 +58,10 @@ class WearFaceSlotContentResolverTest {
             ),
             plan("sys:TIMER")
         )
+        assertEquals(
+            WearFaceSlotPlan.ScreenOff(R.drawable.ic_night_mode),
+            plan("sys:SCREEN_OFF")
+        )
     }
 
     @Test

@@ -66,9 +66,11 @@ object TechnicalGadgetModule {
         TechnicalGadget(
             key = LauncherGadgetRegistry.KEY_RESOURCES,
             labelRes = R.string.launcher_gadget_resources,
-            iconRes = R.drawable.ic_speed,
+            iconRes = R.drawable.ic_sysinfo_memory,
             provider = memory,
-            // S2062: ic_speed fills white and is invisible without a tint, unlike its three siblings.
+            // S2062: ic_sysinfo_memory fills white and is invisible without a tint, unlike its three siblings.
+            // S5046: the memory chip, not ic_speed - the Speed gadget already draws the gauge and the two
+            // rows were indistinguishable in the picker.
             iconTintable = true,
         ),
     )

@@ -1,0 +1,15 @@
+{
+  "format": "sza-settings-backup",
+  "version": {
+    "major": 1,
+    "minor": 1
+  },
+  "producer": "fms-tv",
+  "exportedAt": "2026-12-03T12:00:00Z",
+  "futureMeta": "v1.1",
+  "settings": {
+    "ui.theme": "dark",
+    "playback.endAction": "futureMode",
+    "future.flag": true
+  }
+}

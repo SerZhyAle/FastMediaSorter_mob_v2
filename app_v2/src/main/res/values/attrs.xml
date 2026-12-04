@@ -225,6 +225,9 @@
         <attr name="abvItemBackgroundTint" format="color|reference" />
         <!-- Icon tint of each generated action button, as a colour or a selector. -->
         <attr name="abvItemTint" format="color|reference" />
+        <!-- Icon tint of an action declared destructive (S5063). Defaults to
+             selector_themed_button_destructive_tint. -->
+        <attr name="abvItemDestructiveTint" format="color|reference" />
         <!-- Edge of a generated action button. Defaults to the 48dp accessibility floor. -->
         <attr name="abvItemSize" format="dimension|reference" />
     </declare-styleable>

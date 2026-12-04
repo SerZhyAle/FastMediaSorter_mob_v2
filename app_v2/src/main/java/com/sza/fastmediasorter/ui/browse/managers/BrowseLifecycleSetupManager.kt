@@ -2,8 +2,6 @@ package com.sza.fastmediasorter.ui.browse.managers
 
 import android.content.Context
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.core.cache.UnifiedFileCache
-import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.core.util.warnUnlessCancellation
 import com.sza.fastmediasorter.data.local.preferences.BrowseStateDataStore
 import com.sza.fastmediasorter.domain.model.AppSettings
@@ -24,15 +22,9 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import kotlin.coroutines.CoroutineContext
 
-class BrowseCacheCleanup(
-    val unifiedCache: UnifiedFileCache,
-    val hasActiveTransfer: suspend () -> Boolean
-)
-
 class BrowseLifecycleSetupDependencies(
     val context: Context,
     val settingsRepository: SettingsRepository,
-    val cacheCleanup: BrowseCacheCleanup,
     val stateDependencies: BrowseLifecycleStateDependencies
 )
 
@@ -50,7 +42,7 @@ class BrowseLifecycleStateDependencies(
 
 /**
  * Handles ViewModel lifecycle setup: init tasks, settings load, filter restore,
- * state-observer wiring, and startup cleanup.
+ * and state-observer wiring.
  *
  * Extracted from BrowseViewModel (Wave 1 decomposition - IV.1).
  */
@@ -72,11 +64,10 @@ class BrowseLifecycleSetupManager(
 
     /**
      * Run all startup tasks. Call once from [BrowseViewModel.init].
-     * Order matters: clearPdfThumbnailCache → checkResumeState → loadSettings
-     * → restoreFilterState → observe selection/undo.
+     * Order matters: checkResumeState → loadSettings → restoreFilterState
+     * → observe selection/undo.
      */
     fun initialize() {
-        clearPdfThumbnailCache()
         checkResumeStateOnInit()
         loadSettings()
         restoreFilterState()
@@ -92,21 +83,6 @@ class BrowseLifecycleSetupManager(
     }
 
     // ── Private ───────────────────────────────────────────────────────────────
-
-    private fun clearPdfThumbnailCache() {
-        scope.launch(ioDispatcher) {
-            try {
-                if (dependencies.cacheCleanup.hasActiveTransfer()) {
-                    Timber.i("BrowseLifecycleSetupManager: skipped cache cleanup during active transfer")
-                } else {
-                    dependencies.cacheCleanup.unifiedCache.clearAll()
-                    Timber.d("BrowseLifecycleSetupManager: Cleared UnifiedFileCache on init")
-                }
-            } catch (e: Exception) {
-                e.errorUnlessCancellation("BrowseLifecycleSetupManager: Failed to clear UnifiedFileCache")
-            }
-        }
-    }
 
     private fun checkResumeStateOnInit() {
         scope.launch {

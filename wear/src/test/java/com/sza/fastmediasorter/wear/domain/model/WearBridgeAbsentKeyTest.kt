@@ -81,6 +81,17 @@ class WearBridgeAbsentKeyTest {
     }
 
     @Test
+    fun `phone resource item without an isPinProtected key parses as unlocked`() {
+        val json = """
+            {"token": "t", "name": "Camera", "isDirectory": true}
+        """.trimIndent()
+
+        val item = gson.fromJson(json, WearPhoneResourceItem::class.java)
+
+        assertNull("an older phone sends no flag, and the row must stay openable", item.isPinProtected)
+    }
+
+    @Test
     fun `phone resource page without an items key parses and leaves the field null`() {
         val json = """
             {"requestId": "req-1", "status": "OK"}

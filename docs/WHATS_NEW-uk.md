@@ -1,16 +1,58 @@
 ---
 layout: doc
 title: "Що нового у Fast Media Sorter & Organizer"
+description: "Список змін Fast Media Sorter & Organizer: що додала або виправила кожна версія, від нових до старих, із посиланням на повну історію продукту."
 permalink: /docs/WHATS_NEW-uk.html
 ---
 
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.12.04 01:32</sub>
 
 <a id="що-нового-у-fastmediasorter-v2"></a>
 
 # Що нового у Fast Media Sorter & Organizer
 
-**Поточний реліз: 2.61.1250.223** (листопад 2026)
+**Поточний реліз: 2.61.2040.130** (грудень 2026)
+
+> Зміни з версії 2.61.1250.223
+
+---
+
+## Що нового
+
+- **Єдина резервна копія** - налаштування та джерела в одному файлі, безпечне відновлення. <!-- af: sources-storage.unified-settings-backup-including-sources, settings-navigation.unified-settings-backup-and-restore-to-local-file, settings-navigation.safe-settings-restore, settings-navigation.cross-product-settings-backup-envelope-sza-settings-backup -->
+- **PIN для джерел** - позначки замка, зберігається під час відновлення та імпорту. <!-- af: media-browsing.resource-access-pin-protection, media-browsing.resource-pin-lock-mark, media-browsing.pin-protection-kept-through-restore-and-import -->
+- **Пошук у PDF** - підсвічування по всьому документу, експорт вибраних сторінок. <!-- af: documents.pdf-find-highlight-across-document, documents.pdf-find-on-untranslated-pages-and-selected-page -->
+- **Перегляд тексту** - пошук по всьому файлу, вибір кодування, зрозуміла відмова бінарним. <!-- af: text-editor.whole-file-text-search, text-editor.encoding-detection-and-picker, text-editor.binary-file-refusal -->
+- **Редактор малюнків** - повтор дій, запитання про незбережене, оригінали не змінюються. <!-- af: drawing-annotations.redo-unsaved-close-question-and-non-destructive-saves -->
+- **Лаунчер** - вигляд за категоріями, зрозумілі підписи, гаджети в малих комірках. <!-- af: launcher.all-apps-group-in-category-view, launcher.short-captions-for-long-route-names-on-the, launcher.short-captions-for-long-os-shortcut-and-action, launcher.gadgets-fit-small-cells-without-clipping -->
+- **Камера** - єдиний вхід для фото та відео, збереження туди, куди обрано. <!-- af: quick-capture.unified-camera-entry-mode-switch, camera.quick-camera-honours-the-chosen-destination, camera.video-default-camera-folder -->
+- **Мережеве відео** - індикатор буферизації, налаштування передзавантаження, пропозиція зберегти копію. <!-- af: video-player.buffering-progress-indicator-for-network-video, video-player.precache-size-scales-network-buffering, video-player.stream-offload-offer -->
+- **Діагностика** - пошук, експорт із приховуванням даних і перевірка журналів перед надсиланням. <!-- af: diagnostics.system-info-keyboard-search-and-save, diagnostics.system-information-masked-export-and-reveal-confirmation, diagnostics.log-send-review-and-ladder, diagnostics.redacted-logcat-and-log-viewer -->
+- **Повідомлення про проблеми** - вкладення журналів, повторне надсилання ненадісланого. <!-- af: network-cloud.attach-diagnostic-logs-in-the-ticket-composer, network-cloud.ticket-outbox-restore-and-resend -->
+- **Програми та інструменти** - сигнал SOS, дзеркало, ліхтарик з клавіатури, ярлики на значку. <!-- af: programs-tools.sos-signal-starts-on-start-with-notices-and, mirror.unavailable_state_and_told_save_fallback, front_flashlight.keyboard_control, app-shortcuts.icon-recents-and-clipboard -->
+- **Розділений екран** - застосунок на телефоні працює в багатовіконному режимі. <!-- af: general.phone-split-screen-multi-window-support -->
+- **Довідка та «Про програму»** - значки елементів у довідці, офіційні посилання. <!-- af: settings-navigation.control-icons-on-in-app-help-pages, general.about-page-with-author-and-official-links, general.about-page-names-companions -->
+- **Годинник: кнопки циферблата** - усі шість зон налаштовуються з телефона. <!-- af: wear.face-zones-app-config -->
+- **Годинник: трансляція** - не переривається під час обриву Wi-Fi з вимкненим екраном. <!-- af: wear-os.broadcast-failover-in-background -->
+- **Циферблат: заряд** - відсоток за низького заряду та економія енергії. <!-- af: wear-os.watch-face-low-battery-readout-and-power-saving -->
+- **Годинник: мова** - одиниці та сторони світу мовою інтерфейсу. <!-- af: wear-os.watch-units-and-compass-points-follow-the-interface -->
+
+## Що виправлено
+
+- Знімки більше не перезаписують наявні файли. <!-- af: camera.captures-never-overwrite-a-destination-file -->
+- Перервані копіювання та переміщення не залишають обрізаних файлів. <!-- af: file-operations.interrupted-local-copy-leaves-no-truncated-file, file-operations.interrupted-local-move-leaves-no-truncated-file, file-operations.leftover-temp-copies-in-a-document-tree-are -->
+- Мережеві файли залишаються в кеші після виходу з папки. <!-- af: network-cloud.unified-network-file-cache -->
+- Робочий стіл швидше відкривається під час холодного запуску. <!-- af: launcher.start-window-opens-without-building-the-main-window -->
+- Завантажені за посиланням потоки відтворюються як одне цілісне відео. <!-- af: streams.stream-link-download-assembles-one-playable-mp4 -->
+- Зміна одного джерела не зачіпає інші збережені входи. <!-- af: network-cloud.editing-one-resource-keeps-shared-saved-logins-intact -->
+- Редагування фото зберігає метадані знімка. <!-- af: image-gif-viewer.photo-edits-keep-metadata -->
+- Видалення в плеєрі враховує безпечний режим. <!-- af: file-operations.player-delete-confirmation-follows-safe-mode -->
+- Голосові нотатки та знімки зберігаються в доступну для запису папку. <!-- af: file-operations.voice-recording-falls-back-folder-by-folder, file-operations.quick-voice-note-falls-back-to-download, camera.camera-capture-falls-back-to-download, camera.capture-falls-back-from-a-refusing-chosen-folder -->
+- Кнопки не заходять під системні панелі та індикатори. <!-- af: setup-onboarding.onboarding-buttons-clear-of-system-bars, image-gif-viewer.overlay-status-bar-clearance-in-fullscreen-viewer, programs-tools.mirror-status-bar-insets-and-help-icon-contrast, main-screen.recording-indicator-never-covers-main-screen-buttons -->
+
+---
+
+## Попередній реліз: 2.61.1250.223 (листопад 2026)
 
 > Зміни з версії 2.61.1121.756
 
@@ -1289,7 +1331,7 @@ permalink: /docs/WHATS_NEW-uk.html
 ## Що нового
 
 - **Створення текстових нотаток в Огляді** - запис нотаток для локальних ресурсів, SMB, SFTP, FTP або хмари з панеллю збереження на 5 дій (S0189).
-- **Центральний акаунт Google** - єдиний основний акаунт через Credential Manager для роботи з Диском та майбутніх інтеграцій Google (S0200).
+- **Центральний акаунт Google** - єдиний основний акаунт, вибраний через Credential Manager, виконує вхід у Google Диск.
 - **Універсальний маршрутизатор введення** - D-pad, автомобільне кермо, Bluetooth-гарнітура та апаратні клавіші зіставлені з семантичними діями (S0230).
 - **Переглядач зображень та GIF для VR** - іконка 3D/VR на панелі інструментів відкриває зображення в іммерсивному режимі з автовизначенням стереоформату (S0238, тільки VR).
 - **Розповсюдження через IzzyOnDroid** - підготовлено метадані fastlane, конвеєр журналу змін та значок у README для публікації в каталозі (S0215).

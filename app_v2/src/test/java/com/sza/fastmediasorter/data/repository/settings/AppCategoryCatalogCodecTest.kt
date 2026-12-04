@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.data.repository.settings
 
 import com.sza.fastmediasorter.domain.model.launcher.AppCategory
 import com.sza.fastmediasorter.domain.model.launcher.AppCategoryCatalog
+import com.sza.fastmediasorter.domain.model.launcher.AppCategoryColor
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -47,5 +48,27 @@ class AppCategoryCatalogCodecTest {
         assertEquals(listOf("user:a"), decoded.order)
         assertEquals(mapOf("two.pkg" to setOf("user:a")), decoded.assignments)
         assertEquals(emptySet<String>(), decoded.categoryIdsOf("one.pkg"))
+    }
+
+    @Test
+    fun `a category colour survives a round trip`() {
+        val catalog = AppCategoryCatalog.EMPTY.copy(
+            categories = listOf(
+                AppCategory(id = "system:4", name = null, systemCategory = 4, color = AppCategoryColor.GREEN),
+            ),
+        )
+
+        assertEquals(catalog, AppCategoryCatalogCodec.decode(AppCategoryCatalogCodec.encode(catalog)))
+    }
+
+    @Test
+    fun `a format 1 category and an unknown colour key decode without a colour`() {
+        val json = """
+            {"version":1,"categories":[{"id":"user:a","name":"A"},{"id":"user:b","name":"B","color":"mauve"}]}
+        """.trimIndent()
+
+        val decoded = AppCategoryCatalogCodec.decode(json)
+
+        assertEquals(listOf(null, null), decoded.categories.map { it.color })
     }
 }

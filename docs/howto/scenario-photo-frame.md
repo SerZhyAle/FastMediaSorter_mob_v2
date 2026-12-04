@@ -3,9 +3,11 @@ layout: doc
 title: "Digital Photo Frame on Tablet - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-photo-frame.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 20:17</sub>
 
-# 🖼️ Digital Photo Frame on Tablet
+<a id="️-digital-photo-frame-on-tablet"></a>
+
+# Digital Photo Frame on Tablet
 
 > **Level:** Beginner &bull; **Time:** ~15 minutes &bull; **Flavor:** Standard, Photos, Legacy, VR, noLegal (for NAS/cloud photos) or any flavor (for local photos)
 

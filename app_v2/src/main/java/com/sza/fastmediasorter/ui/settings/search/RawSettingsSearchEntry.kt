@@ -4,7 +4,7 @@ package com.sza.fastmediasorter.ui.settings.search
  * Unresolved attribute references captured during a single XML pass over a settings-fragment layout.
  *
  * The localization collector (Phase 03) consumes these and produces the fully resolved
- * `SettingsSearchIndex` entries by reading each resource id in EN, RU, and UK locales.
+ * `SettingsSearchIndex` entries by reading each resource id in every interface language.
  *
  * At least one of the title/subtitle/hint slots should be non-null for a useful entry; the
  * keyword collector filters away entries that resolve to no text at all in any locale.
@@ -21,7 +21,9 @@ data class RawSettingsSearchEntry(
     val inlineHint: String? = null,
     // View-ids of the row's ancestor elements (parent cards/containers). Lets the availability
     // filter gate a row by its parent card (e.g. groupScreenGestures) without a per-row id list.
-    val ancestorIds: List<Int> = emptyList()
+    val ancestorIds: List<Int> = emptyList(),
+    // `app:sdr_entries` array of a dropdown whose options are declared in the layout.
+    val optionArrayResId: Int? = null
 )
 
 /**

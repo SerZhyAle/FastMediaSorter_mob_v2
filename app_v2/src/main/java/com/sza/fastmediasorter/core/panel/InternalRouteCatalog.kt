@@ -21,6 +21,10 @@ object InternalRouteCatalog {
      * One feature route. [intent] reuses the widget entry point; [settingsIntent] (non-null only for
      * routes with a runtime on/off toggle, e.g. the game) is used when the feature is compiled in but
      * disabled by a setting, so the tile opens the relevant setting instead of dead-launching (§6.1).
+     *
+     * [captionRes] (S5068) is the wording a launcher desktop cell draws when [labelRes] cannot wrap into
+     * the cell's two caption lines. It stays null where the label already fits, so the shared label
+     * remains the one wording; it must read as the route's whole name, because nothing else is spoken.
      */
     data class Route(
         val key: String,
@@ -28,6 +32,7 @@ object InternalRouteCatalog {
         @DrawableRes val iconRes: Int,
         val intent: (Context) -> Intent,
         val settingsIntent: ((Context) -> Intent)? = null,
+        @StringRes val captionRes: Int? = null,
     )
 
     // S1103: launch the quick-access panel overlay from a launcher cell.
@@ -75,6 +80,7 @@ object InternalRouteCatalog {
     // S4568: notes as a sub-program of their own instead of an action buried in a resource's menu.
     const val KEY_NOTES = "notes"
     const val KEY_FEEDBACK = "feedback"
+    const val KEY_TICKET_COMPOSER = "ticket_composer"
     const val KEY_WEAR_COMPANION = "wear_companion"
 
     // S2881: two routes, not one - a registry entry resolves to exactly one intent, so the plain and
@@ -115,6 +121,7 @@ object InternalRouteCatalog {
             labelRes = R.string.app_launch_panel_route_launch_panel,
             iconRes = R.drawable.ic_quick_launch,
             intent = AppLaunchPanelRouteIntents::appLaunchPanel,
+            captionRes = R.string.launcher_cell_caption_app_launch_panel,
         ),
         Route(
             key = KEY_CALCULATOR,
@@ -177,6 +184,13 @@ object InternalRouteCatalog {
             intent = AppLaunchPanelRouteIntents::feedback,
             settingsIntent = AppLaunchPanelRouteIntents::feedbackSettings,
         ),
+        // S4974: label and toolbar icon reused from TicketComposerActivity so wording and glyph stay in sync.
+        Route(
+            key = KEY_TICKET_COMPOSER,
+            labelRes = R.string.ticket_inbox_row_title,
+            iconRes = R.drawable.ic_send_plane,
+            intent = AppLaunchPanelRouteIntents::ticketComposer,
+        ),
         // S1883: label reused from the button that has always opened the companion, for the same reason
         // system information reuses its settings string - two wordings for one program drift apart.
         Route(
@@ -210,12 +224,14 @@ object InternalRouteCatalog {
             labelRes = R.string.exchange_clipboard_send_label,
             iconRes = R.drawable.ic_clipboard_send_server,
             intent = { ExchangeClipboardActivity.createIntent(it, send = true) },
+            captionRes = R.string.launcher_cell_caption_clipboard_send,
         ),
         Route(
             key = KEY_CLIPBOARD_GET,
             labelRes = R.string.exchange_clipboard_get_label,
             iconRes = R.drawable.ic_clipboard_get_server,
             intent = { ExchangeClipboardActivity.createIntent(it, send = false) },
+            captionRes = R.string.launcher_cell_caption_clipboard_get,
         ),
         Route(
             key = KEY_FILLER,
@@ -236,6 +252,7 @@ object InternalRouteCatalog {
             labelRes = R.string.setting_camera_ocr_translation_title,
             iconRes = R.drawable.ic_camera_ocr_translate,
             intent = AppLaunchPanelRouteIntents::ocr,
+            captionRes = R.string.launcher_cell_caption_ocr,
         ),
         Route(
             key = KEY_STREAMS,
@@ -281,6 +298,7 @@ object InternalRouteCatalog {
             labelRes = R.string.download_by_link_menu_label,
             iconRes = R.drawable.ic_cloud_download,
             intent = AppLaunchPanelRouteIntents::linkDownload,
+            captionRes = R.string.launcher_cell_caption_link_download,
         ),
         Route(
             key = KEY_FRONT_FLASHLIGHT,
@@ -311,6 +329,7 @@ object InternalRouteCatalog {
             iconRes = R.drawable.ic_sos,
             intent = AppLaunchPanelRouteIntents::sos,
             settingsIntent = AppLaunchPanelRouteIntents::frontFlashlightSettings,
+            captionRes = R.string.launcher_cell_caption_sos,
         ),
         Route(
             key = KEY_BLACK_SCREEN,
@@ -332,18 +351,21 @@ object InternalRouteCatalog {
             labelRes = R.string.screenshot_gesture_action_take_photo_send_to,
             iconRes = R.drawable.ic_send_plane,
             intent = AppLaunchPanelRouteIntents::takePhotoSendTo,
+            captionRes = R.string.launcher_cell_caption_take_photo_send_to,
         ),
         Route(
             key = KEY_TAKE_PHOTO_EDIT,
             labelRes = R.string.screenshot_gesture_action_take_photo_edit,
             iconRes = R.drawable.ic_edit,
             intent = AppLaunchPanelRouteIntents::takePhotoEdit,
+            captionRes = R.string.launcher_cell_caption_take_photo_edit,
         ),
         Route(
             key = KEY_TAKE_PHOTO_OCR_TRANSLATE,
             labelRes = R.string.screenshot_gesture_action_take_photo_ocr_translate,
             iconRes = R.drawable.ic_camera_ocr_translate,
             intent = AppLaunchPanelRouteIntents::takePhotoOcrTranslate,
+            captionRes = R.string.launcher_cell_caption_take_photo_ocr_translate,
         ),
         Route(
             key = KEY_START_VIDEO_RECORDING,

@@ -109,13 +109,18 @@ function Get-DocMentions {
             $mentions = @()
             if ($null -ne $matcher) {
                 $absPath = Join-Path $RepoRoot $docKey
-                $raw = Read-DocText -AbsolutePath $absPath -PinHint $pin.name
-                $filtered = Apply-Excludes -Text $raw -Excludes ([string[]]$excludes)
-                $captured = Get-MatchValues -Text $filtered -Pattern $matcher -PinHint $pin.name
-                if ($policy -eq 'firstOnly' -and $captured.Count -gt 0) {
-                    $mentions = @($captured[0])
-                } else {
-                    $mentions = @($captured)
+                if (-not (Test-Path -LiteralPath $absPath) -and $docKey -match '^(dev/|CLAUDE\.md$|AGENTS\.md$|GEMINI\.md$)') {
+                    $required = $false
+                }
+                else {
+                    $raw = Read-DocText -AbsolutePath $absPath -PinHint $pin.name
+                    $filtered = Apply-Excludes -Text $raw -Excludes ([string[]]$excludes)
+                    $captured = Get-MatchValues -Text $filtered -Pattern $matcher -PinHint $pin.name
+                    if ($policy -eq 'firstOnly' -and $captured.Count -gt 0) {
+                        $mentions = @($captured[0])
+                    } else {
+                        $mentions = @($captured)
+                    }
                 }
             }
 

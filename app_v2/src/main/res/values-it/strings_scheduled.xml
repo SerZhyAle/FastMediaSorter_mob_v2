@@ -11,7 +11,7 @@
     <string name="scheduled_op_filter_video">Video</string>
     <string name="scheduled_op_run_now">Corri adesso</string>
     <string name="scheduled_op_schedule_label">Programma</string>
-    <string name="scheduled_op_schedule_summary">A %1$s · Ogni %2$s</string>
+    <string name="scheduled_op_schedule_summary">Alle %1$s · Ogni %2$s</string>
     <string name="scheduled_op_time_last_day">Ultimo giorno</string>
     <string name="scheduled_op_time_last_hour">Ora di residenza</string>
     <string name="scheduled_op_time_since_last">Dall\'ultima corsa</string>

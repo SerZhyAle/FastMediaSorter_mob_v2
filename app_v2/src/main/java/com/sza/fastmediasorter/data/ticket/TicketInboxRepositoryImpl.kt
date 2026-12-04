@@ -7,6 +7,7 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
+import com.sza.fastmediasorter.domain.ticket.RestoredTicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketDeliveryReport
 import com.sza.fastmediasorter.domain.ticket.TicketDraft
 import com.sza.fastmediasorter.domain.ticket.TicketInboxRepository
@@ -51,6 +52,19 @@ class TicketInboxRepositoryImpl @Inject constructor(
             .also { publish() }
     }
 
+    override suspend fun resend(packetId: String): Result<String> = locked {
+        runCatching { store.restage(packetId).manifest.packetId }
+            .onFailure { it.rethrowIfCancellation() }
+            .onSuccess { TicketInboxDeliveryWorker.enqueue(context) }
+            .also { publish() }
+    }
+
+    override suspend fun restore(packetId: String): Result<RestoredTicketDraft> = locked {
+        runCatching {
+            store.readDraft(packetId) ?: throw IOException("ticket content is no longer on this device")
+        }.onFailure { it.rethrowIfCancellation() }
+    }
+
     override fun scheduleDelivery() = TicketInboxDeliveryWorker.enqueue(context)
 
     // The Drive auth restore surfaces auth, IO and state failures alike; any of them only means
@@ -61,6 +75,7 @@ class TicketInboxRepositoryImpl @Inject constructor(
             it.entry.state == TicketOutboxState.QUEUED || it.entry.state == TicketOutboxState.WAITING
         }
         var delivered = 0
+        var blocked = 0
         if (pending.isNotEmpty()) {
             // S4573: a packet bound for a resource folder needs no Drive sign-in, so only ask when one goes to Drive.
             val signedIn = pending.any { it.entry.destination == TicketDestination.Drive } && try {
@@ -74,15 +89,17 @@ class TicketInboxRepositoryImpl @Inject constructor(
                 val failure = uploadFailure(packet, signedIn)
                 val next = if (failure == null) {
                     delivered++
+                    Timber.i("Ticket packet delivered: ${packet.entry.packetId}")
                     packet.entry.copy(state = TicketOutboxState.SENT, failure = null)
                 } else {
+                    if (failure in USER_BLOCKED_FAILURES) blocked++
                     packet.entry.copy(state = TicketOutboxState.WAITING, failure = failure)
                 }
                 store.update(packet, next)
             }
         }
         publish()
-        TicketDeliveryReport(delivered = delivered, waiting = pending.size - delivered)
+        TicketDeliveryReport(delivered = delivered, waiting = pending.size - delivered, blocked = blocked)
     }
 
     override suspend fun syncStatuses(): Result<Unit> = locked {
@@ -172,5 +189,8 @@ class TicketInboxRepositoryImpl @Inject constructor(
 
     private companion object {
         const val DIRECT_CHANNEL_UNAVAILABLE = "Direct channel is not available in this build"
+
+        // S4909: only a Drive grant or a different build clears these, so a timed retry would just burn attempts.
+        val USER_BLOCKED_FAILURES = setOf(TicketOutboxEntry.NOT_SIGNED_IN_FAILURE, DIRECT_CHANNEL_UNAVAILABLE)
     }
 }

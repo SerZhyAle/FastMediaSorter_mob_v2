@@ -95,8 +95,8 @@ class CloudAuthenticationHelper @Inject constructor(
 
         val result = operation(client)
 
-        // Check if authentication error
-        if (result is CloudResult.Error && result.message.contains("Not authenticated", ignoreCase = true)) {
+        // Check if authentication error (covers English and localized reauth prompts)
+        if (result is CloudResult.Error && isAuthError(result.message)) {
             StructuredLogger.w("Auth error detected, attempting silent re-auth", "provider" to provider.name)
             authStateMachine.onAuthError(provider, result.message)
 
@@ -118,6 +118,20 @@ class CloudAuthenticationHelper @Inject constructor(
         }
 
         return result
+    }
+
+    private fun isAuthError(message: String): Boolean =
+        AUTH_ERROR_MARKERS.any { marker -> message.contains(marker, ignoreCase = true) }
+
+    private companion object {
+        val AUTH_ERROR_MARKERS = listOf(
+            "not authenticated",
+            "authentication required",
+            "sign-in required",
+            "re-auth",
+            "unauthorized",
+            "401"
+        )
     }
 }
 

@@ -131,6 +131,10 @@ data class LauncherSettings(
     // [screenBlackoutTimeoutSeconds] whenever power is connected (owner ruling 2026-09-18), so 0 - the
     // default - keeps the desktop lit for as long as the charger is attached.
     val screenBlackoutTimeoutOnChargeSeconds: Int = AppSettings.DEFAULT_LAUNCHER_SCREEN_TIMEOUT_ON_CHARGE_SECONDS,
+    // S5000: an explicit hold while power is connected. The timeout rows above only steer the app's own
+    // black-out countdown; this one also keeps the system from sleeping the window, which is the part
+    // the global prevent-sleep setting and the power-saving level can otherwise withdraw.
+    val keepScreenOnWhileCharging: Boolean = false,
     // S1748/S2253: launcher shared-surface opacity (0.0f = fully transparent, 1.0f = fully opaque).
     val widgetBackdropAlpha: Float = AppSettings.DEFAULT_LAUNCHER_WIDGET_BACKDROP_ALPHA,
     // S2213: the place last picked for a weather gadget, in `WeatherLocation.encode` form. It lives here

@@ -58,6 +58,11 @@ class CameraCaptureSessionManager(
     private var imageCapture: ImageCapture? = null
     private var videoCapture: VideoCapture<Recorder>? = null
     private var activeRecording: Recording? = null
+    private var recordingStopping = false
+
+    /** S4995: last CameraX Finalize error code, or [VideoRecordEvent.Finalize.ERROR_NONE]. */
+    var lastRecordingFinalizeError: Int = VideoRecordEvent.Finalize.ERROR_NONE
+        private set
     private var camera: Camera? = null
     private var previewView: PreviewView? = null
     private var previewUseCase: Preview? = null
@@ -621,8 +626,8 @@ class CameraCaptureSessionManager(
     fun capture(
         previewView: PreviewView,
         outputFile: File,
-        location: android.location.Location? = null,
-        onSaved: () -> Unit,
+        geotag: PhotoGeotag = PhotoGeotag.Off,
+        onSaved: (PhotoGeotagMiss?) -> Unit,
         onError: (Throwable) -> Unit,
     ) {
         val capture = imageCapture
@@ -652,15 +657,7 @@ class CameraCaptureSessionManager(
         } else {
             null
         }
-        val builder = ImageCapture.OutputFileOptions.Builder(outputFile)
-        // S0766: opt-in geotag. CameraX writes GPS into the JPEG EXIF before any digital-zoom crop,
-        // and the crop path preserves the GPS tags (PRESERVED_EXIF_TAGS, S0765), so a cropped shot
-        // keeps the same coordinates. A null location (setting off / no permission / no fix) leaves
-        // the photo without GPS - the shutter is never gated on a location.
-        if (location != null) {
-            builder.setMetadata(ImageCapture.Metadata().apply { this.location = location })
-        }
-        val outputOptions = builder.build()
+        val outputOptions = ImageCapture.OutputFileOptions.Builder(outputFile).build()
         capture.takePicture(
             outputOptions,
             ContextCompat.getMainExecutor(previewView.context),
@@ -670,7 +667,9 @@ class CameraCaptureSessionManager(
                     // S1658: and, on the full-screen selection, crop the 16:9 frame down to the shape
                     // of the screen it filled, so the file equals what the viewfinder showed. Both run
                     // on the crop worker so capture never blocks the UI.
-                    if (zoomFactorAtShutter > 1f || cropRatioAtShutter != null) {
+                    // S5107: the geotag is written after both crops, on the same worker. The shutter
+                    // is never gated on it - the position was settled before the shot.
+                    if (zoomFactorAtShutter > 1f || cropRatioAtShutter != null || geotag is PhotoGeotag.Fix) {
                         // A shot saved after unbind() gets a one-shot worker shut down right after the
                         // submit, never a pooled one that nothing would shut down again.
                         val pooled = cropExecutor ?: cameraProvider?.let {
@@ -682,11 +681,12 @@ class CameraCaptureSessionManager(
                                 CapturedPhotoAspectCropper.cropCenter(outputFile, zoomFactorAtShutter)
                             }
                             cropRatioAtShutter?.let { CapturedPhotoAspectCropper.cropToRatio(outputFile, it) }
-                            ContextCompat.getMainExecutor(previewView.context).execute { onSaved() }
+                            val geotagMiss = PhotoGeotagWriter.apply(outputFile, geotag)
+                            ContextCompat.getMainExecutor(previewView.context).execute { onSaved(geotagMiss) }
                         }
                         if (pooled == null) executor.shutdown()
                     } else {
-                        onSaved()
+                        onSaved(PhotoGeotagWriter.apply(outputFile, geotag))
                     }
                 }
 
@@ -701,6 +701,7 @@ class CameraCaptureSessionManager(
     fun unbind() {
         activeRecording?.stop()
         activeRecording = null
+        recordingStopping = false
         cameraProvider?.unbindAll()
         cameraProvider = null
         previewUseCase = null
@@ -729,17 +730,26 @@ class CameraCaptureSessionManager(
         val capture = videoCapture
         val context = previewView?.context
         if (capture == null || context == null) {
+            lastRecordingFinalizeError = VideoRecordEvent.Finalize.ERROR_RECORDER_ERROR
             onFinalized(true)
             return
         }
-        if (activeRecording != null) return
+        if (activeRecording != null || recordingStopping) return
 
+        lastRecordingFinalizeError = VideoRecordEvent.Finalize.ERROR_NONE
+        recordingStopping = false
         val outputOptions = FileOutputOptions.Builder(outputFile).build()
         var pending = capture.output.prepareRecording(context, outputOptions)
         if (withAudio) pending = pending.withAudioEnabled()
         activeRecording = pending.start(ContextCompat.getMainExecutor(context)) { event ->
             if (event is VideoRecordEvent.Finalize) {
                 activeRecording = null
+                recordingStopping = false
+                lastRecordingFinalizeError = if (event.hasError()) {
+                    event.error
+                } else {
+                    VideoRecordEvent.Finalize.ERROR_NONE
+                }
                 // S1066: a digital-zoom recording is wider than the preview (CameraX records the full
                 // ViewPort FOV), so re-encode the finished file with the same centred crop before
                 // signalling the host, keeping the callback contract WYSIWYG for video like it is for
@@ -747,7 +757,7 @@ class CameraCaptureSessionManager(
                 val factor = digitalZoomFactor
                 when {
                     event.hasError() -> {
-                        handleFinalizeError(outputFile, event.error)
+                        CameraRecordingFinalizePolicy.logAndCleanupErrorAsync(outputFile, event.error)
                         onFinalized(true)
                     }
 
@@ -759,8 +769,11 @@ class CameraCaptureSessionManager(
     }
 
     fun stopRecording() {
+        // S4995: keep activeRecording non-null until Finalize arrives so duplicate stop/shutter taps
+        // and mode switches stay blocked during CameraX's asynchronous stop drain.
+        if (activeRecording == null || recordingStopping) return
+        recordingStopping = true
         activeRecording?.stop()
-        activeRecording = null
     }
 
     /** S0566: pauses an in-flight recording (CameraX keeps the file open); no-op when not recording. */
@@ -1045,34 +1058,6 @@ private fun isWidestOfFacing(lens: CameraLensEntry, lenses: List<CameraLensEntry
     val sameFacing = lenses.filter { it.lensFacing == lens.lensFacing && it.focalLengthMm > 0f }
     if (sameFacing.size < 2 || lens.focalLengthMm <= 0f) return false
     return sameFacing.none { it.focalLengthMm < lens.focalLengthMm }
-}
-
-/**
- * S1181: reports an errored finalize honestly and leaves nothing broken behind.
- *
- * Leaving the camera screen mid-recording is a user action, not a fault: CameraX surfaces it as
- * NO_VALID_DATA / SOURCE_INACTIVE, so those stay at info level while genuine faults (storage, encoder,
- * recorder, output options) keep the error level they need to be noticed at. The output file is dropped
- * only when it holds nothing playable - errors that still yield a valid truncated file (size, duration
- * and storage limits) keep theirs, as CameraX documents those as usable.
- *
- * Lives outside the session class because the decision is a pure function of the finalize outcome and
- * the file - it reads no session state.
- */
-private fun handleFinalizeError(outputFile: File, error: Int) {
-    val cancelled = error == VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA ||
-        error == VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE
-    if (cancelled) {
-        Timber.i("CameraCaptureSessionManager: recording cancelled before any valid data ($error)")
-    } else {
-        Timber.e("CameraCaptureSessionManager: recording finalize error $error")
-    }
-    val unusable = error == VideoRecordEvent.Finalize.ERROR_NO_VALID_DATA ||
-        !outputFile.exists() || outputFile.length() == 0L
-    if (!unusable) return
-    if (outputFile.exists() && !outputFile.delete()) {
-        Timber.w("CameraCaptureSessionManager: could not delete unusable recording ${outputFile.name}")
-    }
 }
 
 /**

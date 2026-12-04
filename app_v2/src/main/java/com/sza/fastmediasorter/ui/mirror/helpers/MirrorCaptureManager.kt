@@ -3,6 +3,8 @@ package com.sza.fastmediasorter.ui.mirror.helpers
 import android.content.Context
 import android.os.Environment
 import com.sza.fastmediasorter.core.di.ApplicationScope
+import com.sza.fastmediasorter.core.save.SaveFallbackNotifier
+import com.sza.fastmediasorter.domain.model.MirrorSaveOutcome
 import com.sza.fastmediasorter.domain.usecase.SaveMirrorCaptureUseCase
 import com.sza.fastmediasorter.util.CaptureFileNamer
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -25,6 +27,7 @@ import javax.inject.Inject
 class MirrorCaptureManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val saveMirrorCapture: SaveMirrorCaptureUseCase,
+    private val saveFallbackNotifier: SaveFallbackNotifier,
     @ApplicationScope private val appScope: CoroutineScope,
 ) {
 
@@ -41,12 +44,18 @@ class MirrorCaptureManager @Inject constructor(
      * user closed the mirror, and a save tied to the activity was cancelled with it, leaving the shot
      * in app-private storage. The caller awaits the result only to report it.
      */
-    fun savePhoto(tempFile: File): Deferred<Boolean> =
-        appScope.async { saveMirrorCapture(tempFile, isVideo = false) }
+    fun savePhoto(tempFile: File): Deferred<MirrorSaveOutcome> = saveDetached(tempFile, isVideo = false)
 
     /** Moves [tempFile] into the configured video destination, detached from the screen as [savePhoto] is. */
-    fun saveVideo(tempFile: File): Deferred<Boolean> =
-        appScope.async { saveMirrorCapture(tempFile, isVideo = true) }
+    fun saveVideo(tempFile: File): Deferred<MirrorSaveOutcome> = saveDetached(tempFile, isVideo = true)
+
+    private fun saveDetached(tempFile: File, isVideo: Boolean): Deferred<MirrorSaveOutcome> = appScope.async {
+        saveMirrorCapture(tempFile, isVideo).also { outcome ->
+            // Told from here, not from the screen: a redirected capture is never silent, even when the
+            // mirror is already closed.
+            outcome.fallback?.let { saveFallbackNotifier.notifyForeground(it.folderLabel, it.unavailableName) }
+        }
+    }
 
     /**
      * Suspend on purpose: `getExternalFilesDir` creates the directory on first use and `createNewFile`

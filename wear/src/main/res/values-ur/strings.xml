@@ -903,7 +903,7 @@
     <string name="wear_filedo_result_not_viewable">گھڑی اس قسم کی فائل نہیں کھولتی۔</string>
     <string name="wear_filedo_remember">پاس ورڈ یاد رکھیں</string>
     <string name="wear_filedo_remembered_forgotten">محفوظ پاس ورڈ مطابقت نہیں رکھتا تھا اور بھلا دیا گیا۔ پاس ورڈ درج کریں۔</string>
-    <string name="wear_water_flashlight_exit_hint">مقفل۔ باہر نکلنے کے لیے تیزی سے 3 بار پیچھے سوائپ کریں</string>
+    <string name="wear_water_flashlight_exit_hint">مقفل۔ باہر نکلنے کے لیے واچ کا بٹن دبائے رکھیں یا دبائیں</string>
     <string name="wear_complication_last_resource_a11y">آخری وسیلہ: %1$s</string>
     <string name="wear_complication_now_playing_a11y">چل رہا ہے: %1$s</string>
     <string name="wear_complication_last_played_a11y">آخری بار چلایا: %1$s</string>
@@ -1105,11 +1105,27 @@
     <string name="wear_scheduled_message_channel_name">طے شدہ پیغامات</string>
     <string name="wear_audio_fetching">ٹریک لوڈ ہو رہا ہے..</string>
     <string name="wear_stream_ended">یہ اسٹریم اب نشر نہیں ہو رہی۔ دوبارہ شروع ہونے پر پھر کوشش کریں۔</string>
-    <string name="wear_tourist_lock_exit_hint">مقفل۔ کھولنے کے لیے تیزی سے 3 بار پیچھے سوائپ کریں</string>
+    <string name="wear_tourist_lock_exit_hint">مقفل۔ کھولنے کے لیے واچ کا بٹن دبائے رکھیں یا دبائیں</string>
     <string name="wear_broadcast_waiting_until">نشریات ابھی شروع نہیں ہوئی۔ لنک %1$s تک کام کرتا ہے</string>
     <string name="wear_broadcast_started">نشریات شروع ہو گئی ہے</string>
     <string name="wear_broadcast_expired">یہ لنک اب کام نہیں کرتا</string>
     <string name="wear_broadcast_play">چلائیں</string>
     <string name="wear_tourist_no_fix_approximate">لوکیشن تلاش کی جا رہی ہے..</string>
     <string name="wear_tourist_precise_needed">درست لوکیشن درکار ہے</string>
+    <string name="wear_complication_face_slot_5_label">واچ فیس بٹن 5</string>
+    <string name="wear_complication_face_slot_6_label">واچ فیس بٹن 6</string>
+    <string name="about_app_description">اپنی گھڑی پر تصاویر، ویڈیوز اور موسیقی دیکھیں اور چلائیں۔</string>
+    <string name="about_author_line">مصنف: %1$s</string>
+    <string name="about_official_site">سرکاری ویب سائٹ</string>
+    <string name="about_help">مدد</string>
+    <string name="about_phone_app_mention">فون ایپ: Fast Media Sorter &amp; Organizer، Android کے لیے۔</string>
+    <string name="about_watch_face_mention">واچ فیس: FastMediaSorter، Wear OS 6 اور اس کے بعد کے ورژنز کے لیے۔</string>
+    <string name="system_info_environment_value_pressure">%1$.1f ہیکٹو پاسکل</string>
+    <string name="wear_tourist_detail_max_speed">زیادہ سے زیادہ: %1$s %2$s</string>
+    <string name="wear_sos_flashing_notice">روشنی کے موڈز تیز چمکتے ہیں۔ اگر چمکتی روشنی سے دورے پڑ سکتے ہوں تو ان سے بچیں۔</string>
+    <string name="wear_sos_no_responders">صرف آواز اور روشنی۔ ہنگامی خدمات کو کال نہیں کی جاتی۔</string>
+    <string name="wear_sos_sound_unavailable">اس واچ پر آواز دستیاب نہیں۔ روشنی کام کرتی ہے۔</string>
+    <string name="phone_resource_pin_locked">PIN سے مقفل</string>
+    <string name="system_info_state_expanded">پھیلا ہوا</string>
+    <string name="system_info_state_collapsed">سمٹا ہوا</string>
 </resources>

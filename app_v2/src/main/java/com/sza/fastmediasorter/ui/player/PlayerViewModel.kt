@@ -9,8 +9,11 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
 import com.sza.fastmediasorter.core.constants.AppConstants
 import com.sza.fastmediasorter.core.di.IoDispatcher
+import com.sza.fastmediasorter.core.security.SourcePinProofs
+import com.sza.fastmediasorter.core.security.SourcePinSession
 import com.sza.fastmediasorter.core.ui.BaseViewModel
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.local.db.StereoFormatOverrideDao
 import com.sza.fastmediasorter.data.local.db.StereoFormatOverrideEntity
 import com.sza.fastmediasorter.data.repository.CachedFileListRepository
@@ -46,7 +49,6 @@ import com.sza.fastmediasorter.domain.usecase.SizeFilter
 import com.sza.fastmediasorter.domain.usecase.StreamOffloadUseCase
 import com.sza.fastmediasorter.ui.player.helpers.PrefetchPolicyManager
 import com.sza.fastmediasorter.ui.player.helpers.PrefetchProgress
-import com.sza.fastmediasorter.ui.player.helpers.PrefetchProgressTracker
 import com.sza.fastmediasorter.ui.player.state.PlayerImageEditMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -122,6 +124,8 @@ class PlayerViewModel @Inject constructor(
     // stream failing during an outage is not answered with an offer to delete the channel.
     private val networkContextAnalyzer: com.sza.fastmediasorter.core.network.NetworkContextAnalyzer,
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    // S5200: local-copy deletion must outlive the screen that asked for it.
+    @param:com.sza.fastmediasorter.core.di.ApplicationScope private val appScope: kotlinx.coroutines.CoroutineScope,
 ) : BaseViewModel<PlayerViewModel.PlayerState, PlayerViewModel.PlayerEvent>() {
 
     /** S0189: persist [content] as [name] beside [localFile], renaming on conflict. */
@@ -137,7 +141,6 @@ class PlayerViewModel @Inject constructor(
         val currentIndex: Int = 0,
         val isSlideShowActive: Boolean = false,
         val slideShowInterval: Long = AppConstants.DEFAULT_SLIDESHOW_INTERVAL_MS,
-        val slideshowMusicUri: String? = null,
         val slideshowMusicResourceId: Long? = null,
         val enableSlideshowBackgroundMusic: Boolean = false,
         val playToEndInSlideshow: Boolean = true,
@@ -234,6 +237,10 @@ class PlayerViewModel @Inject constructor(
 
     private val resourceId = savedStateHandle.get<Long>("resourceId")
         ?: savedStateHandle.get<String>("resourceId")?.toLongOrNull() ?: 0L
+
+    /** The PIN gate of the source this screen plays. */
+    val sourcePinSession = SourcePinSession(resourceId, savedStateHandle.get<String>(SourcePinProofs.EXTRA_PROOF))
+
     private val initialIndex = savedStateHandle.get<Int>("initialIndex")
         ?: savedStateHandle.get<String>("initialIndex")?.toIntOrNull() ?: 0
     private val skipAvailabilityCheck: Boolean = savedStateHandle.get<Boolean>("skipAvailabilityCheck") ?: false
@@ -369,11 +376,14 @@ class PlayerViewModel @Inject constructor(
     // See spec: PLAN/spec_adaptive-playback-strategy.md §5.5-§5.6.
     private val prefetchOffloadCoordinator = com.sza.fastmediasorter.ui.player.helpers.PlayerPrefetchOffloadCoordinator(
         scope = viewModelScope,
+        appScope = appScope,
         settingsRepository = settingsRepository,
         streamOffloadUseCase = streamOffloadUseCase,
         streamingCacheRepository = streamingCacheRepository,
-        stateFlow = state,
-        updateState = { update -> updateState(update) }
+        offerManager = com.sza.fastmediasorter.ui.player.helpers.StreamOffloadOfferManager(
+            prefetchPolicyManager,
+            streamOffloadUseCase
+        )
     )
 
     val prefetchCacheMultiplier: StateFlow<PrefetchCacheMultiplier> = prefetchOffloadCoordinator.prefetchCacheMultiplier
@@ -384,17 +394,47 @@ class PlayerViewModel @Inject constructor(
     val cleanupPrompt: SharedFlow<CleanupPromptRequest> = prefetchOffloadCoordinator.cleanupPrompt
 
     fun updatePrefetchPlan(plan: PrefetchPlan) = prefetchOffloadCoordinator.updatePrefetchPlan(plan)
-    fun bindPrefetchTracker(tracker: PrefetchProgressTracker) = prefetchOffloadCoordinator.bindPrefetchTracker(tracker)
-    fun unbindPrefetchTracker() = prefetchOffloadCoordinator.unbindPrefetchTracker()
     fun emitOffloadOffer(offer: OffloadOffer) = prefetchOffloadCoordinator.emitOffloadOffer(offer)
     fun acceptOffload(offer: OffloadOffer) = prefetchOffloadCoordinator.acceptOffload(offer)
     fun declineOffload(offer: OffloadOffer) = prefetchOffloadCoordinator.declineOffload(offer)
     fun cancelOffload() = prefetchOffloadCoordinator.cancelOffload()
     fun switchToLocalFile(entry: com.sza.fastmediasorter.data.local.db.StreamingCacheEntry) =
         prefetchOffloadCoordinator.switchToLocalFile(entry)
-    fun requestCleanupIfNeeded() = prefetchOffloadCoordinator.requestCleanupIfNeeded()
+    fun requestCleanupIfNeeded(allowPrompt: Boolean) = prefetchOffloadCoordinator.requestCleanupIfNeeded(allowPrompt)
+    suspend fun pendingCleanupPrompt(): CleanupPromptRequest? = prefetchOffloadCoordinator.pendingCleanupPrompt()
+    fun clearCurrentLocalCopy() = prefetchOffloadCoordinator.clearCurrentLocalCopy()
+    fun hasCurrentLocalCopy(): Boolean = prefetchOffloadCoordinator.hasCurrentLocalCopy()
     fun deleteLocalCopy(entry: com.sza.fastmediasorter.data.local.db.StreamingCacheEntry) =
         prefetchOffloadCoordinator.deleteLocalCopy(entry)
+
+    val offloadDeclined: SharedFlow<Unit> = prefetchOffloadCoordinator.offloadDeclined
+    suspend fun resolveLocalPlayback(originalPath: String): String? =
+        prefetchOffloadCoordinator.resolveLocalPlayback(originalPath)
+    fun attachStallTracker(
+        player: androidx.media3.common.Player,
+        target: com.sza.fastmediasorter.ui.player.helpers.BufferingTarget?
+    ) = prefetchOffloadCoordinator.attachStallTracker(player, target)
+    fun detachStallTracker() = prefetchOffloadCoordinator.detachStallTracker()
+
+    /**
+     * Video opened: resolves the owning resource (Favorites point at the original one) and its
+     * credentials, then lets the coordinator decide whether to offer a local copy.
+     */
+    fun onVideoSessionStarted(file: MediaFile) {
+        viewModelScope.launch {
+            val current = state.value.resource
+            val resource = if (current == null || current.id == SyntheticResourceIds.FAVORITES) {
+                file.resourceId?.let { id ->
+                    runCatching { getResourcesUseCase.getById(id) }
+                        .onFailure { it.rethrowIfCancellation() }
+                        .getOrNull()
+                }
+            } else {
+                current
+            }
+            prefetchOffloadCoordinator.onVideoSessionStarted(file, resource, resource?.credentialsId)
+        }
+    }
 
     /**
      * Reload media files list.
@@ -426,6 +466,7 @@ class PlayerViewModel @Inject constructor(
         context = appContext,
         scope = viewModelScope,
         resourceId = resourceId,
+        awaitSourceAccess = sourcePinSession::awaitAccess,
         initialFilePath = initialFilePath,
         initialIndex = initialIndex,
         skipAvailabilityCheck = skipAvailabilityCheck,
@@ -576,38 +617,50 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    // MEDIA-VIEWER 5.2: a repeated start speeds up the running show only - the stored preference stays
+    // unchanged, so the interval it held before the first speed-up is kept here until the show stops.
+    private var storedSlideShowIntervalMs: Long? = null
+
     fun toggleSlideShow() {
-        updateState { it.copy(isSlideShowActive = !it.isSlideShowActive) }
+        setSlideShowActive(!state.value.isSlideShowActive)
     }
 
     fun setSlideShowActive(isActive: Boolean) {
-        updateState { it.copy(isSlideShowActive = isActive) }
+        val restored = if (isActive) null else storedSlideShowIntervalMs
+        storedSlideShowIntervalMs = null
+        updateState { current ->
+            current.copy(
+                isSlideShowActive = isActive,
+                slideShowInterval = restored ?: current.slideShowInterval
+            )
+        }
     }
 
     fun setSlideShowInterval(interval: Long) {
+        storedSlideShowIntervalMs = null
         updateState { it.copy(slideShowInterval = interval) }
-        // Persist
-        saveSlideshowSettings(interval, state.value.playToEndInSlideshow, state.value.slideshowMusicUri)
+        saveSlideshowSettings(interval, state.value.playToEndInSlideshow)
+    }
+
+    fun accelerateRunningSlideShow(interval: Long) {
+        if (storedSlideShowIntervalMs == null) storedSlideShowIntervalMs = state.value.slideShowInterval
+        updateState { it.copy(slideShowInterval = interval) }
     }
 
     fun setPlayToEndInSlideshow(playToEnd: Boolean) {
         updateState { it.copy(playToEndInSlideshow = playToEnd) }
-        saveSlideshowSettings(state.value.slideShowInterval, playToEnd, state.value.slideshowMusicUri)
+        saveSlideshowSettings(persistedSlideShowInterval(), playToEnd)
     }
 
-    fun setSlideshowMusic(uri: String?) {
-        updateState { it.copy(slideshowMusicUri = uri) }
-        saveSlideshowSettings(state.value.slideShowInterval, state.value.playToEndInSlideshow, uri)
-    }
+    private fun persistedSlideShowInterval(): Long = storedSlideShowIntervalMs ?: state.value.slideShowInterval
 
-    private fun saveSlideshowSettings(intervalMs: Long, playToEnd: Boolean, musicUri: String?) {
+    private fun saveSlideshowSettings(intervalMs: Long, playToEnd: Boolean) {
         viewModelScope.launch {
             try {
                 settingsRepository.updateSettings { settings ->
                     settings.copy(
                         slideshowInterval = (intervalMs / 1000).toInt(),
-                        playToEndInSlideshow = playToEnd,
-                        slideshowMusicUri = musicUri
+                        playToEndInSlideshow = playToEnd
                     )
                 }
             } catch (e: Exception) {

@@ -9,6 +9,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlaybackException
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.VideoPlaybackFailureSessionCache
+import com.sza.fastmediasorter.domain.streams.StreamAddressSchemes
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import timber.log.Timber
 
@@ -173,7 +174,7 @@ internal class VideoPlayerErrorHandler(
         val isLocalPath = manager.currentFilePath?.let { p ->
             !p.startsWith("smb://") && !p.startsWith("sftp://") &&
                 !p.startsWith("ftp://") && !p.startsWith("ftps://") &&
-                !p.startsWith("http://") && !p.startsWith("https://") &&
+                !StreamAddressSchemes.isHttp(p) &&
                 !p.startsWith("gdrive://") && !p.startsWith("onedrive://") &&
                 !p.startsWith("dropbox://")
         } ?: false

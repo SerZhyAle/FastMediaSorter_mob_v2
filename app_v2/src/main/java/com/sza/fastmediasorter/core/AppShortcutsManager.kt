@@ -6,6 +6,7 @@ import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.icon.DecoratedShortcutIcons
 import com.sza.fastmediasorter.core.panel.IconHueCatalog
@@ -13,10 +14,15 @@ import com.sza.fastmediasorter.core.panel.InternalRouteCatalog
 import com.sza.fastmediasorter.core.panel.ResourceTypeIconMap
 import com.sza.fastmediasorter.data.local.db.ResourceDao
 import com.sza.fastmediasorter.data.local.db.ResourceEntity
+import com.sza.fastmediasorter.data.local.db.StreamSourceDao
+import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.domain.launcher.LauncherModeContract
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
+import com.sza.fastmediasorter.domain.repository.ProgramLaunchHistoryRepository
 import com.sza.fastmediasorter.domain.usecase.launcher.QueryRecentLauncherCommandsUseCase
+import com.sza.fastmediasorter.domain.usecase.panel.ResolvePanelRouteAvailabilityUseCase
 import com.sza.fastmediasorter.ui.main.MainActivity
+import com.sza.fastmediasorter.widget.StreamPlayLaunchActivity
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -39,9 +46,14 @@ class AppShortcutsManager @Inject constructor(
     private val resourceDao: ResourceDao,
     private val queryRecentCommands: QueryRecentLauncherCommandsUseCase,
     private val launcherModeContract: LauncherModeContract,
+    private val programHistory: ProgramLaunchHistoryRepository,
+    private val streamSourceDao: StreamSourceDao,
+    private val resolveRouteAvailability: ResolvePanelRouteAvailabilityUseCase,
     @param:ApplicationScope private val appScope: CoroutineScope,
 ) {
     private val publishMutex = Mutex()
+
+    private val lastRefreshedStream = AtomicReference<String?>(null)
 
     private val refreshFailureHandler = CoroutineExceptionHandler { _, error ->
         Timber.e(error, "App shortcuts: refresh could not read its sources")
@@ -52,20 +64,33 @@ class AppShortcutsManager @Inject constructor(
         appScope.launch(refreshFailureHandler) { publishMutex.withLock { publish() } }
     }
 
+    /**
+     * S5143: the playback service rewrites the played stamp on every re-buffer, so only a different stream than
+     * the one that last triggered a refresh asks for a new publication.
+     */
+    fun requestRefreshAfterStreamPlay(streamId: String) {
+        if (lastRefreshedStream.getAndSet(streamId) != streamId) requestRefresh()
+    }
+
     private suspend fun publish() {
         val platformMax = ShortcutManagerCompat.getMaxShortcutCountPerActivity(context)
-        val staticCount = ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_MANIFEST).size
+        val staticIds = ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_MANIFEST)
+            .mapTo(mutableSetOf()) { it.id }
+        val staticCount = staticIds.size
         val slots = DynamicShortcutBudget.dynamicSlots(platformMax, staticCount)
-        val fromJournal = queryRecentCommands.osAppShortcuts(slots).first().mapNotNull { candidateFor(it.command) }
-        // The journal only records launcher-mode launches; resources opened from the main list still earn the
-        // places the journal leaves empty, so a user who never enters launcher mode keeps today's shortcuts.
-        val fromRecentResources = resourceDao.getRecentResourcesSync(slots).map { resourceCandidate(it) }
+        // S5143 (ADR-5): every source competes on time of use alone, so a user who never enters launcher mode
+        // still sees the programs and streams they opened, and no kind of recent holds a reserved quota.
+        val recents = (
+            journalCandidates(slots) + programCandidates(slots) + resourceCandidates(slots) +
+                streamCandidates(slots)
+            )
+            .filterNot { (candidate, _) -> STATIC_TWIN_OF_ROUTE[candidate.id] in staticIds }
         val allApps = if (launcherModeContract.isAvailableInBuild) {
             listOfNotNull(featureCandidate(InternalRouteCatalog.KEY_ALL_APPS))
         } else {
             emptyList()
         }
-        val ranked = DynamicShortcutBudget.rankWithinBudget(allApps + fromJournal, fromRecentResources, slots) { it.id }
+        val ranked = DynamicShortcutBudget.rankByRecency(allApps, recents, slots) { it.id }
         val shortcuts = ranked.mapIndexed { rank, candidate -> candidate.toShortcut(rank) }
         try {
             ShortcutManagerCompat.setDynamicShortcuts(context, shortcuts)
@@ -81,6 +106,28 @@ class AppShortcutsManager @Inject constructor(
             Timber.w(e, "App shortcuts: publication rejected while the user is locked or rate-limited")
         }
     }
+
+    private suspend fun journalCandidates(limit: Int): List<Pair<ShortcutCandidate, Long>> =
+        queryRecentCommands.osAppShortcuts(limit).first()
+            .mapNotNull { (recent, launchedAt) -> candidateFor(recent.command)?.let { it to launchedAt } }
+
+    private suspend fun programCandidates(limit: Int): List<Pair<ShortcutCandidate, Long>> =
+        programHistory.recent(limit).mapNotNull { launch ->
+            queryRecentCommands.shortcutPublicationFor(launch.routeKey)
+                ?.let { featureCandidate(launch.routeKey) }
+                ?.let { it to launch.lastLaunchedAt }
+        }
+
+    private suspend fun resourceCandidates(limit: Int): List<Pair<ShortcutCandidate, Long>> =
+        resourceDao.getRecentResourcesSync(limit).map { resourceCandidate(it) to (it.lastBrowseDate ?: 0L) }
+
+    // A switched-off Streams program, or a build without it, publishes no channel.
+    private suspend fun streamCandidates(limit: Int): List<Pair<ShortcutCandidate, Long>> =
+        if (resolveRouteAvailability(InternalRouteCatalog.KEY_STREAMS).isLaunchable) {
+            streamSourceDao.recentlyPlayed(limit).map { streamCandidate(it) to (it.lastPlayedAt ?: 0L) }
+        } else {
+            emptyList()
+        }
 
     private suspend fun candidateFor(command: LauncherCellCommand): ShortcutCandidate? = when (command) {
         is LauncherCellCommand.Resource -> resourceDao.getResourceByIdSync(command.resourceId)?.let {
@@ -118,6 +165,19 @@ class AppShortcutsManager @Inject constructor(
         },
     )
 
+    /**
+     * Its own id prefix: the platform shares one record between a pinned and a dynamic shortcut of the same id, so
+     * reusing the pinned `stream_` id would overwrite the channel picture and label the user pinned.
+     * The tap goes through the safe trampoline, which plays only a channel still in the saved list.
+     */
+    private fun streamCandidate(source: StreamSourceEntity) = ShortcutCandidate(
+        id = RECENT_STREAM_ID_PREFIX + source.id,
+        label = source.title,
+        iconRes = if (source.mediaKind == MEDIA_KIND_AUDIO) R.drawable.ic_audio else R.drawable.ic_video,
+        hueRes = IconHueCatalog.forRoute(InternalRouteCatalog.KEY_STREAMS),
+        intent = StreamPlayLaunchActivity.createIntent(context, source.url),
+    )
+
     private fun ShortcutCandidate.toShortcut(rank: Int): ShortcutInfoCompat =
         ShortcutInfoCompat.Builder(context, id)
             .setShortLabel(label)
@@ -138,6 +198,14 @@ class AppShortcutsManager @Inject constructor(
     private companion object {
         const val RESOURCE_ID_PREFIX = "resource_"
         const val FEATURE_ID_PREFIX = "route_"
+        const val RECENT_STREAM_ID_PREFIX = "recent_stream_"
+        const val MEDIA_KIND_AUDIO = "AUDIO"
+
+        // S5143: a program the manifest already declares statically must not spend a second, dynamic place.
+        val STATIC_TWIN_OF_ROUTE: Map<String, String> = mapOf(
+            FEATURE_ID_PREFIX + InternalRouteCatalog.KEY_CLIPBOARD_SEND to "clipboard_send",
+            FEATURE_ID_PREFIX + InternalRouteCatalog.KEY_CLIPBOARD_GET to "clipboard_get",
+        )
     }
 }
 
@@ -147,7 +215,17 @@ internal object DynamicShortcutBudget {
     /** The platform counts manifest shortcuts against the same per-activity limit and refuses the whole call. */
     fun dynamicSlots(platformMax: Int, staticCount: Int): Int = (platformMax - staticCount).coerceAtLeast(0)
 
-    /** Journal entries keep their recency order; fallback entries only fill what the journal left empty. */
-    fun <T> rankWithinBudget(journal: List<T>, fallback: List<T>, slots: Int, idOf: (T) -> String): List<T> =
-        (journal + fallback).distinctBy(idOf).take(slots)
+    /**
+     * S5143 (ADR-5): [leading] keeps its order and its places; the rest are ordered by time of use, newest first,
+     * and an object two sources both offer keeps only its latest entry.
+     */
+    fun <T> rankByRecency(leading: List<T>, recents: List<Pair<T, Long>>, slots: Int, idOf: (T) -> String): List<T> {
+        val leadingIds = leading.mapTo(mutableSetOf(), idOf)
+        val newestFirst = recents
+            .sortedByDescending { it.second }
+            .map { it.first }
+            .filterNot { idOf(it) in leadingIds }
+            .distinctBy(idOf)
+        return (leading + newestFirst).take(slots)
+    }
 }

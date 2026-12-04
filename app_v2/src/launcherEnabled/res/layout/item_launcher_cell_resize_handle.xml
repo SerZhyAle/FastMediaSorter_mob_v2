@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- S1093: bottom-right resize handle shown on a GADGET cell in edit mode. 48dp touch target; dragging
-     it resizes the gadget (width + height together) between its seed size and full screen.
+<!-- S1093: bottom-right resize handle shown on a GADGET cell in edit mode; dragging it resizes the
+     gadget (width + height together) between its seed size and full screen.
      S1404: the glyph is a diagonal double arrow, not a settings glyph - the handle is dragged, and the
-     picture is the only thing that says so before the user tries it. -->
+     picture is the only thing that says so before the user tries it.
+     S5193: the box is the edit target; LauncherEditControlSizing re-applies it and the padding per
+     density, the dense grid taking the compact floor. -->
 <ImageView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/resizeHandle"
-    android:layout_width="48dp"
-    android:layout_height="48dp"
+    android:layout_width="@dimen/launcher_edit_target_size"
+    android:layout_height="@dimen/launcher_edit_target_size"
     android:layout_gravity="bottom|end"
     android:background="?attr/colorControlHighlight"
     android:focusable="true"

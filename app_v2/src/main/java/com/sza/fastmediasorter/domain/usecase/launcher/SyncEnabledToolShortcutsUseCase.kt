@@ -12,7 +12,6 @@ import com.sza.fastmediasorter.domain.repository.LauncherDesktopRepository
 import com.sza.fastmediasorter.domain.repository.LauncherShortcutSyncRepository
 import com.sza.fastmediasorter.domain.usecase.panel.ResolvePanelRouteAvailabilityUseCase
 import kotlinx.coroutines.flow.first
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -114,7 +113,6 @@ class SyncEnabledToolShortcutsUseCase @Inject constructor(
      */
     private suspend fun removeCellsFor(routeKeys: Set<String>) {
         if (routeKeys.isEmpty()) return
-        Timber.d("S4828: removing disabled shortcuts and closing gaps for $routeKeys")
         val targets = routeKeys.mapTo(mutableSetOf()) { LauncherCellCommand.Feature(it).encode() }
         val state = desktop.state()
         for (orientation in listOf(LauncherOrientation.PORTRAIT, LauncherOrientation.LANDSCAPE)) {

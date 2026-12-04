@@ -24,16 +24,16 @@ steps:
     text: |
       Touch and hold any square on the desktop and a menu opens that matches what you're holding.
 
-      A [resource](term:resource) or [channel](term:channel) square opens the same menu the main app offers for that item: for a resource, open it, play it, add another [shortcut](term:shortcut), edit it, copy it, export it, share access to it, rescan it or delete it; for a channel, pin it, add a shortcut, share its link, or remove it. Both menus come from one shared list the app keeps for each kind of item, so the desktop and the main window never drift apart, and the same confirmation guards a destructive action either way.
+      A [resource](term:resource) or [channel](term:channel) square opens the same menu the main app offers for that item: for a resource, open it, play it, add another [shortcut](term:shortcut), edit it, copy it, export it, share access to it, refresh it or delete it; for a channel, pin it, add a shortcut, share its link, or remove it. Both menus come from one shared list the app keeps for each kind of item, so the desktop and the main window never drift apart, and the same confirmation guards a destructive action either way.
 
-      An App functions square - Streams, Quick Camera, Network Monitor and the rest - opens a shorter menu: **Open**, **Settings** where the feature has one, **Pin to taskbar**, and **Remove from desktop**.
+      An App functions square - Streams, Quick Camera, Network Monitor and the rest - opens a shorter menu: **Open**, **Settings** where the feature has one, **Pin to taskbar**, and **Remove**.
 
       Some squares reach further than opening themselves. A square pinned to a [quick-access panel](term:quick-access-panel) route opens that panel directly, and a square pinned to a [scheduled operation](term:scheduled-operation) asks you to confirm, then runs the job in the background - a backup you can start with one long press instead of digging through settings.
     image_bookmark:
       shot_id: launcher.cell-action-menu
       device_profile: phone
       screen_state: launcher-cell-action-menu
-      alt: A long-press menu open on a resource square on the launcher desktop, listing Open, Edit, Copy, Export, Rescan and Delete
+      alt: A long-press menu open on a resource square on the launcher desktop, listing Open, Add to Home Screen, Edit, Copy resource settings, Export, Refresh and Delete
       caption: "The same menu the main window offers, opened from the desktop."
       title: "Screenshot: Cell action menu"
       desc: Launcher desktop, long press on a resource square, the full action menu open, portrait.
@@ -47,7 +47,7 @@ steps:
 
       Every resource you create this way, or from the main window, lands in the desktop's **Resources** [section](term:section) automatically, and that section keeps its own **Add resource** square at the end, so you're never short of an empty one to start the next.
 
-      A resource's square shows its real face on the desktop and the [taskbar](term:taskbar): the icon you picked for it, or its virtual-folder or cloud-provider glyph, layered with a small badge for how it connects - cloud, network or local - instead of one generic icon per resource type. Turn on a media type later, say [All Images](term:all-images), and its own aggregate square appears in Resources by itself, without touching anything else you've arranged.
+      A resource's square shows its real face on the desktop and the [taskbar](term:taskbar): the icon you picked for it, or its virtual-folder or cloud-provider glyph, instead of one generic icon per resource type; a cloud or network resource also carries a small badge for how it connects. Turn on a media type later, say [All Images](term:all-images), and its own aggregate square appears in Resources by itself, without touching anything else you've arranged.
 
       The App functions squares keep themselves current too: switching a feature on adds its square there at once, in both the upright and sideways layout, and switching it off removes that square again - one you removed by hand stays gone either way. Installing a real app adds one automatic square of its own to the desktop; uninstalling it removes only that automatic square, never one you placed yourself.
     image_bookmark:
@@ -155,6 +155,6 @@ next_recipes:
     description: The Start button, recent and pinned apps and the status tray.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.11.30 13:45</sub>
 
 A long press on the [launcher](term:launcher) [desktop](term:desktop) is rarely just one thing. This page walks through what each long press opens - on a resource, a channel, an app function - and through the squares that build or update themselves on their own: new resources, app shortcuts, contacts, a shared place, live channel windows and a few small helpers.

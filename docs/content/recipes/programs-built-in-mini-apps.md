@@ -86,8 +86,8 @@ steps:
     text: |
       A wet touch screen presses itself: rain or a shower can switch a normal flashlight off, or open something else. **Water flashlight** lights the camera flash and the screen at full brightness together, then locks the screen. Only the time and the reminder **Locked. Use the buttons** stay on it, and touching the glass does nothing at all.
 
-      - To turn it off, press a **volume button**.
-      - The notification shade and the navigation buttons are hidden and the screen is pinned, so water cannot pull the shade down or press Back.
+      - To turn it off, press a **volume button** three times within two seconds, or hold it down for a second and a half. A single accidental press does nothing.
+      - The status bar and the navigation buttons are hidden, so water on the glass cannot pull the notification shade down or press Back. A deliberate swipe from the edge still brings the system bars back for a moment.
       - If you leave by a system gesture, the light goes out too - it never stays burning in your pocket.
 
       On a phone without a camera flash the lit screen is the light, and the lock still holds. This is not the water-lock mode some watches and phones have built in - no app can switch that one on.
@@ -96,9 +96,9 @@ steps:
       device_profile: phone
       screen_state: water-flashlight-locked
       alt: The water flashlight - a white screen at full brightness showing only the time and the words Locked. Use the buttons
-      caption: "Locked against touch - a volume button closes it."
+      caption: "Locked against touch - three presses of a volume button close it."
       title: "Screenshot: Water flashlight"
-      desc: Water flashlight running, screen pinned, system bars hidden, portrait.
+      desc: Water flashlight running, system bars hidden, portrait.
   - number: 5
     id: shade-flashlight
     title: The camera flash one tap away - Flashlight in the notification shade
@@ -120,7 +120,7 @@ steps:
     text: |
       Open **Mirror**. The front camera fills the screen inside a bright white field that lights your face, like the lamp around a make-up mirror. The picture is flipped the way a real mirror flips it.
 
-      - The zoom buttons **1x**, **2x**, **3x** and **5x** sit in the lower left corner. The mirror opens at 3x.
+      - The zoom buttons **1x**, **2x**, **3x** and **5x** sit in the lower left corner. The mirror opens at 2x.
       - **Flip image** in the corner turns the mirror flip off and on.
       - **Backlight** switches the bright field off and on without leaving the screen.
       - **Take photo** and **Record video** save a picture, or a video with sound, into the folder you chose for the in-app camera, or into the phone's own Camera folder if you chose none - see [Taking photos, videos and voice notes straight into a folder](page:storage.capture-to-destination).
@@ -130,11 +130,11 @@ steps:
     image_bookmark:
       shot_id: programs.mirror
       device_profile: phone
-      screen_state: mirror-open-zoom-3x
-      alt: The mirror - the front camera picture inside a bright white frame, zoom buttons 1x to 5x in the lower left corner with 3x chosen, and the photo, video, flip and backlight buttons
+      screen_state: mirror-open-zoom-2x
+      alt: The mirror - the front camera picture inside a bright white frame, zoom buttons 1x to 5x in the lower left corner with 2x chosen, and the photo, video, flip and backlight buttons
       caption: "The mirror with its light on."
       title: "Screenshot: Mirror"
-      desc: Mirror open at 3x, backlight on, flip on, portrait.
+      desc: Mirror open at 2x, backlight on, flip on, portrait.
   - number: 7
     id: sos
     title: Call for help - SOS emergency signal
@@ -183,6 +183,6 @@ next_recipes:
     description: Put the flashlights and the stopwatch on your home screen.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.01 22:13</sub>
 
 Fast Media Sorter & Organizer comes with a set of small [programs](term:program) you switch on only if you want them. This page shows where to switch them on, where to open them, and how to use the front flashlight, the water flashlight, the flashlight in the notification shade, the lit mirror and the SOS emergency signal.

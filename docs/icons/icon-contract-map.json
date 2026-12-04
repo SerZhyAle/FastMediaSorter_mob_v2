@@ -27,6 +27,7 @@
     "ic_next_circle_red_pressed": "media.next",
     "ic_next_circle_selector": "media.next",
     "ic_copy_full_report": "action.copy",
+    "ic_save_close": "action.save",
     "ic_unarchive": "action.unarchive",
     "ic_paste": "action.paste",
     "ic_draw_overlay": "feature.drawing",
@@ -62,6 +63,11 @@
     "ic_widget_game_launch_accent": "feature.game",
     "ic_widget_stopwatch_accent": "feature.stopwatch",
     "ic_widget_water_flashlight_accent": "feature.water-flashlight",
+    "ic_widget_live_broadcast_accent": "feature.live-broadcast",
+    "ic_widget_stream_accent": "content.stream",
+    "ic_widget_watch_listen_accent": "feature.watch-listen",
+    "app_v2:ic_share_target_place": "action.pin",
+    "ic_widget_network_monitor_accent": "feature.network-monitor",
     "ic_widget_resource_launch": "source.resource",
     "ic_widget_random_music": "media.random",
     "ic_lyrics": "content.lyrics",
@@ -189,7 +195,8 @@
     "app.colour": { "en": ["color"] },
     "action.favorite": { "en": ["favorites"] },
     "action.reset": { "en": ["reset to default"] },
-    "feature.camera": { "ru": ["камеру"], "uk": ["камеру"] }
+    "feature.camera": { "ru": ["камеру"], "uk": ["камеру"] },
+    "content.folder": { "ru": ["папки"], "uk": ["папки"] }
   },  "exceptions": [
     { "key": "accessible-name|app_v2|app_v2/src/launcherEnabled/res/layout/gadget_launcher_youtube_music.xml|ic_open_in_browse|launcher_gadget_open_external", "why": "nav.open-external is named \"Open in new window\", which misnames opening a browser on Android - S3484, catalog proposal iconography/PROPOSAL-2026-09-24-fms-accessible-names.md" },
     { "key": "accessible-name|app_v2|app_v2/src/launcherEnabled/res/layout/gadget_launcher_youtube.xml|ic_open_in_browse|launcher_gadget_open_external", "why": "nav.open-external is named \"Open in new window\", which misnames opening a browser on Android - S3484, catalog proposal iconography/PROPOSAL-2026-09-24-fms-accessible-names.md" },

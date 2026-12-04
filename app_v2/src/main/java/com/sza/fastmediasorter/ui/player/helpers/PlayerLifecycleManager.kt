@@ -79,7 +79,7 @@ class PlayerLifecycleManager(
     // Resource tracking for cleanup
     private var activeResourceKey: String? = null
     private val preloadJobs = mutableListOf<Job>()
-    
+
     /**
      * Called from PlayerActivity.onCreate()
      * Coordinates manager initialization and setup.
@@ -88,15 +88,15 @@ class PlayerLifecycleManager(
     fun onCreate(savedInstanceState: Bundle?) {
         // Check if slideshow mode was requested (from main screen slideshow button)
         slideshowModeRequested = activity.intent.getBooleanExtra("slideshow_mode", false)
-        
+
         Timber.d("PlayerLifecycleManager.onCreate: slideshowMode=$slideshowModeRequested")
     }
-    
+
     /**
      * Indicates if slideshow should auto-start after files load.
      */
     fun isSlideshowModeRequested(): Boolean = slideshowModeRequested
-    
+
     /**
      * Called from PlayerActivity.onResume()
      * Handles cloud auth, file reloading, and button visibility updates.
@@ -113,14 +113,14 @@ class PlayerLifecycleManager(
             // This ensures deleted/renamed files from external apps are reflected
             Timber.d("PlayerLifecycleManager.onResume: Reloading files")
             viewModel.reloadFiles()
-            
+
             // Force update button visibility (settings might have changed)
             updateButtonVisibility()
         }
-        
+
         // Clear expired undo operations (5 minutes timeout)
         viewModel.clearExpiredUndoOperation()
-        
+
         // Resume image renderer (resumes prefetch operations)
         if (activity.isImageLoadingManagerInitialized) activity.imageLoadingManager.onResume()
 
@@ -130,7 +130,7 @@ class PlayerLifecycleManager(
             activity.dialogAndUiStateManager.filenameOverlayManager?.onHostResume(currentType)
         }
     }
-    
+
     /**
      * Update button visibility for managers that depend on settings.
      */
@@ -138,7 +138,7 @@ class PlayerLifecycleManager(
         if (activity._pdfViewerManager != null) activity.pdfViewerManager.updateButtonVisibility()
         if (activity.isImageLoadingManagerInitialized) activity.imageLoadingManager.updateButtonVisibility()
     }
-    
+
     /**
      * Called from PlayerActivity.onPause()
      * Minimal pause handling - most state is managed by other managers.
@@ -147,7 +147,7 @@ class PlayerLifecycleManager(
         // VideoPlayerManager handles its own pause/resume
         // SlideshowController observes lifecycle automatically
         Timber.d("PlayerLifecycleManager.onPause")
-        
+
         // Pause image renderer (stops prefetch operations)
         if (activity.isImageLoadingManagerInitialized) activity.imageLoadingManager.onPause()
 
@@ -156,7 +156,7 @@ class PlayerLifecycleManager(
             activity.dialogAndUiStateManager.filenameOverlayManager?.onHostPause()
         }
     }
-    
+
     /**
      * Called from PlayerActivity.onDestroy()
      * Centralizes all resource cleanup to prevent memory leaks.
@@ -170,7 +170,7 @@ class PlayerLifecycleManager(
         Timber.d("PlayerLifecycleManager.onDestroy: Starting cleanup")
         releaseResources()
     }
-    
+
     /**
      * Release all resources and cleanup handlers.
      * Prevents memory leaks and ensures proper resource disposal.
@@ -204,12 +204,12 @@ class PlayerLifecycleManager(
             com.sza.fastmediasorter.data.network.ConnectionThrottleManager.deactivateVideoPlayerMode(resourceKey)
             Timber.d("PlayerLifecycleManager: Cancelled all operations for $resourceKey")
         }
-        
+
         // Save current file position before destroying
         viewModel.state.value.currentFile?.let { currentFile ->
             viewModel.saveLastViewedFile(currentFile.path)
         }
-        
+
         // Cleanup handlers (moved from PlayerActivity)
         activity.hideControlsHandler.removeCallbacks(activity.hideControlsRunnable)
         // S0704: drop every loading source and cancel all pending spinner work.
@@ -217,11 +217,11 @@ class PlayerLifecycleManager(
         // clearAll() drops only the coordinator's own runnables; the loader parks its "loading next
         // track" toast on the same handler, and it must not surface after the player is gone.
         activity.loadingIndicatorHandler.removeCallbacksAndMessages(null)
-        
+
         // Cancel all preload jobs to prevent memory leaks
         preloadJobs.forEach { it.cancel() }
         preloadJobs.clear()
-        
+
         // Release VideoPlayerManager
         // S0895: videoPlayerManager is a lazy-getter property, not a lateinit var - it never
         // throws UninitializedPropertyAccessException, so the try/catch this replaced never fired
@@ -239,7 +239,7 @@ class PlayerLifecycleManager(
 
         // Release ImageLoadingManager - cancel all Glide requests and handlers
         if (activity.isImageLoadingManagerInitialized) activity.imageLoadingManager.cleanup()
-        
+
         // Release EpubViewerManager
         if (activity._epubViewerManager != null) activity.epubViewerManager.release()
 
@@ -248,7 +248,7 @@ class PlayerLifecycleManager(
 
         // Release PdfViewerManager - closes PdfRenderer, cancels render jobs, clears caches (ML-001 fix)
         if (activity._pdfViewerManager != null) activity.pdfViewerManager.close()
-        
+
         // Release PlayerSettingsManager - cancel pending coroutine operations (ML-005)
         if (activity.isPlayerSettingsManagerInitialized) activity.playerSettingsManager.release()
 
@@ -268,10 +268,10 @@ class PlayerLifecycleManager(
         // Note: Translation cache is NOT cleared here - it's global and managed by TranslationCacheManager
         // Cache is cleared only on app startup and when user clicks "Clear cache" in settings
         // SlideshowController handles its own cleanup via LifecycleObserver.onDestroy()
-        
+
         Timber.d("PlayerLifecycleManager: Cleanup complete")
     }
-    
+
     /**
      * Append a single [Mutation] to the shared [MutationJournal] (S0242 Phase 02).
      *
@@ -322,21 +322,21 @@ class PlayerLifecycleManager(
         pendingBatchDeleteOperation = null
         return operation
     }
-    
+
     /**
      * Set the active resource key for connection throttling cleanup.
      */
     fun setActiveResourceKey(key: String?) {
         activeResourceKey = key
     }
-    
+
     /**
      * Add a preload job to be cancelled on destroy.
      */
     fun addPreloadJob(job: Job) {
         preloadJobs.add(job)
     }
-    
+
     /**
      * Remove a completed preload job from tracking.
      */
@@ -390,10 +390,6 @@ class PlayerLifecycleManager(
                     activity.imageDrawOverlayManager.handleBackPress()) return
                 if (activity._pdfViewerManager != null && activity.pdfViewerManager.isInFullscreenMode()) {
                     activity.pdfViewerManager.exitFullscreenMode()
-                    return
-                }
-                if (activity._epubViewerManager != null && activity.epubViewerManager.isInFullscreenMode()) {
-                    activity.epubViewerManager.onExitFullscreenRequest()
                     return
                 }
                 if (activity.isOverlayBlocking()) {
@@ -452,7 +448,6 @@ class PlayerLifecycleManager(
     fun exitPlayerWithAudioCheck(withTransition: Boolean = false) {
         val liveServiceAudio = activity.isMediaLoaderManagerInitialized &&
             activity.mediaLoaderManager.hasLiveServiceAudio
-        Timber.d("S4773: exit check liveServiceAudio=$liveServiceAudio")
         if (!liveServiceAudio) {
             warnIfBackgroundHandoffMissed()
             doFinish(withTransition)
@@ -516,6 +511,33 @@ class PlayerLifecycleManager(
     }
 
     fun doFinish(withTransition: Boolean = false) {
+        // A local copy under mode ASK is answered before the screen goes; other modes are
+        // applied on the app scope from onDestroy, which every exit path reaches.
+        if (viewModel.hasCurrentLocalCopy()) {
+            activity.lifecycleScope.launch {
+                val prompt = viewModel.pendingCleanupPrompt()
+                if (prompt == null) {
+                    finishPlayer(withTransition)
+                } else {
+                    viewModel.clearCurrentLocalCopy()
+                    StreamingCacheCleanupHelper.showPrompt(
+                        context = activity,
+                        request = prompt,
+                        onDelete = { entry ->
+                            viewModel.deleteLocalCopy(entry)
+                            finishPlayer(withTransition)
+                        },
+                        onKeep = { finishPlayer(withTransition) },
+                        onSuppressForSession = {}
+                    )
+                }
+            }
+            return
+        }
+        finishPlayer(withTransition)
+    }
+
+    private fun finishPlayer(withTransition: Boolean) {
         viewModel.clearResumeState()
         activity.finish()
         if (withTransition) {

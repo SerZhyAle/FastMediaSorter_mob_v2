@@ -29,6 +29,9 @@ class SensorSeriesRepositoryImpl @Inject constructor(
     override suspend fun append(id: SensorSeriesId, point: SensorSeriesPoint) =
         withContext(Dispatchers.IO) { dao.insert(point.toEntity(id)) }
 
+    override suspend fun updateSecondaryValue(pointId: Long, secondaryValue: Double) =
+        withContext(Dispatchers.IO) { dao.updateSecondaryValue(pointId, secondaryValue) }
+
     override suspend fun keepOnly(id: SensorSeriesId, ids: List<Long>) =
         withContext(Dispatchers.IO) { dao.deleteOutsideKept(id.storageKey, ids) }
 

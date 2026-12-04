@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.16 13:51</sub>
+<sub class="doc-stamp">26.12.03 23:27</sub>
 
 # Play Console - Contacts Permission declaration (S4030)
 
@@ -35,8 +35,8 @@ The status of the declaration is recorded in `docs/PLAY_PUBLISHING_STATE.md`, in
 
 ## Use case (paste)
 
-Uses 1629 characters (newlines counted as one character each, ASCII only). The form's own limit is not known
-yet - see "Console limits".
+Uses 1629 characters (newlines counted as one character each, ASCII only) of the form's 4000 - see
+"Console limits".
 
 ```text
 FastMediaSorter can act as the device home screen. On that desktop the user may pin a single person as a shortcut cell (open the contact card, call that person, send that person an SMS, or open that person's chat in a messenger the user chooses).
@@ -151,9 +151,34 @@ Do not pad the video with the viewers, the players, the camera or the radio.
 
 ## Console limits
 
-The character limit of the use-case field and the form's own questions are not known until the account
-can see the form (the row was not on the App content list on 2026-10-01). The first operator who opens
-the form trims this file to the real limit and records the limit and the date here, before pasting.
+Read in the console on 2026-12-03: `App content -> Contacts permission`, on the `Need attention` tab. The
+console shows the compliance deadline as Jan 28, 2027. The form asks two questions and wants no video.
+
+- Question 1, "Which user-facing features in your app require READ_CONTACTS permission?" - checkboxes,
+  described in Play Console Help answer 16935362, "Declaration Guidance":
+  - Tick only `User-initiated device contact selection` - "Explicitly used when a user initiates contacts
+    selection". Pinning a person is that.
+  - The other rows describe uses of the whole address book (contact management, call history, CRM, call
+    screening, friend matching, backup, auto-complete) that the app does not have.
+  - `Dialing or SMS sending` stays unticked: call and SMS pins work without the permission.
+  - `Other` stays unticked.
+- Question 2, "Explain why the Android contacts picker is not sufficient and you still need broad access via
+  READ_CONTACTS." - one text field, limit 4000 characters. Paste the `Use case (paste)` block verbatim.
+
+### The Android 17 Contact Picker
+
+The same help page names `ACTION_PICK_CONTACTS` as the alternative a reviewer weighs, and for apps
+targeting 37 the system upgrades `ACTION_PICK` to it. What its developer page says (read 2026-12-03,
+`developer.android.com/about/versions/17/features/contact-picker`):
+
+- The requested fields are MIME types of `ContactsContract.CommonDataKinds`, and account-specific metadata
+  is stripped from the results. A messenger's own data row is none of them, so the chat lookup still needs
+  the permission.
+- The session URI grants temporary read access, and the app has to persist what it needs. The live refresh
+  of a pinned cell's name and photo therefore still needs the permission.
+
+The use-case text stays as written. This is a reading of the documentation, not a measurement on an
+Android 17 device.
 
 ---
 
@@ -163,8 +188,8 @@ the form trims this file to the real limit and records the limit and the date he
   first. The enforcement date for targetSdk 37 and higher is 2027-01-27.
 - Write the date of the request on the `**Extension requested:**` line of the contacts block in
   `docs/PLAY_PUBLISHING_STATE.md`, and set its `**State:**` to `extension requested`.
-- The exact console path of the extension is not recorded yet; the operator who first uses it writes it
-  here.
+- Console path, seen 2026-12-03 and not used: `App content -> Need attention -> Contacts permission`,
+  `Request additional time` under the compliance deadline of the timeline.
 
 ---
 

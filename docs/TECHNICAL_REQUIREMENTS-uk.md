@@ -1,11 +1,12 @@
 ---
 layout: doc
 title: "Технічні вимоги"
+description: "Заявлені рівні SDK кожного модуля та редакції Fast Media Sorter, а також умови роботи окремих функцій, наприклад дозволи й обладнання."
 permalink: /docs/TECHNICAL_REQUIREMENTS-uk.html
 lang: uk
 ---
 
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.01 17:51</sub>
 
 <div lang="uk" markdown="1">
 

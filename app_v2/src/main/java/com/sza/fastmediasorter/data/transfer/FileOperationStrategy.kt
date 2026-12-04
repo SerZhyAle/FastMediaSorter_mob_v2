@@ -48,9 +48,12 @@ interface FileOperationStrategy {
     
     /**
      * Check if a file exists.
-     * 
+     *
+     * S5196: false means confirmed absence only. A query that was not answered (no network, no
+     * session, a refusal) is a failure, and a caller must not read it as a free name.
+     *
      * @param path File path to check
-     * @return Result containing true if file exists, false otherwise
+     * @return Result containing true if file exists, false if it is confirmed absent
      */
     suspend fun exists(path: String): Result<Boolean>
     

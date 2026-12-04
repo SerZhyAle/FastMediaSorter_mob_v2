@@ -110,6 +110,12 @@ class CompanionConfigException(
         INVALID_CONTENT,
 
         /**
+         * FMSCFG 2.7: the host-key fingerprint is absent or not in its canonical spelling, so the whole
+         * file is refused. Its own reason because the refusal must name that field.
+         */
+        INVALID_FINGERPRINT,
+
+        /**
          * FMSCFG 2.6 C3: no access path of a direct kind (`lan`, `ipv6`, `portforward`) - a tunnel path alone
          * or only unknown kinds. Its own reason because the contract asks for a "no usable access path" message.
          */

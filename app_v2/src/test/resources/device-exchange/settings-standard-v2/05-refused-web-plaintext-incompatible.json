@@ -1,0 +1,6 @@
+{
+  "type": "refused",
+  "schemaVersion": 2,
+  "reason": "version-incompatible",
+  "message": "appId fms_web requires sealed formatVersion 2; formatVersion 1 is not permitted."
+}

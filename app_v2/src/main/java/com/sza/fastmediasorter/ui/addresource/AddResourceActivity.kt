@@ -595,7 +595,6 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
      * add result keeps its names on a Snackbar; the held form stays on screen for its full long duration.
      */
     private fun showStagingMessage(request: AddResourceEvent.ShowMessage) {
-        Timber.d("S4847: staging message anchored=${binding.btnAddToResources.isVisible}")
         val snackbar = Snackbar.make(
             binding.root,
             request.message,
@@ -614,7 +613,6 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
                     dismissed.complete(Unit)
                 }
             })
-            Timber.d("S4848: add confirmation holds the close until dismissed")
         }
         snackbar.show()
     }
@@ -639,7 +637,6 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
     }
 
     internal fun showLocalFolderOptions() {
-        Timber.d("S4845: local folder screen opened")
         setCredentialBranch(false)
         binding.scrollResourceTypes.isVisible = false
         binding.layoutResourceTypes.visibility = android.view.View.GONE

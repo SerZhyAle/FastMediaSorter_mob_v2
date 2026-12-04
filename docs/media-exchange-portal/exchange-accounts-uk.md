@@ -1,12 +1,12 @@
 ---
 source_sha256: 568b0d8a6d480ce426e54b529599ffd151232d0d6a632ba47616cbd245b4b958
 layout: doc
-title: "Акаунти, запрошення та паролі"
+title: "Media Exchange Server: Акаунти, запрошення та паролі"
 description: "Як створюється акаунт на сервері обміну за запрошенням, що вводити під час першого під'єднання, як віддати теку гостю або посиланням із паролем, і як змінити пароль, вийти з акаунта чи вчинити з втраченим пристроєм."
 category: "Обмін медіа"
 permalink: /docs/media-exchange-portal/exchange-accounts-uk.html
 ---
-<sub class="doc-stamp">26.11.23 11:23</sub>
+<sub class="doc-stamp">26.11.26 11:06</sub>
 
 # Акаунти, запрошення та паролі
 

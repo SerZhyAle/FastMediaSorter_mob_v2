@@ -159,7 +159,6 @@ class StreamsFilterDialogManager(
         binding: DialogStreamsFilterBinding,
         facets: StreamsViewModel.StreamsFacets,
     ) {
-        timber.log.Timber.d("S4758: streams filter facet rows follow their option lists")
         setRowAvailable(binding.rowCategory, facets.categories.isNotEmpty())
         setRowAvailable(binding.rowLanguage, facets.languages.isNotEmpty())
         setRowAvailable(binding.rowCountry, facets.countries.isNotEmpty())

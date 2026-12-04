@@ -153,7 +153,7 @@ class ResolveLauncherCommandLabelUseCase @Inject constructor(
                 SubProgramCatalog
                     .byRouteKey(command.routeKey)
                     ?.takeIf { SubProgramSurface.OS_APP_SHORTCUT in it.surfaces }
-                    ?.let { featureVisual(command.routeKey, context) }
+                    ?.let { featureVisual(command.routeKey, context, forCell = false) }
             is LauncherCellCommand.Resource -> resourceVisual(command.resourceId)
             else -> null
         }
@@ -363,10 +363,19 @@ class ResolveLauncherCommandLabelUseCase @Inject constructor(
             },
         )
 
-    private fun featureVisual(routeKey: String, targetCtx: Context): LauncherCommandVisual? {
+    /**
+     * S5068: [forCell] picks the route's short caption where it has one. An OS app shortcut is drawn by the
+     * system launcher with room for the whole label, so [shortcutPublication] asks for the label.
+     */
+    private fun featureVisual(
+        routeKey: String,
+        targetCtx: Context,
+        forCell: Boolean = true,
+    ): LauncherCommandVisual? {
         val route = InternalRouteCatalog.byKey(routeKey) ?: return null
+        val labelRes = route.captionRes?.takeIf { forCell } ?: route.labelRes
         return LauncherCommandVisual(
-            label = targetCtx.getString(route.labelRes),
+            label = targetCtx.getString(labelRes),
             iconRes = route.iconRes,
             // S2889: the one branch of the dispatch that has a route key, and so the one that can carry a
             // tone. Both Feature and FeatureSection land here, so the desktop cell wears the same colour the
@@ -433,7 +442,7 @@ class ResolveLauncherCommandLabelUseCase @Inject constructor(
     private fun launcherActionVisual(actionKey: String, targetCtx: Context): LauncherCommandVisual? {
         val action = LauncherActionCatalog.byKey(actionKey) ?: return null
         return LauncherCommandVisual(
-            label = targetCtx.getString(action.labelRes),
+            label = targetCtx.getString(action.captionRes ?: action.labelRes),
             iconRes = action.iconRes,
         )
     }
@@ -455,15 +464,8 @@ class ResolveLauncherCommandLabelUseCase @Inject constructor(
         targetCtx: Context = context,
     ): LauncherCommandVisual? {
         val target = OsShortcutCatalog.byKey(targetKey) ?: return null
-        // This resolver is launcher-only, so relabel the OS Settings cell "Android settings" to avoid
-        // confusion with the app's own settings; the shared OsShortcutCatalog label stays for the panel.
-        val labelRes = if (targetKey == OsShortcutCatalog.KEY_SETTINGS) {
-            R.string.launcher_menu_android_settings
-        } else {
-            target.labelRes
-        }
         return LauncherCommandVisual(
-            label = targetCtx.getString(labelRes),
+            label = targetCtx.getString(OsShortcutCatalog.cellLabelRes(target)),
             iconRes = offStateIconRes(target.radio, radioStates) ?: target.iconRes,
         )
     }

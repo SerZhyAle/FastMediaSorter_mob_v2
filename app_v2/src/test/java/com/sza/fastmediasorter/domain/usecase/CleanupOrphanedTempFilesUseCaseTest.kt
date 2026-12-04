@@ -1,12 +1,20 @@
 package com.sza.fastmediasorter.domain.usecase
 
+import android.content.Context
+import androidx.documentfile.provider.DocumentFile
 import com.sza.fastmediasorter.data.cloud.CloudFileOperationHandler
 import com.sza.fastmediasorter.data.cloud.CloudPathParser
 import com.sza.fastmediasorter.data.network.SmbFileOperationHandler
+import com.sza.fastmediasorter.utils.SafHelper
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import io.mockk.verify
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -14,6 +22,7 @@ import org.junit.Test
 
 class CleanupOrphanedTempFilesUseCaseTest {
 
+    private val context = mockk<Context>()
     private val smbHandler = mockk<SmbFileOperationHandler>()
     private val cloudHandler = mockk<CloudFileOperationHandler>()
     private val cloudPathParser = CloudPathParser()
@@ -22,7 +31,59 @@ class CleanupOrphanedTempFilesUseCaseTest {
 
     @Before
     fun setup() {
-        useCase = CleanupOrphanedTempFilesUseCase(smbHandler, cloudHandler, cloudPathParser)
+        mockkObject(SafHelper)
+        useCase = CleanupOrphanedTempFilesUseCase(context, smbHandler, cloudHandler, cloudPathParser)
+    }
+
+    @After
+    fun tearDown() {
+        unmockkObject(SafHelper)
+    }
+
+    @Test
+    fun `document tree deletes only the temp_copy documents`() = runTest {
+        val orphan = document("x.jpg.temp_copy")
+        val keep = document("keep.jpg")
+        every { SafHelper.listChildFiles(context, TREE_URI) } returns listOf(orphan, keep)
+
+        val result = useCase(TREE_URI)
+
+        assertEquals(1, result.getOrThrow())
+        verify(exactly = 1) { orphan.delete() }
+        verify(exactly = 0) { keep.delete() }
+        coVerify(exactly = 0) { smbHandler.listFiles(any()) }
+    }
+
+    @Test
+    fun `document tree that cannot be listed returns zero`() = runTest {
+        every { SafHelper.listChildFiles(context, TREE_URI) } returns null
+
+        val result = useCase(TREE_URI)
+
+        assertEquals(0, result.getOrThrow())
+        coVerify(exactly = 0) { smbHandler.listFiles(any()) }
+    }
+
+    @Test
+    fun `document tree counts only the deletes the provider accepted`() = runTest {
+        val deleted = document("a.temp_copy")
+        val refused = document("b.temp_copy", deletable = false)
+        every { SafHelper.listChildFiles(context, TREE_URI) } returns listOf(deleted, refused)
+
+        val result = useCase(TREE_URI)
+
+        assertEquals(1, result.getOrThrow())
+        verify(exactly = 1) { refused.delete() }
+    }
+
+    @Test
+    fun `document tree listing failure propagates as Result failure`() = runTest {
+        every { SafHelper.listChildFiles(context, TREE_URI) } throws SecurityException("grant revoked")
+
+        val result = useCase(TREE_URI)
+
+        assertTrue(result.isFailure)
+        assertEquals("grant revoked", result.exceptionOrNull()?.message)
     }
 
     @Test
@@ -104,5 +165,16 @@ class CleanupOrphanedTempFilesUseCaseTest {
         assertEquals(0, result.getOrThrow())
         coVerify { cloudHandler.listFiles("gdrive:/folder/path") }
         coVerify(exactly = 0) { smbHandler.listFiles(any()) }
+    }
+
+    private fun document(name: String, deletable: Boolean = true): DocumentFile {
+        val doc = mockk<DocumentFile>()
+        every { doc.name } returns name
+        every { doc.delete() } returns deletable
+        return doc
+    }
+
+    private companion object {
+        const val TREE_URI = "content://com.android.externalstorage.documents/tree/primary%3ADCIM"
     }
 }

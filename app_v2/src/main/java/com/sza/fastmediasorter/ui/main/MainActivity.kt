@@ -17,7 +17,6 @@ import androidx.recyclerview.widget.DefaultItemAnimator
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.broadcast.BroadcastSourceController
 import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
-import com.sza.fastmediasorter.core.cache.UnifiedFileCache
 import com.sza.fastmediasorter.core.capability.CapabilityAvailability
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
 import com.sza.fastmediasorter.core.input.GamepadInputManager
@@ -28,6 +27,7 @@ import com.sza.fastmediasorter.core.memory.MemoryProbe
 import com.sza.fastmediasorter.core.network.NetworkContextAnalyzer
 import com.sza.fastmediasorter.core.orientation.isWideLayout
 import com.sza.fastmediasorter.core.panel.InternalRouteCatalog
+import com.sza.fastmediasorter.core.save.SaveFallbackNotifier
 import com.sza.fastmediasorter.core.screencapture.ScreenRecordingStateController
 import com.sza.fastmediasorter.core.screencapture.ScreenVideoRecordingController
 import com.sza.fastmediasorter.core.ui.BaseActivity
@@ -35,7 +35,7 @@ import com.sza.fastmediasorter.core.ui.UiState
 import com.sza.fastmediasorter.core.util.AnimationPolicy
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.core.util.StoragePermissionRule
-import com.sza.fastmediasorter.data.capture.LocalCaptureDestinationWriter
+import com.sza.fastmediasorter.data.capture.MicRecordingSaver
 import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.network.glide.NetworkFileDataFetcher
 import com.sza.fastmediasorter.data.repository.streams.FaviconAtlasStore
@@ -48,7 +48,6 @@ import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.domain.networkmonitor.NetworkMonitorContract
-import com.sza.fastmediasorter.domain.stats.StatsSink
 import com.sza.fastmediasorter.domain.usecase.link.LinkAutoDownloadCoordinator
 import com.sza.fastmediasorter.ui.calculator.helpers.CalculatorAprilFoolsPrankManager
 import com.sza.fastmediasorter.ui.common.AppUpdateNoticeManager
@@ -70,6 +69,7 @@ import com.sza.fastmediasorter.ui.main.helpers.MainFirstRunHintsManager
 import com.sza.fastmediasorter.ui.main.helpers.MainFullExitManager
 import com.sza.fastmediasorter.ui.main.helpers.MainHelpEntryManager
 import com.sza.fastmediasorter.ui.main.helpers.MainHelperFactory
+import com.sza.fastmediasorter.ui.main.helpers.MainLaunchForwardManager
 import com.sza.fastmediasorter.ui.main.helpers.MainLayoutChromeManager
 import com.sza.fastmediasorter.ui.main.helpers.MainLinkDownloadManager
 import com.sza.fastmediasorter.ui.main.helpers.MainLinkDownloadMenuManager
@@ -106,14 +106,12 @@ import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.ui.share.LinkAutoDownloadResultPresenter
 import com.sza.fastmediasorter.ui.share.ShareDownloadResultBus
 import com.sza.fastmediasorter.ui.streams.StreamsActivity
-import com.sza.fastmediasorter.ui.welcome.WelcomeActivity
-import com.sza.fastmediasorter.ui.welcome.WelcomeViewModel
+import com.sza.fastmediasorter.ui.welcome.WelcomeStateStore
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import com.sza.fastmediasorter.utils.setOnClickListenerDebounced
 import com.sza.fastmediasorter.widget.ResourceShortcutPinManager
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -127,13 +125,13 @@ import javax.inject.Inject
 class MainActivity : BaseActivity<ActivityMainBinding>() {
 
     private val viewModel: MainViewModel by viewModels()
-    private val welcomeViewModel: WelcomeViewModel by viewModels()
+    private var forwardedBeforeContent = false
     private lateinit var resourceAdapter: ResourceAdapter
     private lateinit var tablePane: ResourceTablePaneManager
 
     /** The editor, behind the resource's PIN when it has one; shared by the list, the table and the keyboard. */
     private val openResourceEditor: (MediaResource) -> Unit = { resource ->
-        if (!resource.accessPin.isNullOrBlank()) {
+        if (resource.isPinProtected) {
             passwordManager.checkResourcePinForEdit(resource)
         } else {
             startActivity(ResourceEditorActivity.createEditIntent(this, resource.id))
@@ -145,7 +143,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     private lateinit var permissionsHelper: MainStoragePermissionsHelper
     private lateinit var bannerManager: MainChromeOsBannerManager
     private val firstRunHints by lazy {
-        MainFirstRunHintsManager(this, binding.mainFirstRunHints, viewModel::addResource)
+        MainFirstRunHintsManager(this, binding.mainFirstRunHints, viewModel::addResource, ioDispatcher)
     }
     private lateinit var tabsManager: MainResourceTabsManager
     private lateinit var layoutChrome: MainLayoutChromeManager
@@ -270,15 +268,9 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     @Inject
     lateinit var mainHelperFactory: MainHelperFactory
 
+    // S5223: Lazy - one button needs it, and building it belongs to that tap, not to every launch.
     @Inject
-    lateinit var smbClient: SmbClient
-
-    @Inject
-    lateinit var unifiedCache: UnifiedFileCache
-
-    @Inject
-    @com.sza.fastmediasorter.core.di.ApplicationScope
-    lateinit var applicationScope: CoroutineScope
+    lateinit var smbClient: dagger.Lazy<SmbClient>
 
     @Inject
     @com.sza.fastmediasorter.core.di.IoDispatcher
@@ -330,11 +322,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     @Inject
     lateinit var screenRecordingStateController: ScreenRecordingStateController
 
+    // S5223: Lazy - behind it sits every file strategy (SMB, SFTP, FTP, cloud), and only a finished
+    // quick voice recording needs it.
     @Inject
-    lateinit var localCaptureDestinationWriter: LocalCaptureDestinationWriter
+    lateinit var micRecordingSaver: dagger.Lazy<MicRecordingSaver>
 
     @Inject
-    lateinit var statsSink: StatsSink
+    lateinit var saveFallbackNotifier: SaveFallbackNotifier
 
     @Inject
     lateinit var gamepadInputManager: GamepadInputManager
@@ -372,8 +366,27 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         return ActivityMainBinding.inflate(layoutInflater)
     }
 
+    override fun forwardBeforeContent(savedInstanceState: Bundle?): Boolean {
+        // Fix old cloud paths format (cloud:/ → cloud://)
+        MediaFilesCacheManager.fixCloudPaths()
+
+        forwardedBeforeContent = MainLaunchForwardManager(
+            isWelcomeDismissed = { WelcomeStateStore.readState(this).isDismissed },
+            consumeReturnToSettings = { LocaleHelper.consumeReturnToSettings(this) },
+            startWindowRedirect = MainStartWindowRedirectManager(
+                contract = launcherModeContract,
+                startWindowManager = launcherStartWindowManager,
+                isResumingAudio = {
+                    AudioPlaybackService.isRunning && AudioPlaybackService.currentResourceId > 0L
+                },
+            ),
+        ).forwardIfRequested(this, intent, savedInstanceState)
+        return forwardedBeforeContent
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (forwardedBeforeContent) return
         VersionOverlayManager.attachIfEnabled(this)
 
         // S0564: restore the pending quick-capture target if the process was killed while the camera
@@ -414,46 +427,18 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             shareResultBus.clearReplayCache()
         }
 
-        // Fix old cloud paths format (cloud:/ → cloud://)
-        MediaFilesCacheManager.fixCloudPaths()
+        val returnToSettingsRequested = routeToSettingsIfRequested(intent)
 
-        // Check if this is first launch (fast check)
-        if (!welcomeViewModel.isWelcomeCompleted()) {
-            startActivity(Intent(this, WelcomeActivity::class.java))
-            finish()
-            return
-        }
-
-        val returnToSettingsRequested = isReturnToSettingsIntent(intent)
-        routeToSettingsIfRequested(intent)
-
-        // If restart was triggered from SettingsActivity, return user there
-        val returningToSettings = !returnToSettingsRequested && LocaleHelper.consumeReturnToSettings(this)
-        if (returningToSettings) {
-            startActivity(Intent(this, SettingsActivity::class.java))
-            finish()
-        }
-
-        val redirected = returningToSettings || MainStartWindowRedirectManager(
-            contract = launcherModeContract,
-            startWindowManager = launcherStartWindowManager,
-            isResumingAudio = {
-                AudioPlaybackService.isRunning && AudioPlaybackService.currentResourceId > 0L
-            },
-        ).redirectIfRequested(this, intent, savedInstanceState, returnToSettingsRequested)
-        if (redirected) return
-
-        // S2556: the startup brand frame, placed here for the same reason as the notices below -
-        // after every early-return redirect, so the welcome path and the settings return never carry
-        // a frame the user did not ask for a cold start of. savedInstanceState gates it to a real
-        // cold start rather than a process restore.
+        // S2556: the startup brand frame. A forwarded launch has already returned above, so the
+        // welcome path and the settings return never carry a frame the user did not ask for a cold
+        // start of. savedInstanceState gates it to a real cold start rather than a process restore.
         if (savedInstanceState == null && !returnToSettingsRequested) {
             StartupBrandFrameManager.attach(this)
         }
 
         // S1153: defer the disk-reading startup notices (S0731 DB-reset, S0490 crash prompt) off the
-        // main thread and past first frame. Scheduled here, after all early-return redirects, so a
-        // finishing MainActivity never schedules a dialog it would immediately dismiss.
+        // main thread and past first frame. A forwarded launch never gets here, so a finishing
+        // MainActivity never schedules a dialog it would immediately dismiss.
         StartupNoticeManager(this).presentDeferredNotices(showCrashPrompt = savedInstanceState == null)
         if (savedInstanceState == null) {
             mainHelperFactory.createWatchInstallOfferManager(this).offerIfNeeded()
@@ -686,7 +671,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     }
 
     private fun routeToSettingsIfRequested(intent: Intent?): Boolean {
-        if (!isReturnToSettingsIntent(intent)) {
+        if (!MainLaunchForwardManager.asksForSettings(intent)) {
             return false
         }
         // XR exit must return through the canonical launcher task. Reopening Settings from here
@@ -698,10 +683,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         }
         startActivity(settingsIntent)
         return true
-    }
-
-    private fun isReturnToSettingsIntent(intent: Intent?): Boolean {
-        return intent?.getBooleanExtra(EXTRA_RETURN_TO_SETTINGS, false) == true
     }
 
     /** Navigate to PlayerActivity for the currently playing audio resource.
@@ -783,20 +764,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             permissionsHelper.dismissPendingDialog()
         }
         super.onDestroy()
-
-        // Clear UnifiedFileCache when app closes (network file cache) (bitmap thumbnails remain in Glide cache) Skip cleanup if just recreating (rotation, theme change, etc)
-        // The delete walks the whole cache directory, so it runs on the IO-backed application scope,
-        // which outlives this finishing Activity.
-        if (isFinishing && !isChangingConfigurations) {
-            val cache = unifiedCache
-            applicationScope.launch {
-                try {
-                    cache.clearAll()
-                } catch (e: SecurityException) {
-                    Timber.e(e, "Failed to clear UnifiedFileCache on app close")
-                }
-            }
-        }
     }
 
     private var isReturningFromAnotherActivity = false
@@ -943,7 +910,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
         wearCompanionMenuManager = MainWearCompanionMenuManager(this)
         streamsMenuManager = MainStreamsMenuManager(this)
         voiceCaptureManager = MainVoiceCaptureManager(
-            this, lifecycleScope, localCaptureDestinationWriter, statsSink, ioDispatcher,
+            this, lifecycleScope, micRecordingSaver, saveFallbackNotifier, ioDispatcher,
             requestRecordAudioPermission = {
                 quickCaptureRecordAudioLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
             },
@@ -1018,6 +985,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 },
                 // S0962 (VR Cinema, Pillar 1): tap prompts for a resource, then opens the immersive browser.
                 onVrCinemaSelected = { resourceVrCinemaLaunchManager.promptResourceAndLaunch() },
+                onProgramLaunched = mainHelperFactory.createProgramLaunchReporter(lifecycleScope),
             ),
         )
         // S0755: programs panel renders the same menu the dropdown builds (single source of order/gates).
@@ -1134,23 +1102,27 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             onMoveToTopClick = { resource -> viewModel.moveResourceToTop(resource) },
             onMoveToBottomClick = { resource -> viewModel.moveResourceToBottom(resource) },
             onScanClick = { resource ->
-                viewModel.scanSingleResource(resource)
+                passwordManager.runBehindPin(resource) { viewModel.scanSingleResource(resource) }
             },
             onExportClick = { resource ->
-                com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.resource_share_export_title)
-                    .setMessage(R.string.resource_share_credentials_warning)
-                    .setPositiveButton(R.string.ok) { _, _ -> viewModel.exportResourceForShare(resource) }
-                    .setNegativeButton(R.string.cancel, null)
-                    .showBoundToHost(this@MainActivity)
+                passwordManager.runBehindPin(resource) {
+                    com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.resource_share_export_title)
+                        .setMessage(R.string.resource_share_credentials_warning)
+                        .setPositiveButton(R.string.ok) { _, _ -> viewModel.exportResourceForShare(resource) }
+                        .setNegativeButton(R.string.cancel, null)
+                        .showBoundToHost(this@MainActivity)
+                }
             },
             onShareSftpAccessClick = { resource ->
-                sftpShareManager.show(resource) { includePassword, method ->
-                    when (method) {
-                        MainSftpShareManager.ShareMethod.FILE ->
-                            viewModel.shareSftpResourceConfig(resource, includePassword)
-                        MainSftpShareManager.ShareMethod.QR ->
-                            viewModel.shareSftpResourceConfigAsQr(resource, includePassword)
+                passwordManager.runBehindPin(resource) {
+                    sftpShareManager.show(resource) { includePassword, method ->
+                        when (method) {
+                            MainSftpShareManager.ShareMethod.FILE ->
+                                viewModel.shareSftpResourceConfig(resource, includePassword)
+                            MainSftpShareManager.ShareMethod.QR ->
+                                viewModel.shareSftpResourceConfigAsQr(resource, includePassword)
+                        }
                     }
                 }
             },
@@ -1238,7 +1210,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             // this button was tapped. The scan must still start after the reset, so the ordering
             // moves into the coroutine rather than the reset moving out of it.
             lifecycleScope.launch {
-                withContext(Dispatchers.IO) { smbClient.forceFullReset() }
+                withContext(Dispatchers.IO) { smbClient.get().forceFullReset() }
                 // Clear failed video thumbnail cache to retry previously failed videos
                 NetworkFileDataFetcher.clearFailedVideoCache()
                 viewModel.scanAllResources()

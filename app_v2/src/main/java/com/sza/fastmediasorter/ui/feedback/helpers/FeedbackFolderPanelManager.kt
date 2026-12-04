@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.databinding.FeedbackInputsPanelBinding
 import com.sza.fastmediasorter.domain.model.feedback.FeedbackFolderChoice
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
+import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketRefusalTextManager
 import android.R as AndroidR
 
 /**
@@ -78,6 +79,7 @@ class FeedbackFolderPanelManager(
         TicketOutboxState.SENT -> context.getString(R.string.feedback_state_sent)
         TicketOutboxState.PROCESSED ->
             context.getString(R.string.feedback_state_processed, entry.tickets.joinToString(", "))
-        TicketOutboxState.FAILED -> context.getString(R.string.feedback_state_failed, entry.failure.orEmpty())
+        TicketOutboxState.FAILED ->
+            context.getString(R.string.feedback_state_failed, TicketRefusalTextManager(context).line(entry.failure))
     }
 }

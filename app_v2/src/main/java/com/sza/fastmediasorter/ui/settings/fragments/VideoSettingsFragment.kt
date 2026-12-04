@@ -7,7 +7,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.widget.TooltipCompat
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import com.sza.fastmediasorter.R
@@ -146,9 +145,7 @@ class VideoSettingsFragment : BaseSettingsFragment() {
 
     private fun setupSnapshotResourcePicker() {
         // Open destination-only resource picker
-        // S0842: icon-only "select resource" button; tooltip backports the label (S0810 pattern).
-        TooltipCompat.setTooltipText(binding.btnSelectSnapshotResource, binding.btnSelectSnapshotResource.contentDescription)
-        binding.btnSelectSnapshotResource.setOnClickListener {
+        binding.rowSnapshotResource.setOnRowClickListener {
             val receiver = LocalFolderReceiver.VIDEO_SNAPSHOT
             val currentSelection = receiver.read(viewModel.settings.value)
             com.sza.fastmediasorter.ui.dialog.DestinationPickerDialog(
@@ -161,16 +158,6 @@ class VideoSettingsFragment : BaseSettingsFragment() {
                 includeLocalFolder = true,
                 onResourceSelected = localFolderDestinationPickerManager.wrapOnSelected(receiver, currentSelection),
             ).show()
-        }
-
-        // Free-standing help icon next to "Video snapshot" section header - not part of a switch row,
-        // kept as standalone ImageButton with TooltipDialog wiring.
-        binding.iconHelpVideoSnapshot.setOnClickListener {
-            com.sza.fastmediasorter.ui.dialog.TooltipDialog.show(
-                requireContext(),
-                R.string.tooltip_video_snapshot_title,
-                R.string.tooltip_video_snapshot_frames_message
-            )
         }
 
         // Frame format selector: PNG or JPG (85% quality)
@@ -230,7 +217,7 @@ class VideoSettingsFragment : BaseSettingsFragment() {
                     resourceId = settings.videoSnapshotResourceId,
                     unsetLabel = getString(R.string.video_snapshot_resource_not_set),
                     missingLabel = getString(R.string.resource_not_found),
-                ) { binding.tvSelectedSnapshotResource.text = it }
+                ) { binding.rowSnapshotResource.setValue(it) }
 
                 // Snapshot format radio button: reflects videoSnapshotFormat setting
                 binding.rgSnapshotFormat.check(

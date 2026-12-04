@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- S4554: the composer form shared by both orientations of dialog_ticket_composer.xml.
-     Focus order: text -> voice -> attach -> attachments -> project -> destination. S4663 added the
-     destination selector; both orientations include this one file, so no layout-land twin exists. -->
+     Focus order: text -> voice -> attach -> attach logs -> attachments -> project -> destination.
+     S4663 added the destination selector; both orientations include this one file, so no layout-land
+     twin exists. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical">
@@ -22,34 +24,68 @@
             android:nextFocusDown="@+id/btnTicketVoice" />
     </com.google.android.material.textfield.TextInputLayout>
 
-    <!-- Stacked, not side by side: in a horizontal row a long localized voice label took the whole
-         width and crushed the attach button into a tall empty sliver. -->
-    <LinearLayout
+    <!-- Flow moves a whole button to the next row before its caption may wrap (BUTTONS section 3). -->
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/margin_small"
-        android:orientation="vertical">
+        android:layout_marginTop="@dimen/margin_small">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTicketVoice"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
+            style="@style/Widget.FastMediaSorter.Button.Command"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="@dimen/touch_target_min_height"
-            android:nextFocusUp="@+id/etTicketText"
-            android:nextFocusDown="@+id/btnTicketAttach"
-            android:text="@string/ticket_inbox_record_voice" />
+            android:contentDescription="@string/ticket_inbox_record_voice"
+            android:nextFocusUp="@id/etTicketText"
+            android:nextFocusDown="@id/spinnerTicketProject"
+            android:nextFocusRight="@id/btnTicketAttach"
+            android:nextFocusForward="@id/btnTicketAttach"
+            android:text="@string/ticket_inbox_voice_caption"
+            android:tooltipText="@string/ticket_inbox_record_voice"
+            app:icon="@drawable/ic_microphone" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTicketAttach"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
+            style="@style/Widget.FastMediaSorter.Button.Command"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="@dimen/touch_target_min_height"
-            android:nextFocusUp="@+id/btnTicketVoice"
-            android:nextFocusDown="@+id/spinnerTicketProject"
-            android:text="@string/ticket_inbox_attach" />
-    </LinearLayout>
+            android:contentDescription="@string/ticket_inbox_attach"
+            android:nextFocusUp="@id/etTicketText"
+            android:nextFocusDown="@id/spinnerTicketProject"
+            android:nextFocusLeft="@id/btnTicketVoice"
+            android:nextFocusRight="@id/btnTicketAttachLogs"
+            android:nextFocusForward="@id/btnTicketAttachLogs"
+            android:text="@string/ticket_inbox_attach_caption"
+            android:tooltipText="@string/ticket_inbox_attach"
+            app:icon="@drawable/ic_folder_open" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnTicketAttachLogs"
+            style="@style/Widget.FastMediaSorter.Button.Command"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/ticket_inbox_attach_logs"
+            android:nextFocusUp="@id/etTicketText"
+            android:nextFocusDown="@id/spinnerTicketProject"
+            android:nextFocusLeft="@id/btnTicketAttach"
+            android:text="@string/ticket_inbox_logs_caption"
+            android:tooltipText="@string/ticket_inbox_attach_logs"
+            app:icon="@drawable/ic_diagnostic_logs" />
+
+        <androidx.constraintlayout.helper.widget.Flow
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            app:constraint_referenced_ids="btnTicketVoice,btnTicketAttach,btnTicketAttachLogs"
+            app:flow_horizontalBias="0"
+            app:flow_horizontalGap="@dimen/token_spacing_8"
+            app:flow_horizontalStyle="packed"
+            app:flow_verticalGap="@dimen/token_spacing_8"
+            app:flow_wrapMode="chain"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <TextView
         android:id="@+id/tvTicketRecording"
@@ -81,7 +117,7 @@
         android:focusable="true"
         android:minHeight="@dimen/touch_target_min_height"
         android:nextFocusDown="@+id/spinnerTicketDestination"
-        android:nextFocusUp="@+id/btnTicketAttach" />
+        android:nextFocusUp="@+id/btnTicketAttachLogs" />
 
     <TextView
         android:id="@+id/tvTicketProjectsHint"

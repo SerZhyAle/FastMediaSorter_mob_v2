@@ -10,7 +10,9 @@
     the record's expected_path under -OutRoot.
 
     Without -ShotId the script lists or dry-runs the matching records and captures nothing: a frame is only
-    meaningful for the one state the caller has just navigated to.
+    meaningful for the one state the caller has just navigated to. Before a live screencap, it warns if the
+    foreground activity belongs to a .debug package; after encoding, it checks the staged PNG with
+    scripts/quality/assert-docs-screenshots-clean.ps1 -IgnoreBaseline and rejects frames carrying debug marks.
 
     Staging: pass -OutRoot temp/Sxxxx/staging to collect frames outside the locked content tree and copy the
     staging tree into the repository in one edit afterwards.
@@ -67,7 +69,7 @@
 .NOTES
     Exit codes:
       0 - the requested shots were listed, dry-run or captured
-      1 - the manifest is missing, the shot id is unknown, or a capture step failed
+      1 - the manifest is missing, the shot id is unknown, a capture step failed, or debug-build marks were detected
       3 - the shot already exists under -OutRoot and -Force was not given (nothing written)
 #>
 [CmdletBinding()]
@@ -226,6 +228,11 @@ if ($SourceFrame) {
     }
     $raw = (Resolve-Path $SourceFrame).Path
 } else {
+    $topAct = (& $adbExe @serialArgs shell dumpsys activity activities 2>$null | Select-String -Pattern 'topResumedActivity|mResumedActivity' | Select-Object -First 1)
+    if ($topAct -and ($topAct.Line -match 'com\.sza\.fastmediasorter[^\s/]*\.debug')) {
+        Write-Host "WARNING: foreground activity belongs to a .debug package ($($topAct.Line.Trim())). Capture documentation shots from standardRelease (com.sza.fastmediasorter) to avoid debug marks." -ForegroundColor Yellow
+    }
+
     $rawDir = Join-Path $repoRoot 'temp/scratch/docs-screenshots-raw'
     New-Item -ItemType Directory -Force $rawDir | Out-Null
     $raw = Join-Path $rawDir "$ShotId.png"
@@ -240,13 +247,30 @@ if ($SourceFrame) {
 }
 
 New-Item -ItemType Directory -Force (Split-Path $target -Parent) | Out-Null
+$stagedTarget = "$target.tmp.png"
 $scale = if ($Width -gt 0) { "scale=${Width}:-2:flags=lanczos," } else { '' }
 $filter = "${scale}split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=sierra2_4a"
-& $ffmpeg -loglevel error -y -i $raw -vf $filter $target
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path $target)) {
+& $ffmpeg -loglevel error -y -i $raw -vf $filter $stagedTarget
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $stagedTarget)) {
+    Remove-Item -LiteralPath $stagedTarget -Force -ErrorAction SilentlyContinue
     Write-Host "capture-docs-screenshots: ffmpeg encode failed for $ShotId" -ForegroundColor Red
     exit 1
 }
+
+$cleanGate = Join-Path $repoRoot 'scripts/quality/assert-docs-screenshots-clean.ps1'
+if (Test-Path -LiteralPath $cleanGate -PathType Leaf) {
+    & pwsh -NoProfile -File $cleanGate -Files $stagedTarget -IgnoreBaseline -Quiet
+    $cleanExit = $LASTEXITCODE
+    if ($cleanExit -eq 1) {
+        Remove-Item -LiteralPath $stagedTarget -Force -ErrorAction SilentlyContinue
+        Write-Host "capture-docs-screenshots: REJECTED $ShotId - debug-build marks detected; recapture from standardRelease (com.sza.fastmediasorter)." -ForegroundColor Red
+        exit 1
+    } elseif ($cleanExit -eq 2) {
+        Write-Host "capture-docs-screenshots: clean check could not verify $ShotId (missing OCR tooling); proceeding." -ForegroundColor Yellow
+    }
+}
+
+Move-Item -LiteralPath $stagedTarget -Destination $target -Force
 
 $kb = [int]((Get-Item $target).Length / 1KB)
 Write-Host "capture-docs-screenshots: CAPTURED $ShotId -> $($record.expected_path) ($kb KB, width $(if ($Width -gt 0) { $Width } else { 'native' }))" -ForegroundColor Green

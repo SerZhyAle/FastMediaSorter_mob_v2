@@ -27,6 +27,9 @@ object OsShortcutCatalog {
      * @param fallbackIntent preferred surface when the attempt did not take - the system Wi-Fi panel keeps the
      *   user inside the launcher, where [intent] would leave it. Falls back to [intent] when absent or when it
      *   does not resolve on this device.
+     * @param captionRes (S5077) the wording a launcher desktop cell draws when [labelRes] cannot wrap into the
+     *   cell's two caption lines. Null where the label already fits, so the shared label stays the one wording;
+     *   it must read as the target's whole name, because nothing else is spoken. Read through [cellLabelRes].
      */
     data class Target(
         val key: String,
@@ -34,6 +37,7 @@ object OsShortcutCatalog {
         @DrawableRes val iconRes: Int,
         val radio: RadioKind? = null,
         val fallbackIntent: ((Context) -> Intent)? = null,
+        @StringRes val captionRes: Int? = null,
         val intent: (Context) -> Intent,
     )
 
@@ -110,16 +114,36 @@ object OsShortcutCatalog {
         Target(KEY_DATETIME, R.string.app_launch_panel_os_datetime, R.drawable.ic_schedule) {
             Intent(Settings.ACTION_DATE_SETTINGS)
         },
-        Target(KEY_DEV_OPTIONS, R.string.app_launch_panel_os_dev_options, R.drawable.ic_developer_options) {
+        Target(
+            KEY_DEV_OPTIONS,
+            R.string.app_launch_panel_os_dev_options,
+            R.drawable.ic_developer_options,
+            captionRes = R.string.launcher_cell_caption_os_dev_options,
+        ) {
             Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
         },
-        Target(KEY_BATTERY_SAVER, R.string.app_launch_panel_os_battery_saver, R.drawable.ic_battery) {
+        Target(
+            KEY_BATTERY_SAVER,
+            R.string.app_launch_panel_os_battery_saver,
+            R.drawable.ic_battery,
+            captionRes = R.string.launcher_cell_caption_os_battery_saver,
+        ) {
             Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
         },
-        Target(KEY_AUTO_ROTATE, R.string.app_launch_panel_os_auto_rotate, R.drawable.ic_screen_rotation) {
+        Target(
+            KEY_AUTO_ROTATE,
+            R.string.app_launch_panel_os_auto_rotate,
+            R.drawable.ic_screen_rotation,
+            captionRes = R.string.launcher_cell_caption_os_auto_rotate,
+        ) {
             Intent(Settings.ACTION_AUTO_ROTATE_SETTINGS)
         },
-        Target(KEY_ACCESSIBILITY, R.string.app_launch_panel_os_accessibility, R.drawable.ic_accessibility) {
+        Target(
+            KEY_ACCESSIBILITY,
+            R.string.app_launch_panel_os_accessibility,
+            R.drawable.ic_accessibility,
+            captionRes = R.string.launcher_cell_caption_os_accessibility,
+        ) {
             Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
         },
         Target(KEY_WIRELESS, R.string.app_launch_panel_os_wireless, R.drawable.ic_wifi_tethering) {
@@ -149,6 +173,17 @@ object OsShortcutCatalog {
     )
 
     fun byKey(key: String): Target? = targets.firstOrNull { it.key == key }
+
+    /**
+     * S5077: the string a launcher desktop cell draws for [target]. The OS Settings cell is relabelled "Android
+     * settings" to avoid confusion with the app's own settings, which sit in the same menu; the shared label
+     * stays for the panel and the picker. Every other target draws its caption where it has one.
+     */
+    @StringRes
+    fun cellLabelRes(target: Target): Int = when {
+        target.key == KEY_SETTINGS -> R.string.launcher_menu_android_settings
+        else -> target.captionRes ?: target.labelRes
+    }
 
     /** The full curated set, unfiltered by device resolvability. Mirrors [InternalRouteCatalog.all]. */
     fun all(): List<Target> = targets

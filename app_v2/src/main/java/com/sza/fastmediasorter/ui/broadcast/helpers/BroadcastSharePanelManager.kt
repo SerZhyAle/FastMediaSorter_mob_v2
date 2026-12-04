@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
@@ -26,6 +27,8 @@ import com.sza.fastmediasorter.ui.common.support.SupportIntentFactory
 import com.sza.fastmediasorter.ui.companionimport.qr.QrCodeEncoder
 import com.sza.fastmediasorter.util.CaptureFileNamer
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -52,6 +55,8 @@ class BroadcastSharePanelManager @Inject constructor(
 
     // Registered on the activity's own ActivityResultRegistry; its callback captures that activity.
     private var exportFileLauncher: ActivityResultLauncher<String>? = null
+
+    private var qrJob: Job? = null
 
     fun setup(
         activity: AppCompatActivity,
@@ -135,13 +140,34 @@ class BroadcastSharePanelManager @Inject constructor(
         val size = (min(metrics.widthPixels, metrics.heightPixels) * QR_SIZE_FRACTION)
             .toInt()
             .coerceIn(QR_SIZE_MIN_PX, QR_SIZE_MAX_PX)
-        try {
-            binding.ivShareQr.setImageBitmap(QrCodeEncoder.encode(payload, size))
-        } catch (e: WriterException) {
-            Timber.w(e, "Failed to encode QR in BroadcastSharePanelManager")
-        } catch (e: IllegalArgumentException) {
-            Timber.w(e, "Illegal argument when encoding QR in BroadcastSharePanelManager")
+        renderQr(activity, binding, payload, size)
+    }
+
+    /**
+     * ZXing reads storage on its first encode of a process, so the bitmap is built off the main thread. A newer
+     * render cancels the pending one, so a stale link never lands over the current code.
+     */
+    private fun renderQr(
+        activity: AppCompatActivity,
+        binding: ActivityBroadcastControlBinding,
+        payload: String,
+        size: Int,
+    ) {
+        qrJob?.cancel()
+        qrJob = activity.lifecycleScope.launch {
+            val bitmap = withContext(Dispatchers.Default) { encodeQrOrNull(payload, size) }
+            if (bitmap != null) binding.ivShareQr.setImageBitmap(bitmap)
         }
+    }
+
+    private fun encodeQrOrNull(payload: String, size: Int): Bitmap? = try {
+        QrCodeEncoder.encode(payload, size)
+    } catch (e: WriterException) {
+        Timber.w(e, "Failed to encode QR in BroadcastSharePanelManager")
+        null
+    } catch (e: IllegalArgumentException) {
+        Timber.w(e, "Illegal argument when encoding QR in BroadcastSharePanelManager")
+        null
     }
 
     private fun isAnnounced(live: BroadcastState.Live): Boolean = shareManager.isAnnounced(live)
@@ -200,6 +226,8 @@ class BroadcastSharePanelManager @Inject constructor(
     fun dismissQr() = qrFullscreen.dismiss()
 
     fun onDetach() {
+        qrJob?.cancel()
+        qrJob = null
         qrFullscreen.dismiss()
         exportFileLauncher = null
     }

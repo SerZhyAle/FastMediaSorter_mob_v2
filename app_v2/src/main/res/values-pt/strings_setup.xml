@@ -270,4 +270,5 @@
     <string name="sysinfo_field_audio_sample_rate">Taxa de amostragem nativa / buffer</string>
     <string name="sysinfo_field_bench_cpu_single">CPU single-thread</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU multithread</string>
+    <string name="welcome_skip">Pular</string>
 </resources>

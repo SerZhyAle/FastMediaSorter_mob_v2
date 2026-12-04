@@ -29,6 +29,7 @@ import com.sza.fastmediasorter.di.StreamQualityMemoryEntryPoint
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackPairs
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackSessions
 import com.sza.fastmediasorter.domain.player.BroadcastStopSignal
+import com.sza.fastmediasorter.domain.streams.StreamAddressSchemes
 import com.sza.fastmediasorter.domain.usecase.streams.ResolveBroadcastPlaybackUseCase.Playback
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import com.sza.fastmediasorter.ui.player.VideoTrackSelectionManager
@@ -76,7 +77,7 @@ internal suspend fun VideoPlayerManager.playStreamVideo(requestedPath: String, p
     streamWatchdogRecoveryWindow.clear()
     streamWatchdogReconnecting = false
 
-    val isRtsp = path.startsWith("rtsp://")
+    val isRtsp = StreamAddressSchemes.isRtsp(path)
     val uri: Uri = Uri.parse(path)
     val dataSourceFactory = StreamDataSourceFactoryProvider.create(context)
 
@@ -190,7 +191,6 @@ internal suspend fun VideoPlayerManager.playStreamVideo(requestedPath: String, p
     // A user Retry from the unavailable dialog lands here through playVideo, so this is the one place a
     // new first connection begins; the watchdog's re-anchor and the error ladder re-prepare inside a session.
     streamStallRule.beginPlaybackSession()
-    Timber.d("S4596: playStreamVideo opens a new first connection")
     player.prepare()
     player.playWhenReady = playWhenReady
     Timber.i("VideoPlayerManager.playStreamVideo: prepared %s (rtsp=%s)", path, isRtsp)
@@ -398,7 +398,7 @@ private fun VideoPlayerManager.applyStreamQualityStepDown(path: String) {
     // by restoring the ceiling rather than stepping below it. Which of the two happened is unreadable
     // afterwards, so it is captured before the call.
     val failedProbe = controller.isProbeOpen
-    val cap = controller.registerStall(SystemClock.elapsedRealtime(), playing) ?: return
+    val cap = controller.onReady(SystemClock.elapsedRealtime(), playing) ?: return
     applyStreamQualityCap(cap)
     // S1514: both numbers, because they are different numbers. The line used to print the ceiling alone,
     // so a step that changed nothing read exactly like one that did - the failure mode the source
@@ -557,7 +557,7 @@ private fun VideoPlayerManager.streamPlaybackListener(
     sessionPlayer: ExoPlayer,
 ): Player.Listener =
     object : Player.Listener {
-        private val isRtsp = path.startsWith("rtsp://")
+        private val isRtsp = StreamAddressSchemes.isRtsp(path)
 
         // S1513: the two recovery budgets and both backoff ladders. Session-scoped like the counters
         // it replaced - a new stream starts with a full allowance because the listener is new.
@@ -568,11 +568,18 @@ private fun VideoPlayerManager.streamPlaybackListener(
         // recoverAfter, cleared on a confirmed READY and on the surfacing branch of onPlayerError.
         private var reconnecting = false
 
-        // S1128: gate the quality step-down to genuine stalls only. hadFirstFrame flips once playback has
-        // started; stallOpen is armed only by a BUFFERING entered after the first frame (a rebuffer, not
-        // the initial fill), mirroring the S1127 stall semantics, and cleared when READY resolves it.
-        private var hadFirstFrame = false
-        private var stallOpen = false
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int,
+        ) {
+            // S5110: exclude seek-induced rebuffers from the adaptive step-down stall count.
+            if (reason == Player.DISCONTINUITY_REASON_SEEK ||
+                reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT
+            ) {
+                activeStreamStepDownController?.onSeek(SystemClock.elapsedRealtime())
+            }
+        }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playerCallback.isActivityDestroyed()) return
@@ -583,9 +590,12 @@ private fun VideoPlayerManager.streamPlaybackListener(
             Timber.d("Stream state=%s reconnecting=%b path=%s", streamStateLabel(playbackState), reconnecting, path)
             when (playbackState) {
                 Player.STATE_BUFFERING -> {
-                    // S1128: a BUFFERING entered after the first frame is a real stall - arm the
-                    // step-down evaluation for the READY that resolves it. Initial fill is excluded.
-                    if (hadFirstFrame) stallOpen = true
+                    // S1128 / S5110: delegate stall-episode classification to the policy controller
+                    // (excludes startup fill, paused buffering, and seek-induced rebuffering).
+                    activeStreamStepDownController?.onBuffering(
+                        SystemClock.elapsedRealtime(),
+                        sessionPlayer.playWhenReady,
+                    )
                     // S0936: arm the buffering-without-ready timeout - a live stall can present as
                     // BUFFERING that never returns to READY, with no PlaybackException to recover from.
                     armStreamBufferingTimeout()
@@ -614,15 +624,13 @@ private fun VideoPlayerManager.streamPlaybackListener(
                     playerCallback.onBuffering(false)
                     playerCallback.onStreamWaitPhase(null)
                     playerCallback.onPlaybackReady()
-                    // S1128: a stall just resolved - let the policy decide whether repeated stalls warrant
-                    // capping the video ceiling one rendition down. No-op on single-quality / RTSP / floor.
-                    if (stallOpen) {
-                        stallOpen = false
-                        applyStreamQualityStepDown(path)
-                    }
+                    // S1128 / S5110: notify policy of READY so genuine resolved stalls evaluate step-down
+                    // and any pending seek marker is cleared. No-op on single-quality / RTSP / floor.
+                    applyStreamQualityStepDown(path)
                 }
                 Player.STATE_ENDED -> {
                     cancelStreamStallWatchdog()
+                    activeStreamStepDownController?.onPlaybackReset()
                     // S4444: a live broadcast has no natural end; its stream ending is a stop to classify.
                     if (BroadcastPlaybackSessions.forUrl(path) != null) {
                         playerCallback.onBroadcastStreamStopped(path, BroadcastStopSignal.StreamEnded)
@@ -630,7 +638,10 @@ private fun VideoPlayerManager.streamPlaybackListener(
                         playerCallback.onPlaybackEnded()
                     }
                 }
-                Player.STATE_IDLE -> cancelStreamStallWatchdog()
+                Player.STATE_IDLE -> {
+                    cancelStreamStallWatchdog()
+                    activeStreamStepDownController?.onPlaybackReset()
+                }
             }
         }
 
@@ -648,7 +659,7 @@ private fun VideoPlayerManager.streamPlaybackListener(
         }
 
         override fun onRenderedFirstFrame() {
-            hadFirstFrame = true
+            activeStreamStepDownController?.onFirstFrame()
             if (streamFrameCaptureAttempted) return
             streamFrameCaptureAttempted = true
             streamFrameCaptureJob = managerScope.launch {

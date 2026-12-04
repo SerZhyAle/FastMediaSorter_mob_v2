@@ -83,7 +83,7 @@ class ResourceNavigationCoordinator(
         }
         
         // Check PIN protection first
-        if (!resource.accessPin.isNullOrBlank()) {
+        if (resource.isPinProtected) {
             return NavigationResult.RequestPin(resource, slideshowMode)
         }
         

@@ -8,7 +8,8 @@
 <meta name="robots" content="noindex">
 <title>Help - Mirror</title>
 <link rel="stylesheet" href="help.css">
-<link rel="icon" type="image/png" href="img/product-mark.png">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" type="image/x-icon" href="../../favicon.ico">
 </head>
 <body class="help">
 <main class="container">
@@ -16,8 +17,10 @@
 <a href="index.html">Help index</a><span class="sep" aria-hidden="true">/</span><span>Mirror</span>
 </nav>
 <header class="hero">
-<img class="product-mark" src="img/product-mark.png" width="48" height="48" alt="Fast Media Sorter">
+<div class="title-line">
+<picture><source media="(prefers-color-scheme: dark)" srcset="img/product-mark-dark.png"><img class="product-mark" src="img/product-mark.png" width="48" height="48" alt="Fast Media Sorter &amp; Organizer"></picture>
 <h1>Mirror</h1>
+</div>
 </header>
 <h2>What this is for</h2>
 <p class="lead">The mirror shows the front camera full screen inside a bright field that lights your face, like the lamp around a make-up mirror. Use it to check your face or hair, and to take a quick photo or video of yourself.</p>
@@ -41,7 +44,7 @@
 <summary><span class="mk">1</span><span><span class="name">Mirror picture</span><span class="one">Your face from the front camera, shown the way a real mirror shows it.</span></span></summary>
 <div class="full">
 <p>The front camera fills the screen. At first the picture is flipped sideways like a mirror, so left is left as you see yourself. The screen stays awake while the mirror is open.</p>
-<p>The camera permission is asked on the first entry. If you refuse, the mirror closes with the message that it cannot open. On a device without a front camera it does not open at all.</p>
+<p>The camera permission is asked on the first entry. If you refuse, the mirror stays open and says in the middle of the screen why it cannot show you, with a button to allow the camera or to open the app settings. On a device without a front camera the same place says so, and if the camera cannot be opened it offers to try again. Photo and video are grayed out meanwhile.</p>
 </div>
 </details>
 <details class="el" id="glow-field">
@@ -52,7 +55,7 @@
 </details>
 <h3>Controls in the corners</h3>
 <details class="el" id="close">
-<summary><span class="mk">3</span><span><span class="name">Close mirror</span><span class="one">Leaves the mirror and lets go of the camera.</span></span></summary>
+<summary><span class="mk">3</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 17.59,19 19,17.59 13.41,12z" fill="currentColor"/></svg>Close mirror</span><span class="one">Leaves the mirror and lets go of the camera.</span></span></summary>
 <div class="full">
 <p>It sits in the top-left corner. If a video is being recorded, the recording is stopped and still saved. The zoom, the flip and the backlight are remembered for the next time.</p>
 </div>
@@ -64,7 +67,7 @@
 </div>
 </details>
 <details class="el" id="flip">
-<summary><span class="mk">5</span><span><span class="name">Flip image</span><span class="one">Swaps between the mirror view and the view other people have of you.</span></span></summary>
+<summary><span class="mk">5</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15,21h2v-2h-2v2zM19,9h2L21,7h-2v2zM3,5v14c0,1.1 0.9,2 2,2h4v-2L5,19L5,5h4L9,3L5,3c-1.1,0 -2,0.9 -2,2zM19,3v2h2c0,-1.1 -0.9,-2 -2,-2zM11,23h2L13,1h-2v22zM19,17h2v-2h-2v2zM15,5h2L17,3h-2v2zM19,13h2v-2h-2v2zM19,21c1.1,0 2,-0.9 2,-2h-2v2z" fill="currentColor"/></svg>Flip image</span><span class="one">Swaps between the mirror view and the view other people have of you.</span></span></summary>
 <div class="full">
 <p>At first you see yourself as in a mirror, with left and right swapped. Press the button to see the picture the other way round, the way a camera shows you to others; press again to go back. Only what you see changes: photos and videos are saved as the camera captured them. The choice is remembered.</p>
 </div>
@@ -79,13 +82,13 @@
 <details class="el" id="photo">
 <summary><span class="mk">7</span><span><span class="name"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9,2L7.17,4H4C2.9,4 2,4.9 2,6v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V6c0,-1.1 -0.9,-2 -2,-2h-3.17L15,2H9zm3,15c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5z" fill="currentColor"/><path d="M12,12m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0" fill="currentColor"/></svg>Take photo</span><span class="one">Takes a photo of what the front camera sees.</span></span></summary>
 <div class="full">
-<p>The photo is saved in the folder you chose for the photos of the in-app camera. If you chose none, or the chosen resource is not a folder on the device, it goes to the Camera folder of the phone. A short message confirms the save. The button is grayed out while a shot is being saved, so a double press does no harm. A photo taken with the phone on its side is saved the right way up.</p>
+<p>The photo is saved in the folder you chose for the photos of the in-app camera. If you chose none, or the chosen resource is not a folder on the device, it goes to the Camera folder of the phone. A short message confirms the save. The button is grayed out while a shot is being saved, so a double press does no harm. A photo taken with the phone on its side is saved the right way up. If that folder cannot be written, the file goes to the Camera folder or to Download, and a message names the folder it went to.</p>
 </div>
 </details>
 <details class="el" id="video">
-<summary><span class="mk">8</span><span><span class="name">Record video</span><span class="one">Starts and stops a video recording from the front camera.</span></span></summary>
+<summary><span class="mk">8</span><span><span class="name"><svg class="glyph" viewBox="0 0 44 44" aria-hidden="true" focusable="false"><path d="M22,22m-11,0a11,11 0 1,0 22,0a11,11 0 1,0 -22,0" fill="currentColor"/></svg>Record video</span><span class="one">Starts and stops a video recording from the front camera.</span></span></summary>
 <div class="full">
-<p>The first press starts the recording and the button turns into a recording symbol; press it again to stop. The first recording asks for the microphone; if you refuse, the video is recorded without sound. After stopping, the button waits for a moment while the file is finished, and then a message confirms the save. The video goes to the folder chosen for video recording, or to the Camera folder of the phone when none is chosen or the chosen resource is not a folder on the device.</p>
+<p>The first press starts the recording and the button turns into a recording symbol; press it again to stop. The first recording asks for the microphone; if you refuse, the video is recorded without sound. After stopping, the button waits for a moment while the file is finished, and then a message confirms the save. The video goes to the folder chosen for video recording, or to the Camera folder of the phone when none is chosen or the chosen resource is not a folder on the device. If that folder cannot be written, the file goes to the Camera folder or to Download, and a message names the folder it went to.</p>
 </div>
 </details>
 </div>
@@ -100,7 +103,7 @@
 <li><a href="index.html"><b>Help index</b></a></li>
 </ul>
 <footer class="help-foot">
-<span>Fast Media Sorter, 2026-11-24</span>
+<span>Fast Media Sorter &amp; Organizer</span>
 <a href="index.html">Help index</a>
 <a href="https://github.com/SerZhyAle/FastMediaSorter_mob_v2/issues">Ask a question or report a problem</a>
 </footer>

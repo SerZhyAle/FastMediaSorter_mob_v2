@@ -14,8 +14,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!-- S4263: FOREGROUND_SERVICE_DATA_SYNC moved to storeReleaseNoDataSync so noLegal keeps it in release -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"
-        tools:node="remove" />
+    <!-- S5113: RECEIVE_BOOT_COMPLETED must stay in release. Without it no BOOT_COMPLETED is delivered to the
+         flashlight shade shortcut, the stopwatch widget or WorkManager's RescheduleReceiver. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
         tools:node="remove" />
 

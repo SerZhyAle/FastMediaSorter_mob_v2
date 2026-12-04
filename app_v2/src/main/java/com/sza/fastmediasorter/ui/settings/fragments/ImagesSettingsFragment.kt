@@ -4,18 +4,20 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.letterbox.LetterboxFillMath
 import com.sza.fastmediasorter.databinding.FragmentSettingsImagesBinding
+import com.sza.fastmediasorter.di.MediaCapabilitiesEntryPoint
 import com.sza.fastmediasorter.domain.model.LetterboxHaloSettings
+import com.sza.fastmediasorter.ui.settings.SettingsOptionLabels
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.ui.settings.exitAllFilesForManualSupportToggle
 import com.sza.fastmediasorter.ui.settings.helpers.DefaultPlayerHelper
 import com.sza.fastmediasorter.utils.collectOnLifecycle
+import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -30,18 +32,22 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
 
     private val viewModel: SettingsViewModel by activityViewModels()
 
+    // BaseSettingsFragment is not @AndroidEntryPoint; resolve capabilities via Hilt entry point (Rule 14).
+    private val supportsAudio: Boolean by lazy {
+        EntryPointAccessors.fromApplication(
+            requireContext().applicationContext,
+            MediaCapabilitiesEntryPoint::class.java
+        ).mediaCapabilities().supportsAudio
+    }
+
     companion object {
         private const val KB_TO_BYTES = 1024L
 
+        // Index-aligned with SettingsOptionLabels.letterboxHaloSpeed.
         private val HALO_SPEEDS = listOf(
             LetterboxFillMath.SPEED_SLOW,
             LetterboxFillMath.SPEED_MEDIUM,
             LetterboxFillMath.SPEED_FAST,
-        )
-        private val HALO_SPEED_LABELS = listOf(
-            R.string.pref_letterbox_halo_speed_slow,
-            R.string.pref_letterbox_halo_speed_medium,
-            R.string.pref_letterbox_halo_speed_fast,
         )
     }
 
@@ -102,7 +108,7 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
             updateLetterboxHalo { copy(growth = isChecked) }
         }
         binding.rowLetterboxHaloSpeed.setEntries(
-            HALO_SPEED_LABELS.map { getString(it) }
+            SettingsOptionLabels.letterboxHaloSpeed.map { getString(it) }
         )
         bindDropdown(binding.rowLetterboxHaloSpeed) { index ->
             val speed = HALO_SPEEDS.getOrNull(index) ?: return@bindDropdown
@@ -134,15 +140,13 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
         })
 
         // Slideshow background music toggle - help payload folded into the row
+        binding.rowSlideshowBackgroundMusic.isVisible = supportsAudio
         bindSwitch(binding.rowSlideshowBackgroundMusic) { isChecked ->
             viewModel.updateSettings { it.copy(enableSlideshowBackgroundMusic = isChecked) }
-            binding.layoutMusicSourceSelector.isVisible = isChecked
+            binding.rowMusicSource.isVisible = isChecked
         }
 
-        // Select music source button
-        // S0842: icon-only "select resource" button; tooltip backports the label (S0810 pattern).
-        TooltipCompat.setTooltipText(binding.btnSelectMusicSource, binding.btnSelectMusicSource.contentDescription)
-        binding.btnSelectMusicSource.setOnClickListener {
+        binding.rowMusicSource.setOnRowClickListener {
             com.sza.fastmediasorter.ui.dialog.ResourcePickerDialog(
                 context = requireContext(),
                 lifecycleOwner = viewLifecycleOwner,
@@ -215,17 +219,18 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
 
                 // Slideshow background music
                 setSwitchChecked(binding.rowSlideshowBackgroundMusic, settings.enableSlideshowBackgroundMusic)
-                binding.layoutMusicSourceSelector.isVisible = settings.enableSlideshowBackgroundMusic
+                binding.rowMusicSource.isVisible = supportsAudio && settings.enableSlideshowBackgroundMusic
 
                 musicSourceLabelJob?.cancel()
                 if (settings.slideshowMusicResourceId != null) {
                     musicSourceLabelJob = viewLifecycleOwner.lifecycleScope.launch {
                         val resource = viewModel.resourceRepository.getResourceById(settings.slideshowMusicResourceId)
-                        binding.tvSelectedMusicSource.text = resource?.name
-                            ?: getString(com.sza.fastmediasorter.R.string.resource_not_found)
+                        binding.rowMusicSource.setValue(
+                            resource?.name ?: getString(com.sza.fastmediasorter.R.string.resource_not_found)
+                        )
                     }
                 } else {
-                    binding.tvSelectedMusicSource.setText(com.sza.fastmediasorter.R.string.no_music_source_selected)
+                    binding.rowMusicSource.setValue(getString(R.string.no_music_source_selected))
                 }
             }
         }

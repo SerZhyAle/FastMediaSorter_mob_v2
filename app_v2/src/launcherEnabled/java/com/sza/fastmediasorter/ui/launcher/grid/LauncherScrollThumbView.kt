@@ -35,6 +35,12 @@ class LauncherScrollThumbView @JvmOverloads constructor(
     /** Called while the user drags the thumb, with the scroll position the container should take. */
     var onScrollRequested: ((Int) -> Unit)? = null
 
+    /**
+     * Asked with the raw screen position of a touch that lands on the thumb. True means a control of the
+     * desktop below (the remove badge, the resize handle) owns that point, so the thumb lets the touch pass.
+     */
+    var yieldsTouchAt: ((rawX: Float, rawY: Float) -> Boolean)? = null
+
     private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.scrollbar_thumb)
     }
@@ -102,7 +108,9 @@ class LauncherScrollThumbView @JvmOverloads constructor(
         if (!isScrollable()) {
             return
         }
-        val left = (width - trackWidthPx) / 2f
+        // Flush with the view's end, not centred in its touch zone: the grid stops at its side padding, so
+        // only the outer strip of this view is free of cells, and a centred track ran under the last column.
+        val left = (width - trackWidthPx).toFloat()
         val top = thumbTopPx().toFloat()
         thumbRect.set(left, top, left + trackWidthPx, top + thumbHeightPx())
         val radius = trackWidthPx / 2f
@@ -150,7 +158,10 @@ class LauncherScrollThumbView @JvmOverloads constructor(
         // shortcuts (strategic section 7).
         val top = thumbTopPx()
         val inThumb = event.y >= top && event.y <= top + thumbHeightPx()
-        if (!inThumb) {
+        // The touch zone is wider than the drawn track and lies over the last column, so on a desktop only a
+        // little taller than the screen the thumb spans the whole height and would swallow the controls there.
+        val ownsTouch = inThumb && yieldsTouchAt?.invoke(event.rawX, event.rawY) != true
+        if (!ownsTouch) {
             return false
         }
         dragging = true

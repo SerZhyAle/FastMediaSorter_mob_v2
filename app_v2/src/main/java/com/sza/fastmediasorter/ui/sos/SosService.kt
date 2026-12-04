@@ -52,6 +52,9 @@ class SosService : Service() {
     @Inject
     lateinit var torchManager: SosTorchManager
 
+    @Inject
+    lateinit var signalClock: SosSignalClock
+
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var wakeLock: PowerManager.WakeLock? = null
     private var timeoutJob: Job? = null
@@ -71,6 +74,8 @@ class SosService : Service() {
         // halves of the signal reach for device-wide resources - the alarm volume and the torch.
         soundGenerator.stop(this)
         torchManager.stop(this)
+        // S5141: the next signal starts its own cycle rather than inheriting this one's phase.
+        signalClock.reset()
         releaseWakeLock()
         activeMode.value = null
         serviceScope.cancel()

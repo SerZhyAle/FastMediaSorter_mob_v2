@@ -49,12 +49,15 @@ class BrowseCacheManager(
      * @param filter Optional filter to apply to cached files before returning
      * @param lastBrowseDate Timestamp of last successful browse (null for first browse)
      * @param forceRescan If true, always rescan regardless of cache state
+     * @param folderChangedSinceBrowse True when the resource folder was modified after [lastBrowseDate];
+     *   the large-resource shortcut has no TTL, so this is the only thing that retires its list
      * @return CacheCheckResult indicating whether to use cache or rescan
      */
     fun checkCache(
         filter: FileFilter?,
         lastBrowseDate: Long? = null,
-        forceRescan: Boolean = false
+        forceRescan: Boolean = false,
+        folderChangedSinceBrowse: Boolean = false
     ): CacheCheckResult {
         Timber.d("BrowseCacheManager: Checking cache for resource $resourceId (lastBrowse=${lastBrowseDate}, forceRescan=$forceRescan)")
         
@@ -80,7 +83,15 @@ class BrowseCacheManager(
                 MediaFilesCacheManager.clearCache(resourceId)
                 CacheCheckResult.Rescan("Empty cache")
             }
-            
+
+            // Files added while the browse screen was closed reach no FileObserver; without this the
+            // large list taken before the change is served for the whole process life.
+            cachedFiles.size >= paginationThreshold && folderChangedSinceBrowse -> {
+                Timber.d("BrowseCacheManager: Large cache (${cachedFiles.size} files) outdated by a folder change")
+                MediaFilesCacheManager.clearCache(resourceId)
+                CacheCheckResult.Rescan("Folder changed since last browse")
+            }
+
             // Large resource - always use cache
             cachedFiles.size >= paginationThreshold -> {
                 Timber.d("BrowseCacheManager: Using cached list (${cachedFiles.size} files) - large resource, skipping scan")

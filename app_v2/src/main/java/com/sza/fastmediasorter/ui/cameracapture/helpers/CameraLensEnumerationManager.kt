@@ -103,7 +103,6 @@ class CameraLensEnumerationManager {
             )
         }
         val reference = backLogicals.getOrNull(LensEquivalentCalculator.referenceIndex(candidates)) ?: return entries
-        Timber.d("S4688: reference lens %s floor %.2f", reference.id, reference.parentLogicalMinZoom)
         val ref = LensEquivalentCalculator.Reference(
             focalMm = reference.focalLengthMm,
             sensorWidthMm = reference.sensorWidthMm,

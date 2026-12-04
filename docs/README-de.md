@@ -1,15 +1,16 @@
 ---
 layout: doc
 title: "Fast Media Sorter & Organizer"
+description: "Fast Media Sorter & Organizer für Android: Startbildschirm-Launcher, Mediaplayer und Dateimanager für lokalen Speicher, SMB, SFTP, FTP und Cloud-Konten."
 permalink: /docs/README-de.html
 ---
-<sub class="doc-stamp">26.11.19 23:39</sub>
+<sub class="doc-stamp">26.12.01 18:01</sub>
 
 <div lang="de" dir="ltr" markdown="1">
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
-# Fast Media Sorter & Organizer 🚀 {#fastmediasorter-v2-}
+# Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
@@ -119,9 +120,9 @@ Für die genaue Funktionsverfügbarkeit pro Edition nutze die maßgebliche Dokum
 
 | Hauptbildschirm | Dateiaktionen | Einstellungen |
 |:-----------:|:------------:|:--------:|
-| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200"></a> |
+| <a href="images/Screenshot_20251109_000251.png"><img src="images/Screenshot_20251109_000251.png" width="200" alt="Willkommensseite der Einführung beim ersten Start mit den Funktionen der App"></a> | <a href="images/Screenshot_20251109_000314.png"><img src="images/Screenshot_20251109_000314.png" width="200" alt="Einführungsseite zu den Gesten im Player"></a> | <a href="images/Screenshot_20251109_000323.png"><img src="images/Screenshot_20251109_000323.png" width="200" alt="Einführungsseite zu Quellen und Schnellziel-Ordnern"></a> |
 | **Player-Ansicht** | | |
-| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200"></a> | | |
+| <a href="images/Screenshot_20251114_184930.png"><img src="images/Screenshot_20251114_184930.png" width="200" alt="Einführungsseite auf dem Tablet mit den neun Touch-Zonen des Players"></a> | | |
 
 Bilder in voller Größe:
 
@@ -322,7 +323,7 @@ Wear OS Dokumentation:
 - 🌟 **[Wear OS Webportal](wear/index.md)** - Vollständige Funktionsübersicht, Screenshots und App-Store-Downloads
 - [Wear OS Schnellstart](WEAR_OS_QUICK_START.md) - Schritt-für-Schritt-Anleitung zum Koppeln und Einrichten
 - [Wear OS Einrichtung](WEAR_OS_SETUP.md) - Modularchitektur und Konfiguration der Begleiter-Brücke
-- [Wear OS Abschnitt in Features](FEATURES.md#16-settings--navigation)
+- [Wear OS Abschnitt in Features](FEATURES.md#6-a-companion-on-the-watch)
 
 ## Build-Anleitung {#build-instructions}
 
@@ -447,7 +448,7 @@ Tests laufen bei jedem Push automatisch über GitHub Actions. Siehe [`.github/wo
 - **Medien**: ExoPlayer (Media3 1.2.1)
 - **Bildladen**: Glide 5.0.9 mit angepasstem NetworkFileModelLoader
 - **Netzwerkprotokolle**:
-  - SMB: SMBJ 0.12.1 mit BouncyCastle (transitiv)
+  - SMB: SMBJ 0.15.0 mit BouncyCastle (transitiv)
   - SFTP: JSch 0.2.26 (com.github.mwiede-Fork, Ed25519 integriert)
   - FTP: Apache Commons Net 3.10.0
 - **Cloud**: Google Drive API, OneDrive (MSAL), Dropbox API mit OAuth 2.0

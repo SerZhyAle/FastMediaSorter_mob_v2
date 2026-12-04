@@ -11,6 +11,8 @@ import androidx.media3.common.Player
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.playback.NowPlayingMetadata
+import com.sza.fastmediasorter.core.playback.RadioTrackInfoWatch
+import com.sza.fastmediasorter.core.playback.expectsRadioTrackInfo
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.ui.dialog.StreamInfoDialog
@@ -54,10 +56,16 @@ class StreamAudioModeManager(
     var streamUrl: String? = null
     var streamName: String? = null
 
+    private val stationLabel: String
+        get() = streamName ?: streamUrl.orEmpty()
+
+    private val trackInfoWatch = RadioTrackInfoWatch(lifecycleScope) { renderTrackInfo(_metadata.value, stationLabel) }
+
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) {
                 startVisualizer()
+                armTrackInfoWatch()
             } else {
                 pauseVisualizer()
             }
@@ -65,7 +73,10 @@ class StreamAudioModeManager(
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             when (playbackState) {
-                Player.STATE_ENDED, Player.STATE_IDLE -> stopVisualizer()
+                Player.STATE_ENDED, Player.STATE_IDLE -> {
+                    stopVisualizer()
+                    trackInfoWatch.reset()
+                }
             }
         }
 
@@ -75,23 +86,42 @@ class StreamAudioModeManager(
                 val entry = metadata.get(i)
                 if (entry is IcyInfo) {
                     val rawTitle = entry.title?.takeIf { it.isNotBlank() }
-                    _metadata.value = rawTitle?.let(NowPlayingMetadata::parse)
+                    publishTrack(rawTitle?.let(NowPlayingMetadata::parse))
                 }
             }
         }
 
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
             // Background / service playback path: combined metadata
-            val title = mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() }
+            val title = mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() } ?: return
             val artist = mediaMetadata.artist?.toString()?.takeIf { it.isNotBlank() }
-            if (title != null) {
-                _metadata.value = if (artist != null) {
-                    NowPlayingMetadata(artist = artist, title = title)
-                } else {
-                    NowPlayingMetadata.parse(title)
+            publishTrack(
+                when {
+                    // Until a track arrives the item is titled by the station, and the artist line may
+                    // hold the service's own "no track" indication: neither names a track.
+                    isStationTitle(title) -> null
+                    artist != null -> NowPlayingMetadata(artist = artist, title = title)
+                    else -> NowPlayingMetadata.parse(title)
                 }
-            }
+            )
         }
+    }
+
+    // The standalone host titles the item with the station label cut at its last dot.
+    private fun isStationTitle(title: String): Boolean =
+        title == stationLabel || title == stationLabel.substringBeforeLast('.')
+
+    private fun publishTrack(track: NowPlayingMetadata?) {
+        trackInfoWatch.onTrack(track != null)
+        _metadata.value = track
+    }
+
+    private fun armTrackInfoWatch() {
+        val url = streamUrl ?: return
+        if (attachedPlayer?.expectsRadioTrackInfo(url) != true) return
+        // A stop forgot the session while the track on screen may still be the current one.
+        trackInfoWatch.onTrack(_metadata.value != null)
+        trackInfoWatch.onAudioFlowing()
     }
 
     /**
@@ -104,6 +134,7 @@ class StreamAudioModeManager(
         player.addListener(playerListener)
         if (player.isPlaying) {
             startVisualizer()
+            armTrackInfoWatch()
         }
     }
 
@@ -114,6 +145,7 @@ class StreamAudioModeManager(
         attachedPlayer?.removeListener(playerListener)
         attachedPlayer = null
         stopVisualizer()
+        trackInfoWatch.reset()
     }
 
     /**
@@ -291,16 +323,16 @@ class StreamAudioModeManager(
      * Render track metadata or station name into header labels.
      */
     fun renderTrackInfo(meta: NowPlayingMetadata?, fallbackName: String) {
-        val tvTitle = safeViews.tvStreamTrackTitle
-        val tvArtist = safeViews.tvStreamTrackArtist
-        if (meta != null) {
-            tvTitle?.text = meta.title
-            tvArtist?.text = meta.artist ?: ""
-            tvArtist?.isVisible = !meta.artist.isNullOrBlank()
-        } else {
-            tvTitle?.text = fallbackName
-            tvArtist?.text = ""
-            tvArtist?.isVisible = false
+        val artistLine = when {
+            meta != null -> meta.artist.orEmpty()
+            trackInfoWatch.isUnavailable -> activity.getString(R.string.streams_no_track_info)
+            else -> ""
+        }
+        safeViews.tvStreamTrackTitle?.text = meta?.title ?: fallbackName
+        safeViews.tvStreamTrackArtist?.apply {
+            text = artistLine
+            contentDescription = artistLine
+            isVisible = artistLine.isNotBlank()
         }
     }
 

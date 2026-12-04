@@ -93,7 +93,6 @@ internal fun VideoPlayerManager.checkStreamBufferingTimeout() {
     )
     when (outcome) {
         is StreamStallOutcome.Stalled -> if (outcome.reason == StreamStallReason.FIRST_CONNECTION_TIMEOUT) {
-            Timber.d("S4596: first connection timeout surfaces the unavailable dialog without recovery")
             Timber.w("Stream stall - first connection timed out before ready path=%s", currentFilePath)
             surfaceStreamStallFailure(
                 "Stream never reached ready within the first connection timeout"
@@ -163,7 +162,6 @@ internal fun VideoPlayerManager.recoverFromStreamStall(reason: String) {
 private fun VideoPlayerManager.surfaceStreamStallFailure(message: String) {
     cancelStreamStallWatchdog()
     streamWatchdogReconnecting = false
-    Timber.d("S4760: stall failure stops the player before the unavailable dialog")
     exoPlayer?.stop()
     playerCallback.onBuffering(false)
     playerCallback.onStreamWaitPhase(null)

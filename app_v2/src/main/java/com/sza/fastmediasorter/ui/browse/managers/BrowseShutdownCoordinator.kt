@@ -1,6 +1,5 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
-import com.sza.fastmediasorter.core.cache.UnifiedFileCache
 import com.sza.fastmediasorter.core.network.extractNetworkResourceKey
 import com.sza.fastmediasorter.core.util.warnUnlessCancellation
 import com.sza.fastmediasorter.data.local.preferences.BrowseStateDataStore
@@ -20,7 +19,7 @@ import timber.log.Timber
  *   - Network-resource key derivation (used both at shutdown and for cancelling
  *     background thumbnail loading mid-session).
  *   - onCleared() side-effects: cancelling in-flight network ops, persisting the filter,
- *     and the best-effort trash + cache cleanup that must survive coroutine cancellation.
+ *     and the best-effort trash cleanup that must survive coroutine cancellation.
  *
  * The ViewModel keeps ownership of job references and of `super.onCleared()`; this coordinator
  * only performs the ancillary cleanup that has no reason to live in the ViewModel body.
@@ -29,7 +28,6 @@ class BrowseShutdownCoordinator(
     private val stateFlow: StateFlow<BrowseState>,
     private val ioDispatcher: CoroutineDispatcher,
     private val browseStateDataStore: BrowseStateDataStore,
-    private val unifiedCache: UnifiedFileCache,
     private val hasActiveTransfer: suspend () -> Boolean,
     private val cleanupTrash: suspend (MediaResource) -> Unit,
     private val resourceId: Long
@@ -79,20 +77,15 @@ class BrowseShutdownCoordinator(
     }
 
     /**
-     * Best-effort post-shutdown cleanup: deletes expired trash and clears the unified cache.
-     * Runs on a NonCancellable scope so it survives viewModelScope cancellation.
+     * Best-effort post-shutdown cleanup: deletes expired trash. Runs on a NonCancellable scope so
+     * it survives viewModelScope cancellation. The network file cache is deliberately left alone
+     * (see [com.sza.fastmediasorter.core.cache.UnifiedFileCache]).
      */
     fun launchPostShutdownCleanup() {
         val resource = stateFlow.value.resource ?: return
         CoroutineScope(ioDispatcher + NonCancellable).launch {
             runCatching { cleanupTrash(resource) }
                 .onFailure { it.warnUnlessCancellation("BrowseShutdownCoordinator: trash cleanup failed") }
-            if (hasActiveTransfer()) {
-                Timber.i("BrowseShutdownCoordinator: skipped cache cleanup during active transfer")
-            } else {
-                runCatching { unifiedCache.clearAll() }
-                    .onFailure { it.warnUnlessCancellation("BrowseShutdownCoordinator: cache cleanup failed") }
-            }
         }
     }
 }

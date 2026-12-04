@@ -19,12 +19,14 @@ import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.repository.StreamResumeStateRepository
 import com.sza.fastmediasorter.domain.usecase.ClearResumeStateUseCase
 import com.sza.fastmediasorter.domain.usecase.GetResumeStateUseCase
+import com.sza.fastmediasorter.domain.usecase.launcher.RecordProgramLaunchUseCase
 import com.sza.fastmediasorter.domain.usecase.panel.ResolvePanelRouteAvailabilityUseCase
 import com.sza.fastmediasorter.ui.main.MainActivity
 import com.sza.fastmediasorter.ui.main.MainViewModel
 import com.sza.fastmediasorter.ui.main.ResourceTab
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -53,7 +55,13 @@ class MainHelperFactory @Inject constructor(
     private val panelRouteAvailability: ResolvePanelRouteAvailabilityUseCase,
     // S4012: the one-time offer of the watch app and face, reached through use cases only.
     private val watchInstallOffer: MainWatchInstallOfferDependencies,
+    // S5143: programs opened from the programs menu and panel join the app-icon recents.
+    private val recordProgramLaunch: RecordProgramLaunchUseCase,
 ) {
+
+    fun createProgramLaunchReporter(scope: CoroutineScope): (String) -> Unit = { routeKey ->
+        scope.launch { recordProgramLaunch(routeKey) }
+    }
 
     fun createWatchInstallOfferManager(activity: AppCompatActivity): MainWatchInstallOfferManager =
         MainWatchInstallOfferManager(

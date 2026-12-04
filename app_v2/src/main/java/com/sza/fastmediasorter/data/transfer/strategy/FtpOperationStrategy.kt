@@ -3,7 +3,6 @@ package com.sza.fastmediasorter.data.transfer.strategy
 import android.content.Context
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.remote.ftp.FtpClient
-import com.sza.fastmediasorter.data.transfer.FileExistsException
 import com.sza.fastmediasorter.data.transfer.FileOperationStrategy
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
@@ -180,12 +179,13 @@ class FtpOperationStrategy @Inject constructor(
         try {
             if (!path.startsWith("ftp:", ignoreCase = true)) return@withContext Result.success(false)
             
-            val pathInfo = parseFtpPath(path) ?: return@withContext Result.success(false)
+            // S5196: a path that cannot be parsed was never asked about, so it is not confirmed absent.
+            val pathInfo = parseFtpPath(path)
+                ?: return@withContext Result.failure(IllegalArgumentException("Invalid FTP path: $path"))
             ensureConnected(pathInfo)
-            
-            // FTP doesn't have a direct exists() method, try stat instead
-            val files = ftpClient.listFilesWithMetadata(pathInfo.remotePath, recursive = false)
-            Result.success(files.isSuccess && files.getOrNull()?.isNotEmpty() == true)
+
+            // FTP has no stat command here, so existence is answered by a listing of the path itself.
+            ftpClient.fileExists(pathInfo.remotePath)
         } catch (e: Exception) {
             e.rethrowIfCancellation()
             Timber.e(e, "FtpOperationStrategy: exists check failed - $path")
@@ -325,8 +325,10 @@ class FtpOperationStrategy @Inject constructor(
         // FTP client maintains connection, but we should ensure it's connected
         // In practice, the handler will connect before using the strategy
         // This is a safety check
-        val credentials = credentialsRepository.getByTypeServerAndPort("FTP", pathInfo.host, pathInfo.port)
-            ?: credentialsRepository.getCredentialsByHost(pathInfo.host)
+        val credentials =
+            credentialsRepository.getByResourcePath("ftp://${pathInfo.host}:${pathInfo.port}${pathInfo.remotePath}")
+                ?: credentialsRepository.getByTypeServerAndPort("FTP", pathInfo.host, pathInfo.port)
+                ?: credentialsRepository.getCredentialsByHost(pathInfo.host)
         if (credentials == null) {
             throw IllegalStateException("No credentials found for ${pathInfo.host}:${pathInfo.port}")
         }
@@ -378,13 +380,9 @@ class FtpOperationStrategy @Inject constructor(
             
             // Check if destination exists
             if (!overwrite) {
-                val existsResult = exists(destination)
-                if (existsResult.isSuccess && existsResult.getOrNull() == true) {
-                    val fileName = destination.substringAfterLast('/')
-                    return Result.failure(FileExistsException(fileName, destination, isMove = false))
-                }
+                newWriteRefusal(exists(destination), destination)?.let { return Result.failure(it) }
             }
-            
+
             // Staged through a cache file, not a heap buffer: a multi-GB video would not fit the heap.
             // FtpClient holds one control connection, so the download must finish before the upload.
             val tempFile = File.createTempFile("ftp_copy_", ".tmp", context.cacheDir)
@@ -485,13 +483,9 @@ class FtpOperationStrategy @Inject constructor(
             
             // Check if destination exists
             if (!overwrite) {
-                val existsResult = exists(destination)
-                if (existsResult.isSuccess && existsResult.getOrNull() == true) {
-                    val fileName = destination.substringAfterLast('/')
-                    return Result.failure(FileExistsException(fileName, destination, isMove = false))
-                }
+                newWriteRefusal(exists(destination), destination)?.let { return Result.failure(it) }
             }
-            
+
             val sourceFile = File(source)
             if (!sourceFile.exists()) {
                 return Result.failure(Exception("Source file not found"))

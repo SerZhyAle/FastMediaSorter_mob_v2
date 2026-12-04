@@ -12,10 +12,12 @@
     report usually holds a versionName - both are accepted, as is -Latest.
 
     Exit codes:
-      0 - request answered: payload extracted, verification passed, or -List
-          printed the archive (an empty archive is an answer, not a failure).
-      1 - the requested release or variant is not retained, or -Verify found the
-          stored payload missing, unreadable, or not matching its recorded hash.
+      0 - request answered: payload extracted, verification passed, -List printed
+          the archive (an empty archive is an answer, not a failure), or -Symbol
+          judged every symbol ("NOT IN MAPPING" is an answer too).
+      1 - the requested release or variant is not retained, -Verify found the
+          stored payload missing, unreadable, or not matching its recorded hash,
+          or -Symbol was given a payload that was not read out of the bundle.
       2 - archive root unreachable or unreadable, or an invalid invocation.
 
 .PARAMETER VersionCode
@@ -42,6 +44,17 @@
     Read the stored payload back and check it against its recorded hash. Extracts
     nothing. This is the mode the pre-release gate consumes.
 
+.PARAMETER Symbol
+    Comma-separated symbols Google Play names on a release page, obfuscated or not
+    ("os0.p", "com.sza.fastmediasorter.Foo.bar" or a class alone). Prints what each
+    one is in the mapping of the shipped bundle and extracts nothing. A member whose
+    original name carries another class was merged or inlined there by R8
+    (GOOGLE-PLAY section 12 item A).
+
+.PARAMETER Bundle
+    With -Symbol: read the mapping out of this shipped .aab instead of the archive.
+    Needed where the archive holds the mapping of the build output, as for wear.
+
 .PARAMETER Json
     Emit machine-readable output for -List and -Verify.
 
@@ -50,6 +63,9 @@
 
 .EXAMPLE
     pwsh -File scripts/release/fetch-deobfuscation.ps1 -VersionCode 260812204
+
+.EXAMPLE
+    pwsh -File scripts/release/fetch-deobfuscation.ps1 -VersionCode 261125022 -Symbol "os0.p"
 
 .EXAMPLE
     pwsh -File scripts/release/fetch-deobfuscation.ps1 -List
@@ -65,6 +81,8 @@ param(
     [string] $Destination = 'temp/deobfuscation',
     [switch] $List,
     [switch] $Verify,
+    [string[]] $Symbol,
+    [string] $Bundle,
     [switch] $Json,
     [string] $ArchiveRoot,
     [switch] $Help
@@ -88,6 +106,116 @@ function Exit-Fetch {
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 . "$PSScriptRoot\..\utils\project-paths.ps1"
+
+# ----------------------------------------------------------------------
+# Symbol resolution. R8 names differ only by case, so every comparison here is
+# ordinal; PowerShell's own -eq would resolve a symbol to its neighbour.
+# ----------------------------------------------------------------------
+function Resolve-MappingSymbols {
+    param(
+        [Parameter(Mandatory)] [string]   $ZipPath,
+        [Parameter(Mandatory)] [string]   $EntryName,
+        [Parameter(Mandatory)] [string[]] $Names
+    )
+
+    # A dotted symbol is either a class or a class plus a member, and only the mapping can tell.
+    $wanted = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    foreach ($name in $Names) {
+        [void]$wanted.Add($name)
+        $dot = $name.LastIndexOf('.')
+        if ($dot -gt 0) { [void]$wanted.Add($name.Substring(0, $dot)) }
+    }
+
+    $blocks = [System.Collections.Generic.List[object]]::new()
+    $classCount = 0
+    $archive = [System.IO.Compression.ZipFile]::OpenRead($ZipPath)
+    try {
+        $entry = $archive.GetEntry($EntryName)
+        if (-not $entry) { throw "no $EntryName inside" }
+        $reader = [System.IO.StreamReader]::new($entry.Open())
+        try {
+            $current = $null
+            while ($null -ne ($line = $reader.ReadLine())) {
+                if ($line.Length -eq 0 -or $line[0] -eq '#') { continue }
+                if ($line[0] -eq ' ') {
+                    if ($current) { $current.Lines.Add($line) }
+                    continue
+                }
+                $current = $null
+                $arrow = $line.IndexOf(' -> ')
+                if ($arrow -lt 0) { continue }
+                $classCount++
+                $original = $line.Substring(0, $arrow)
+                $shipped = $line.Substring($arrow + 4).TrimEnd(':')
+                if ($wanted.Contains($shipped) -or $wanted.Contains($original)) {
+                    $current = [pscustomobject]@{
+                        Original = $original
+                        Shipped  = $shipped
+                        Lines    = [System.Collections.Generic.List[string]]::new()
+                    }
+                    $blocks.Add($current)
+                }
+            }
+        }
+        finally { $reader.Dispose() }
+    }
+    finally { $archive.Dispose() }
+
+    # An unparsed mapping would otherwise answer "not in mapping" for everything.
+    if ($classCount -eq 0) { throw "$EntryName holds no class line" }
+
+    Write-Host "Mapping:      $classCount classes, $ZipPath" -ForegroundColor Cyan
+    foreach ($name in $Names) {
+        $asClass = @($blocks | Where-Object { $_.Shipped -ceq $name -or $_.Original -ceq $name })
+        if ($asClass.Count -gt 0) {
+            foreach ($block in $asClass) { Write-Host "$name = class $($block.Original)" }
+            continue
+        }
+
+        $dot = $name.LastIndexOf('.')
+        $owner = if ($dot -gt 0) { $name.Substring(0, $dot) } else { $name }
+        $member = if ($dot -gt 0) { $name.Substring($dot + 1) } else { '' }
+        $owners = @($blocks | Where-Object { $_.Shipped -ceq $owner -or $_.Original -ceq $owner })
+        if ($owners.Count -eq 0) {
+            Write-Host "$name = NOT IN MAPPING (no such class)" -ForegroundColor Yellow
+            continue
+        }
+        foreach ($block in $owners) {
+            $found = [System.Collections.Generic.List[string]]::new()
+            foreach ($raw in $block.Lines) {
+                $arrow = $raw.LastIndexOf(' -> ')
+                if ($arrow -lt 0) { continue }
+                $signature = $raw.Substring(0, $arrow).Trim() -replace '^\d+:\d+:', '' -replace '(:\d+){1,2}$', ''
+                $plainName = (($signature -replace '\(.*$', '') -split '[ .]')[-1]
+                $isMember = $raw.Substring($arrow + 4) -ceq $member -or
+                    ($block.Original -ceq $owner -and $plainName -ceq $member)
+                if ($isMember -and -not $found.Contains($signature)) { $found.Add($signature) }
+            }
+            if ($found.Count -eq 0) {
+                Write-Host "$name = NOT IN MAPPING (class $($block.Original) has no such member)" -ForegroundColor Yellow
+                continue
+            }
+            Write-Host "$name = class $($block.Original), member:"
+            foreach ($signature in $found) { Write-Host "    $signature" }
+        }
+    }
+}
+
+# `pwsh -File` hands a comma-separated list over as one string.
+$symbolNames = @($Symbol | ForEach-Object { "$_" -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+
+if ($Bundle) {
+    if ($symbolNames.Count -eq 0) { Exit-Fetch -Message '-Bundle is read only with -Symbol.' -Code 2 }
+    if (-not (Test-Path -LiteralPath $Bundle)) { Exit-Fetch -Message "bundle not found: $Bundle" -Code 2 }
+    try {
+        Resolve-MappingSymbols -ZipPath (Resolve-Path -LiteralPath $Bundle).Path -Names $symbolNames `
+            -EntryName 'BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map'
+    }
+    catch {
+        Exit-Fetch -Message "mapping could not be read from ${Bundle}: $_" -Code 2
+    }
+    exit 0
+}
 
 if (-not $ArchiveRoot) {
     $ArchiveRoot = Get-ArtifactSink -Kind Deobfuscation -Quiet
@@ -277,6 +405,20 @@ if ($Verify) {
 
     if (-not $Json) {
         Write-Host "Verified:     $Variant at $($target.VersionCode) reads back intact ($actualHash)" -ForegroundColor Green
+    }
+    exit 0
+}
+
+if ($symbolNames.Count -gt 0) {
+    if ($record.source -ne 'bundle') {
+        Exit-Fetch -Message ("the '$Variant' payload of $($target.VersionCode) was stored from '$($record.source)', " +
+            'not from the shipped bundle. Re-run with -Bundle <aab> -Symbol.') -Code 1
+    }
+    try {
+        Resolve-MappingSymbols -ZipPath $payloadPath -EntryName 'mapping.txt' -Names $symbolNames
+    }
+    catch {
+        Exit-Fetch -Message "mapping could not be read from ${payloadPath}: $_" -Code 2
     }
     exit 0
 }

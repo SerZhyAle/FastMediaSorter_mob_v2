@@ -20,7 +20,7 @@ steps:
     id: groups
     title: Find your way through collapsible groups
     text: |
-      **Settings** is laid out as named groups - **General**, **Images**, **Video**, **Audio**, **Documents**, **Streams**, **Player**, **Destinations** and more, plus a **Launcher** and **Wear OS** section on builds that carry them. Each group header is one animated chevron row with an optional summary of what is collapsed inside it, and whichever groups you leave open stay open the next time you visit. A screen reader announces a group as expanded or collapsed, the same way, everywhere it appears - in Settings, in source editors, in player panels and in dialogs.
+      **Settings** is split into four tabs - **General**, **Media**, **Player** and **Management** - each organized into collapsible named groups (such as **General interface settings**, **Images, GIFs and slideshow**, **Video and player settings**, **Audio playback, covers and visuals**, **Streams**, **Player interface and commands**, **Quick Sort destinations**, **Operating system interaction**, **Edge screen gestures** and, on builds that carry it, **Wear Companion**; **Launcher** settings open in their own dialog from **General**). Each group header is one animated chevron row with an optional summary of what is collapsed inside it, and whichever groups you leave open stay open the next time you visit. A screen reader announces a group as expanded or collapsed, the same way, everywhere it appears - in Settings, in source editors, in player panels and in dialogs.
 
       On a wide screen or a tablet held sideways, collapsed groups lay out in two columns instead of one long column; open a group and it spans the full width again while you read it. Every group header and every feature toggle also carries a small monochrome icon of what it controls - images, video, audio, documents, streams, network sources, gestures, scheduled operations and more - so a group is recognizable at a glance even when its label is short.
     image_bookmark:
@@ -35,15 +35,15 @@ steps:
     id: search
     title: Search across every setting at once
     text: |
-      Tap the search icon at the top of **Settings** to open a search overlay that matches any toggle or option by keyword, scrolls straight to it in the right group and highlights the row - instead of you opening group after group to hunt for it. In landscape the search button sits clear of the system navigation bar, so it opens the overlay instead of the row underneath it being dismissed by an accidental tap.
+      Tap the search icon at the top of **Settings** to open a search overlay that replaces the page with a list of matching toggles and options (title, section and matched keywords); tap a result to close the overlay, jump straight to the right tab and group, and highlight the row - instead of opening group after group to hunt for it. In landscape the search button sits clear of the system navigation bar, so it opens the overlay instead of the row underneath it being dismissed by an accidental tap.
     image_bookmark:
       shot_id: settings.overview-search-overlay
       device_profile: phone
       screen_state: settings-search-overlay-open
-      alt: The Settings search overlay with a keyword typed in and the matching row highlighted in its group below
+      alt: The Settings search overlay with a keyword typed in and a list of matching rows showing each setting's title and section
       caption: "Searching Settings by keyword."
       title: "Screenshot: Settings search"
-      desc: Settings screen with the search overlay open, a keyword typed, and the matched row highlighted in the list beneath.
+      desc: Settings screen with the search overlay open, a keyword typed, and matching results listed with their section names.
   - number: 3
     id: rows
     title: Every row looks and behaves the same way
@@ -82,33 +82,33 @@ steps:
       alt: The device profile confirmation dialog naming the exact number of settings the new profile will overwrite
       caption: "The device profile confirmation names what it changes."
       title: "Screenshot: Device profile confirmation"
-      desc: Settings, General group, Device profile row with its confirmation dialog open showing the affected-settings count.
+      desc: Settings, General tab, General interface settings group, Device profile row with its confirmation dialog open showing the affected-settings count.
   - number: 6
     id: typed-fields
     title: Typed numbers are kept, not dropped
     text: |
-      **Icon size for grid (pixels)** and **Sync interval (min)**, both in **General**, keep exactly what you type into them: the value commits when you leave the screen or press the keyboard's action key, not only when focus quietly moves away. A grid size off the valid step snaps to the nearest allowed size instead of being thrown out, and a typed sync interval snaps to the nearest whole hour, with the stored value written back into the field so you see what actually took effect.
+      **Icon size for grid (pixels)** (under **File browser interface**) and **Sync interval (min)** (under **Background sync, network and cache**), both on the **General** tab, keep exactly what you type into them: the value commits when you leave the screen or press the keyboard's action key, not only when focus quietly moves away. A grid size off the valid step snaps to the nearest allowed size instead of being thrown out, and a typed sync interval snaps to the nearest whole hour, with the stored value written back into the field so you see what actually took effect.
     image_bookmark:
       shot_id: settings.overview-typed-field-commit
       device_profile: phone
       screen_state: settings-general-typed-numeric-fields
-      alt: The Icon size for grid and Sync interval fields in General settings with a typed value about to commit
+      alt: The Sync interval field in General settings with a typed value and the numeric keyboard open
       caption: "Typed values are kept, snapped to a valid step."
       title: "Screenshot: Typed numeric fields"
-      desc: Settings, General group, Icon size for grid and Sync interval rows with the keyboard open over one of them.
+      desc: Settings, General tab, Background sync, network and cache group, Sync interval (min) field with a typed value and the numeric keyboard open.
   - number: 7
     id: housekeeping
     title: Licenses, scheduled jobs and destination folders find their place
     text: |
-      **Open Source Licenses** opens without a stutter, and an entry with nothing to say never shows a stray blank line. **Scheduled file operations**, in **Destinations**, is a single link row that opens the standalone [scheduled operations](term:scheduled-operation) screen instead of embedding the whole card in Settings; an old widget shortcut to the embedded card is redirected there automatically. The destination pickers for downloaded files and for screenshots use the same label-plus-value-plus-**Select** button pattern as the camera and video folder pickers, and any of them can point at a plain [local folder](term:local-folder) picked straight from the system folder browser - kept out of your general [resource](term:resource) list, used only as a write target for capture, screenshots, snapshots and auto-downloads.
+      **Open Source Licenses** (on the **General** tab, under **All about this application**) opens without a stutter, and an entry with nothing to say never shows a stray blank line. **Scheduled operations by schedule**, on the **Management** tab, provides a link row that opens the standalone [scheduled operations](term:scheduled-operation) screen instead of embedding the whole card in Settings; an old widget shortcut to the embedded card is redirected there automatically. The destination pickers for downloaded files (under **Management** > **Operating system interaction**) and for screenshots (inside **Configure gestures** under **Management** > **Edge screen gestures**) use the same caption, round icon picker button and current-value pattern as the camera and video folder pickers, and any of them can point at a plain [local folder](term:local-folder) picked straight from the system folder browser - kept out of your general [resource](term:resource) list, used only as a write target for capture, screenshots, snapshots and auto-downloads.
     image_bookmark:
       shot_id: settings.overview-destination-rows-and-licences
       device_profile: phone
       screen_state: settings-destination-select-resource-row
-      alt: A destination settings row with its label, current value and Select button, matching the camera and video folder picker pattern
+      alt: A destination settings row with its label, a round picker button and the current value
       caption: "One picker pattern for every write destination."
       title: "Screenshot: Destination picker row"
-      desc: Settings, Destinations group, a download or screenshot destination row with the label, value and Select button visible.
+      desc: Settings, Management tab, Operating system interaction group, Download destination resource row with its caption, round icon picker button and current value visible.
   - number: 8
     id: consistency
     title: Dialogs, copy confirmations and rotation behave the same everywhere
@@ -146,6 +146,6 @@ next_recipes:
     description: PIN-protected resources, encryption and keeping remote sources safe.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.11.30 20:44</sub>
 
 [Settings](term:settings) is where you shape how Fast Media Sorter & Organizer looks and behaves, and it has grown into a lot of ground to cover - which is why it is organized into collapsible groups, searchable by keyword, and built from one consistent row pattern instead of a different one per screen. This page walks through finding your way around it and searching it; the individual settings themselves are covered on the pages that follow.

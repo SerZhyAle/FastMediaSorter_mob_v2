@@ -1,13 +1,25 @@
 package com.sza.fastmediasorter.data.ticket
 
 import android.content.Context
+import com.sza.fastmediasorter.domain.model.ticket.TicketAttachmentRole
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
+import com.sza.fastmediasorter.domain.model.ticket.TicketOrigin
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
+import com.sza.fastmediasorter.domain.port.LocalDeviceIdentity
+import com.sza.fastmediasorter.domain.port.LocalDeviceIdentitySource
+import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
+import com.sza.fastmediasorter.domain.ticket.TicketDraft
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -16,6 +28,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.IOException
 
 /**
  * S4806: the destination of a staged packet is read from `state.json` by an explicit key first and by the
@@ -29,14 +42,19 @@ class TicketOutboxStoreDestinationTest {
     @get:Rule val temp = TemporaryFolder()
 
     private lateinit var filesDir: File
+    private lateinit var cacheDir: File
     private lateinit var store: TicketOutboxStore
 
     @Before
     fun setUp() {
         filesDir = temp.newFolder("files")
+        cacheDir = temp.newFolder("cache")
         val context = mockk<Context>()
+        val identity = mockk<LocalDeviceIdentitySource>()
         every { context.filesDir } returns filesDir
-        store = TicketOutboxStore(context, mockk(relaxed = true))
+        every { context.cacheDir } returns cacheDir
+        coEvery { identity.current() } returns LocalDeviceIdentity("dev-id", "Pixel")
+        store = TicketOutboxStore(context, identity)
     }
 
     private fun writePacket(id: String, extraState: String = "", state: String = "QUEUED"): File {
@@ -106,5 +124,112 @@ class TicketOutboxStoreDestinationTest {
     fun `an unknown state name still reads as queued`() {
         writePacket("a8", state = "NOT_A_STATE")
         assertEquals(TicketOutboxState.QUEUED, store.list().single { it.folder.name == "a8" }.entry.state)
+    }
+
+    @Test
+    fun `readDraft recovers text project destination and copies attachments so discard keeps them`() = runTest {
+        val pic = temp.newFile("shot.png").apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
+        val staged = store.stage(
+            TicketDraft(
+                text = "Fix crash on save",
+                project = "fms-a",
+                attachments = listOf(
+                    TicketAttachmentSource(
+                        uri = pic.toURI().toString(),
+                        displayName = "shot.png",
+                        mimeType = "image/png",
+                        role = TicketAttachmentRole.SCREENSHOT
+                    )
+                ),
+                destination = TicketDestination.Folder(11L),
+                origin = TicketOrigin.TICKET
+            )
+        )
+
+        val restored = store.readDraft(staged.manifest.packetId)
+        assertNotNull(restored)
+        assertEquals("Fix crash on save", restored!!.text)
+        assertEquals("fms-a", restored.project)
+        assertEquals(TicketDestination.Folder(11L), restored.destination)
+        assertEquals(1, restored.attachments.size)
+        assertEquals("shot.png", restored.attachments.single().displayName)
+
+        store.delete(staged.manifest.packetId)
+        val restaged = store.stage(
+            TicketDraft(
+                text = restored.text,
+                project = restored.project,
+                attachments = restored.attachments,
+                destination = restored.destination,
+                origin = TicketOrigin.TICKET
+            )
+        )
+        assertTrue(File(restaged.folder, "shot.png").isFile)
+    }
+
+    @Test
+    fun `restage creates a new packetId resets state and preserves content`() = runTest {
+        val pic = temp.newFile("note.png").apply { writeBytes(byteArrayOf(9, 8, 7)) }
+        val staged = store.stage(
+            TicketDraft(
+                text = "Resend me",
+                project = "fms-a",
+                attachments = listOf(
+                    TicketAttachmentSource(
+                        uri = pic.toURI().toString(),
+                        displayName = "note.png",
+                        mimeType = "image/png",
+                        role = TicketAttachmentRole.SCREENSHOT
+                    )
+                ),
+                destination = TicketDestination.Drive,
+                origin = TicketOrigin.TICKET
+            )
+        )
+        store.update(
+            staged,
+            staged.entry.copy(state = TicketOutboxState.FAILED, failure = "FileMissing: missing")
+        )
+
+        val resent = store.restage(staged.manifest.packetId)
+        assertNotEquals(staged.manifest.packetId, resent.manifest.packetId)
+        assertEquals(TicketOutboxState.QUEUED, resent.entry.state)
+        assertNull(resent.entry.failure)
+        assertEquals("fms-a", resent.manifest.project)
+        assertEquals("Resend me", resent.manifest.text)
+        assertFalse(staged.folder.exists())
+        assertTrue(File(resent.folder, "manifest.json").isFile)
+        assertTrue(File(resent.folder, "note.png").isFile)
+    }
+
+    @Test
+    fun `restage fails without deleting the old folder when a payload file is missing`() = runTest {
+        val pic = temp.newFile("gone.png").apply { writeBytes(byteArrayOf(5, 6)) }
+        val staged = store.stage(
+            TicketDraft(
+                text = "Keep intact",
+                project = "fms-a",
+                attachments = listOf(
+                    TicketAttachmentSource(
+                        uri = pic.toURI().toString(),
+                        displayName = "gone.png",
+                        mimeType = "image/png",
+                        role = TicketAttachmentRole.SCREENSHOT
+                    )
+                ),
+                destination = TicketDestination.Drive,
+                origin = TicketOrigin.TICKET
+            )
+        )
+        assertTrue(File(staged.folder, "gone.png").delete())
+
+        var threw = false
+        try {
+            store.restage(staged.manifest.packetId)
+        } catch (_: IOException) {
+            threw = true
+        }
+        assertTrue(threw)
+        assertTrue(staged.folder.exists())
     }
 }
