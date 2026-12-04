@@ -1,9 +1,9 @@
 <en-US>
-Small maintenance update of the FastMediaSorter watch face.
+Battery bars show the percent below 20%, and the face saves power when charge is low. All six button zones are set up from the phone.
 </en-US>
 <ru-RU>
-Небольшое сервисное обновление циферблата FastMediaSorter.
+Полосы батареи показывают процент ниже 20%, а при низком заряде циферблат экономит энергию. Все шесть зон кнопок настраиваются с телефона.
 </ru-RU>
 <uk>
-Невелике сервісне оновлення циферблата FastMediaSorter.
+Смуги батареї показують відсоток нижче 20%, а за низького заряду циферблат заощаджує енергію. Усі шість зон кнопок налаштовуються з телефона.
 </uk>

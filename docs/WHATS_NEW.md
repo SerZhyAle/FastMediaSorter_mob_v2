@@ -5,11 +5,52 @@ description: "Release notes for Fast Media Sorter & Organizer: what each version
 permalink: /docs/WHATS_NEW.html
 ---
 
-<sub class="doc-stamp">26.12.01 17:51</sub>
+<sub class="doc-stamp">26.12.04 01:32</sub>
 
 # What's New in Fast Media Sorter & Organizer {#whats-new-in-fastmediasorter-v2}
 
-**Current release: 2.61.1250.223** (November 2026)
+**Current release: 2.61.2040.130** (December 2026)
+
+> Changes since version 2.61.1250.223
+
+---
+
+## What's New
+
+- **Unified settings backup** - one file holds settings and sources, restores safely. <!-- af: sources-storage.unified-settings-backup-including-sources, settings-navigation.unified-settings-backup-and-restore-to-local-file, settings-navigation.safe-settings-restore, settings-navigation.cross-product-settings-backup-envelope-sza-settings-backup -->
+- **PIN protection for sources** - lock marks, kept through restore and import. <!-- af: media-browsing.resource-access-pin-protection, media-browsing.resource-pin-lock-mark, media-browsing.pin-protection-kept-through-restore-and-import -->
+- **PDF search** - highlights matches across the document, exports selected pages. <!-- af: documents.pdf-find-highlight-across-document, documents.pdf-find-on-untranslated-pages-and-selected-page -->
+- **Text viewer** - whole-file search, encoding picker, binary files politely refused. <!-- af: text-editor.whole-file-text-search, text-editor.encoding-detection-and-picker, text-editor.binary-file-refusal -->
+- **Drawing editor** - redo, unsaved-changes question, originals stay untouched. <!-- af: drawing-annotations.redo-unsaved-close-question-and-non-destructive-saves -->
+- **Launcher** - category view, clearer captions, gadgets that fit small cells. <!-- af: launcher.all-apps-group-in-category-view, launcher.short-captions-for-long-route-names-on-the, launcher.short-captions-for-long-os-shortcut-and-action, launcher.gadgets-fit-small-cells-without-clipping -->
+- **Camera** - one entry for photo and video, saved where you choose. <!-- af: quick-capture.unified-camera-entry-mode-switch, camera.quick-camera-honours-the-chosen-destination, camera.video-default-camera-folder -->
+- **Network video** - buffering indicator, pre-cache setting, offer to save a copy. <!-- af: video-player.buffering-progress-indicator-for-network-video, video-player.precache-size-scales-network-buffering, video-player.stream-offload-offer -->
+- **Diagnostics** - search, masked export and a log check before sending. <!-- af: diagnostics.system-info-keyboard-search-and-save, diagnostics.system-information-masked-export-and-reveal-confirmation, diagnostics.log-send-review-and-ladder, diagnostics.redacted-logcat-and-log-viewer -->
+- **Problem reports** - attach logs, resend what did not go out. <!-- af: network-cloud.attach-diagnostic-logs-in-the-ticket-composer, network-cloud.ticket-outbox-restore-and-resend -->
+- **Programs and tools** - SOS signal, mirror, flashlight keys, app-icon shortcuts. <!-- af: programs-tools.sos-signal-starts-on-start-with-notices-and, mirror.unavailable_state_and_told_save_fallback, front_flashlight.keyboard_control, app-shortcuts.icon-recents-and-clipboard -->
+- **Split screen** - the phone app works in multi-window mode. <!-- af: general.phone-split-screen-multi-window-support -->
+- **Help and About** - control icons in help, official links on About. <!-- af: settings-navigation.control-icons-on-in-app-help-pages, general.about-page-with-author-and-official-links, general.about-page-names-companions -->
+- **Watch: face buttons** - set up all six zones from the phone. <!-- af: wear.face-zones-app-config -->
+- **Watch: broadcast** - keeps playing through a Wi-Fi drop, screen off. <!-- af: wear-os.broadcast-failover-in-background -->
+- **Watch face: battery** - low-charge percent and power saving. <!-- af: wear-os.watch-face-low-battery-readout-and-power-saving -->
+- **Watch: language** - units and compass points follow the interface language. <!-- af: wear-os.watch-units-and-compass-points-follow-the-interface -->
+
+## What's Fixed
+
+- Captures no longer overwrite existing files. <!-- af: camera.captures-never-overwrite-a-destination-file -->
+- Interrupted copies and moves leave no truncated files. <!-- af: file-operations.interrupted-local-copy-leaves-no-truncated-file, file-operations.interrupted-local-move-leaves-no-truncated-file, file-operations.leftover-temp-copies-in-a-document-tree-are -->
+- Network files stay cached after leaving a folder. <!-- af: network-cloud.unified-network-file-cache -->
+- Desktop start window appears sooner on a cold start. <!-- af: launcher.start-window-opens-without-building-the-main-window -->
+- Downloaded stream links play as one complete video. <!-- af: streams.stream-link-download-assembles-one-playable-mp4 -->
+- Editing one source keeps other saved logins intact. <!-- af: network-cloud.editing-one-resource-keeps-shared-saved-logins-intact -->
+- Photo edits keep the picture's metadata. <!-- af: image-gif-viewer.photo-edits-keep-metadata -->
+- Delete in the player respects Safe Mode. <!-- af: file-operations.player-delete-confirmation-follows-safe-mode -->
+- Voice notes and captures fall back to a writable folder. <!-- af: file-operations.voice-recording-falls-back-folder-by-folder, file-operations.quick-voice-note-falls-back-to-download, camera.camera-capture-falls-back-to-download, camera.capture-falls-back-from-a-refusing-chosen-folder -->
+- Buttons stay clear of system bars and indicators. <!-- af: setup-onboarding.onboarding-buttons-clear-of-system-bars, image-gif-viewer.overlay-status-bar-clearance-in-fullscreen-viewer, programs-tools.mirror-status-bar-insets-and-help-icon-contrast, main-screen.recording-indicator-never-covers-main-screen-buttons -->
+
+---
+
+## Previous Release: 2.61.1250.223 (November 2026)
 
 > Changes since version 2.61.1121.756
 
