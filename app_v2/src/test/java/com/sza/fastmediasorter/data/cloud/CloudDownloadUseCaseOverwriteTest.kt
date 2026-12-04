@@ -69,6 +69,10 @@ class CloudDownloadUseCaseOverwriteTest {
         unmockkObject(MediaStoreNotifier)
     }
 
+    // normalizeNetworkPath drops one leading slash. A device process runs in "/", so the rest still resolves; a host
+    // JVM runs in the module directory, so the doubled form keeps the temp folder absolute on Linux too.
+    private fun destPathOf(dir: File): String = "/" + dir.absolutePath
+
     @Test
     fun `downloadToPublic refuses overwriting existing local file by default`() = runTest {
         val destDir = tempFolder.newFolder("dest")
@@ -82,7 +86,7 @@ class CloudDownloadUseCaseOverwriteTest {
 
         val result = useCase.downloadToPublic(
             cloudPath = cloudPath,
-            destPath = destDir.absolutePath,
+            destPath = destPathOf(destDir),
             fileName = "sample.jpg"
         )
 
@@ -117,7 +121,7 @@ class CloudDownloadUseCaseOverwriteTest {
 
         val result = useCase.downloadToPublic(
             cloudPath = cloudPath,
-            destPath = destDir.absolutePath,
+            destPath = destPathOf(destDir),
             fileName = "sample.jpg",
             overwrite = true
         )

@@ -348,3 +348,8 @@ docs/DEVICE_FLEET.md
 # S4980: out/ and *token* above hid hash-pinned identity assets from git, breaking fresh clones.
 !assets/identity/out/
 !assets/identity/family/tokens.json
+
+# Vendored contract conformance vectors are test input, not archives or credentials; without these two lines a
+# clean checkout lacks them and the unit suites fail only in CI.
+!app_v2/src/test/resources/stream-bank-artwork/*.zip
+!app_v2/src/test/resources/settings-backup/sza-settings-backup-v1/10-hostile-nested-secrets.json
