@@ -1,0 +1,7 @@
+• Unified settings backup - one file holds settings and sources, restores safely.
+• PIN protection for sources - lock marks, kept through restore and import.
+• PDF search - highlights matches across the document, exports selected pages.
+• Text viewer - whole-file search, encoding picker, binary files politely refused.
+• Drawing editor - redo, unsaved-changes question, originals stay untouched.
+• Launcher - category view, clearer captions, gadgets that fit small cells.
+..
