@@ -14,7 +14,7 @@ why: |
 
   Тож плеєр робить дві речі одразу. Він відтворює відео з усім, чого ви очікуєте - на весь екран, зі швидкістю, з продовженням - і тримає ваші інструменти сортування за один дотик: наступний, попередній, копіювати, перемістити, видалити.
 ingredients:
-  - "Fast Media Sorter & Organizer у [редакції](term:edition) Standard, noLegal, Lite, Legacy, VR або FOSS. Редакція Photos відео не відтворює."
+  - "Fast Media Sorter & Organizer у [редакції](term:edition) Standard, noLegal, Lite, Legacy або VR. Редакція Photos відео не відтворює."
   - "[Ресурс](term:resource) із відео, наприклад колекція [Усі відео](term:all-videos), папка на телефоні чи [мережева папка](term:network-folder)."
   - "Необов'язково: приставка [TV](term:tv) чи автомагнітола з пультом - усе тут працює і з [D-pad](term:d-pad)."
 steps:

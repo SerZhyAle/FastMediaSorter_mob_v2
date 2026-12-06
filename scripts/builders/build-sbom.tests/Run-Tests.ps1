@@ -35,10 +35,25 @@ function Invoke-Case([string]$Mode, [string]$Module = 'app_v2', [string]$OutDir 
     return $result
 }
 $oldMode = $env:SBOM_TEST_MODE
+$oldDomains = $env:SBOM_TEST_DOMAINS
 try {
     $null = New-Item -ItemType Directory -Path (Join-Path $fixture 'scripts/builders'), (Join-Path $fixture 'scripts/utils') -Force
     Copy-Item (Join-Path $repo 'scripts/builders/build-sbom.ps1') (Join-Path $fixture 'scripts/builders/build-sbom.ps1')
+    # SBOM_TEST_DOMAINS stands for the active domain table: unset is this repo's profile, a
+    # value is a checkout without one (the canon defaults, as on a CI runner).
     Set-Content (Join-Path $fixture 'scripts/utils/agent-lock.ps1') @'
+function Get-FakeDomainTable {
+    if ($env:SBOM_TEST_DOMAINS) { return @($env:SBOM_TEST_DOMAINS -split ',') }
+    return @('Build.Phone', 'Build.Wear', 'Code.Phone', 'Code.Wear')
+}
+function Test-AgentLockDomainName {
+    param($Name)
+    return (@(Get-FakeDomainTable) + @('Build', 'Code')) -contains $Name
+}
+function Resolve-AgentLockDomains {
+    param($Name)
+    return @(Get-FakeDomainTable | Where-Object { $_ -like "$Name.*" })
+}
 function Enter-BuildLockOrExit {
     param($Reason, $Domain)
     Set-Content (Join-Path $PSScriptRoot '../../acquired.txt') $Domain
@@ -72,6 +87,14 @@ exit 0
         Assert-Case "$module acquired the correct domain" ((Get-Content (Join-Path $fixture 'acquired.txt') -Raw).Trim() -eq $(if ($module -eq 'wear') { 'Build.Wear' } else { 'Build.Phone' }))
         Assert-Case "$module copied the report relative to project root" (Test-Path (Join-Path $fixture "artifacts/sbom/sbom-$module.json"))
     }
+    $env:SBOM_TEST_DOMAINS = 'Build.Main,Code.Main,Code.Scripts'
+    try {
+        $null = Invoke-Case 'success'
+        Assert-Case 'a checkout without a profile acquires the default build domains' ((Get-Content (Join-Path $fixture 'acquired.txt') -Raw).Trim() -eq 'Build.Main')
+        Assert-Case 'a checkout without a profile releases what it acquired' ((Get-Content (Join-Path $fixture 'released.txt') -Raw).Trim() -eq 'Build.Main')
+    } finally {
+        $env:SBOM_TEST_DOMAINS = $oldDomains
+    }
     $null = Invoke-Case 'failure'
     $report = Join-Path $fixture 'app_v2/build/reports/cyclonedx-direct/bom.json'
     $null = New-Item -ItemType Directory -Path (Split-Path $report) -Force
@@ -97,6 +120,7 @@ exit 0
     $failed++
 } finally {
     $env:SBOM_TEST_MODE = $oldMode
+    $env:SBOM_TEST_DOMAINS = $oldDomains
     Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
 }
 Write-Host "build-sbom tests: $(if ($failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($passed + $failed) skipped=0)"

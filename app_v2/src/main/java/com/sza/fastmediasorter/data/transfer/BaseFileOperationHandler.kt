@@ -8,6 +8,9 @@ import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.network.exceptions.LocalNetworkPermissionDeniedException
+import com.sza.fastmediasorter.data.network.exceptions.NetworkPeerUnreachableException
+import com.sza.fastmediasorter.data.network.exceptions.NetworkTimeoutException
 import com.sza.fastmediasorter.data.transfer.strategy.TrashRenameUnavailableException
 import com.sza.fastmediasorter.data.transfer.strategy.newWriteRefusal
 import com.sza.fastmediasorter.data.transfer.trash.TrashFolderContract
@@ -20,6 +23,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 
 /**
  * Base class for file operation handlers. Provides protocol-agnostic copy/move/delete loops,
@@ -48,6 +55,7 @@ abstract class BaseFileOperationHandler(
         var skippedCount = 0
         val skippedPaths = mutableListOf<String>()
         var firstThrowable: Throwable? = null
+        val unreachableHosts = mutableMapOf<String, String>()
 
         operation.sources.forEachIndexed { index, source ->
             val total = operation.sources.size
@@ -56,6 +64,11 @@ abstract class BaseFileOperationHandler(
                 val sourcePath = getSafePath(source)
                 val fileName = extractFileName(sourcePath, source.name)
                 val destPath = joinPath(destinationPath, fileName)
+                val blockedReason = unreachableReasonFor(unreachableHosts, sourcePath, destPath)
+                if (blockedReason != null) {
+                    errors.add(FileOperationError.formatTransferError(source.name, sourcePath, destPath, blockedReason))
+                    return@forEachIndexed
+                }
                 copyFile(sourcePath, destPath, operation.overwrite, progressCallback).fold(
                     onSuccess = { resultPath ->
                         copiedPaths.add(resultPath)
@@ -67,6 +80,7 @@ abstract class BaseFileOperationHandler(
                             skippedPaths.add(destPath)
                         } else {
                             firstThrowable = firstThrowable ?: error.takeUnless { it is FileExistsException }
+                            noteIfHostUnreachable(unreachableHosts, error, sourcePath, destPath)
                             errors.add(
                                 transferErrorText(
                                     error,
@@ -85,12 +99,15 @@ abstract class BaseFileOperationHandler(
                     skippedCount++
                     skippedPaths.add(destPath)
                 } else {
+                    val sourcePath = getSafePath(source)
+                    val destPath = joinPath(destinationPath, source.name)
                     firstThrowable = firstThrowable ?: e.takeUnless { it is FileExistsException }
+                    noteIfHostUnreachable(unreachableHosts, e, sourcePath, destPath)
                     errors.add(
                         transferErrorText(
                             e,
                             R.string.error_file_exists_copy,
-                            TransferErrorSite(source.name, getSafePath(source), joinPath(destinationPath, source.name)),
+                            TransferErrorSite(source.name, sourcePath, destPath),
                             FileOperationError.extractErrorMessage(e)
                         )
                     )
@@ -120,6 +137,7 @@ abstract class BaseFileOperationHandler(
         var skippedCount = 0
         val skippedPaths = mutableListOf<String>()
         var firstThrowable: Throwable? = null
+        val unreachableHosts = mutableMapOf<String, String>()
 
         operation.sources.forEachIndexed { index, source ->
             val total = operation.sources.size
@@ -128,6 +146,11 @@ abstract class BaseFileOperationHandler(
                 val sourcePath = getSafePath(source)
                 val fileName = extractFileName(sourcePath, source.name)
                 val destPath = joinPath(destinationPath, fileName)
+                val blockedReason = unreachableReasonFor(unreachableHosts, sourcePath, destPath)
+                if (blockedReason != null) {
+                    errors.add(FileOperationError.formatTransferError(source.name, sourcePath, destPath, blockedReason))
+                    return@forEachIndexed
+                }
                 moveFile(sourcePath, destPath, operation.overwrite, progressCallback).fold(
                     onSuccess = { resultPath ->
                         movedPaths.add(resultPath)
@@ -139,6 +162,7 @@ abstract class BaseFileOperationHandler(
                             skippedPaths.add(destPath)
                         } else {
                             firstThrowable = firstThrowable ?: error.takeUnless { it is FileExistsException }
+                            noteIfHostUnreachable(unreachableHosts, error, sourcePath, destPath)
                             errors.add(
                                 transferErrorText(
                                     error,
@@ -157,12 +181,15 @@ abstract class BaseFileOperationHandler(
                     skippedCount++
                     skippedPaths.add(destPath)
                 } else {
+                    val sourcePath = getSafePath(source)
+                    val destPath = joinPath(destinationPath, source.name)
                     firstThrowable = firstThrowable ?: e.takeUnless { it is FileExistsException }
+                    noteIfHostUnreachable(unreachableHosts, e, sourcePath, destPath)
                     errors.add(
                         transferErrorText(
                             e,
                             R.string.error_file_exists_move,
-                            TransferErrorSite(source.name, getSafePath(source), joinPath(destinationPath, source.name)),
+                            TransferErrorSite(source.name, sourcePath, destPath),
                             FileOperationError.extractErrorMessage(e)
                         )
                     )
@@ -198,6 +225,7 @@ abstract class BaseFileOperationHandler(
         val trashedPaths = mutableListOf<String>()
         val softDeleteFallbackPaths = mutableListOf<String>()
         var successCount = 0
+        val unreachableHosts = mutableMapOf<String, String>()
 
         val filesByParent = operation.files.groupBy { file ->
             val safePath = getSafePath(file)
@@ -214,6 +242,11 @@ abstract class BaseFileOperationHandler(
                         errors.add("Failed to delete ${file.name}")
                     }
                 }
+                return@forEach
+            }
+            val blockedParentReason = unreachableReasonFor(unreachableHosts, parentPath)
+            if (blockedParentReason != null) {
+                files.forEach { file -> errors.add("Failed to delete ${file.name}: $blockedParentReason") }
                 return@forEach
             }
 
@@ -258,6 +291,11 @@ abstract class BaseFileOperationHandler(
             files.forEach { file ->
                 val filePath = getSafePath(file)
                 val fileName = extractFileName(filePath, file.name)
+                val blockedReason = unreachableReasonFor(unreachableHosts, filePath)
+                if (blockedReason != null) {
+                    errors.add("Failed to delete ${file.name}: $blockedReason")
+                    return@forEach
+                }
                 try {
                     val softDeleteAttempted = trashFolderCreated && currentTrashPath != null
                     var hardDeleteFallbackUsed = false
@@ -284,6 +322,7 @@ abstract class BaseFileOperationHandler(
                             successCount++
                         },
                         onFailure = { error ->
+                            noteIfHostUnreachable(unreachableHosts, error, filePath)
                             val action = if (softDeleteAttempted && !hardDeleteFallbackUsed) "trash" else "delete"
                             errors.add("Failed to $action ${file.name}: ${error.message}")
                         }
@@ -294,6 +333,7 @@ abstract class BaseFileOperationHandler(
                     throw e
                 } catch (e: Exception) {
                     e.rethrowIfCancellation()
+                    noteIfHostUnreachable(unreachableHosts, e, filePath)
                     Timber.e(e, "executeDelete: Exception deleting ${file.name}")
                     errors.add("Exception deleting ${file.name}: ${e.message}")
                 }
@@ -555,67 +595,43 @@ abstract class BaseFileOperationHandler(
         return file.absolutePath
     }
 
-    protected fun buildCopyResult(successCount: Int, operation: FileOperation.Copy, copiedPaths: List<String>, errors: List<String>, skippedCount: Int = 0, skippedPaths: List<String> = emptyList(), firstThrowable: Throwable? = null): FileOperationResult {
-        val totalProcessed = successCount + skippedCount
-        return when {
-            totalProcessed == operation.sources.size -> FileOperationResult.Success(
-                successCount,
-                operation,
-                copiedPaths,
-                skippedCount,
-                skippedPaths
-            )
-            totalProcessed > 0 -> FileOperationResult.PartialSuccess(
-                successCount,
-                errors.size,
-                errors,
-                emptyList(),
-                skippedCount,
-                skippedPaths,
-                firstThrowable = firstThrowable
-            )
-            else -> {
-                val errorMessage = errors.joinToString("\n")
-                FileOperationResult.Failure(
-                    error = context.getString(R.string.all_copy_operations_failed, errorMessage),
-                    errorRes = R.string.all_copy_operations_failed,
-                    formatArgs = listOf(errorMessage),
-                    firstThrowable = firstThrowable
-                )
-            }
-        }
-    }
+    protected fun buildCopyResult(
+        successCount: Int,
+        operation: FileOperation.Copy,
+        copiedPaths: List<String>,
+        errors: List<String>,
+        skippedCount: Int = 0,
+        skippedPaths: List<String> = emptyList(),
+        firstThrowable: Throwable? = null
+    ): FileOperationResult = createCopyResult(
+        context,
+        successCount,
+        operation,
+        copiedPaths,
+        errors,
+        skippedCount,
+        skippedPaths,
+        firstThrowable
+    )
 
-    protected fun buildMoveResult(successCount: Int, operation: FileOperation.Move, movedPaths: List<String>, errors: List<String>, skippedCount: Int = 0, skippedPaths: List<String> = emptyList(), firstThrowable: Throwable? = null): FileOperationResult {
-        val totalProcessed = successCount + skippedCount
-        return when {
-            totalProcessed == operation.sources.size -> FileOperationResult.Success(
-                successCount,
-                operation,
-                movedPaths,
-                skippedCount,
-                skippedPaths
-            )
-            totalProcessed > 0 -> FileOperationResult.PartialSuccess(
-                successCount,
-                errors.size,
-                errors,
-                movedPaths,
-                skippedCount,
-                skippedPaths,
-                firstThrowable = firstThrowable
-            )
-            else -> {
-                val errorMessage = errors.joinToString("\n")
-                FileOperationResult.Failure(
-                    error = context.getString(R.string.all_move_operations_failed, errorMessage),
-                    errorRes = R.string.all_move_operations_failed,
-                    formatArgs = listOf(errorMessage),
-                    firstThrowable = firstThrowable
-                )
-            }
-        }
-    }
+    protected fun buildMoveResult(
+        successCount: Int,
+        operation: FileOperation.Move,
+        movedPaths: List<String>,
+        errors: List<String>,
+        skippedCount: Int = 0,
+        skippedPaths: List<String> = emptyList(),
+        firstThrowable: Throwable? = null
+    ): FileOperationResult = createMoveResult(
+        context,
+        successCount,
+        operation,
+        movedPaths,
+        errors,
+        skippedCount,
+        skippedPaths,
+        firstThrowable
+    )
 
     protected fun buildDeleteResult(
         successCount: Int,
@@ -623,29 +639,14 @@ abstract class BaseFileOperationHandler(
         deletedPaths: List<String>,
         errors: List<String>,
         softDeleteFallbackPaths: List<String> = emptyList(),
-    ): FileOperationResult {
-        return when {
-            successCount == operation.files.size -> FileOperationResult.Success(
-                successCount,
-                operation,
-                deletedPaths,
-                softDeleteFallbackPaths = softDeleteFallbackPaths,
-            )
-            successCount > 0 -> FileOperationResult.PartialSuccess(
-                successCount,
-                errors.size,
-                errors,
-                softDeleteFallbackPaths = softDeleteFallbackPaths,
-            )
-            else -> {
-                FileOperationResult.Failure(
-                    error = context.getString(R.string.all_delete_operations_failed),
-                    errorRes = R.string.all_delete_operations_failed,
-                    formatArgs = emptyList()
-                )
-            }
-        }
-    }
+    ): FileOperationResult = createDeleteResult(
+        context,
+        successCount,
+        operation,
+        deletedPaths,
+        errors,
+        softDeleteFallbackPaths
+    )
 
     open suspend fun listFiles(directoryPath: String): Result<List<String>> = withContext(Dispatchers.IO) {
         val strategy = getStrategyForPath(directoryPath)
@@ -653,3 +654,172 @@ abstract class BaseFileOperationHandler(
         strategy.listFiles(directoryPath)
     }
 }
+
+@Suppress("LongParameterList")
+private fun createCopyResult(
+    context: Context,
+    successCount: Int,
+    operation: FileOperation.Copy,
+    copiedPaths: List<String>,
+    errors: List<String>,
+    skippedCount: Int,
+    skippedPaths: List<String>,
+    firstThrowable: Throwable?
+): FileOperationResult {
+    val totalProcessed = successCount + skippedCount
+    return when {
+        totalProcessed == operation.sources.size -> FileOperationResult.Success(
+            successCount,
+            operation,
+            copiedPaths,
+            skippedCount,
+            skippedPaths
+        )
+        totalProcessed > 0 -> FileOperationResult.PartialSuccess(
+            successCount,
+            errors.size,
+            errors,
+            emptyList(),
+            skippedCount,
+            skippedPaths,
+            firstThrowable = firstThrowable
+        )
+        else -> {
+            val errorMessage = errors.joinToString("\n")
+            FileOperationResult.Failure(
+                error = context.getString(R.string.all_copy_operations_failed, errorMessage),
+                errorRes = R.string.all_copy_operations_failed,
+                formatArgs = listOf(errorMessage),
+                firstThrowable = firstThrowable
+            )
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+private fun createMoveResult(
+    context: Context,
+    successCount: Int,
+    operation: FileOperation.Move,
+    movedPaths: List<String>,
+    errors: List<String>,
+    skippedCount: Int,
+    skippedPaths: List<String>,
+    firstThrowable: Throwable?
+): FileOperationResult {
+    val totalProcessed = successCount + skippedCount
+    return when {
+        totalProcessed == operation.sources.size -> FileOperationResult.Success(
+            successCount,
+            operation,
+            movedPaths,
+            skippedCount,
+            skippedPaths
+        )
+        totalProcessed > 0 -> FileOperationResult.PartialSuccess(
+            successCount,
+            errors.size,
+            errors,
+            movedPaths,
+            skippedCount,
+            skippedPaths,
+            firstThrowable = firstThrowable
+        )
+        else -> {
+            val errorMessage = errors.joinToString("\n")
+            FileOperationResult.Failure(
+                error = context.getString(R.string.all_move_operations_failed, errorMessage),
+                errorRes = R.string.all_move_operations_failed,
+                formatArgs = listOf(errorMessage),
+                firstThrowable = firstThrowable
+            )
+        }
+    }
+}
+
+@Suppress("LongParameterList")
+private fun createDeleteResult(
+    context: Context,
+    successCount: Int,
+    operation: FileOperation.Delete,
+    deletedPaths: List<String>,
+    errors: List<String>,
+    softDeleteFallbackPaths: List<String>
+): FileOperationResult = when {
+    successCount == operation.files.size -> FileOperationResult.Success(
+        successCount,
+        operation,
+        deletedPaths,
+        softDeleteFallbackPaths = softDeleteFallbackPaths,
+    )
+    successCount > 0 -> FileOperationResult.PartialSuccess(
+        successCount,
+        errors.size,
+        errors,
+        softDeleteFallbackPaths = softDeleteFallbackPaths,
+    )
+    else -> FileOperationResult.Failure(
+        error = context.getString(R.string.all_delete_operations_failed),
+        errorRes = R.string.all_delete_operations_failed,
+        formatArgs = emptyList()
+    )
+}
+
+internal fun isHostUnreachable(throwable: Throwable): Boolean {
+    var current: Throwable? = throwable
+    var depth = 0
+    while (current != null && depth < MAX_UNREACHABLE_CAUSE_DEPTH) {
+        if (isUnreachableException(current)) return true
+        val next = current.cause
+        current = if (next === current) null else next
+        depth++
+    }
+    return false
+}
+
+private fun isUnreachableException(throwable: Throwable): Boolean = when (throwable) {
+    is SocketTimeoutException,
+    is ConnectException,
+    is NoRouteToHostException,
+    is UnknownHostException,
+    is NetworkTimeoutException,
+    is NetworkPeerUnreachableException,
+    is LocalNetworkPermissionDeniedException -> true
+    else -> false
+}
+
+internal fun remoteHostKey(path: String): String? {
+    val separator = path.indexOf(SCHEME_SEPARATOR)
+    val scheme = if (separator > 0) path.substring(0, separator).lowercase() else null
+    val authority = if (scheme != null && scheme in REMOTE_HOST_SCHEMES) {
+        path.substring(separator + SCHEME_SEPARATOR.length)
+            .substringBefore('/')
+            .substringAfterLast('@')
+            .lowercase()
+            .takeIf { it.isNotEmpty() }
+    } else {
+        null
+    }
+    return authority?.let { "$scheme://$it" }
+}
+
+internal fun unreachableReasonFor(
+    unreachableHosts: Map<String, String>,
+    vararg paths: String
+): String? = paths.mapNotNull(::remoteHostKey).firstNotNullOfOrNull { unreachableHosts[it] }
+
+internal fun noteIfHostUnreachable(
+    unreachableHosts: MutableMap<String, String>,
+    error: Throwable,
+    vararg paths: String
+) {
+    if (!isHostUnreachable(error)) return
+    val remoteKeys = paths.mapNotNull(::remoteHostKey).distinct()
+    if (remoteKeys.size == 1) {
+        unreachableHosts.putIfAbsent(remoteKeys.first(), error.message ?: "Host unreachable")
+    }
+}
+
+private const val MAX_UNREACHABLE_CAUSE_DEPTH = 8
+private const val SCHEME_SEPARATOR = "://"
+private val REMOTE_HOST_SCHEMES = setOf("sftp", "smb", "ftp")

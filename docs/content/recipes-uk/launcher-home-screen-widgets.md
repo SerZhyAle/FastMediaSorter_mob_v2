@@ -14,7 +14,7 @@ why: |
 
   Віджети працюють із будь-яким домашнім екраном - тим, що йшов із телефоном, або [лаунчером](term:launcher) Fast Media Sorter & Organizer.
 ingredients:
-  - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition). Які віджети є в кожній редакції, перелічено в кроці 2 - див. також [Сім редакцій Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition). Які віджети є в кожній редакції, перелічено в кроці 2 - див. також [Шість редакцій Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "Домашній екран із вільним місцем."
   - "Для фоторамки, музики й віджетів папок: хоча б один доданий у застосунку [ресурс](term:resource) - див. [Додавання папок із телефону, картки пам'яті та USB-накопичувача](page:storage.storage-sources-setup)."
 steps:

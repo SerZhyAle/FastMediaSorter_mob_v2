@@ -6,7 +6,7 @@ description: Как защитить ресурс ПИН-кодом, преоб�
 category: Источники, назначения и операции с файлами
 category_slug: storage
 ticket: S2949
-availability_note: Все редакции (контейнеры в облаке - все, кроме Lite и FOSS)
+availability_note: Все редакции (контейнеры в облаке - все, кроме Lite)
 recipe_number: "11"
 canonical_url: documentation/storage/file-encryption-and-security-ru.html
 why: |

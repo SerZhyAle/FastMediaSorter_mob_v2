@@ -13,7 +13,7 @@ why: |
 
   Fast Media Sorter & Organizer позволяет переименовывать файлы прямо в процессе просмотра: одиночный снимок в плеере или целую группу файлов в [файловом браузере](term:file-browser), задавая каждому индивидуальное имя. Функция работает на встроенной памяти телефона, на карте памяти, в [сетевых папках](term:network-folder) и в [облачных хранилищах](term:cloud-storage).
 ingredients:
-  - "Fast Media Sorter & Organizer в любой [редакции](term:edition): Standard, noLegal, Lite, Photos, Legacy, VR или FOSS."
+  - "Fast Media Sorter & Organizer в любой [редакции](term:edition): Standard, noLegal, Lite, Photos, Legacy или VR."
   - "Доступ к [ресурсу](term:resource) с правом на запись. В папках «только для чтения» кнопка переименования скрыта."
 steps:
   - number: 1

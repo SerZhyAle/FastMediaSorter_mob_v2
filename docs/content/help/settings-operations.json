@@ -190,8 +190,8 @@
           "details": "While you view media files, the device does not sleep or dim during playback or viewing."
         },
         "link-autodownload": {
-          "summary": "Offers to download a file from a link shared to the app.",
-          "details": "When you share an http(s) link to Fast Media Sorter & Organizer, the app shows the link and where the file will be saved, and downloads it only after you confirm. A link you type into Download by link starts at once. Another option opens it in the built-in player right after a successful download; otherwise you get a short message."
+          "summary": "Downloads a file from an http(s) link shared to the app.",
+          "details": "When you share an http(s) link to Fast Media Sorter & Organizer, the app shows the link and where the file will be saved, and downloads it only after you confirm. Turn on Download without asking to have a received link downloaded at once, with no window (this also turns on Download incoming links if it was off); a link that arrives with other text is still confirmed, and any app can then make the phone fetch its link. Turning Download incoming links off also turns off Download without asking. A link you type into Download by link starts at once. Another option opens it in the built-in player right after a successful download; otherwise you get a short message."
         },
         "home-widget": {
           "summary": "Lets you place an app widget on the Android home screen.",
@@ -358,8 +358,8 @@
           "details": "Пока вы смотрите медиафайлы, устройство не засыпает и не тускнеет ни при воспроизведении, ни при просмотре."
         },
         "link-autodownload": {
-          "summary": "Предлагает скачать файл по ссылке, присланной в приложение.",
-          "details": "Когда вы делитесь с Fast Media Sorter & Organizer ссылкой http(s), приложение показывает ссылку и место сохранения и скачивает файл только после вашего подтверждения. Ссылка, набранная в пункте загрузки по ссылке, скачивается сразу. Дополнительный параметр сразу открывает его во встроенном плеере после успешной загрузки; иначе вы увидите короткое сообщение."
+          "summary": "Скачивает файл по http(s)-ссылке, присланной в приложение.",
+          "details": "Когда вы делитесь с Fast Media Sorter & Organizer ссылкой http(s), приложение показывает ссылку и место сохранения и скачивает файл только после вашего подтверждения. Включите «Скачивать без подтверждения», и присланная ссылка будет скачиваться сразу, без окна (если «Скачивать входящие ссылки» было выключено, оно включится вместе с ним); ссылка с другим текстом всё равно подтверждается, а любое приложение тогда может заставить телефон скачать свою ссылку. Выключение «Скачивать входящие ссылки» также выключает «Скачивать без подтверждения». Ссылка, набранная в пункте загрузки по ссылке, скачивается сразу. Дополнительный параметр сразу открывает его во встроенном плеере после успешной загрузки; иначе вы увидите короткое сообщение."
         },
         "home-widget": {
           "summary": "Позволяет поместить виджет приложения на домашний экран Android.",
@@ -526,8 +526,8 @@
           "details": "Поки ви переглядаєте медіафайли, пристрій не засинає й не тьмяніє ні під час відтворення, ні під час перегляду."
         },
         "link-autodownload": {
-          "summary": "Пропонує завантажити файл за посиланням, надісланим у застосунок.",
-          "details": "Коли ви ділитеся з Fast Media Sorter & Organizer посиланням http(s), застосунок показує посилання й місце збереження та завантажує файл лише після вашого підтвердження. Посилання, набране в пункті завантаження за посиланням, завантажується одразу. Додатковий параметр одразу відкриває його у вбудованому плеєрі після успішного завантаження; інакше ви побачите коротке повідомлення."
+          "summary": "Завантажує файл за http(s)-посиланням, надісланим у застосунок.",
+          "details": "Коли ви ділитеся з Fast Media Sorter & Organizer посиланням http(s), застосунок показує посилання й місце збереження та завантажує файл лише після вашого підтвердження. Увімкніть «Завантажувати без підтвердження», і надіслане посилання завантажуватиметься одразу, без вікна (якщо «Завантажувати вхідні посилання» було вимкнено, воно увімкнеться разом із ним); посилання з іншим текстом усе одно підтверджується, а будь-який застосунок тоді може змусити телефон завантажити своє посилання. Вимкнення «Завантажувати вхідні посилання» також вимикає «Завантажувати без підтвердження». Посилання, набране в пункті завантаження за посиланням, завантажується одразу. Додатковий параметр одразу відкриває його у вбудованому плеєрі після успішного завантаження; інакше ви побачите коротке повідомлення."
         },
         "home-widget": {
           "summary": "Дає змогу розмістити віджет застосунку на домашньому екрані Android.",

@@ -78,6 +78,7 @@ class FileOperationProgressDialog(
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Timber.d("S5256: landscape copy progress dialog onCreate")
         val dialogRoot = android.widget.FrameLayout(context)
         val view = LayoutInflater.from(context).inflate(
             R.layout.dialog_file_operation_progress,

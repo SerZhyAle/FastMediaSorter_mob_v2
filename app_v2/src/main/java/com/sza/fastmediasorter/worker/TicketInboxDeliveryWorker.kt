@@ -14,7 +14,6 @@ import androidx.work.workDataOf
 import com.sza.fastmediasorter.domain.usecase.ticket.DeliverQueuedTicketsUseCase
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import timber.log.Timber
 import java.util.concurrent.TimeUnit
 
 /**
@@ -38,7 +37,6 @@ class TicketInboxDeliveryWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         val report = deliver()
         val retryable = report.waiting - report.blocked
-        Timber.d("S4909: pass immediate=${inputData.getBoolean(KEY_IMMEDIATE, false)} report=$report")
         if (inputData.getBoolean(KEY_IMMEDIATE, false)) {
             if (retryable > 0) enqueueBackoff(applicationContext)
             return Result.success()

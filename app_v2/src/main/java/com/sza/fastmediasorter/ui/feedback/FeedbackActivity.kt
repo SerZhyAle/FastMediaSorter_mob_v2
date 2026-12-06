@@ -31,6 +31,7 @@ import com.sza.fastmediasorter.ui.share.SendToMenuManager
 import com.sza.fastmediasorter.utils.applySystemBarAndKeyboardInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.File
@@ -51,11 +52,14 @@ class FeedbackActivity : AppCompatActivity() {
     @Inject
     lateinit var sendToMenuManager: SendToMenuManager
 
+    @Inject
+    lateinit var voice: TicketVoiceRecordManager
+
     private val viewModel: FeedbackComposerViewModel by viewModels()
     private lateinit var binding: ActivityFeedbackBinding
     private lateinit var sendTo: FeedbackSendToManager
     private lateinit var images: FeedbackImageInputManager
-    private lateinit var voice: TicketVoiceRecordManager
+    private var voiceJob: Job? = null
     private var pendingPhoto: File? = null
 
     private val pickImages = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
@@ -70,7 +74,7 @@ class FeedbackActivity : AppCompatActivity() {
     }
 
     private val askMicrophone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted && voice.start()) renderRecording(true) else viewModel.notify(FeedbackNotice.VoiceFailed)
+        if (granted) startVoice() else viewModel.notify(FeedbackNotice.VoiceFailed)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -81,7 +85,6 @@ class FeedbackActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.root.applySystemBarAndKeyboardInsetPadding()
         images = FeedbackImageInputManager(this)
-        voice = TicketVoiceRecordManager(this)
         // The camera result can arrive after a recreation that happened while the camera app was in front;
         // without the restored target that photo would be dropped.
         pendingPhoto = savedInstanceState?.getString(KEY_PENDING_PHOTO)?.let { File(it) }
@@ -138,6 +141,7 @@ class FeedbackActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        voiceJob?.cancel()
         if (::voice.isInitialized) voice.release()
         super.onDestroy()
     }
@@ -172,17 +176,27 @@ class FeedbackActivity : AppCompatActivity() {
         }
     }
 
+    private fun startVoice() {
+        if (voiceJob?.isActive == true) return
+        voiceJob = lifecycleScope.launch {
+            if (voice.start()) renderRecording(true) else viewModel.notify(FeedbackNotice.VoiceFailed)
+        }
+    }
+
     private fun toggleVoice() {
+        if (voiceJob?.isActive == true) return
         if (!voice.isRecording) {
             askMicrophone.launch(Manifest.permission.RECORD_AUDIO)
             return
         }
-        val file = voice.stop()
-        renderRecording(false)
-        if (file == null) {
-            viewModel.notify(FeedbackNotice.VoiceFailed)
-        } else {
-            viewModel.addAttachments(listOf(TicketAttachmentPickerManager(this).voiceNote(file)))
+        voiceJob = lifecycleScope.launch {
+            val file = voice.stop()
+            renderRecording(false)
+            if (file == null) {
+                viewModel.notify(FeedbackNotice.VoiceFailed)
+            } else {
+                viewModel.addAttachments(listOf(TicketAttachmentPickerManager(this@FeedbackActivity).voiceNote(file)))
+            }
         }
     }
 

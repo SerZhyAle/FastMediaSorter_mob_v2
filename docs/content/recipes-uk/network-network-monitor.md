@@ -11,7 +11,7 @@ canonical_url: documentation/network/network-monitor-uk.html
 why: |
   Відео постійно зависає на буферизації, спільна папка відкривається цілу вічність, або ви просто хочете знати, чому смужки сигналу на телефоні виглядають нормально, а нічого не завантажується. [Мережевий монітор](term:network-monitor) - власна діагностична панель застосунку саме для такого моменту: ваше підключення, ваш сигнал, ваші адреси і ваша швидкість - усе в одному місці, без здогадок, хто винен - телефон, Wi-Fi чи сервер.
 ingredients:
-  - "Fast Media Sorter & Organizer у [редакції](term:edition) Standard або noLegal. Див. [Сім редакцій](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer у [редакції](term:edition) Standard або noLegal. Див. [Шість редакцій](page:flavors.overview-and-comparison)."
   - "[Програма](term:program) «Мережевий монітор», увімкнена в Налаштуваннях - див. [Вбудовані програми](page:programs.built-in-mini-apps)."
   - "Дозвіл на місцеположення для деталей Wi-Fi і розділу Супутники: застосунок пояснює, навіщо він потрібен, ще до запиту."
 steps:

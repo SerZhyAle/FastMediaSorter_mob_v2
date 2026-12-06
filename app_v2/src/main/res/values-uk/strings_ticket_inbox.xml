@@ -56,4 +56,15 @@
     <string name="ticket_inbox_voice_caption">Запис</string>
     <string name="ticket_inbox_attach_caption">Файл</string>
     <string name="ticket_inbox_logs_caption">Лог</string>
+    <string name="ticket_inbox_destination_exchange_direct">Цей комп\'ютер (акаунт обміну)</string>
+    <string name="ticket_inbox_state_direct_sent">На сервері - чекає комп\'ютер</string>
+    <string name="ticket_inbox_state_direct_received">Отримано комп\'ютером</string>
+    <string name="ticket_inbox_state_direct_waiting">Чекає на надсилання на комп\'ютер: %1$s</string>
+    <string name="ticket_inbox_direct_reason_no_receiver">Жоден із ваших комп\'ютерів поки не приймає тікети через цей акаунт. Увімкніть приймання тікетів у програмі на комп\'ютері.</string>
+    <string name="ticket_inbox_direct_reason_limit_reached">Сервер не може прийняти цей тікет: він більший за ліміт або черга заповнена. Приберіть великі файли або повторіть пізніше.</string>
+    <string name="ticket_inbox_direct_reason_capacity">Сервер зараз зайнятий. Тікет залишається на телефоні й буде надіслано знову.</string>
+    <string name="ticket_inbox_direct_reason_not_supported">Цей сервер обміну поки не підтримує прямі тікети. Оновіть сервер або виберіть інше призначення.</string>
+    <string name="ticket_inbox_direct_reason_guest">Гостьовий акаунт не може надсилати прямі тікети. Увійдіть у свій акаунт або виберіть інше призначення.</string>
+    <string name="ticket_inbox_direct_reason_unavailable">Не вдалося зв\'язатися з сервером обміну - перевірте підключення та спробуйте пізніше.</string>
+    <string name="ticket_inbox_refusal_expired">строк дії тікета сплив до того, як комп\'ютер його відкрив - натисніть «Надіслати ще раз»</string>
 </resources>

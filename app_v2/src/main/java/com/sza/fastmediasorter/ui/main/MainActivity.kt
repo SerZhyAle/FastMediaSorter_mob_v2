@@ -143,7 +143,13 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
     private lateinit var permissionsHelper: MainStoragePermissionsHelper
     private lateinit var bannerManager: MainChromeOsBannerManager
     private val firstRunHints by lazy {
-        MainFirstRunHintsManager(this, binding.mainFirstRunHints, viewModel::addResource, ioDispatcher)
+        MainFirstRunHintsManager(
+            activity = this,
+            hints = binding.mainFirstRunHints,
+            onAddResource = viewModel::addResource,
+            showMediaTypeLegend = { layoutChrome.updateMediaTypeLegend(it) },
+            ioDispatcher = ioDispatcher,
+        )
     }
     private lateinit var tabsManager: MainResourceTabsManager
     private lateinit var layoutChrome: MainLayoutChromeManager
@@ -1163,7 +1169,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
                 override fun onSortPressed(column: ResourceTableColumn) = viewModel.toggleTableSort(column)
                 override fun onShowingChanged() {
                     tablePane.applyListVisibility(viewModel.resourceListUiState.value is UiState.Content)
-                    layoutChrome.updateMediaTypeLegend(viewModel.state.value.resources, tablePane.isShowing)
                     firstRunHints.render(viewModel.state.value.resources, tablePane.isShowing)
                     layoutChrome.applyControlBarOverflow()
                 }
@@ -1281,7 +1286,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             // Use state.resources.size instead of adapter.itemCount
             // because submitList() updates itemCount asynchronously
             layoutChrome.updateFilterWarning(state)
-            layoutChrome.updateMediaTypeLegend(state.resources, tablePane.isShowing)
             firstRunHints.render(state.resources, tablePane.isShowing)
 
             // Sync TabLayout selection with ViewModel state
@@ -1302,7 +1306,6 @@ class MainActivity : BaseActivity<ActivityMainBinding>() {
             }
             tablePane.render(viewModel.state.value, uiState is UiState.Content)
             tablePane.applyListVisibility(uiState is UiState.Content)
-            layoutChrome.updateMediaTypeLegend(viewModel.state.value.resources, tablePane.isShowing)
             firstRunHints.render(viewModel.state.value.resources, tablePane.isShowing)
             binding.emptyStateView.isVisible = uiState === UiState.Empty
             binding.errorStateView.isVisible = uiState is UiState.Error

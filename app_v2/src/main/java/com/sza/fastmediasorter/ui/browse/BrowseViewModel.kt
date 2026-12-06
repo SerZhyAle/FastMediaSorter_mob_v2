@@ -28,8 +28,10 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -942,6 +944,16 @@ class BrowseViewModel @Inject constructor(
     
     fun setIgnoringFileChanges(ignoring: Boolean) = fileObserverManager.setIgnoringFileChanges(ignoring)
     fun isIgnoringFileChanges(): Boolean = fileObserverManager.ignoringFileChanges
+
+    // S5258: while a background transfer is active, each source delete fires the MediaStore
+    // observer and would re-read the whole list once per file; the terminal event's consolidated
+    // reload produces the same final state. Eager so the value is warm for the synchronous
+    // observer callback that reads it (S1398: reuses the same transfer flow, raises no rate).
+    val backgroundTransferActive: StateFlow<Boolean> =
+        cleanupUseCases.browseTransferCoordinator.activeTransferFlow()
+            .map { it.isActive }
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
     
     suspend fun isSubfolderModeEnabled(): Boolean = navigationManager.isSubfolderModeEnabled()
     fun navigateToFolder(folder: MediaFile) {

@@ -474,5 +474,126 @@
       "SUPPORT_BROADCAST_SOURCE": "flavor",
       "VR_UI_COMPOSITION_LAYER_ENABLED": "absent"
     }
+  },
+  "sourceSets": {
+    "streamingEnabled": {
+      "gate": "SRC_STREAMING_ENABLED",
+      "mounted": [
+        "standard",
+        "noLegal",
+        "legacy",
+        "vr",
+        "xr"
+      ],
+      "conditional": []
+    },
+    "cloudSdk": {
+      "gate": "SRC_CLOUD_SDK",
+      "mounted": [
+        "standard",
+        "noLegal",
+        "lite",
+        "photos",
+        "legacy",
+        "vr",
+        "xr"
+      ],
+      "conditional": []
+    },
+    "playServicesEnabled": {
+      "gate": "SRC_PLAY_SERVICES_ENABLED",
+      "mounted": [
+        "standard",
+        "noLegal",
+        "lite",
+        "photos",
+        "legacy",
+        "vr",
+        "xr"
+      ],
+      "conditional": []
+    },
+    "wearGms": {
+      "gate": "SRC_WEAR_GMS",
+      "mounted": [
+        "standard",
+        "noLegal"
+      ],
+      "conditional": []
+    },
+    "ocrEnabled": {
+      "gate": "SRC_OCR_ENABLED",
+      "mounted": [
+        "standard",
+        "noLegal",
+        "legacy",
+        "vr",
+        "xr"
+      ],
+      "conditional": []
+    },
+    "translationEnabled": {
+      "gate": "SRC_TRANSLATION_ENABLED",
+      "mounted": [
+        "standard",
+        "noLegal",
+        "legacy",
+        "vr",
+        "xr"
+      ],
+      "conditional": []
+    },
+    "translationMlKit": {
+      "gate": "SRC_TRANSLATION_ML_KIT",
+      "mounted": [
+        "standard",
+        "noLegal",
+        "legacy",
+        "vr",
+        "xr"
+      ],
+      "conditional": []
+    },
+    "screenCapture": {
+      "gate": "SRC_SCREEN_CAPTURE",
+      "mounted": [
+        "noLegal"
+      ],
+      "conditional": [
+        "standard"
+      ]
+    },
+    "launcherEnabled": {
+      "gate": "SRC_LAUNCHER_ENABLED",
+      "mounted": [
+        "standard",
+        "noLegal"
+      ],
+      "conditional": []
+    },
+    "networkMonitor": {
+      "gate": "SRC_NETWORK_MONITOR",
+      "mounted": [
+        "standard",
+        "noLegal"
+      ],
+      "conditional": []
+    },
+    "vr": {
+      "gate": "SRC_VR",
+      "mounted": [
+        "noLegal",
+        "xr"
+      ],
+      "conditional": []
+    },
+    "vrOnly": {
+      "gate": "SRC_VR_ONLY",
+      "mounted": [
+        "vr",
+        "xr"
+      ],
+      "conditional": []
+    }
   }
 }

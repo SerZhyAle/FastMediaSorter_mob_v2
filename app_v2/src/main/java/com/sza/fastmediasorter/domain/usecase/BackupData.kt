@@ -209,6 +209,7 @@ data class BackupSettings(
     val linkAutoDownloadEnabled: Boolean? = null,
     val linkAutoDownloadResourceId: Long? = null,
     val linkAutoDownloadOpenInPlayer: Boolean? = null,
+    val linkDownloadWithoutAsking: Boolean? = null,
     // S0116 §5.1 pillar J: streaming/quality preference (nullable for forward-compat).
     val linkDownloadMaxResolution: String? = null,
     val linkDownloadAudioOnly: Boolean? = null,
@@ -432,6 +433,7 @@ data class BackupSettings(
         val enableNotes: Boolean = false,
         val enableFeedback: Boolean = false,
         val feedbackInboxResourceId: Long? = null,
+        val feedbackDirectChannel: Boolean = false,
         val recordGnssTrack: Boolean = false,
         val enableSystemInfo: Boolean = false,
         val enableWearCompanion: Boolean = false,

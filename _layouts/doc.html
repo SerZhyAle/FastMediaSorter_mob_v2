@@ -78,7 +78,7 @@
   {%- assign t_issues = 'Сообщить о проблеме' -%}
   {%- assign t_theme_to_light = 'Переключить на светлую тему' -%}
   {%- assign t_theme_to_dark = 'Переключить на тёмную тему' -%}
-  {%- assign t_footer = 'Fast Media Sorter &copy; 2026 SerZhyAle. Бесплатный органайзер с открытым исходным кодом.' -%}
+  {%- assign t_footer = 'Fast Media Sorter &amp; Organizer &copy; 2026 SerZhyAle. Бесплатный органайзер с открытым исходным кодом.' -%}
 {%- elsif doc_lang == 'uk' -%}
   {%- assign doc_suffix = '-uk' -%}
   {%- assign t_search = 'Пошук...' -%}
@@ -98,7 +98,7 @@
   {%- assign t_issues = 'Повідомити про проблему' -%}
   {%- assign t_theme_to_light = 'Перемкнути на світлу тему' -%}
   {%- assign t_theme_to_dark = 'Перемкнути на темну тему' -%}
-  {%- assign t_footer = 'Fast Media Sorter &copy; 2026 SerZhyAle. Безкоштовний органайзер із відкритим вихідним кодом.' -%}
+  {%- assign t_footer = 'Fast Media Sorter &amp; Organizer &copy; 2026 SerZhyAle. Безкоштовний органайзер із відкритим вихідним кодом.' -%}
 {%- else -%}
   {%- assign doc_suffix = '' -%}
   {%- assign t_search = 'Search...' -%}
@@ -118,7 +118,7 @@
   {%- assign t_issues = 'Issues' -%}
   {%- assign t_theme_to_light = 'Switch to light theme' -%}
   {%- assign t_theme_to_dark = 'Switch to dark theme' -%}
-  {%- assign t_footer = 'Fast Media Sorter &copy; 2026 SerZhyAle. Free and open-source Android organizer.' -%}
+  {%- assign t_footer = 'Fast Media Sorter &amp; Organizer &copy; 2026 SerZhyAle. Free and open-source Android organizer.' -%}
 {%- endif -%}
 {%- assign doc_portal = '/documentation/' -%}
 <!DOCTYPE html>
@@ -127,14 +127,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ page.title | default: 'Documentation' }} - Fast Media Sorter</title>
+    <title>{{ page.title | default: 'Documentation' }} - Fast Media Sorter &amp; Organizer</title>
     <meta name="description" content="{{ page.description | default: site.description | strip_html | escape }}">
     <link rel="canonical" href="{{ page.url | absolute_url }}">
     {{- doc_alternates }}
     {%- if doc_en %}
     <link rel="alternate" hreflang="x-default" href="{{ doc_en.url | absolute_url }}">
     {%- endif %}
-    {%- assign doc_og_title = page.title | default: 'Documentation' | append: ' - Fast Media Sorter' | strip_html | escape -%}
+    {%- assign doc_og_title = page.title | default: 'Documentation' | append: ' - Fast Media Sorter & Organizer' | strip_html | escape -%}
     {%- assign doc_og_desc = page.description | default: site.description | strip_html | escape -%}
     {%- assign doc_og_image = '/assets/og/og-image.png' | absolute_url -%}
     {%- case doc_lang -%}
@@ -159,7 +159,7 @@
     <meta property="og:image" content="{{ doc_og_image }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Fast Media Sorter">
+    <meta property="og:image:alt" content="Fast Media Sorter &amp; Organizer">
     <meta property="og:locale" content="{{ doc_og_locale }}">
     <meta property="og:site_name" content="Fast Media Sorter &amp; Organizer">
     <meta name="twitter:card" content="summary_large_image">
@@ -212,7 +212,7 @@
         <div class="doc-header-inner">
             <div class="doc-header-start">
                 <button class="doc-mobile-menu-btn" id="mobileMenuBtn" aria-label="Open Navigation Menu" title="Menu"><svg class="doc-glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 7h2v2H3v-2zm0 4h2v2H3v-2zm0 4h2v2H3v-2zm4-8h14v2H7V7zm0 4h14v2H7v-2zm0 4h14v2H7v-2z"/></svg></button>
-                <a class="doc-header-brand" href="{{ '/index' | append: doc_suffix | append: '.html' | relative_url }}">Fast Media Sorter<span class="doc-header-brand-dot">.</span></a>
+                <a class="doc-header-brand" href="{{ '/index' | append: doc_suffix | append: '.html' | relative_url }}">Fast Media Sorter &amp; Organizer<span class="doc-header-brand-dot">.</span></a>
                 <a href="{{ doc_portal | append: 'index' | append: doc_suffix | append: '.html' | relative_url }}" class="doc-badge doc-badge-sm doc-header-docs-link">Docs</a>
             </div>
 

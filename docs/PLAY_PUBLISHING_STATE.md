@@ -283,6 +283,8 @@ the [Play publishing procedure](../scripts/release/README.md#google-play-publish
 
 | Read (UTC) | Track | versionCode | Flag | Symbol and what it is in the shipped bundle | Verdict |
 |------------|-------|-------------|------|---------------------------------------------|---------|
+| 2026-12-04 09:54 | `production` | 261204013 | not shown on the release page | - | no flag |
+| 2026-12-04 09:54 | `wear:production` | 261204018 | not shown on the release page | - | no flag |
 
 Allowed verdicts: `no flag`, `real path` (with its ticket), `R8 merge only`, `not in mapping`. A flag seen once
 is cleared only by a row of a later upload that reads `no flag`. No row means the page was not read.

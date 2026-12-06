@@ -246,4 +246,79 @@ class LinkAutoDownloadCoordinatorTest {
         coVerify(exactly = 0) { strategyA.open(any(), any()) }
         coVerify { strategyB.probe(any()) }
     }
+
+    @Test
+    fun malformed_or_non_http_url_rejected_before_strategy_work() = runTest {
+        val ftpResult = coordinator.handle("ftp://example.com/a.mp4", noOpCallbacks, null)
+        val malformedResult = coordinator.handle("http://[invalid", noOpCallbacks, null)
+
+        assert(ftpResult == LinkAutoDownloadCoordinator.Result.Failed.NoMediaFound) {
+            "Expected NoMediaFound for ftp scheme, got: $ftpResult"
+        }
+        assert(malformedResult == LinkAutoDownloadCoordinator.Result.Failed.NoMediaFound) {
+            "Expected NoMediaFound for malformed URL, got: $malformedResult"
+        }
+        verify(exactly = 0) { registry.ordered() }
+    }
+
+    @Test
+    fun oversized_url_rejected_before_strategy_work() = runTest {
+        val oversized = "https://example.com/" + "a".repeat(9000)
+        val result = coordinator.handle(oversized, noOpCallbacks, null)
+
+        assert(result == LinkAutoDownloadCoordinator.Result.Failed.NoMediaFound) {
+            "Expected NoMediaFound for oversized URL, got: $result"
+        }
+        verify(exactly = 0) { registry.ordered() }
+    }
+
+    @Test
+    fun refused_session_with_no_media_prompts_relogin_with_auth_required() = runTest {
+        val strategy = mockk<UrlExtractionStrategy>()
+        every { strategy.id } returns "ytdlp"
+        every { registry.ordered() } returns listOf(strategy)
+        every { cookieStore.loadForHostAccountOrBest(any(), any()) } returns emptyList()
+        every { cookieStore.listAllAccounts() } returns emptyList()
+        every { sessionContext.wasSessionRefused(any()) } returns true
+        coEvery { strategy.probe(any()) } returns ProbeResult.Applicable(null, null)
+        coEvery { strategy.open(any(), any()) } returns OpenResult.NotFound("ytdlp_not_applicable")
+
+        val url = "https://www.instagram.com/reel/private123/"
+        val result = coordinator.handle(url, noOpCallbacks, null)
+
+        assert(result == LinkAutoDownloadCoordinator.Result.Failed.AuthRequired("www.instagram.com", url)) {
+            "Expected AuthRequired for refused session without media, got: $result"
+        }
+    }
+
+    @Test
+    fun refused_session_with_successful_anonymous_stream_keeps_saved_result() = runTest {
+        val strategy = mockk<UrlExtractionStrategy>()
+        val streamBody = mockk<InputStream>(relaxed = true)
+        every { strategy.id } returns "ytdlp"
+        every { registry.ordered() } returns listOf(strategy)
+        every { cookieStore.loadForHostAccountOrBest(any(), any()) } returns emptyList()
+        every { cookieStore.listAllAccounts() } returns emptyList()
+        every { sessionContext.wasSessionRefused(any()) } returns true
+        coEvery { strategy.probe(any()) } returns ProbeResult.Applicable("video/mp4", 1000L)
+        coEvery { strategy.open(any(), any()) } returns OpenResult.Stream(
+            body = streamBody,
+            contentLength = 1000L,
+            mime = "video/mp4",
+            fileName = "reel.mp4",
+            close = {},
+        )
+        coEvery { writer.writeFromStream(any(), any(), any(), any(), any()) } returns
+            LinkDownloadWriter.WriteResult.Saved(
+                resourceLabel = "Downloads",
+                fileName = "reel.mp4",
+                destinationUri = null,
+            )
+
+        val result = coordinator.handle("https://www.instagram.com/reel/public123/", noOpCallbacks, null)
+
+        assert(result is LinkAutoDownloadCoordinator.Result.Saved) {
+            "Expected Saved when anonymous fallback succeeded despite refused session, got: $result"
+        }
+    }
 }

@@ -517,11 +517,31 @@ class OperationsSettingsFragment : BaseSettingsFragment() {
         // S0880: default-player toggle listeners moved into DefaultAppsDialogFragment.
         binding.rowLinkAutodownloadEnabled.setOnCheckedChangeListener { isChecked ->
             if (isUpdatingFromSettings) return@setOnCheckedChangeListener
-            viewModel.updateSettings { it.copy(linkAutoDownloadEnabled = isChecked) }
+            Timber.i("OperationsSettings: linkAutoDownloadEnabled -> %s", isChecked)
+            viewModel.updateSettings {
+                if (isChecked) {
+                    it.copy(linkAutoDownloadEnabled = true)
+                } else {
+                    // Withdraw standing consent when link downloads are turned off so it cannot linger hidden.
+                    it.copy(linkAutoDownloadEnabled = false, linkDownloadWithoutAsking = false)
+                }
+            }
         }
         binding.rowLinkAutodownloadOpenInPlayer.setOnCheckedChangeListener { isChecked ->
             if (isUpdatingFromSettings) return@setOnCheckedChangeListener
             viewModel.updateSettings { it.copy(linkAutoDownloadOpenInPlayer = isChecked) }
+        }
+        binding.rowLinkAutodownloadWithoutAsking.setOnCheckedChangeListener { isChecked ->
+            if (isUpdatingFromSettings) return@setOnCheckedChangeListener
+            Timber.i("OperationsSettings: linkDownloadWithoutAsking -> %s", isChecked)
+            viewModel.updateSettings {
+                if (isChecked) {
+                    // Enabling standing consent in settings also turns on incoming link downloads.
+                    it.copy(linkAutoDownloadEnabled = true, linkDownloadWithoutAsking = true)
+                } else {
+                    it.copy(linkDownloadWithoutAsking = false)
+                }
+            }
         }
         // Only destinations are valid targets: LinkDownloadWriter resolves the stored id via
         // GetDestinationsUseCase and falls back to Downloads when cleared/missing.
@@ -644,7 +664,10 @@ class OperationsSettingsFragment : BaseSettingsFragment() {
                                     settings.linkAutoDownloadOpenInPlayer
                                 )
                             }
-                            // Disable child controls when master link-download toggle is off.
+                            binding.rowLinkAutodownloadWithoutAsking.setCheckedSilently(
+                                settings.linkDownloadWithoutAsking
+                            )
+                            // Keep standing-consent toggle interactive when master is off so enabling it turns both on.
                             binding.rowLinkAutodownloadOpenInPlayer.isEnabled = settings.linkAutoDownloadEnabled
                             binding.rowLinkAutodownloadResource.isEnabled = settings.linkAutoDownloadEnabled
                             refreshDestinationLabel(

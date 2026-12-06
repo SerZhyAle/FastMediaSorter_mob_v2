@@ -66,7 +66,7 @@ steps:
       - **Player** - photos and GIFs in [the image viewer](page:images.viewer-and-gestures), video in [playback controls](page:player.video-playback-controls), and music in [playing and organizing](page:audio.playing-and-organizing-music).
       - **Any source** - local, network and cloud folders start at [storage sources setup](page:storage.storage-sources-setup) and [Windows network shares](page:network.smb-samba-shares).
       - **Streams**, on the editions that carry it - begins at [the channel catalog](page:streams.channel-catalog-browsing).
-      - **More** - the desktop [launcher](page:launcher.desktop-grid-and-icons), the [watch app](page:wear.installation-and-pairing), the [VR headset](page:vr.headset-setup-and-openxr), and the full [Settings map](page:settings.settings-overview-and-search) all branch off from here, alongside the [seven editions compared](page:flavors.overview-and-comparison).
+      - **More** - the desktop [launcher](page:launcher.desktop-grid-and-icons), the [watch app](page:wear.installation-and-pairing), the [VR headset](page:vr.headset-setup-and-openxr), and the full [Settings map](page:settings.settings-overview-and-search) all branch off from here, alongside the [Six Editions compared](page:flavors.overview-and-comparison).
     callout:
       type: tip
       title: The watch trusts what the phone trusts
@@ -109,7 +109,7 @@ next_recipes:
     badge: Getting Started
     badge_type: docs
     description: A full tour of the resource list you land on after setup.
-  - title: Seven editions compared
+  - title: Six Editions compared
     url: page:flavors.overview-and-comparison
     badge: Editions
     badge_type: docs

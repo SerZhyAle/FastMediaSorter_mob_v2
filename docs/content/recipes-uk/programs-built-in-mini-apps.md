@@ -14,7 +14,7 @@ why: |
 
   Темний під'їзд, швидкий погляд на себе перед відеодзвінком, мокрі руки під дощем, загублена стежка в горах у сутінках - саме для цього на цій сторінці є ліхтарики, дзеркало та сигнал SOS.
 ingredients:
-  - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition) - див. [Сім редакцій Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition) - див. [Шість редакцій Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "Для ліхтарика зі спалахом і водного ліхтаря: телефон зі спалахом камери. Для дзеркала: фронтальна камера."
   - "Щоб сигнал SOS дублювався і на годиннику: спарований [годинник](term:watch) із FastMedia Wear у редакції Standard або noLegal - див. [Встановлення на Wear OS і сполучення з телефоном](page:wear.installation-and-pairing)."
 steps:

@@ -1,6 +1,6 @@
 {
   "contract": "DEVICE-EXCHANGE",
-  "section": "24 items CN, CO, CP, CR",
+  "section": "24 items CN, CO, CP, CR and 1.30 item HH",
   "producer": "FastMediaSorter Android S4231",
   "cases": [
     {
@@ -363,6 +363,61 @@
         "totalSizeBytes": 1,
         "schemaVersion": 2,
         "files": [ { "name": "b.jpg", "size": 1, "mimeType": "image/jpeg" } ]
+      }
+    },
+    {
+      "id": "v2-command-request",
+      "expect": "read",
+      "fields": { "payloadKind": "COMMAND_REQUEST", "schemaVersion": 2, "targetDeviceId": "dev-2", "ttlSeconds": 900 },
+      "manifest": {
+        "packetId": "cmdreq01",
+        "createdAtEpochMs": 1700000000000,
+        "senderDeviceName": "Phone",
+        "targetDeviceName": "Tablet",
+        "payloadKind": "COMMAND_REQUEST",
+        "fileNames": [],
+        "totalSizeBytes": 0,
+        "schemaVersion": 2,
+        "senderDeviceId": "dev-1",
+        "targetDeviceId": "dev-2",
+        "ttlSeconds": 900,
+        "command": { "v": 1, "from": "dev-1", "fromKey": "AAAA", "n": "AAAA", "ct": "AAAA", "keys": [] }
+      }
+    },
+    {
+      "id": "v2-command-result",
+      "expect": "read",
+      "fields": { "payloadKind": "COMMAND_RESULT", "schemaVersion": 2, "inReplyTo": "cmdreq01", "ttlSeconds": 86400 },
+      "manifest": {
+        "packetId": "cmdres01",
+        "createdAtEpochMs": 1700000000000,
+        "senderDeviceName": "Tablet",
+        "targetDeviceName": "Phone",
+        "payloadKind": "COMMAND_RESULT",
+        "fileNames": [],
+        "totalSizeBytes": 0,
+        "schemaVersion": 2,
+        "senderDeviceId": "dev-2",
+        "targetDeviceId": "dev-1",
+        "inReplyTo": "cmdreq01",
+        "ttlSeconds": 86400,
+        "result": { "v": 1, "from": "dev-2", "fromKey": "BBBB", "n": "BBBB", "ct": "BBBB", "keys": [] }
+      }
+    },
+    {
+      "id": "skip-command-request-without-schema-version",
+      "expect": "skip",
+      "manifest": {
+        "packetId": "cmdreq02",
+        "createdAtEpochMs": 1700000000000,
+        "senderDeviceName": "Phone",
+        "targetDeviceName": "Tablet",
+        "payloadKind": "COMMAND_REQUEST",
+        "fileNames": [],
+        "totalSizeBytes": 0,
+        "senderDeviceId": "dev-1",
+        "targetDeviceId": "dev-2",
+        "command": { "v": 1, "from": "dev-1" }
       }
     }
   ]

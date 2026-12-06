@@ -93,6 +93,7 @@ enum class TicketOutboxState {
     QUEUED,
     WAITING,
     SENT,
+    RECEIVED,
     PROCESSED,
     FAILED
 }
@@ -143,4 +144,14 @@ data class TicketOutboxEntry(
         // Persisted in state.json, so the text is part of the on-disk format and must not be reworded.
         const val NOT_SIGNED_IN_FAILURE = "Google Drive is not signed in"
     }
+}
+
+/** S4806: typed failure tokens stored on [TicketOutboxEntry.failure] for direct exchange delivery. */
+object TicketDirectFailureCodes {
+    const val NO_RECEIVER = "no-receiver"
+    const val LIMIT_REACHED = "limit-reached"
+    const val CAPACITY = "capacity"
+    const val NOT_SUPPORTED = "not-supported"
+    const val GUEST = "guest"
+    const val UNAVAILABLE = "unavailable"
 }

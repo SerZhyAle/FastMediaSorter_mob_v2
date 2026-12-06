@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.data.remote.exchange
 
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -10,6 +11,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
@@ -19,10 +21,16 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import timber.log.Timber
+import java.net.ConnectException
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import javax.net.ssl.SSLHandshakeException
 
 /** S4421: a non-outgoing entry receives casts on its own stream and answers on that same stream. */
 class ExchangeReceiverControlStreamsTest {
@@ -129,6 +137,80 @@ class ExchangeReceiverControlStreamsTest {
         run.cancelAndJoin()
     }
 
+    @Test
+    fun `pauses reconnect while offline and resumes when network returns`() = runBlocking {
+        val closed = CountDownLatch(1)
+        val online = MutableStateFlow(false)
+        val client = mockk<DeviceExchangeAccountClient>()
+        coEvery { client.openAuthenticated(entry, any()) } returns blockingSession(emptyList(), closed)
+        val streams = ExchangeReceiverControlStreams(client, Dispatchers.IO, internetAvailable = online)
+
+        val welcome = async(start = CoroutineStart.UNDISPATCHED) {
+            withTimeout(TIMEOUT_MS) {
+                streams.events.first { it.envelope.type == DeviceExchangeEnvelope.TYPE_WELCOME }
+            }
+        }
+        val run = launch(Dispatchers.IO) { streams.run(MutableStateFlow(listOf(entry))) }
+        delay(OFFLINE_SETTLE_MS)
+        coVerify(exactly = 0) { client.openAuthenticated(any(), any()) }
+
+        online.value = true
+        assertEquals(DeviceExchangeEnvelope.TYPE_WELCOME, welcome.await().envelope.type)
+        run.cancelAndJoin()
+        assertTrue(closed.await(TIMEOUT_MS, TimeUnit.MILLISECONDS))
+    }
+
+    @Test
+    fun `logs concise single line on expected offline ConnectException and keeps stacktrace on SSLException`() =
+        runBlocking {
+            val logs = CopyOnWriteArrayList<Pair<String, Throwable?>>()
+            val tree = object : Timber.Tree() {
+                override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+                    logs.add(message to t)
+                }
+            }
+            Timber.plant(tree)
+            val online = MutableStateFlow(true)
+            val attempt = AtomicInteger(0)
+            val terminalReached = CountDownLatch(1)
+            val client = mockk<DeviceExchangeAccountClient>()
+            coEvery { client.openAuthenticated(entry, any()) } answers {
+                when (attempt.getAndIncrement()) {
+                    0 -> throw ConnectException("connect failed: ENETUNREACH")
+                    1 -> throw SSLHandshakeException("tls failure")
+                    else -> {
+                        terminalReached.countDown()
+                        throw DeviceExchangeNotEnrolledException()
+                    }
+                }
+            }
+            val streams = ExchangeReceiverControlStreams(client, Dispatchers.IO, internetAvailable = online)
+            val run = launch(Dispatchers.IO) { streams.run(MutableStateFlow(listOf(entry))) }
+            try {
+                // Toggle offline->online after first failure so the second attempt runs without waiting 2s backoff.
+                delay(OFFLINE_SETTLE_MS)
+                online.value = false
+                delay(OFFLINE_SETTLE_MS)
+                online.value = true
+                delay(OFFLINE_SETTLE_MS)
+                online.value = false
+                delay(OFFLINE_SETTLE_MS)
+                online.value = true
+                assertTrue(terminalReached.await(TIMEOUT_MS, TimeUnit.MILLISECONDS))
+            } finally {
+                run.cancelAndJoin()
+                Timber.uproot(tree)
+            }
+
+            val offlineLog = logs.first { it.first.contains("ConnectException") }
+            assertNull("expected offline error must not log stacktrace", offlineLog.second)
+            assertTrue(offlineLog.first.contains("ENETUNREACH"))
+            assertFalse(offlineLog.first.contains("\n"))
+
+            val sslLog = logs.first { it.second is SSLHandshakeException }
+            assertTrue(sslLog.first.contains("exchange server unreachable"))
+        }
+
     // Hands out [envelopes], then blocks the read the way a socket does until the session is closed.
     private fun blockingSession(
         envelopes: List<DeviceExchangeEnvelope>,
@@ -149,5 +231,6 @@ class ExchangeReceiverControlStreamsTest {
 
     private companion object {
         const val TIMEOUT_MS = 5_000L
+        const val OFFLINE_SETTLE_MS = 150L
     }
 }

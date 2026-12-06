@@ -14,7 +14,7 @@ why: |
 
   You already met a short version of this list on the welcome screen when you first opened the app. This page is the full picture: every permission this edition can ask for, in plain words, in one place, with a way to grant them one at a time or all together.
 ingredients:
-  - "Fast Media Sorter & Organizer installed, in any [edition](term:edition): Standard, noLegal, Lite, Photos, Legacy, VR or FOSS. The exact list of rows differs a little by edition - a permission only appears if this build can actually use it."
+  - "Fast Media Sorter & Organizer installed, in any [edition](term:edition): Standard, noLegal, Lite, Photos, Legacy or VR. The exact list of rows differs a little by edition - a permission only appears if this build can actually use it."
   - "A few rows only appear from certain Android versions onward - each one names the version it needs, so there is nothing to look up."
 steps:
   - number: 1

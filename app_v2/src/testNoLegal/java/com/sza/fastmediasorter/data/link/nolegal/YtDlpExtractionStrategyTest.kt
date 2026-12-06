@@ -104,6 +104,27 @@ class YtDlpExtractionStrategyTest {
         assertFalse(YtDlpExtractionStrategy.isRefusedInstagramSession("www.instagram.com", null))
     }
 
+    @Test
+    fun recordRefusedSessionIfApplicable_instagram401WithCookies_marksSessionRefused() {
+        assertTrue(strategy.recordRefusedSessionIfApplicable("www.instagram.com", UNAUTHORIZED, hasCookieFile = true))
+        verify(exactly = 1) { sessionContext.markSessionRefused("www.instagram.com") }
+    }
+
+    @Test
+    fun recordRefusedSessionIfApplicable_instagramParseFailureWithCookies_marksSessionRefused() {
+        assertTrue(strategy.recordRefusedSessionIfApplicable("instagram.com", PARSE_FAILURE, hasCookieFile = true))
+        verify(exactly = 1) { sessionContext.markSessionRefused("instagram.com") }
+    }
+
+    @Test
+    fun recordRefusedSessionIfApplicable_withoutCookiesOrNonRefusal_doesNotMarkRefused() {
+        val otherError = "DownloadError: ERROR: [Instagram] abc: HTTP Error 404"
+        assertFalse(strategy.recordRefusedSessionIfApplicable("www.instagram.com", UNAUTHORIZED, hasCookieFile = false))
+        assertFalse(strategy.recordRefusedSessionIfApplicable("www.tiktok.com", UNAUTHORIZED, hasCookieFile = true))
+        assertFalse(strategy.recordRefusedSessionIfApplicable("www.instagram.com", otherError, hasCookieFile = true))
+        verify(exactly = 0) { sessionContext.markSessionRefused(any()) }
+    }
+
     private companion object {
         const val PARSE_FAILURE = "DownloadError: ERROR: [Instagram] abc: Failed to parse JSON (caused by ..)"
         const val UNAUTHORIZED =

@@ -29,6 +29,7 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
+import java.net.SocketTimeoutException
 
 /**
  * Unit tests for SFTP handler paths that need no socket.
@@ -186,6 +187,76 @@ class SftpFileOperationHandlerTest {
             coVerify(exactly = 0) { sftpClient.deleteFile(any(), any()) }
         } finally {
             cache.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `batch executeDelete bails out remaining items after host-unreachable SFTP failure`() = runTest {
+        coEvery { credentialsRepository.getByTypeServerAndPort(any(), any(), any()) } returns credentials()
+        coEvery { sftpClient.deleteFile(any(), any()) } returns
+            Result.failure(IOException("timeout", SocketTimeoutException("socket is not established")))
+
+        val op = FileOperation.Delete(
+            files = listOf(
+                File("sftp://host:22/dir/a.jpg"),
+                File("sftp://host:22/dir/b.jpg"),
+                File("sftp://host:22/dir/c.jpg"),
+            ),
+            softDelete = false
+        )
+        val result = handler().executeDelete(op)
+
+        assertTrue(result is FileOperationResult.Failure)
+        coVerify(exactly = 1) { sftpClient.deleteFile(any(), any()) }
+    }
+
+    @Test
+    fun `batch executeMove bails out remaining items after host-unreachable SFTP upload failure`() = runTest {
+        val dir = kotlin.io.path.createTempDirectory("s5272-move").toFile()
+        val files = listOf("a.jpg", "b.jpg", "c.jpg").map { name ->
+            File(dir, name).apply { writeBytes(byteArrayOf(1, 2)) }
+        }
+        coEvery { credentialsRepository.getByTypeServerAndPort(any(), any(), any()) } returns credentials()
+        coEvery { sftpClient.uploadFile(any(), any(), any(), any(), any(), any()) } returns
+            Result.failure(IOException("timeout", SocketTimeoutException("socket is not established")))
+
+        try {
+            val op = FileOperation.Move(
+                sources = files,
+                destination = File("sftp://host:22/inbox"),
+                overwrite = true
+            )
+            val result = handler().executeMove(op, null)
+
+            assertTrue(result is FileOperationResult.Failure)
+            coVerify(exactly = 1) { sftpClient.uploadFile(any(), any(), any(), any(), any(), any()) }
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `batch executeCopy bails out remaining items after host-unreachable SFTP upload failure`() = runTest {
+        val dir = kotlin.io.path.createTempDirectory("s5272-copy").toFile()
+        val files = listOf("a.jpg", "b.jpg", "c.jpg").map { name ->
+            File(dir, name).apply { writeBytes(byteArrayOf(1, 2)) }
+        }
+        coEvery { credentialsRepository.getByTypeServerAndPort(any(), any(), any()) } returns credentials()
+        coEvery { sftpClient.uploadFile(any(), any(), any(), any(), any(), any()) } returns
+            Result.failure(IOException("timeout", SocketTimeoutException("socket is not established")))
+
+        try {
+            val op = FileOperation.Copy(
+                sources = files,
+                destination = File("sftp://host:22/inbox"),
+                overwrite = true
+            )
+            val result = handler().executeCopy(op, null)
+
+            assertTrue(result is FileOperationResult.Failure)
+            coVerify(exactly = 1) { sftpClient.uploadFile(any(), any(), any(), any(), any(), any()) }
+        } finally {
+            dir.deleteRecursively()
         }
     }
 

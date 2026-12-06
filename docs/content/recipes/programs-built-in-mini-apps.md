@@ -15,7 +15,7 @@ why: |
 
   A dark stairwell, a quick look at your face before a video call, hands wet in the rain, a lost path in the mountains at dusk - that is what the lights, the mirror and the SOS signal on this page are for.
 ingredients:
-  - "Fast Media Sorter & Organizer in any [edition](term:edition) - see [The seven editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in any [edition](term:edition) - see [The Six Editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "For the camera flashlight and the water flashlight: a phone with a camera flash. For the mirror: a front camera."
   - "For the SOS signal on the watch as well: a paired [watch](term:watch) with FastMedia Wear, in the Standard or noLegal edition - see [Installing on Wear OS and pairing with the phone](page:wear.installation-and-pairing)."
 steps:

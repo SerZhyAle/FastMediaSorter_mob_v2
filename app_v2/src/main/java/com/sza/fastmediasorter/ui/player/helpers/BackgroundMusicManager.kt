@@ -272,7 +272,6 @@ class BackgroundMusicManager @Inject constructor(
     }
 
     private suspend fun cachedCloudCopy(file: MediaFile): Uri? {
-        Timber.d("S5096: BackgroundMusicManager cachedCloudCopy path=${file.path}")
         val cached = downloadCloudFileToCacheUseCase.get().execute(
             cloudPath = file.path,
             fileSize = file.size,

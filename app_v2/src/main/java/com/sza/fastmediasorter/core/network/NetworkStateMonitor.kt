@@ -11,10 +11,17 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import javax.inject.Inject
 import javax.inject.Singleton
+import javax.net.ssl.SSLException
 
 /**
  * Monitors network state changes and notifies registered callbacks.
@@ -61,10 +68,19 @@ class NetworkStateMonitor @Inject constructor(
     private var lastNotifiedNetworkId: String? = null
 
     private val debounceLock = Any()
+    private val lifecycleLock = Any()
     private var settleJob: Job? = null
 
     @Volatile
     private var isMonitoring = false
+
+    private val mutableInternetAvailable = MutableStateFlow(true)
+
+    /**
+     * Reactive internet availability state for background reconnect loops.
+     * Defaults to true until [start] observes ConnectivityManager so unmonitored loops never deadlock.
+     */
+    val internetAvailable: StateFlow<Boolean> = mutableInternetAvailable.asStateFlow()
 
     // S1892: carries no behaviour - it only suppresses re-logging a link whose identity did not change.
     @Volatile
@@ -90,6 +106,7 @@ class NetworkStateMonitor @Inject constructor(
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             Timber.d("NetworkStateMonitor: Network available - ${network.networkHandle}")
+            mutableInternetAvailable.value = true
             handleNetworkChange(network)
         }
 
@@ -112,6 +129,7 @@ class NetworkStateMonitor @Inject constructor(
                 val survivorId = getNetworkId(survivor)
                 lastNetwork = survivor
                 lastNetworkId = survivorId
+                mutableInternetAvailable.value = isInternetAvailable()
                 Timber.d("NetworkStateMonitor: Handover to survivor network - $survivorId")
                 if (survivorId == lastNotifiedNetworkId) {
                     cancelSettleEvaluation()
@@ -124,6 +142,7 @@ class NetworkStateMonitor @Inject constructor(
             lastNetwork = null
             lastNetworkId = null
             lastNotifiedNetworkId = null
+            mutableInternetAvailable.value = false
             notifyNetworkLost()
         }
 
@@ -183,6 +202,7 @@ class NetworkStateMonitor @Inject constructor(
      * transient wlan<->cellular round-trip never reaches consumers (S1040).
      */
     private fun handleNetworkChange(network: Network) {
+        mutableInternetAvailable.value = true
         val currentNetworkId = getNetworkId(network)
         val previousRaw = lastNetworkId
 
@@ -319,11 +339,16 @@ class NetworkStateMonitor @Inject constructor(
     private fun hasTransport(transport: Int): Boolean =
         activeCapabilities()?.hasTransport(transport) == true
 
+    /** Starts monitoring if not already active; safe to call from any thread or background reconnect loop. */
+    fun ensureMonitoring() {
+        if (!isMonitoring) start()
+    }
+
     /**
      * Start monitoring network state changes.
      * Should be called in Application.onCreate().
      */
-    fun start() {
+    fun start() = synchronized(lifecycleLock) {
         if (isMonitoring) {
             Timber.w("NetworkStateMonitor: Already monitoring")
             return
@@ -343,7 +368,10 @@ class NetworkStateMonitor @Inject constructor(
                 lastNetwork = activeNetwork
                 lastNetworkId = getNetworkId(activeNetwork)
                 lastNotifiedNetworkId = lastNetworkId
+                mutableInternetAvailable.value = isInternetAvailable()
                 Timber.d("NetworkStateMonitor: Initial network: $lastNetworkId")
+            } else {
+                mutableInternetAvailable.value = false
             }
         } catch (e: Exception) {
             Timber.e(e, "NetworkStateMonitor: Failed to start monitoring")
@@ -354,7 +382,7 @@ class NetworkStateMonitor @Inject constructor(
      * Stop monitoring network state changes.
      * Should be called in Application.onTerminate() or when monitoring is no longer needed.
      */
-    fun stop() {
+    fun stop() = synchronized(lifecycleLock) {
         if (!isMonitoring) {
             Timber.w("NetworkStateMonitor: Not currently monitoring")
             return
@@ -367,6 +395,7 @@ class NetworkStateMonitor @Inject constructor(
             lastNetwork = null
             lastNetworkId = null
             lastNotifiedNetworkId = null
+            mutableInternetAvailable.value = true
             Timber.i("NetworkStateMonitor: Stopped monitoring network state")
         } catch (e: Exception) {
             Timber.e(e, "NetworkStateMonitor: Failed to stop monitoring")
@@ -380,3 +409,17 @@ class NetworkStateMonitor @Inject constructor(
         private const val SETTLE_WINDOW_MS = 4_000L
     }
 }
+
+/**
+ * Whether [this] (or a cause in its chain) is an expected offline/unreachable transport failure
+ * whose stacktrace adds no diagnostic value over its class name and message.
+ * Covers [UnknownHostException], [SocketTimeoutException], and [SocketException] (including
+ * ConnectException and NoRouteToHostException), while returning false on [SSLException].
+ */
+fun Throwable?.isExpectedOfflineIo(): Boolean {
+    val chain = generateSequence(this) { it.cause }.take(OFFLINE_CAUSE_MAX_DEPTH).toList()
+    return chain.none { it is SSLException } &&
+        chain.any { it is UnknownHostException || it is SocketTimeoutException || it is SocketException }
+}
+
+private const val OFFLINE_CAUSE_MAX_DEPTH = 8

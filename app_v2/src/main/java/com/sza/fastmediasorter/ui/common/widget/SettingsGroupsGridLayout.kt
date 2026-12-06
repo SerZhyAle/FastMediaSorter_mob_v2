@@ -8,13 +8,17 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.core.view.GravityCompat
 import com.sza.fastmediasorter.R
+import timber.log.Timber
 
 /**
- * Lays settings group cards out in [R.integer.settings_group_columns] columns (S1161).
+ * Lays settings group cards out in columns (S1161, S5255).
  *
- * A collapsed group card takes one column; an expanded one - or any child that is not a group card -
- * spans the whole row. The span is read from the live view tree during measure instead of being
- * pushed in by a listener, so this layout never competes for
+ * The count starts from [R.integer.settings_group_columns] - 1 in portrait, 2 in landscape - and
+ * grows with the content width up to [R.integer.settings_group_max_columns], so a wide VR or
+ * desktop window gets narrow group cards whose label and value pairs stay readable with one head
+ * movement. A collapsed group card takes one column; an expanded one - or any child that is not a
+ * group card - spans the whole row. The span is read from the live view tree during measure
+ * instead of being pushed in by a listener, so this layout never competes for
  * [CollapsibleSectionHeader.setOnExpandedChangeListener], which holds a single listener already
  * owned by `CollapsibleSectionsManager`.
  *
@@ -80,15 +84,22 @@ class SettingsGroupsGridLayout @JvmOverloads constructor(
     }
 
     /**
-     * Requested column count, vetoed by width: a column narrower than
-     * [R.dimen.settings_group_min_column_width] cannot hold a settings card's own rows, and letting
-     * the measured width decide beats enumerating which small landscape phones are safe.
+     * Column count for the content width, delegated to [SettingsGroupColumnPolicy] (S5255).
+     *
+     * The resource integer states what the orientation asks for - 1 in portrait, 2 in landscape
+     * (S1161) - and the policy grows the count with the window up to
+     * [R.integer.settings_group_max_columns] so a wide VR or desktop window gets narrow group
+     * cards instead of two huge ones. A count whose columns would be narrower than
+     * [R.dimen.settings_group_min_column_width] degrades one step at a time, down to 1, instead of
+     * collapsing straight to a single column the way the old all-or-nothing veto did.
      */
     private fun resolveColumns(contentWidth: Int): Int {
         val requested = resources.getInteger(R.integer.settings_group_columns).coerceAtLeast(1)
-        if (requested == 1 || contentWidth == 0) return 1
+        val maxColumns = resources.getInteger(R.integer.settings_group_max_columns).coerceAtLeast(1)
         val minColumnWidth = resources.getDimensionPixelSize(R.dimen.settings_group_min_column_width)
-        return if (contentWidth / requested < minColumnWidth) 1 else requested
+        val columns = SettingsGroupColumnPolicy.resolveColumns(contentWidth, minColumnWidth, requested, maxColumns)
+        Timber.d("S5255: group grid columns $columns for content width $contentWidth")
+        return columns
     }
 
     /** Splits [contentWidth] evenly, handing the rounding remainder to the last column. */

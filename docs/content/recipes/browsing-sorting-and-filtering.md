@@ -15,7 +15,7 @@ why: |
   None of this touches your files. Sorting, filtering and searching only change what you see and in what order; the files on disk stay exactly where and as they were.
 ingredients:
   - "Fast Media Sorter & Organizer installed, with a [resource](term:resource) open in the [file browser](page:browsing.grid-and-list-views)."
-  - "Sort modes, shuffle, manual reordering, filters and live search are part of every [edition](term:edition): Standard, noLegal, Lite, Photos, Legacy, VR and FOSS."
+  - "Sort modes, shuffle, manual reordering, filters and live search are part of every [edition](term:edition): Standard, noLegal, Lite, Photos, Legacy and VR."
   - "More than a couple of files to look at - sorting and filtering an almost-empty folder has little to show for it."
 steps:
   - number: 1

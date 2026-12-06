@@ -112,6 +112,7 @@ class TextViewerManager(
     private var textFilePager: TextFilePager? = null
     private var highlightJob: Job? = null
     private var currentCharset: Charset = Charsets.UTF_8
+    private var fontScaleLoadJob: Job? = null
 
     // Markwon renderer (lazy init)
     private val markwon: Markwon by lazy { Markwon.create(context) }
@@ -535,7 +536,7 @@ class TextViewerManager(
             textFontSizeSp
         }
         textFontSizeSp = FontResizeController.increase(baseSizeSp, MIN_FONT_SIZE_SP, MAX_FONT_SIZE_SP)
-        TextFontScalePrefs.set(context, currentFile?.path.orEmpty(), textFontSizeSp)
+        persistTextFontScale(currentFile?.path.orEmpty(), textFontSizeSp)
         applyTextFontSize()
         // S0189 Phase 07: manual swipe overrides auto-fit until next edit-mode open
         autoFitFontManager?.notifyManualOverride(textFontSizeSp)
@@ -549,7 +550,7 @@ class TextViewerManager(
             textFontSizeSp
         }
         textFontSizeSp = FontResizeController.decrease(baseSizeSp, MIN_FONT_SIZE_SP, MAX_FONT_SIZE_SP)
-        TextFontScalePrefs.set(context, currentFile?.path.orEmpty(), textFontSizeSp)
+        persistTextFontScale(currentFile?.path.orEmpty(), textFontSizeSp)
         applyTextFontSize()
         // S0189 Phase 07: manual swipe overrides auto-fit until next edit-mode open
         autoFitFontManager?.notifyManualOverride(textFontSizeSp)
@@ -567,6 +568,13 @@ class TextViewerManager(
     /** Overflow-menu twin of the leftward swipe; picks the layer exactly as [zoomTextIn] does. */
     fun zoomTextOut() {
         if (safeViews.translationOverlay.isVisible) decreaseTranslationFontSize() else decreaseTextFontSize()
+    }
+
+    private fun persistTextFontScale(path: String, sizeSp: Float) {
+        fontScaleLoadJob?.cancel()
+        if (path.isBlank()) return
+        TextFontScalePrefs.setInMemory(path, sizeSp)
+        coroutineScope.launch { TextFontScalePrefs.set(context, path, sizeSp, ioDispatcher) }
     }
 
     private fun applyTextFontSize() {
@@ -647,8 +655,20 @@ class TextViewerManager(
         currentFile = mediaFile
         canWriteCurrentDocument = isWritable
         // A file never resized keeps the session size, so paging between files behaves as before.
-        TextFontScalePrefs.get(context, mediaFile.path)?.let { remembered ->
-            textFontSizeSp = remembered.coerceIn(MIN_FONT_SIZE_SP, MAX_FONT_SIZE_SP)
+        fontScaleLoadJob?.cancel()
+        if (TextFontScalePrefs.isLoaded()) {
+            TextFontScalePrefs.getCached(mediaFile.path)?.let { remembered ->
+                textFontSizeSp = remembered.coerceIn(MIN_FONT_SIZE_SP, MAX_FONT_SIZE_SP)
+            }
+        } else {
+            fontScaleLoadJob = coroutineScope.launch {
+                val remembered = TextFontScalePrefs.get(context, mediaFile.path, ioDispatcher)
+                if (remembered != null && currentFile?.path == mediaFile.path) {
+                    textFontSizeSp = remembered.coerceIn(MIN_FONT_SIZE_SP, MAX_FONT_SIZE_SP)
+                    applyTextFontSize()
+                    autoFitFontManager?.lockToSize(textFontSizeSp)
+                }
+            }
         }
         viewerLoader.load(mediaFile, isWritable)
     }
@@ -827,6 +847,8 @@ class TextViewerManager(
 
     /** Release all resources. Call from Activity onDestroy. */
     fun release() {
+        fontScaleLoadJob?.cancel()
+        fontScaleLoadJob = null
         editorControlsJob.cancel()
         closePager()
         ttsManager?.release()
@@ -840,6 +862,8 @@ class TextViewerManager(
     /** Close text viewer triggered by back button press. Performs complete cleanup for text file viewer (NOT for OCR results). This ensures single back-press exits, not double. Called from PlayerLifecycleManager.setupBackPressHandler() when back is pressed while text viewer is active. */
     fun closeTextViewerFromBackPress() {
         if (currentFile != null) {
+            fontScaleLoadJob?.cancel()
+            fontScaleLoadJob = null
             ttsManager?.stop()
             closePager()
             safeViews.textViewerContainer.isVisible = false
@@ -1087,7 +1111,8 @@ class TextViewerManager(
         outcome: com.sza.fastmediasorter.domain.usecase.SaveTextNoteUseCase.SaveOutcome,
         content: String
     ) {
-        TextFontScalePrefs.move(context, currentFile?.path.orEmpty(), outcome.finalPath)
+        val fromPath = currentFile?.path.orEmpty()
+        coroutineScope.launch { TextFontScalePrefs.move(context, fromPath, outcome.finalPath, ioDispatcher) }
         val resourceId = currentFile?.resourceId
         val previousLocalFile = currentLocalFile
         // Only act for a deferred-staged note. For arbitrary text-file edits the cache list

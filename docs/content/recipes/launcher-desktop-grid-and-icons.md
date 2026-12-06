@@ -14,7 +14,7 @@ why: |
 
   You do not start from an empty grid. A fresh desktop arrives already filled with useful things, grouped under headings, and every square can be changed with a long press.
 ingredients:
-  - "Fast Media Sorter & Organizer in the [Standard edition](term:standard-edition) or the [noLegal edition](term:nolegal-edition). The [launcher](term:launcher) is not part of the Lite, Photos, Legacy, VR and FOSS [editions](term:edition) - see [The seven editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in the [Standard edition](term:standard-edition) or the [noLegal edition](term:nolegal-edition). The [launcher](term:launcher) is not part of the Lite, Photos, Legacy and VR [editions](term:edition) - see [The Six Editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "A few minutes to look around. No root access and no extra app are needed."
   - "Optional: one or two [resources](term:resource) you already added, so the desktop can offer your own folders."
 steps:

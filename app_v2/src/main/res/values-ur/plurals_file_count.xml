@@ -6,4 +6,6 @@
     <plurals name="moving_n_files_from_folder_plural"><item quantity="one">%2$s سے %1$d فائل منتقل ہو رہی ہے..</item><item quantity="other">%2$s سے %1$d فائلیں منتقل ہو رہی ہیں..</item></plurals>
     <plurals name="renaming_n_files_from_folder_plural"><item quantity="one">%2$s سے %1$d فائل کا نام تبدیل ہو رہا ہے..</item><item quantity="other">%2$s سے %1$d فائلوں کے نام تبدیل ہو رہے ہیں..</item></plurals>
     <plurals name="delete_n_files_confirm_plural"><item quantity="one">%1$d فائل حذف کریں؟ یہ عمل واپس نہیں ہو سکتا۔</item><item quantity="other">%1$d فائلیں حذف کریں؟ یہ عمل واپس نہیں ہو سکتا۔</item></plurals>
+    <plurals name="copied_n_files_plural"><item quantity="one">%1$d فائل کاپی ہو گئی۔</item><item quantity="other">%1$d فائلیں کاپی ہو گئیں۔</item></plurals>
+    <plurals name="deleted_n_files_plural"><item quantity="one">%1$d فائل حذف ہو گئی۔</item><item quantity="other">%1$d فائلیں حذف ہو گئیں۔</item></plurals>
 </resources>

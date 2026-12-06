@@ -2452,6 +2452,56 @@ html[data-theme="light"] .btn-ghost {
     .site-header .btn:not(.btn-ghost) {
         display: none;
     }
+    body > .doc-stamp {
+        display: none;
+    }
+    .site-header {
+        flex-wrap: nowrap;
+        margin: 6px var(--gutter) 4px;
+        padding: 6px 10px;
+        gap: 6px;
+    }
+    .brand {
+        flex: 0 1 auto;
+        font-size: 13px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+    }
+    .lang-row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        justify-content: flex-start;
+        gap: 0.2rem;
+        margin: 0 var(--gutter) 4px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+    .lang-row::-webkit-scrollbar {
+        display: none;
+    }
+    header.hero {
+        padding: 0.75rem var(--gutter) 1.25rem;
+    }
+    .hero-inner {
+        gap: 0.55rem;
+    }
+    .hero-inner > .identity {
+        flex-wrap: nowrap;
+        gap: 0.65rem;
+        padding: 0.45rem 0.75rem;
+    }
+    .product-icon {
+        width: 44px;
+    }
+    .product-name {
+        font-size: 1.15rem;
+    }
+    .identity .kicker {
+        margin-top: 0.15rem;
+        font-size: 0.65rem;
+    }
 }
 
 @media (pointer: coarse) {
@@ -2503,8 +2553,7 @@ html[data-theme="light"] .btn-ghost {
 }
 [id] { scroll-margin-top: 100px; }
 @media (max-width: 480px) {
-    .site-header { flex-wrap: wrap; gap: 8px; }
-    .brand { flex: 1 1 100%; }
+    /* Mobile header stays on one line; padding/margins tightened above for F41. */
 }
 .explorer-tabs { flex-wrap: wrap; min-width: 0; }
 .explorer-controls > *, .explorer-v1-content, .dashboard-v2-col, .tools-grid > a {
@@ -2551,6 +2600,7 @@ html[data-theme="light"] .feature-badge.badge-common {
 .edition-build { font-size: 0.85rem; color: var(--text-muted); overflow-wrap: anywhere; }
 .edition-card-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
 .edition-card-actions a { overflow-wrap: anywhere; }
+.ad-slot { margin: 1.5rem auto; min-height: 90px; overflow: hidden; }
 
 /* Last-edited stamp written by scripts/docs/lib/doc-stamp.ps1 (S4099: no style attribute) */
 .doc-stamp {

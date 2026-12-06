@@ -6,7 +6,7 @@ description: Як додати спільну папку на домашньом
 category: Джерела, призначення та операції з файлами
 category_slug: storage
 ticket: S2949
-availability_note: Мережеві папки - усі редакції, крім Lite; хмарні сховища - усі, крім Lite і FOSS
+availability_note: Мережеві папки - усі редакції, крім Lite; хмарні сховища - усі, крім Lite
 recipe_number: "02"
 canonical_url: documentation/storage/network-and-cloud-sources-uk.html
 why: |
@@ -14,7 +14,7 @@ why: |
 
   Ця сторінка - огляд: які місця можна додати і що застосунок робить, щоб вони працювали швидко. Покрокове налаштування кожного типу сервера - на власній сторінці, посилання на які наведено нижче.
 ingredients:
-  - "Мережеві папки та сервери FTP або SFTP: будь-яка [редакція](term:edition), крім Lite. Хмарні сховища: Standard, noLegal, Photos, Legacy і VR - не Lite і не FOSS. Див. [Сім редакцій застосунку](page:flavors.overview-and-comparison)."
+  - "Мережеві папки та сервери FTP або SFTP: будь-яка [редакція](term:edition), крім Lite. Хмарні сховища: Standard, noLegal, Photos, Legacy і VR - не Lite. Див. [Шість редакцій застосунку](page:flavors.overview-and-comparison)."
   - "Для [мережевої папки](term:network-folder): телефон і комп'ютер чи NAS в одній мережі Wi-Fi, а також ім'я користувача та пароль спільної папки."
   - "Для сервера FTP або SFTP: його адреса та ім'я користувача з паролем або SSH-ключем."
   - "Для [хмарного сховища](term:cloud-storage): обліковий запис Google, Dropbox або Microsoft."

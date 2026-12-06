@@ -165,10 +165,17 @@ class SftpConnectionPool(
         block: suspend (ChannelSftp) -> Result<T>
     ): Result<T> = withContext(Dispatchers.IO) {
         val key = info.sessionKey()
+        var reusedCachedFailure = false
         try {
             connectionSemaphore.acquire()
             try {
-                runWithTransportRecovery(key, info, replayable, block)
+                runWithTransportRecovery(
+                    key = key,
+                    info = info,
+                    replayable = replayable,
+                    onReusedFailure = { reusedCachedFailure = true },
+                    block = block
+                )
             } finally {
                 connectionSemaphore.release()
             }
@@ -180,10 +187,14 @@ class SftpConnectionPool(
             Thread.currentThread().interrupt()
             throw CancellationException("SFTP interrupted", e)
         } catch (e: Exception) {
-            // S1027: concise cause instead of a full stack trace - this fires per file, and a
-            // read-only source floods the log with identical 18-line traces (e.g. "permission
-            // denied" on delete). The caller classifies and surfaces the failure with context.
-            Timber.w("SFTP [FILE_OPS] operation failed: ${e.message}")
+            if (reusedCachedFailure) {
+                Timber.d("SFTP [FILE_OPS] operation skipped (cached connect failure): ${e.message}")
+            } else {
+                // S1027: concise cause instead of a full stack trace - this fires per file, and a
+                // read-only source floods the log with identical 18-line traces (e.g. "permission
+                // denied" on delete). The caller classifies and surfaces the failure with context.
+                Timber.w("SFTP [FILE_OPS] operation failed: ${e.message}")
+            }
             Result.failure(e)
         }
     }
@@ -192,9 +203,10 @@ class SftpConnectionPool(
         key: ConnectionKey,
         info: SftpClient.SftpConnectionInfo,
         replayable: Boolean,
+        onReusedFailure: () -> Unit = {},
         block: suspend (ChannelSftp) -> Result<T>
     ): Result<T> {
-        val pooled = getOrCreateSession(key, info)
+        val pooled = getOrCreateSession(key, info, onReusedFailure)
         val failure = try {
             return runBorrowed(pooled, info, block)
         } catch (e: CancellationException) {
@@ -220,7 +232,7 @@ class SftpConnectionPool(
         currentCoroutineContext().ensureActive()
         Timber.w("SFTP [FILE_OPS] transport lost (${failure.message}), reconnecting")
         // The failure cache would otherwise answer every later attempt with the first refusal.
-        val fresh = reconnectWithBackoff(failure, clearFailure = { clearUnreachable(info) }) {
+        val fresh = reconnectWithBackoff(failure, clearFailure = { connectionFailureCache.clear(info) }) {
             getOrCreateSession(key, info)
         }
         return runBorrowed(fresh, info, block)
@@ -287,7 +299,8 @@ class SftpConnectionPool(
 
     private suspend fun getOrCreateSession(
         key: ConnectionKey,
-        info: SftpClient.SftpConnectionInfo
+        info: SftpClient.SftpConnectionInfo,
+        onReusedFailure: () -> Unit = {}
     ): PooledConnection {
         ensurePeriodicSweepRunning()
         // S1296: handshake under a per-host lock, map work under the shared monitor.
@@ -306,7 +319,7 @@ class SftpConnectionPool(
             }
             // S1651: after the live-session check, so a healthy pooled session is never rejected by
             // a negative record left behind by an earlier attempt on a since-recovered endpoint.
-            failFastIfRecentlyUnreachable(info)
+            failFastIfRecentlyUnreachable(info, onReusedFailure)
 
             val jsch = JSch()
             applyIdentity(jsch, info, namePrefix = "key")
@@ -327,7 +340,7 @@ class SftpConnectionPool(
                 connectionFailureCache.record(info, e)
                 throw e
             }
-            clearUnreachable(info)
+            connectionFailureCache.clear(info)
 
             val pooled = PooledConnection(session = session, jsch = jsch)
             var channelOpened = false
@@ -351,19 +364,25 @@ class SftpConnectionPool(
      * and counting share one proven socket-connect refusal instead of each waiting out its own
      * CONNECTION_TIMEOUT. Rethrows the original throwable, leaving caller messaging unchanged.
      */
-    private fun failFastIfRecentlyUnreachable(info: SftpClient.SftpConnectionInfo) {
+    private fun failFastIfRecentlyUnreachable(
+        info: SftpClient.SftpConnectionInfo,
+        onReusedFailure: () -> Unit = {}
+    ) {
         val recent = connectionFailureCache.recentFailure(info) ?: return
         // Owner ask: a reused refusal must stay distinguishable from a real connection attempt.
         Timber.i("SFTP connect skipped for ${forLog(info.host)}:${info.port} - recent connect failure reused")
+        onReusedFailure()
         throw recent
     }
 
-    private fun clearUnreachable(info: SftpClient.SftpConnectionInfo) {
-        connectionFailureCache.clear(info)
+    /** True when no connected session exists for [info] and the failure cache will short-circuit connect. */
+    internal fun hasRecentFailureWithoutLiveSession(info: SftpClient.SftpConnectionInfo): Boolean {
+        val hasLive = pooledSessions[info.sessionKey()]?.session?.isConnected == true
+        return !hasLive && connectionFailureCache.recentFailure(info) != null
     }
 
     suspend fun invalidate(info: SftpClient.SftpConnectionInfo) {
-        clearUnreachable(info)
+        connectionFailureCache.clear(info)
         invalidateSession(info.sessionKey())
     }
 
@@ -480,7 +499,7 @@ class SftpConnectionPool(
         if (failure != null) {
             connectionFailureCache.record(info, failure)
         } else {
-            clearUnreachable(info)
+            connectionFailureCache.clear(info)
         }
     }
 
@@ -591,7 +610,7 @@ class SftpConnectionPool(
                 connectionFailureCache.record(info, e)
                 throw e
             }
-            clearUnreachable(info)
+            connectionFailureCache.clear(info)
             val pooled = PooledConnection(session = session, jsch = jsch)
             synchronized(pooledSessions) { pooledSessions[key] = pooled }
             Timber.d("SFTP [PLAYBACK] new unified session created - host=${forLog(info.host)}")

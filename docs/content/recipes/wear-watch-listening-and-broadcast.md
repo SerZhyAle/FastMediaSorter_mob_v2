@@ -107,6 +107,7 @@ tips:
   - "**Watch screen off during a broadcast?** Double tap it, press and hold, or use the watch's own button - the broadcast itself keeps running the whole time."
   - "**A long call is draining the watch?** Broadcasting with the screen on costs about a third of the battery an hour - dim the screen or keep it on the charger."
   - "**Want a phone or a watch to go on air for your other devices?** The [media exchange portal](../../docs/media-exchange-portal/live-broadcast.html) describes the routes between devices, step by step."
+  - "**A separate stream player:** [StreamsPlayer for Android](https://play.google.com/store/apps/details?id=com.sza.streamsplayer) - an independent product of the same family that plays streams and live broadcasts without the launcher and the file manager."
 next_recipes:
   - title: Syncing the phone and the watch
     url: page:wear.companion-data-sync
@@ -125,6 +126,6 @@ next_recipes:
     description: Everything else waiting in the watch's Programs grid.
 ---
 
-<sub class="doc-stamp">26.11.14 03:06</sub>
+<sub class="doc-stamp">26.12.05 07:46</sub>
 
 Listen to your paired [watch](term:watch)'s microphone from the phone, [broadcast](term:live-broadcast) the watch's own microphone to listeners on the same Wi-Fi, to listeners on another network through your exchange server, or into a Windows PC, and send a live broadcast from the phone straight to the watch.

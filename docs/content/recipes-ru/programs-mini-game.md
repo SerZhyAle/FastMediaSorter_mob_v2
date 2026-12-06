@@ -14,7 +14,7 @@ why: |
 
   Вы ведете чудовище к выходу, пока охотники сжимают кольцо. Каждый уровень - это лабиринт, где правильное перемещение стены часто решает всю партию.
 ingredients:
-  - "Fast Media Sorter & Organizer в любой [редакции](term:edition) - см. [Семь редакций Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer в любой [редакции](term:edition) - см. [Шесть редакций Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "**Мини-игра**, включенная в **Настройках** (вкладка **Управление**, раздел **Дополнительные программы и сценарии**) - по умолчанию она отключена. См. [Встроенные мини-приложения](page:programs.built-in-mini-apps)."
 steps:
   - number: 1

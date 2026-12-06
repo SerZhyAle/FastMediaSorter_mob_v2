@@ -14,7 +14,7 @@ why: |
 
   So these parts are [extensions](term:extension): you download each one only when you want it, and delete it again when you need the space. Until you download an extension, the rest of the app works exactly as before.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard, noLegal, Legacy or VR [edition](term:edition). The Lite, Photos and FOSS editions have no extensions screen, because the features the extensions add are not part of those editions. See [The seven editions](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in the Standard, noLegal, Legacy or VR [edition](term:edition). The Lite and Photos editions have no extensions screen, because the features the extensions add are not part of those editions. See [The Six Editions](page:flavors.overview-and-comparison)."
   - "An internet connection. Wi-Fi is best: the largest extension is about 44 MB."
   - "Some free space on the phone. Each row of the screen shows how much the extension needs."
 steps:
@@ -110,7 +110,7 @@ outcome: |
   The app stays light, and you add exactly the extras you use - text recognition in your languages, rare audio formats, background videos, stream catalogs - and remove them again whenever you need the space.
 tips:
   - "**On mobile data?** Download the large extensions later over Wi-Fi. Their size is shown in each row before you tap anything."
-  - "**Moving to another edition?** Extensions are not part of a settings backup. Download them again in the new edition from the same screen. See [The seven editions](page:flavors.overview-and-comparison)."
+  - "**Moving to another edition?** Extensions are not part of a settings backup. Download them again in the new edition from the same screen. See [The Six Editions](page:flavors.overview-and-comparison)."
   - "**Text recognition reads Cyrillic badly?** Download the **Russian OCR Model** or the **Ukrainian OCR Model** - the basic engine alone recognizes those letters less accurately."
 next_recipes:
   - title: Extracting text with offline OCR
@@ -118,7 +118,7 @@ next_recipes:
     badge: Tools
     badge_type: docs
     description: Turn the text in a photo or scanned page into text you can copy.
-  - title: The seven editions
+  - title: The Six Editions
     url: page:flavors.overview-and-comparison
     badge: Editions
     badge_type: docs

@@ -14,7 +14,7 @@ why: |
 
   Це власна адресна книга застосунку для місць, куди може піти файл, а не копія системного вікна поширення Android - «Інші застосунки» - це просто ще один пункт у тому самому списку, поруч із вашим месенджером, Google Keep, принтером і вашими власними [ресурсами](term:resource).
 ingredients:
-  - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition): саме меню «Надіслати до..» є в усіх семи - Standard, noLegal, Lite, Photos, Legacy, VR і FOSS."
+  - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition): саме меню «Надіслати до..» є в усіх шести - Standard, noLegal, Lite, Photos, Legacy і VR."
   - "Застосунки, до яких ви хочете надсилати (Telegram, WhatsApp, Instagram, Google Keep, Viber, Messenger, застосунок коротких відео), встановлені на цьому телефоні - щоб їхній рядок з'явився в списку."
   - "Для надсилання прямо на годинник: редакція Standard або noLegal зі спареним годинником Wear OS і відкритим застосунком на ньому."
   - "Для завантаження файлу перед надсиланням: Standard, noLegal, Photos, Legacy або VR."

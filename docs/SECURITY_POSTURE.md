@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.03 11:46</sub>
+<sub class="doc-stamp">26.12.05 19:04</sub>
 
 # Security posture - what this app can touch and what it can send
 
@@ -121,6 +121,7 @@ Every surface that opens a listening port, initiates an outbound connection, or 
 | Exchange server client (account, device directory, resource and broadcast records) | `app_v2/src/main/.../data/remote/exchange/DeviceExchangeAccountClient.kt`; watch `wear/src/main/.../data/exchange/WearExchangeAccountClient.kt` | every flavor; both watch flavors | no | the user adding a server from a connection string or QR, or the watch taking it from the paired phone | while the entry is signed in; closed by "Sign out on this device" or "Delete my account" | login, password at sign-in only, device names, roles and public keys, folder and broadcast names and presence, to the one server the user entered, over TLS checked against the certificate fingerprint saved at the first connection |
 | Exchange tunnels and relay (folders of another own device, broadcast relay, cast) | `app_v2/src/main/.../data/remote/exchange/`, `.../data/remote/sftp/` | every flavor; both watch flavors | no | the user opening a folder of another own device, or a broadcast, through the server | the tunnel or the broadcast | SFTP inside SSH end to end for folders; broadcast media and tunnel sealed (items DI, DL, DM of `DEVICE-EXCHANGE`); the server joins two outgoing connections and reads no content |
 | Clipboard on the exchange server | `app_v2/src/main/.../data/remote/exchange/DeviceExchangeClipboardClient.kt` | every flavor; both watch flavors | no | the user's "send clipboard to server" or "get clipboard from server" action | one transfer; the value lives in the server's memory only, replaced by the next one | one sealed value - text, image or one file, up to the server's limit - to every non-guest account entry the device is signed in to; no preview, history or background read |
+| Direct ticket and feedback channel on the exchange server | `app_v2/src/main/.../data/remote/exchange/DeviceExchangeTicketClient.kt` | every flavor carrying the exchange client | no | the user choosing the direct computer destination in Feedback or File a ticket and sending | one transfer; the sealed packet lives on server disk until the receiver acknowledges or 7 days pass | one sealed ticket or feedback packet (up to 200 MiB / 50 files), its sealed verdict and project list, to a trusted `ticket-inbox` device on the account; the server stores and relays sealed bytes and sees only `packetId`, size, timing and stage |
 | Google Drive channel between own devices (packet queue, records, clipboard via GD) | `app_v2/src/main/.../domain/model/transfer/CrossDevicePacketCodec.kt`, `DriveChannelMessages.kt` | standard, noLegal, photos, legacy, vr, xr (`SUPPORT_CLOUD`) | no | the user switching the Drive channel on after signing in to Google | while on: a listing every 10 s with a waiting screen, every 60 s in the foreground, every 15 min in the background; files expire after 7 days, the clipboard value is replaced by the next | files, requests and replies, the clipboard value and the directory records, in the hidden `drive.appdata` folder of the user's own Google account, over HTTPS; not sealed (item DO); a broadcast is announced there and never streamed |
 | Watch microphone broadcast and "Send to.." | `wear/src/main/.../service/`, `.../data/exchange/` | both watch flavors | no | the user's tap on the watch | the broadcast or the one transfer | the watch microphone's sound, and files and recordings handed to "Send to..", over the watch's own Wi-Fi or mobile connection to the same places as the phone; Bluetooth carries only the start and the secrets |
 | Website ad loader (Google AdSense), the website and not the app | `index.html` and the language landing pages `index-*.html`; never the documentation or the privacy pages | website | yes | opening a landing page | while the landing page is open | the page view: request data (IP address, browser name and version), the page address and Google advertising cookies, to `pagead2.googlesyndication.com` and the Google addresses its script then contacts (`ep1.adtrafficquality.google`, `ep2.adtrafficquality.google`, `fundingchoicesmessages.google.com`); the public form is `docs/PRIVACY_POLICY.md`, the hosts are kept in `scripts/quality/site-origins.psd1` |
@@ -142,15 +143,18 @@ items DE (the honest text), DO (Drive not sealed) and DQ (what the server keeps 
 
 - **Sealed on the device, opened only on the account's own devices or by the people given access:** the
   access record of a folder, a grant's access and credentials, a broadcast's credentials and keys, the media of
-  a relayed broadcast, the bytes of a broadcast tunnel, and every clipboard value with its kind, type and name.
+  a relayed broadcast, the bytes of a broadcast tunnel, every clipboard value with its kind, type and name,
+  and every direct ticket or feedback packet (file names, text, project, verdict and project list).
   A folder's files cross a tunnel inside SSH, end to end.
 - **Seen by the server, because without it nothing connects:** the account's login and kind, each device's
   name, product, platform, roles, capabilities and public key, presence and last-seen time, resource names,
   roots and host-key fingerprints, broadcast titles and modes, grants and the guest logins they name, who
-  connects to whom and when, client addresses, and the size and timing of every tunnel, relay chunk and
-  clipboard value.
+  connects to whom and when, client addresses, and the size and timing of every tunnel, relay chunk,
+  clipboard value and direct ticket packet (`packetId`, sealed size, `storedAt`, stage).
 - **Kept on disk:** accounts with salted password hashes, enrolled devices and their public keys, resource and
-  broadcast records, the log within its operator's retention setting. **In memory only:** sealed access
+  broadcast records, unacknowledged sealed ticket packets together with their stage/verdict records and
+  newest project-list box until receiver acknowledgement or expiry (seven days, `DEVICE-EXCHANGE` 1.20 item GL
+  exception), and the log within its operator's retention setting. **In memory only:** sealed access
   records, sealed clipboard values (the newest only, no expiry, lost on restart), live tunnels and relay
   buffers, pairing codes. **Never:** a password, a token, an invitation or content in the log.
 - **Deleting an account** erases the account, its devices, records, tokens, clipboard, pairing codes and

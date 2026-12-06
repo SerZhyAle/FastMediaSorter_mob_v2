@@ -6,12 +6,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * S3764: the non-Wear flavors' inert [PhoneBatteryReportSender] - the phone battery bar is a
- * companion feature, and a flavor with no watch pair has nothing to publish to. The collector this
- * returns is completed at once, so the app's startup coroutine drops it without holding anything.
+ * S3764 / S5265: the non-Wear flavors' inert [PhoneBatteryReportSender].
  */
 @Singleton
 class NoOpPhoneBatteryReportSender @Inject constructor() : PhoneBatteryReportSender {
 
     override fun observeAndPush(scope: CoroutineScope): Job = Job().apply { complete() }
+
+    override suspend fun pushNow() = Unit
 }

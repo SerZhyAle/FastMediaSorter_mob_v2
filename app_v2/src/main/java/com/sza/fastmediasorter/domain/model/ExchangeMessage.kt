@@ -80,14 +80,23 @@ enum class ExchangeMessage(val code: String, val kind: Kind, val step: ExchangeC
     /** 1.28 item HB: this device was added after the sealed standard was saved, so no box is addressed to it. */
     SETTINGS_NOT_ADDRESSED("settings-not-addressed", Kind.LOCAL, null),
 
+    /** 1.18 item GE: why a command to another device did not run, reached through [ofCommand] only. */
+    COMMAND_UNAVAILABLE("unavailable", Kind.COMMAND, ExchangeCheckStep.PC_ASLEEP),
+    COMMAND_UNSUPPORTED("unsupported", Kind.COMMAND, null),
+    COMMAND_NOT_PERMITTED("not-permitted", Kind.COMMAND, null),
+    COMMAND_DECLINED("declined", Kind.COMMAND, null),
+    COMMAND_EXPIRED("expired", Kind.COMMAND, null),
+    COMMAND_TIMEOUT("timeout", Kind.COMMAND, null),
+
     /** This device's secret store refused the token it was given; not a table row. */
     TOKEN_NOT_STORED("token-not-stored", Kind.PRODUCT, null);
 
     /**
-     * Where the row comes from: a wire refusal, a cast result, a local class, a state or a plain result.
-     * [BINDING] is a row a binding document of the contract adds to item CZ (`WEB-BINDING.md`), not the README table.
+     * Where the row comes from: a wire refusal, a cast result, a command result, a local class, a state or a plain
+     * result. [BINDING] is a row a binding document of the contract adds to item CZ (`WEB-BINDING.md`), not the
+     * README table.
      */
-    enum class Kind { WIRE, CAST, LOCAL, STATE, RESULT, PRODUCT, BINDING }
+    enum class Kind { WIRE, CAST, COMMAND, LOCAL, STATE, RESULT, PRODUCT, BINDING }
 
     /** A failure with no reason of its own on the wire is walked along the ladder (item CY), not shown at once. */
     val walked: Boolean get() = code in WALKED_CODES
@@ -126,6 +135,10 @@ enum class ExchangeMessage(val code: String, val kind: Kind, val step: ExchangeC
             else -> entries.firstOrNull { it.kind in REFUSAL_KINDS && it.code == reason && it !in SETTINGS_ROWS }
                 ?: REFUSED
         }
+
+        /** The row for a reason of a command request (1.18 item GE); any other reason is the generic refusal. */
+        fun ofCommand(reason: String?): ExchangeMessage =
+            entries.firstOrNull { it.kind == Kind.COMMAND && it.code == reason } ?: REFUSED
 
         /** The row for a refusal of a settings frame (1.12 item EP); any other reason reads as [ofWire] reads it. */
         fun ofSettings(reason: String): ExchangeMessage =

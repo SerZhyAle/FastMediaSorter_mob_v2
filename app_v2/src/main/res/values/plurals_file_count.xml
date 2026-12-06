@@ -24,6 +24,14 @@
         <item quantity="one">Renaming %1$d file from %2$s..</item>
         <item quantity="other">Renaming %1$d files from %2$s..</item>
     </plurals>
+    <plurals name="copied_n_files_plural">
+        <item quantity="one">Copied %1$d file.</item>
+        <item quantity="other">Copied %1$d files.</item>
+    </plurals>
+    <plurals name="deleted_n_files_plural">
+        <item quantity="one">Deleted %1$d file.</item>
+        <item quantity="other">Deleted %1$d files.</item>
+    </plurals>
     <plurals name="moved_n_files_plural">
         <item quantity="one">Moved %1$d file.</item>
         <item quantity="other">Moved %1$d files.</item>

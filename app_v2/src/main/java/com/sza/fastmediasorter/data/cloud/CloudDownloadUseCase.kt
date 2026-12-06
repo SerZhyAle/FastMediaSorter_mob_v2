@@ -6,13 +6,17 @@ import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.network.model.SmbResult
 import com.sza.fastmediasorter.data.remote.ftp.FtpClient
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
+import com.sza.fastmediasorter.data.transfer.FileExistsException
 import com.sza.fastmediasorter.data.transfer.adaptCloudProgress
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
+import com.sza.fastmediasorter.domain.usecase.copyIntoSafTree
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
+import com.sza.fastmediasorter.utils.SafHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -21,7 +25,7 @@ import javax.inject.Singleton
  * already above its size cap and the share-materialization path needs this trio without the copy/move
  * machinery that surrounds it there.
  *
- * Destinations may be local, smb://, sftp:// or ftp://; cloud->cloud belongs to `CloudToCloudTransferHelper`.
+ * Destinations may be local, SAF, smb://, sftp:// or ftp://; cloud->cloud belongs to `CloudToCloudTransferHelper`.
  */
 @Singleton
 class CloudDownloadUseCase @Inject constructor(
@@ -76,23 +80,25 @@ class CloudDownloadUseCase @Inject constructor(
         fileName: String,
         overwrite: Boolean,
         progressCallback: ByteProgressCallback? = null
-    ): Boolean = downloadFromCloudTo(
+    ): Boolean = downloadToDestination(
         cloudPath = cloudPath,
         destPath = destPath,
         fileName = fileName,
         overwrite = overwrite,
         progressCallback = progressCallback
-    )
+    ).isSuccess
 
-    /** Universal cloud->any download. [destPath] may be local, smb://, sftp://, or ftp://. */
-    private suspend fun downloadFromCloudTo(
+    /** Returns the written path or document URI; a SAF conflict carries the existing document URI. */
+    internal suspend fun downloadToDestination(
         cloudPath: String,
         destPath: String,
         fileName: String,
         overwrite: Boolean,
         progressCallback: ByteProgressCallback? = null
-    ): Boolean {
+    ): Result<String> {
         val normalizedDestPath = normalizeNetworkPath(destPath)
+        val treeUri = normalizedDestPath.takeIf { it.startsWith("content:/") }
+            ?.let(SafHelper::normalizeContentUri)
         Timber.d("downloadFromCloudTo: $cloudPath -> $normalizedDestPath (orig: $destPath)")
         // S0266: build a scope bound to the current suspend context so the cloud progress adapter
         // can launch onProgress emissions concurrently with the download stream.
@@ -103,34 +109,84 @@ class CloudDownloadUseCase @Inject constructor(
         val resolvedFileName = pathInfo?.let { resolveDisplayName(it, fileName) }
         val conflict = resolvedFileName != null &&
             !overwrite &&
+            treeUri == null &&
             getResourceType(normalizedDestPath) == ResourceType.LOCAL &&
             File(normalizedDestPath, resolvedFileName).exists()
 
         // resolvedFileName is null exactly when pathInfo is; naming both lets the last branch use them unchecked.
         return if (pathInfo == null || resolvedFileName == null) {
             Timber.e("downloadFromCloudTo: Failed to parse cloud path: $cloudPath")
-            false
+            Result.failure(IOException("Invalid cloud source"))
         } else if (conflict) {
             Timber.w(
                 "downloadFromCloudTo: local destination exists and overwrite=false: %s/%s",
                 normalizedDestPath,
                 resolvedFileName
             )
-            false
+            Result.failure(IOException("Local destination already exists"))
+        } else if (treeUri != null) {
+            downloadToSafTree(pathInfo, treeUri, resolvedFileName, overwrite, cloudProgressEmitter)
         } else {
-            val tempFile = File.createTempFile("cloud_download_", ".tmp", context.cacheDir)
-            try {
-                downloadToTempFile(pathInfo, tempFile, cloudProgressEmitter) &&
-                    writeTempFileToDestination(
-                        tempFile = tempFile,
-                        normalizedDestPath = normalizedDestPath,
-                        resolvedFileName = resolvedFileName,
-                        overwrite = overwrite,
-                        progressCallback = progressCallback
-                    )
-            } finally {
-                tempFile.delete()
+            withDownloadedFile(pathInfo, cloudProgressEmitter) { tempFile ->
+                val written = writeTempFileToDestination(
+                    tempFile = tempFile,
+                    normalizedDestPath = normalizedDestPath,
+                    resolvedFileName = resolvedFileName,
+                    overwrite = overwrite,
+                    progressCallback = progressCallback
+                )
+                if (written) {
+                    // This path format is used by existing filesystem and network operation callers.
+                    Result.success("${destPath.removeSuffix("/")}/$fileName")
+                } else {
+                    Result.failure(IOException("Could not write cloud download"))
+                }
             }
+        }
+    }
+
+    private suspend fun downloadToSafTree(
+        pathInfo: CloudPathParser.CloudPathInfo,
+        treeUri: String,
+        fileName: String,
+        overwrite: Boolean,
+        cloudProgressEmitter: ((TransferProgress) -> Unit)?
+    ): Result<String> {
+        return try {
+            val existing = SafHelper.findChildInTree(context, treeUri, fileName)
+            if (existing != null && !overwrite) {
+                return Result.failure(FileExistsException(fileName, existing.uri.toString()))
+            }
+
+            withDownloadedFile(pathInfo, cloudProgressEmitter) { tempFile ->
+                val target = copyIntoSafTree(context, tempFile.inputStream(), treeUri, fileName, overwrite, null)
+                Result.success(target.uri.toString())
+            }
+        } catch (e: FileExistsException) {
+            Result.failure(e)
+        } catch (e: IOException) {
+            Timber.w(e, "Cloud download could not write to SAF destination")
+            Result.failure(e)
+        } catch (e: SecurityException) {
+            Timber.w(e, "Cloud download lost access to SAF destination")
+            Result.failure(e)
+        }
+    }
+
+    private suspend fun withDownloadedFile(
+        pathInfo: CloudPathParser.CloudPathInfo,
+        cloudProgressEmitter: ((TransferProgress) -> Unit)?,
+        write: suspend (File) -> Result<String>
+    ): Result<String> {
+        val tempFile = File.createTempFile("cloud_download_", ".tmp", context.cacheDir)
+        return try {
+            if (downloadToTempFile(pathInfo, tempFile, cloudProgressEmitter)) {
+                write(tempFile)
+            } else {
+                Result.failure(IOException("Cloud download failed"))
+            }
+        } finally {
+            tempFile.delete()
         }
     }
 

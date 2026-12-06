@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.01 18:18</sub>
+<sub class="doc-stamp">26.12.05 22:58</sub>
 
 # Product positioning - the canonical source
 
@@ -90,7 +90,8 @@ Each claim on a surface rests on one of these. Edition differences come from `do
 
 The current values, each derived from sections 1, 2 and 4.1-4.5:
 
-- **Site title:** "Fast Media Sorter - Android launcher, player and file manager".
+- **Public name:** Fast Media Sorter & Organizer
+- **Site title:** "Fast Media Sorter & Organizer - Android launcher, player and file manager".
 - **Landing h1:** the job in the user's words - "Your home screen, your media and your files - in one app."
 - **Store short description:** "Home screen launcher, media player, radio and TV streams, full file manager".
 - **Repository description and topics:** as approved in S1268 section 4.

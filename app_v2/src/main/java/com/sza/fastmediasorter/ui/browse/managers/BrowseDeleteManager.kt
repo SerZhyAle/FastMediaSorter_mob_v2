@@ -12,6 +12,7 @@ import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferCoordinator
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferRequest
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferSource
+import com.sza.fastmediasorter.ui.browse.transfer.TransferDoneMessage
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -149,7 +150,11 @@ class BrowseDeleteManager(
         reloadFiles()
 
         if (alreadyRemoved == 0) {
-            sendEvent(BrowseEvent.ShowMessage(context.getString(R.string.deleted_n_files, selectedPaths.size)))
+            sendEvent(
+                BrowseEvent.ShowMessage(
+                    TransferDoneMessage.format(context, FileOperationType.DELETE, selectedPaths.size)
+                )
+            )
         }
     }
 
@@ -199,7 +204,7 @@ class BrowseDeleteManager(
                     withContext(Dispatchers.Main) {
                         sendEvent(
                             BrowseEvent.ShowMessage(
-                                context.getString(R.string.deleted_n_files, result.processedCount)
+                                TransferDoneMessage.format(context, FileOperationType.DELETE, result.processedCount)
                             )
                         )
                         loadResource()

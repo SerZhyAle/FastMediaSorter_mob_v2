@@ -67,8 +67,8 @@ interface TicketInboxRepository {
     /** Read `done/` and `failed/` for every sent packet. */
     suspend fun syncStatuses(): Result<Unit>
 
-    /** The published project list, or null when `projects.json` is missing, stale or unreadable. */
-    suspend fun loadProjects(): List<TicketProject>?
+    /** The published project list for [destination], or null when missing, stale or unreadable. */
+    suspend fun loadProjects(destination: TicketDestination = TicketDestination.Drive): List<TicketProject>?
 
     /** Drop one packet from the local outbox; the Drive copy, if any, stays the PC's audit trail. */
     suspend fun discard(packetId: String)

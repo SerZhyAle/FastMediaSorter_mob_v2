@@ -12,11 +12,13 @@ import com.sza.fastmediasorter.core.ui.BaseActivity
 import com.sza.fastmediasorter.databinding.ActivityExternalControlBinding
 import com.sza.fastmediasorter.ui.common.help.HelpToolbarEntryManager
 import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlScreenManager
+import com.sza.fastmediasorter.ui.remotecontrol.helpers.ExternalControlTargetsManager
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
     private val viewModel: ExternalControlViewModel by viewModels()
+    private val targetsViewModel: ExternalControlTargetsViewModel by viewModels()
     private var screen: ExternalControlScreenManager? = null
 
     override fun getViewBinding(): ActivityExternalControlBinding = ActivityExternalControlBinding.inflate(
@@ -34,6 +36,7 @@ class ExternalControlActivity : BaseActivity<ActivityExternalControlBinding>() {
         screen = ExternalControlScreenManager(this, binding, viewModel).also {
             it.bind(intent.getBooleanExtra(EXTRA_OPEN_CONTROLLERS, false))
         }
+        ExternalControlTargetsManager(this, binding, targetsViewModel).bind()
     }
 
     override fun observeData() = Unit

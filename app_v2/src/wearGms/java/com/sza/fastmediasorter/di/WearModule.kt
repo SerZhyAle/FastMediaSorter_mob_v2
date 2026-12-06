@@ -4,9 +4,11 @@ import com.sza.fastmediasorter.broadcast.WatchCameraSessionAnnouncer
 import com.sza.fastmediasorter.data.wear.WatchFaceInstallRepositoryImpl
 import com.sza.fastmediasorter.data.wear.WearFileTransferRepositoryImpl
 import com.sza.fastmediasorter.data.wear.WearPhoneBatteryReportSender
+import com.sza.fastmediasorter.data.wear.WearWatchBatteryReportRepositoryImpl
 import com.sza.fastmediasorter.data.wear.WearWatchMediaScannerImpl
 import com.sza.fastmediasorter.data.wear.WearableDataLayerRepositoryImpl
 import com.sza.fastmediasorter.domain.repository.PhoneBatteryReportSender
+import com.sza.fastmediasorter.domain.repository.WatchBatteryReportRepository
 import com.sza.fastmediasorter.domain.repository.WatchFaceInstallRepository
 import com.sza.fastmediasorter.domain.repository.WearFileTransferRepository
 import com.sza.fastmediasorter.domain.repository.WearableDataLayerRepository
@@ -65,4 +67,10 @@ abstract class WearModule {
     abstract fun bindWatchFaceInstallRepository(
         impl: WatchFaceInstallRepositoryImpl
     ): WatchFaceInstallRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindWatchBatteryReportRepository(
+        impl: WearWatchBatteryReportRepositoryImpl
+    ): WatchBatteryReportRepository
 }

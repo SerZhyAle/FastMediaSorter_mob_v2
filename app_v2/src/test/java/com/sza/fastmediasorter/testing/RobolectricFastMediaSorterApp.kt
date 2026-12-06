@@ -24,27 +24,55 @@ class RobolectricFastMediaSorterApp : FastMediaSorterApp() {
     override fun onCreate() {
         Shadows.shadowOf(this).grantPermissions(packageName + DYNAMIC_RECEIVER_PERMISSION_SUFFIX)
         super.onCreate()
+        stopStartUpWork()
     }
 
     /**
      * S4072: cancelling the scopes stops new emissions, but a collector already running on an IO
      * thread would still read the Context Robolectric is about to reset, and the next test's runTest
-     * reports that throw as its own. Waiting closes that window. The main looper is idled while
-     * waiting because some children finish their cancellation through a Main dispatch, and this
-     * callback runs on the main thread - a plain blocking join would hold every test for the timeout.
+     * reports that throw as its own. Waiting closes that window.
      */
     override fun onTerminate() {
         super.onTerminate()
         val jobs = backgroundScopes.map { it.coroutineContext.job }
-        val mainLooper = Shadows.shadowOf(Looper.getMainLooper())
-        val deadline = System.nanoTime() + SCOPE_JOIN_TIMEOUT_NANOS
-        while (jobs.any { !it.isCompleted } && System.nanoTime() < deadline) {
-            mainLooper.idle()
-            Thread.sleep(SCOPE_POLL_INTERVAL_MS)
-        }
-        if (jobs.any { !it.isCompleted }) {
+        if (!awaitOnMainLooper { jobs.all { it.isCompleted } }) {
             Timber.w("RobolectricFastMediaSorterApp: app scopes still busy at teardown")
         }
+    }
+
+    /**
+     * S5233: kotlinx-coroutines-test throws when `Dispatchers.Main` is read while `setMain` writes
+     * it, and start-up collectors read Main from IO threads on their first settings emission, which
+     * can land during a test's `@Before`. Only the children are cancelled, because a test may still
+     * launch on these scopes. They are re-read on every pass, because a start-up coroutine that is
+     * still running may launch the next one.
+     */
+    private fun stopStartUpWork() {
+        val stopped = awaitOnMainLooper {
+            val running = backgroundScopes.flatMap { it.coroutineContext.job.children.toList() }
+            running.forEach { it.cancel() }
+            running.isEmpty()
+        }
+        if (!stopped) {
+            Timber.w("RobolectricFastMediaSorterApp: start-up work still busy before the test")
+        }
+    }
+
+    /**
+     * The main looper is idled while waiting because some coroutines finish their cancellation
+     * through a Main dispatch, and the callers run on the main thread - a plain blocking join would
+     * hold every test for the whole timeout.
+     */
+    private fun awaitOnMainLooper(isDone: () -> Boolean): Boolean {
+        val mainLooper = Shadows.shadowOf(Looper.getMainLooper())
+        val deadline = System.nanoTime() + SCOPE_JOIN_TIMEOUT_NANOS
+        var done = isDone()
+        while (!done && System.nanoTime() < deadline) {
+            mainLooper.idle()
+            Thread.sleep(SCOPE_POLL_INTERVAL_MS)
+            done = isDone()
+        }
+        return done
     }
 
     private companion object {

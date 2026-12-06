@@ -131,7 +131,8 @@ fun WearCompanionScreen(
                 onPushClick = onPushClick,
                 showResourceSelection = showResourceSelection,
                 onSelectResourcesClick = onSelectResourcesClick,
-                onWatchResourceClick = onWatchResourceClick
+                onWatchResourceClick = onWatchResourceClick,
+                onBatteryRuntimeClick = groupHosts.onBatteryRuntimeClick
             )
         )
 
@@ -169,7 +170,8 @@ fun WearCompanionScreen(
 class WearCompanionGroupHosts(
     val faceSlots: WearFaceSlotsViewModel,
     val streamPins: WearStreamPinsGroupViewModel,
-    val onAddStreamPins: () -> Unit
+    val onAddStreamPins: () -> Unit,
+    val onBatteryRuntimeClick: () -> Unit = {}
 )
 
 /**
@@ -199,7 +201,8 @@ private class OperationsActions(
     val onPushClick: () -> Unit,
     val showResourceSelection: Boolean,
     val onSelectResourcesClick: () -> Unit,
-    val onWatchResourceClick: () -> Unit
+    val onWatchResourceClick: () -> Unit,
+    val onBatteryRuntimeClick: () -> Unit = {}
 )
 
 /**
@@ -285,6 +288,7 @@ private fun WearOperationsItems(viewModel: WearSyncViewModel, actions: Operation
     }
     OperationCell { SendClipboardRow(clipboardSending, clipboardOutcome, viewModel::sendClipboardToWatch) }
     OperationCell { RequestScreenshotRow(viewModel) }
+    OperationCell { BatteryRuntimeRow(actions.onBatteryRuntimeClick) }
     // S2461: shown only after an exchange has completed - before the first one there is no version
     // to be unknown about, and an "unknown" line on a never-synced pair reads as a fault rather than
     // as the absence of an answer (strategic 2.5).
@@ -312,6 +316,26 @@ private fun OperationCell(content: @Composable () -> Unit) {
  * asked while it is not in front of anyone (ADR-1). The watch sends its own clipboard from its
  * Clipboard program instead, and it lands on this phone without this screen being open.
  */
+@Composable
+private fun BatteryRuntimeRow(onClick: () -> Unit) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(
+            onClick = onClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("wearBatteryRuntime")
+        ) {
+            Text(stringResource(R.string.battery_runtime_companion_action))
+        }
+        Text(
+            text = stringResource(R.string.battery_runtime_companion_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = SPACING_SMALL)
+        )
+    }
+}
+
 @Composable
 private fun SendClipboardRow(
     sending: Boolean,
@@ -357,6 +381,7 @@ private fun RequestScreenshotRow(viewModel: WearSyncViewModel) {
     val outcome by viewModel.screenshotRequestOutcome.collectAsState()
     val lastShot by viewModel.lastWatchScreenshot.collectAsState()
     val onRequest = viewModel::requestWatchScreenshot
+    // BatteryRuntimeRow is defined right above the helper section below.
 
     Column(modifier = Modifier.fillMaxWidth()) {
         OutlinedButton(

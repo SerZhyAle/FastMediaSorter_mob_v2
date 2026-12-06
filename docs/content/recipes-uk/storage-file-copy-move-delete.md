@@ -6,7 +6,7 @@ description: Як обрати файли й цілі папки в браузе
 category: Джерела, призначення та операції з файлами
 category_slug: storage
 ticket: S2949
-availability_note: Усі редакції (мережа - усі, крім Lite; хмара - усі, крім Lite і FOSS)
+availability_note: Усі редакції (мережа - усі, крім Lite; хмара - усі, крім Lite)
 recipe_number: "05"
 canonical_url: documentation/storage/file-copy-move-delete-uk.html
 why: |
@@ -14,7 +14,7 @@ why: |
 
   Копіювання й переміщення працюють між будь-якими двома місцями, які знає застосунок: телефоном, карткою пам'яті, [мережевою папкою](term:network-folder), FTP чи SFTP сервером і [хмарним сховищем](term:cloud-storage). Видалені файли спершу йдуть у [кошик](term:trash), де телефон це дозволяє, тож помилка - не кінець світу.
 ingredients:
-  - "Fast Media Sorter & Organizer будь-якої [редакції](term:edition). Lite копіює й переміщує між папками на цьому пристрої й картками пам'яті; FOSS ще й до і з мережевих папок та серверів; Standard, noLegal, Photos, Legacy і VR ще й до і з хмари. Редакція Photos працює із зображеннями."
+  - "Fast Media Sorter & Organizer будь-якої [редакції](term:edition). Lite копіює й переміщує між папками на цьому пристрої й картками пам'яті; Standard, noLegal, Photos, Legacy і VR ще й до і з мережевих папок та хмари. Редакція Photos працює із зображеннями."
   - "[Ресурс](term:resource), відкритий у браузері файлів. Переміщення, перейменування й видалення потребують ресурсу, у який застосунок може писати."
 steps:
   - number: 1

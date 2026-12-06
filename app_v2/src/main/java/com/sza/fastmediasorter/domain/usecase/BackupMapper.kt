@@ -374,6 +374,7 @@ object BackupMapper {
             linkAutoDownloadEnabled = settings.linkAutoDownloadEnabled,
             linkAutoDownloadResourceId = settings.linkAutoDownloadResourceId,
             linkAutoDownloadOpenInPlayer = settings.linkAutoDownloadOpenInPlayer,
+            linkDownloadWithoutAsking = settings.linkDownloadWithoutAsking,
             linkDownloadMaxResolution = settings.linkDownloadMaxResolution,
             linkDownloadAudioOnly = settings.linkDownloadAudioOnly,
             linkDownloadLoginWallHeuristicEnabled = settings.linkDownloadLoginWallHeuristicEnabled,
@@ -597,6 +598,7 @@ object BackupMapper {
             // S0003: null in older backups → keep current setting (don't reset master toggle)
             linkAutoDownloadEnabled = backup.linkAutoDownloadEnabled ?: current.linkAutoDownloadEnabled,
             linkAutoDownloadResourceId = backup.linkAutoDownloadResourceId,
+            linkDownloadWithoutAsking = backup.linkDownloadWithoutAsking ?: current.linkDownloadWithoutAsking,
             // S1346: see resolveOpenInPlayer KDoc - pre-v6 backups cannot be trusted here.
             linkAutoDownloadOpenInPlayer = resolveOpenInPlayer(
                 backup.linkAutoDownloadOpenInPlayer,

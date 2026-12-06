@@ -64,6 +64,7 @@ internal class TextEditorModeController(
 
     // The editor opens after an off-main draft read; a repeated tap or exitEditMode must cancel the pending open.
     private var pendingEnterJob: Job? = null
+    private var pendingFontScaleJob: Job? = null
     private var documentSaveJob: Job? = null
     private var editorSession = 0
     private val documentSaveManager by lazy { TextDocumentSaveManager(context, ioDispatcher) }
@@ -89,23 +90,32 @@ internal class TextEditorModeController(
         val existingManager = getAutoSaveManager()
         pendingEnterJob?.cancel()
         pendingEnterJob = coroutineScope.launch {
-            // Resolving filesDir and reading the draft are disk access; the editor opens once they return.
-            val (manager, draft) = withContext(ioDispatcher) {
+            // Resolving filesDir, reading the draft, and loading font-scale prefs are disk access.
+            val (manager, draft, rememberedFontSize) = withContext(ioDispatcher) {
                 val resolved = existingManager ?: TextEditorAutoSaveManager(
                     tempDir = File(context.filesDir.parentFile, "temp"),
                     coroutineScope = coroutineScope,
                     ioDispatcher = ioDispatcher,
                 )
-                resolved to resolved.restoreDraft(filePath)
+                Triple(
+                    resolved,
+                    resolved.restoreDraft(filePath),
+                    TextFontScalePrefs.get(context, filePath, ioDispatcher),
+                )
             }
             if (getAutoSaveManager() == null) setAutoSaveManager(manager)
             // The user may have paged to another file while the draft was read.
             if (getCurrentFile()?.path.orEmpty() != filePath) return@launch
-            showEditor(originalText, draft, filePath)
+            showEditor(originalText, draft, filePath, rememberedFontSize)
         }
     }
 
-    private fun showEditor(originalText: String, draft: String?, filePath: String) {
+    private fun showEditor(
+        originalText: String,
+        draft: String?,
+        filePath: String,
+        rememberedFontSize: Float?,
+    ) {
         editorSession++
         var textToEdit = originalText
         if (draft != null && draft != textToEdit) {
@@ -117,7 +127,7 @@ internal class TextEditorModeController(
         // S0189 Phase 09: bind dirty-state tracker to EditText and reset panel tint. Text watcher pumps content into [editContentFlow]; tracker compares against baseline we set via rebaseline().
         editContentFlow.value = textToEdit
         dirtyTracker.rebaseline(if (filePath.startsWith("content://")) originalText else textToEdit)
-        attachEditorHelpers(filePath)
+        attachEditorHelpers(filePath, rememberedFontSize)
     }
 
     /**
@@ -128,6 +138,8 @@ internal class TextEditorModeController(
     fun detachFromViews() {
         pendingEnterJob?.cancel()
         pendingEnterJob = null
+        pendingFontScaleJob?.cancel()
+        pendingFontScaleJob = null
         releaseEditorHelpers()
     }
 
@@ -153,7 +165,18 @@ internal class TextEditorModeController(
         safeViews.etTextContent.setText(text)
         showEditorViews()
         editContentFlow.value = text
-        attachEditorHelpers(getCurrentFile()?.path.orEmpty())
+        val filePath = getCurrentFile()?.path.orEmpty()
+        val cachedFontSize = if (TextFontScalePrefs.isLoaded()) TextFontScalePrefs.getCached(filePath) else null
+        attachEditorHelpers(filePath, cachedFontSize)
+        if (!TextFontScalePrefs.isLoaded() && filePath.isNotBlank()) {
+            pendingFontScaleJob?.cancel()
+            pendingFontScaleJob = coroutineScope.launch {
+                val remembered = TextFontScalePrefs.get(context, filePath, ioDispatcher)
+                if (remembered != null && getCurrentFile()?.path == filePath) {
+                    getAutoFitFontManager()?.lockToSize(remembered)
+                }
+            }
+        }
         safeViews.etTextContent.setSelection(
             selectionStart.coerceIn(0, text.length),
             selectionEnd.coerceIn(0, text.length),
@@ -213,7 +236,7 @@ internal class TextEditorModeController(
     }
 
     /** Wires everything an open editor needs onto the current views; the caller has already set the text. */
-    private fun attachEditorHelpers(filePath: String) {
+    private fun attachEditorHelpers(filePath: String, rememberedFontSize: Float?) {
         safeViews.etTextContent.removeTextChangedListener(dirtyTextWatcher)
         safeViews.etTextContent.addTextChangedListener(dirtyTextWatcher)
         actionPanelManager.onEnterEditMode()
@@ -228,9 +251,7 @@ internal class TextEditorModeController(
             ).also {
                 it.attach()
                 it.reset()
-                TextFontScalePrefs.get(context, filePath)?.let { remembered ->
-                    it.lockToSize(remembered)
-                }
+                rememberedFontSize?.let(it::lockToSize)
             }
         )
         getUndoRedoManager()?.detach() // M-10 fix.
@@ -252,6 +273,8 @@ internal class TextEditorModeController(
         editorSession++
         pendingEnterJob?.cancel()
         pendingEnterJob = null
+        pendingFontScaleJob?.cancel()
+        pendingFontScaleJob = null
         val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.hideSoftInputFromWindow(safeViews.etTextContent.windowToken, 0)
         releaseEditorHelpers()

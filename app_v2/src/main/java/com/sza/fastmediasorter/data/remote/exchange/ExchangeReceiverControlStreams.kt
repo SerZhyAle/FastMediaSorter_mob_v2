@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.data.remote.exchange
 
 import com.sza.fastmediasorter.core.di.IoDispatcher
+import com.sza.fastmediasorter.core.network.NetworkStateMonitor
+import com.sza.fastmediasorter.core.network.isExpectedOfflineIo
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateChangedException
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeCertificateUntrustedException
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
@@ -9,16 +11,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -41,14 +44,28 @@ data class ExchangeControlEvent(val entry: DeviceExchangeAccountEntry, val envel
  * closed again without serving, and its loop waits for the give-back.
  */
 @Singleton
-class ExchangeReceiverControlStreams @Inject constructor(
+class ExchangeReceiverControlStreams internal constructor(
     private val client: DeviceExchangeAccountClient,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val ioDispatcher: CoroutineDispatcher,
+    private val internetAvailable: StateFlow<Boolean> = ALWAYS_ONLINE,
+    private val onLoopStart: () -> Unit = {},
 ) {
+
+    @Inject
+    constructor(
+        client: DeviceExchangeAccountClient,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+        networkStateMonitor: NetworkStateMonitor,
+    ) : this(
+        client = client,
+        ioDispatcher = ioDispatcher,
+        internetAvailable = networkStateMonitor.internetAvailable,
+        onLoopStart = networkStateMonitor::ensureMonitoring,
+    )
 
     private val mutableEvents = MutableSharedFlow<ExchangeControlEvent>(extraBufferCapacity = EVENT_BUFFER)
 
-    /** Every `cast-offer`, `cast-stop` and `command-request` read on one of these streams or on a lent one. */
+    /** Every cast message and `command-request` or `command-result` read on one of these streams or a lent one. */
     val events: SharedFlow<ExchangeControlEvent> = mutableEvents.asSharedFlow()
 
     private val sessions = ConcurrentHashMap<String, DeviceExchangeSession>()
@@ -57,6 +74,7 @@ class ExchangeReceiverControlStreams @Inject constructor(
 
     /** Holds a stream for every entry [entries] lists; returns only when the caller is cancelled. */
     suspend fun run(entries: Flow<List<DeviceExchangeAccountEntry>>) = coroutineScope {
+        onLoopStart()
         val loops = mutableMapOf<String, Pair<StreamKey, Job>>()
         try {
             entries.collect { wanted ->
@@ -91,8 +109,8 @@ class ExchangeReceiverControlStreams @Inject constructor(
     }
 
     /**
-     * An envelope read on a lent stream, or the connect marker of an own one; only the cast messages, `notes_changed`
-     * and that marker travel on.
+     * An envelope read on a lent stream, or the connect marker of an own one; only the cast and command messages,
+     * `notes_changed` and that marker travel on.
      */
     fun deliver(entry: DeviceExchangeAccountEntry, envelope: DeviceExchangeEnvelope) {
         if (envelope.type in FORWARDED_TYPES) mutableEvents.tryEmit(ExchangeControlEvent(entry, envelope))
@@ -121,12 +139,20 @@ class ExchangeReceiverControlStreams @Inject constructor(
         var outcome = Outcome.RETRY
         while (currentCoroutineContext().isActive && outcome != Outcome.TERMINAL) {
             lentIds.first { entry.identity !in it }
-            outcome = attempt(entry)
-            // A lent entry is not a failure: the wait above resumes the moment the lender gives the stream back.
-            if (outcome != Outcome.TERMINAL && outcome != Outcome.LENT) {
-                if (outcome == Outcome.WELCOMED) backoffMs = INITIAL_BACKOFF_MS
-                delay(backoffMs)
-                backoffMs = (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
+            if (!internetAvailable.value) {
+                Timber.i("ExchangeReceiverControlStreams: offline, pausing reconnect until network returns")
+                internetAvailable.first { it }
+                backoffMs = INITIAL_BACKOFF_MS
+                Timber.i("ExchangeReceiverControlStreams: network restored, resuming control stream")
+            } else {
+                outcome = attempt(entry)
+                // A lent entry is not a failure: the wait above resumes the moment the lender gives the stream back.
+                if (outcome != Outcome.TERMINAL && outcome != Outcome.LENT && internetAvailable.value) {
+                    if (outcome == Outcome.WELCOMED) backoffMs = INITIAL_BACKOFF_MS
+                    // End backoff early if connectivity drops so the loop pauses and resumes promptly on restore.
+                    withTimeoutOrNull(backoffMs) { internetAvailable.first { !it } }
+                    backoffMs = (backoffMs * 2).coerceAtMost(MAX_BACKOFF_MS)
+                }
             }
         }
     }
@@ -153,7 +179,15 @@ class ExchangeReceiverControlStreams @Inject constructor(
             Outcome.TERMINAL
         }
         else -> {
-            Timber.i(failure, "ExchangeReceiverControlStreams: exchange server unreachable")
+            if (failure.isExpectedOfflineIo()) {
+                Timber.i(
+                    "ExchangeReceiverControlStreams: exchange server unreachable (%s: %s)",
+                    failure.javaClass.simpleName,
+                    failure.message,
+                )
+            } else {
+                Timber.i(failure, "ExchangeReceiverControlStreams: exchange server unreachable")
+            }
             Outcome.RETRY
         }
     }
@@ -249,6 +283,7 @@ class ExchangeReceiverControlStreams @Inject constructor(
     private enum class Outcome { WELCOMED, RETRY, TERMINAL, LENT }
 
     private companion object {
+        val ALWAYS_ONLINE: StateFlow<Boolean> = MutableStateFlow(true)
         const val INITIAL_BACKOFF_MS = 2_000L
         const val MAX_BACKOFF_MS = 120_000L
         const val MILLIS_PER_SECOND = 1_000L
@@ -261,6 +296,8 @@ class ExchangeReceiverControlStreams @Inject constructor(
             ExchangeNotesEnvelopes.TYPE_NOTES_CHANGED,
             DeviceExchangeEnvelope.TYPE_WELCOME,
             DeviceExchangeEnvelope.TYPE_COMMAND_REQUEST,
+            DeviceExchangeEnvelope.TYPE_COMMAND_RESULT,
+            DeviceExchangeEnvelope.TYPE_TICKET_ARRIVED,
         )
         val KEEPALIVE = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_KEEPALIVE)
         val BYE = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_BYE)

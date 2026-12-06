@@ -13,7 +13,7 @@ why: |
 
   Починати з порожньої сітки не доведеться. Свіжий робочий стіл одразу наповнений корисними речами, згрупованими під заголовками, і кожен квадрат можна змінити довгим натисканням.
 ingredients:
-  - "Fast Media Sorter & Organizer у [редакції Standard](term:standard-edition) або [редакції noLegal](term:nolegal-edition). [Лаунчер](term:launcher) не входить до складу [редакцій](term:edition) Lite, Photos, Legacy, VR і FOSS - див. [Сім редакцій Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer у [редакції Standard](term:standard-edition) або [редакції noLegal](term:nolegal-edition). [Лаунчер](term:launcher) не входить до складу [редакцій](term:edition) Lite, Photos, Legacy і VR - див. [Шість редакцій Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "Кілька хвилин, щоб роздивитися. Root-доступ і додаткові застосунки не потрібні."
   - "Необов'язково: один-два вже доданих [ресурси](term:resource), щоб робочий стіл міг пропонувати ваші власні папки."
 steps:

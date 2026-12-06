@@ -65,7 +65,7 @@ steps:
       - **Плеер и просмотр** - фото и GIF в [просмотрщике изображений](page:images.viewer-and-gestures), видео в [управлении воспроизведением видео](page:player.video-playback-controls), а музыка в [воспроизведении и организации музыки](page:audio.playing-and-organizing-music).
       - **Любые источники** - локальные, сетевые и облачные папки начинаются с [настройки локальных хранилищ](page:storage.storage-sources-setup) и [сетевых ресурсов Windows (SMB)](page:network.smb-samba-shares).
       - **Интернет-трансляции** (в поддерживаемых редакциях) - начинаются с [каталога каналов](page:streams.channel-catalog-browsing).
-      - **Дополнительно** - [лаунчер рабочего стола](page:launcher.desktop-grid-and-icons), [приложение для часов](page:wear.installation-and-pairing), [VR-гарнитуры](page:vr.headset-setup-and-openxr) и [полная карта настроек](page:settings.settings-overview-and-search), а также [сравнение семи редакций](page:flavors.overview-and-comparison).
+      - **Дополнительно** - [лаунчер рабочего стола](page:launcher.desktop-grid-and-icons), [приложение для часов](page:wear.installation-and-pairing), [VR-гарнитуры](page:vr.headset-setup-and-openxr) и [полная карта настроек](page:settings.settings-overview-and-search), а также [сравнение шести редакций](page:flavors.overview-and-comparison).
     callout:
       type: tip
       title: Часы доверяют тому, чему доверяет телефон
@@ -108,7 +108,7 @@ next_recipes:
     badge: Первые шаги
     badge_type: docs
     description: Подробное знакомство с списком ресурсов, на который вы попадаете после настройки.
-  - title: Сравнение семи редакций приложения
+  - title: Сравнение шести редакций приложения
     url: page:flavors.overview-and-comparison
     badge: Редакции
     badge_type: docs

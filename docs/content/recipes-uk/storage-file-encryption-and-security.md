@@ -6,7 +6,7 @@ description: Як заблокувати ресурс ПІН-кодом, і як
 category: Джерела, призначення та операції з файлами
 category_slug: storage
 ticket: S2949
-availability_note: Усі редакції (контейнери в хмарі - усі, крім Lite і FOSS)
+availability_note: Усі редакції (контейнери в хмарі - усі, крім Lite)
 recipe_number: "11"
 canonical_url: documentation/storage/file-encryption-and-security-uk.html
 why: |

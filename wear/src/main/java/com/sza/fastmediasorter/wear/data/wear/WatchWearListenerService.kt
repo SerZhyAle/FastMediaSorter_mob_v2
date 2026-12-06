@@ -228,6 +228,9 @@ class WatchWearListenerService : WearableListenerService() {
     // S3764: Lazy for S2626's reason - only a phone battery packet needs the store and the refresh.
     @Inject lateinit var phoneBatteryReceiver: dagger.Lazy<PhoneBatteryReportReceiver>
 
+    // S5265: Lazy for S2626's reason - only an on-demand watch battery request needs the sender.
+    @Inject lateinit var watchBatteryReportSender: dagger.Lazy<WatchBatteryReportSender>
+
     // S4158: Lazy for S2626's reason - only a hand-over needs the encrypted store and the TLS client.
     @Inject lateinit var exchangeHandoverReceiver: dagger.Lazy<WearExchangeHandoverReceiver>
 
@@ -420,6 +423,10 @@ class WatchWearListenerService : WearableListenerService() {
             // S4248: a scheduled message from the phone; joins this tail for the hand-over's reason above.
             WearDataLayerPaths.SCHEDULED_MESSAGE ->
                 applicationScope.launch { scheduledMessageReceiver.get().onMessage(event.sourceNodeId, event.data) }
+
+            // S5265: phone opened battery dialog and asked for a fresh watch telemetry snapshot.
+            WearDataLayerPaths.WATCH_BATTERY_REQUEST ->
+                applicationScope.launch { watchBatteryReportSender.get().pushNow() }
 
             else -> Timber.d("WatchWearListenerService: unhandled message path ${event.path}")
         }

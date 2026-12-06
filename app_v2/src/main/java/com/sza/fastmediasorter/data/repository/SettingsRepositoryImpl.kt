@@ -603,14 +603,6 @@ class SettingsRepositoryImpl @Inject constructor(
                     // S0470: copy extracted frame to clipboard (default off)
                     videoFrameCopyToClipboard = preferences[KEY_VIDEO_FRAME_COPY_TO_CLIPBOARD] ?: false,
 
-                    // Link auto-download (S0003) - owned by LinkSettingsStore.
-                    linkAutoDownloadEnabled = link.linkAutoDownloadEnabled,
-                    linkAutoDownloadResourceId = link.linkAutoDownloadResourceId,
-                    linkAutoDownloadOpenInPlayer = link.linkAutoDownloadOpenInPlayer,
-                    linkDownloadMaxResolution = link.linkDownloadMaxResolution,
-                    linkDownloadAudioOnly = link.linkDownloadAudioOnly,
-                    linkDownloadLoginWallHeuristicEnabled = link.linkDownloadLoginWallHeuristicEnabled,
-
                     // VR settings (spec §5.7 / Phase 8). S0251 removed forced-format fields.
                     vrRenderingMode = preferences[KEY_VR_RENDERING_MODE]
                         ?.takeIf { it in listOf("CINEMA", "FULL_SBS", "FULL_OU") }
@@ -672,7 +664,7 @@ class SettingsRepositoryImpl @Inject constructor(
                 // S1924: the sub-program group is applied by its own store for the same reason the
                 // launcher group is - restating every field name here is what pushed this class over
                 // detekt's LargeClass threshold.
-                val withPrograms = ProgramsSettingsStore.applyTo(base, programs)
+                val withPrograms = ProgramsSettingsStore.applyTo(LinkSettingsStore.applyTo(base, link), programs)
                 val withStopwatch = StopwatchSettingsStore.applyTo(withPrograms, stopwatch)
                 LetterboxHaloSettingsStore.applyTo(LauncherSettingsStore.applyTo(withStopwatch, launcher), preferences)
             }

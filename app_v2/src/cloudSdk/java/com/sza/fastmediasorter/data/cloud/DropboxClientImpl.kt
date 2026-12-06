@@ -151,12 +151,12 @@ class DropboxClientImpl @Inject constructor(
     }
 
     // Save to both the legacy single-account key and the per-account key (keyed by accountEmail).
-    private fun saveCredentials(json: String) {
+    private suspend fun saveCredentials(json: String) {
         credentialsManager.saveCredentials(json, accountEmail)
     }
 
     // Tries per-account key first when [email] is given, falls back to legacy single-account key.
-    private fun loadStoredCredentials(email: String? = null): String? {
+    private suspend fun loadStoredCredentials(email: String? = null): String? {
         return credentialsManager.loadStoredCredentials(email)
     }
 
@@ -174,7 +174,7 @@ class DropboxClientImpl @Inject constructor(
         restoreFromStorageLocked() // Fallback to any stored credentials
     }
 
-    private fun clearStoredCredentials(email: String? = null) {
+    private suspend fun clearStoredCredentials(email: String? = null) {
         credentialsManager.clearStoredCredentials(email)
     }
 

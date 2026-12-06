@@ -15,7 +15,7 @@ why: |
 
   A children's race, laps around the stadium, a plank that must last two minutes - the stopwatch measures up to four people at once, plays music while it runs, and writes the result into a file you can send to the coach.
 ingredients:
-  - "Fast Media Sorter & Organizer in any [edition](term:edition) - see [The seven editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in any [edition](term:edition) - see [The Six Editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "**Calculator** and **Stopwatch** switched on in **Settings**, the **Management** tab, **Additional programs and scenarios** - both are off after installation. See [Built-in programs](page:programs.built-in-mini-apps)."
   - "For music during a run: some audio files on the phone."
 steps:

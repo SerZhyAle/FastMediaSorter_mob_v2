@@ -56,4 +56,15 @@
     <string name="ticket_inbox_voice_caption">Запись</string>
     <string name="ticket_inbox_attach_caption">Файл</string>
     <string name="ticket_inbox_logs_caption">Лог</string>
+    <string name="ticket_inbox_destination_exchange_direct">Этот компьютер (аккаунт обмена)</string>
+    <string name="ticket_inbox_state_direct_sent">На сервере - ждёт компьютер</string>
+    <string name="ticket_inbox_state_direct_received">Получен компьютером</string>
+    <string name="ticket_inbox_state_direct_waiting">Ждёт отправки на компьютер: %1$s</string>
+    <string name="ticket_inbox_direct_reason_no_receiver">Ни один из ваших компьютеров пока не принимает тикеты через этот аккаунт. Включите приём тикетов в программе на компьютере.</string>
+    <string name="ticket_inbox_direct_reason_limit_reached">Сервер не может принять этот тикет: он больше лимита или очередь заполнена. Уберите крупные файлы или повторите позже.</string>
+    <string name="ticket_inbox_direct_reason_capacity">Сервер сейчас занят. Тикет остаётся на телефоне и будет отправлен снова.</string>
+    <string name="ticket_inbox_direct_reason_not_supported">Этот сервер обмена пока не поддерживает прямые тикеты. Обновите сервер или выберите другое назначение.</string>
+    <string name="ticket_inbox_direct_reason_guest">Гостевой аккаунт не может отправлять прямые тикеты. Войдите в свой аккаунт или выберите другое назначение.</string>
+    <string name="ticket_inbox_direct_reason_unavailable">Не удалось связаться с сервером обмена - проверьте подключение и попробуйте позже.</string>
+    <string name="ticket_inbox_refusal_expired">срок действия тикета истёк до того, как компьютер его открыл - нажмите «Отправить ещё раз»</string>
 </resources>

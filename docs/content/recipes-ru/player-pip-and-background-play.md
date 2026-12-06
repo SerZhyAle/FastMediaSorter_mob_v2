@@ -14,7 +14,7 @@ why: |
 
   Здесь же объясняется, как плеер обрабатывает звук при выходе из приложения и как Fast Media Sorter & Organizer делит динамик с другими приложениями.
 ingredients:
-  - "Fast Media Sorter & Organizer в любой [редакции](term:edition) с поддержкой видео: Standard, noLegal, Lite, Legacy, VR или FOSS."
+  - "Fast Media Sorter & Organizer в любой [редакции](term:edition) с поддержкой видео: Standard, noLegal, Lite, Legacy или VR."
   - "Для режима «Картинка в картинке»: Android 12 или новее, а также устройство с поддержкой плавающих окон производителем."
   - "Для управления с часов: сопряженные смарт-часы на [Wear OS](term:wear-os) и редакция приложения Standard или noLegal."
 steps:

@@ -359,8 +359,8 @@ $sb = [System.Text.StringBuilder]::new()
 
 $pagePermalink = if ($Lang -eq 'ru') { "/documentation/subject-index-ru.html" } elseif ($Lang -eq 'uk') { "/documentation/subject-index-uk.html" } else { "/documentation/subject-index.html" }
 $pageHtmlLang = if ($Lang -eq 'ru') { "ru" } elseif ($Lang -eq 'uk') { "uk" } else { "en" }
-$pageTitle = if ($Lang -eq 'ru') { "Алфавитный предметный указатель (А-Я) - Fast Media Sorter" } elseif ($Lang -eq 'uk') { "Алфавітний предметний покажчик (А-Я) - Fast Media Sorter" } else { "Documentation Subject Index (A-Z) - Fast Media Sorter" }
-$pageDesc = if ($Lang -eq 'ru') { "Алфавитный предметный указатель, каталог тем и ключевых слов для документации Fast Media Sorter по всем 105 руководствам и рецептам." } elseif ($Lang -eq 'uk') { "Алфавітний предметний покажчик, каталог тем і ключових слів для документації Fast Media Sorter за всіма 105 посібниками та рецептами." } else { "Alphabetical subject index, topic directory, and keyword catalog for Fast Media Sorter documentation across all 105 guides and recipes." }
+$pageTitle = if ($Lang -eq 'ru') { "Алфавитный предметный указатель (А-Я) - Fast Media Sorter & Organizer" } elseif ($Lang -eq 'uk') { "Алфавітний предметний покажчик (А-Я) - Fast Media Sorter & Organizer" } else { "Documentation Subject Index (A-Z) - Fast Media Sorter & Organizer" }
+$pageDesc = if ($Lang -eq 'ru') { "Алфавитный предметный указатель, каталог тем и ключевых слов для документации Fast Media Sorter & Organizer по всем 105 руководствам и рецептам." } elseif ($Lang -eq 'uk') { "Алфавітний предметний покажчик, каталог тем і ключових слів для документації Fast Media Sorter & Organizer за всіма 105 посібниками та рецептами." } else { "Alphabetical subject index, topic directory, and keyword catalog for Fast Media Sorter & Organizer documentation across all 105 guides and recipes." }
 $pageLocale = if ($Lang -eq 'ru') { "ru_RU" } elseif ($Lang -eq 'uk') { "uk_UA" } else { "en_US" }
 
 $null = $sb.AppendLine(@"
@@ -388,7 +388,7 @@ layout: null
     <meta property="og:image" content="https://serzhyale.github.io/FastMediaSorter_mob_v2/assets/og/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Fast Media Sorter">
+    <meta property="og:image:alt" content="Fast Media Sorter &amp; Organizer">
     <meta property="og:locale" content="$pageLocale">
     <meta property="og:site_name" content="Fast Media Sorter &amp; Organizer">
     <meta name="twitter:card" content="summary_large_image">
@@ -425,8 +425,8 @@ layout: null
     {
       "@type": "CollectionPage",
       "isPartOf": { "@type": "WebSite", "@id": "https://serzhyale.github.io/FastMediaSorter_mob_v2/", "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/", "name": "Fast Media Sorter & Organizer" },
-      "name": "Fast Media Sorter Subject Index",
-      "description": "Alphabetical subject index, topic directory, and keyword catalog for Fast Media Sorter documentation across all 105 guides and recipes.",
+      "name": "Fast Media Sorter & Organizer Subject Index",
+      "description": "Alphabetical subject index, topic directory, and keyword catalog for Fast Media Sorter & Organizer documentation across all 105 guides and recipes.",
       "inLanguage": "en",
       "url": "https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/subject-index.html"
     }
@@ -473,7 +473,7 @@ layout: null
     <header class="doc-header">
         <div class="doc-header-inner">
             <div class="doc-header-start">
-                <a class="doc-header-brand" href="../index.html">Fast Media Sorter<span class="doc-header-brand-dot">.</span></a>
+                <a class="doc-header-brand" href="../index.html">Fast Media Sorter &amp; Organizer<span class="doc-header-brand-dot">.</span></a>
                 <a href="index$(if ($Lang -eq 'ru') { '-ru' } elseif ($Lang -eq 'uk') { '-uk' }).html" class="doc-badge doc-badge-sm doc-header-docs-link">Docs</a>
             </div>
 
@@ -644,7 +644,7 @@ $null = $sb.AppendLine(@"
 
     <footer class="doc-footer">
         <div class="doc-footer-inner">
-            <div>$(if ($Lang -eq 'ru') { 'Fast Media Sorter &copy; 2026 SerZhyAle. Бесплатный органайзер с открытым исходным кодом.' } elseif ($Lang -eq 'uk') { 'Fast Media Sorter &copy; 2026 SerZhyAle. Безкоштовний органайзер із відкритим вихідним кодом.' } else { 'Fast Media Sorter &copy; 2026 SerZhyAle. Free and open-source Android organizer.' })</div>
+            <div>$(if ($Lang -eq 'ru') { 'Fast Media Sorter &amp; Organizer &copy; 2026 SerZhyAle. Бесплатный органайзер с открытым исходным кодом.' } elseif ($Lang -eq 'uk') { 'Fast Media Sorter &amp; Organizer &copy; 2026 SerZhyAle. Безкоштовний органайзер із відкритим вихідним кодом.' } else { 'Fast Media Sorter &amp; Organizer &copy; 2026 SerZhyAle. Free and open-source Android organizer.' })</div>
             <div class="doc-footer-links">
                 <a href="../docs/$(if ($Lang -eq 'ru') { 'PRIVACY_POLICY-ru.html' } elseif ($Lang -eq 'uk') { 'PRIVACY_POLICY-uk.html' } else { 'PRIVACY_POLICY.html' })">$(if ($Lang -eq 'ru') { 'Политика конфиденциальности' } elseif ($Lang -eq 'uk') { 'Політика конфіденційності' } else { 'Privacy Policy' })</a>
                 <a href="../docs/$(if ($Lang -eq 'ru') { 'TERMS_OF_SERVICE-ru.html' } elseif ($Lang -eq 'uk') { 'TERMS_OF_SERVICE-uk.html' } else { 'TERMS_OF_SERVICE.html' })">$(if ($Lang -eq 'ru') { 'Условия использования' } elseif ($Lang -eq 'uk') { 'Умови використання' } else { 'Terms of Service' })</a>

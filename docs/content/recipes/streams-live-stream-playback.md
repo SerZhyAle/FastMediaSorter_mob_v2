@@ -14,7 +14,7 @@ why: |
 
   This recipe is about the moment after you have found a [channel](term:channel): tapping it, listening while you do something else, watching a video channel full screen, and knowing what the app is doing when the sound goes quiet. Radio plays right inside the [Streams](term:streams-screen) list, so you can keep scrolling and pick the next station while the current one plays.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard, noLegal, Legacy or VR [edition](term:edition). Streams do not exist in the Lite, Photos or FOSS editions."
+  - "Fast Media Sorter & Organizer in the Standard, noLegal, Legacy or VR [edition](term:edition). Streams do not exist in the Lite or Photos editions."
   - "Streams turned on: **Settings**, the **Media** tab, section **Streams**, switch **Enable Streams**. A [device profile](term:device-profile) chosen in the [welcome wizard](term:welcome-wizard) may have turned it on already, and the wizard has its own Streams page. The list of catalog sources can also be downloaded from the **Extensions** screen."
   - "At least one channel in the list - from the [catalog](term:catalog) or added by you. See [browsing the channel catalog](page:streams.channel-catalog-browsing) and [adding your own streams](page:streams.custom-m3u-playlists)."
   - "An internet connection: Wi-Fi or mobile data."
@@ -135,6 +135,7 @@ tips:
   - "**Want the details of a channel?** Its menu has **About this channel**: the address, where the channel came from, when it last played and, while it plays, the picture size, codecs and the incoming speed. **Copy all** copies it as text."
   - "**A channel from an old playlist with an unusual type** is played according to its address, so it behaves the same everywhere in the app."
   - "**Want a phone or a watch to go on air for your other devices?** The [media exchange portal](../../docs/media-exchange-portal/live-broadcast.html) describes the routes between devices, step by step."
+  - "**A separate stream player:** [StreamsPlayer for Android](https://play.google.com/store/apps/details?id=com.sza.streamsplayer) - an independent product of the same family that plays streams and live broadcasts without the launcher and the file manager."
 next_recipes:
   - title: When the connection is weak
     url: page:streams.hls-dash-buffering
@@ -158,6 +159,6 @@ next_recipes:
     description: Keep the channels you play most at the top.
 ---
 
-<sub class="doc-stamp">26.12.03 04:27</sub>
+<sub class="doc-stamp">26.12.05 07:46</sub>
 
 Tap a [channel](term:channel) and it plays: radio inside the list with the current song in view, TV and video full screen with only the controls that make sense for a live picture, and music that keeps going when you leave the app.

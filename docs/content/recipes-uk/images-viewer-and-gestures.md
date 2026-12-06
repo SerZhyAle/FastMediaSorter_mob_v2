@@ -13,7 +13,7 @@ why: |
 
   Ніщо на цій сторінці не змінює ваші файли. Масштабування, тимчасовий поворот фото та пауза анімації змінюють лише те, що ви бачите зараз.
 ingredients:
-  - "Встановлений Fast Media Sorter & Organizer. Перегляд зображень є частиною кожної [редакції](term:edition): Standard, noLegal, Lite, Photos, Legacy, VR і FOSS."
+  - "Встановлений Fast Media Sorter & Organizer. Перегляд зображень є частиною кожної [редакції](term:edition): Standard, noLegal, Lite, Photos, Legacy і VR."
   - "Принаймні один [ресурс](term:resource) із зображеннями, наприклад колекція [Усі зображення](term:all-images) або додана вами папка."
   - "Для фото HEIC і HEIF (формат, який багато телефонів використовують для знімків камери): Android 9 або новіший. Для зображень AVIF: Android 12 або новіший."
 steps:

@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.01 22:43</sub>
+<sub class="doc-stamp">26.12.05 19:19</sub>
 
 # Documentation Image Bookmarks Specification & Authoring Guide
 
@@ -14,25 +14,17 @@ During **Phase B (Batch Capture)**, automated capture scenarios execute on targe
 
 ## Canonical Image Bookmark Syntax
 
-Authors place image bookmarks using the `doc-img-bookmark` container in HTML:
+When an image bookmark is not yet captured on disk, `scripts/docs/generate-docs-pages.ps1` emits it as an empty `hidden` marker keeping all `data-*` attributes for `scripts/quality/assert-docs-screenshots.ps1` while hiding uncaptured placeholders from readers:
 
 ```html
-<div class="doc-img-bookmark"
+<div class="doc-img-bookmark" hidden
      data-shot-id="audio.queue-reorder"
      data-device-profile="phone"
      data-screen-state="audio-queue-active"
      data-alt="Music player playback queue view displaying track list and drag-reorder handles"
-     data-caption="Figure: Reordering tracks in the active playback queue.">
-    <div class="doc-img-bookmark-inner">
-        <span class="doc-img-bookmark-badge">Image Bookmark [Planned]</span>
-        <strong class="doc-img-bookmark-title">Screenshot: Audio Playback Queue</strong>
-        <p class="doc-img-bookmark-desc">Shows multi-track queue with drag handles and shuffle button active.</p>
-        <div class="doc-img-bookmark-meta">
-            <span>Profile: <code>phone (1080x2400)</code></span>
-            <span>ID: <code>audio.queue-reorder</code></span>
-        </div>
-    </div>
-</div>
+     data-caption="Figure: Reordering tracks in the active playback queue."
+     data-title="Screenshot: Audio Playback Queue"
+     data-desc="Shows multi-track queue with drag handles and shuffle button active."></div>
 ```
 
 ---
@@ -46,6 +38,8 @@ Authors place image bookmarks using the `doc-img-bookmark` container in HTML:
 | `data-screen-state` | Yes | Identifier of the UI screen state or dialog | `settings-overview-main`, `browser-multiselect` |
 | `data-alt` | Yes | Complete accessibility alt-text for the eventual image | `"Browsing local storage folders with metadata badges"` |
 | `data-caption` | No | Optional figure caption text | `"Figure 1: Navigating storage folders."` |
+| `data-title` | No | Optional short screenshot title used in capture manifests | `"Screenshot: Audio Playback Queue"` |
+| `data-desc` | No | Optional short description of the target screen state | `"Shows multi-track queue with drag handles."` |
 
 ---
 

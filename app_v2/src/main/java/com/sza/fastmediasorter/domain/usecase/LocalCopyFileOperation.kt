@@ -5,15 +5,21 @@ import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.InputStreamExt.copyToWithProgress
+import com.sza.fastmediasorter.data.transfer.FileExistsException
 import com.sza.fastmediasorter.data.transfer.TempFileNamingStrategy
 import com.sza.fastmediasorter.domain.transfer.FileOperationError
 import com.sza.fastmediasorter.utils.SafHelper
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+
+// A pending document has a stable name, so writers must not replace another transfer's pending copy.
+private val safWriteMutex = Mutex()
 
 internal class LocalCopyFileOperation(
     private val context: Context,
@@ -213,29 +219,61 @@ internal suspend fun copyIntoSafTree(
     overwrite: Boolean,
     progressCallback: ByteProgressCallback?
 ): DocumentFile = input.use { source ->
+    safWriteMutex.withLock {
+        writeIntoSafTree(context, source, treeUri, fileName, overwrite, progressCallback)
+    }
+}
+
+private suspend fun writeIntoSafTree(
+    context: Context,
+    source: InputStream,
+    treeUri: String,
+    fileName: String,
+    overwrite: Boolean,
+    progressCallback: ByteProgressCallback?
+): DocumentFile {
+    checkSafConflict(context, treeUri, fileName, overwrite)
     val pending = SafHelper.createPendingChildFile(context, treeUri, TempFileNamingStrategy.getTempPath(fileName))
-    val target = pending ?: SafHelper.getOrCreateWritableChildFile(
-        context = context,
-        treeUriString = treeUri,
-        displayName = fileName,
-        overwrite = overwrite
-    ) ?: throw IOException("Failed to create destination SAF document")
+    val target = pending ?: createDirectSafTarget(context, treeUri, fileName, overwrite)
     var committed = false
     try {
         streamIntoDocument(context, source, target, progressCallback)
         val finished = if (pending != null) {
+            checkSafConflict(context, treeUri, fileName, overwrite)
             SafHelper.commitPendingChildFile(context, treeUri, pending, fileName, overwrite)
                 ?: throw IOException("Failed to rename pending SAF document to $fileName")
         } else {
             target
         }
         committed = true
-        finished
+        return finished
     } finally {
         if (!committed) {
             Timber.i("copyIntoSafTree: transfer did not finish, partial removed=${target.delete()}")
         }
     }
+}
+
+private fun checkSafConflict(context: Context, treeUri: String, fileName: String, overwrite: Boolean) {
+    val existing = SafHelper.findChildInTree(context, treeUri, fileName) ?: return
+    if (!overwrite) throw FileExistsException(fileName, existing.uri.toString())
+    if (existing.isDirectory) throw IOException("SAF destination already has a directory named $fileName")
+}
+
+private fun createDirectSafTarget(
+    context: Context,
+    treeUri: String,
+    fileName: String,
+    overwrite: Boolean
+): DocumentFile {
+    val target = if (overwrite) {
+        SafHelper.getOrCreateWritableChildFile(context, treeUri, fileName, overwrite = true)
+    } else {
+        // The helper may return an existing child when overwrite is off. Open only a new document.
+        checkSafConflict(context, treeUri, fileName, overwrite = false)
+        SafHelper.getTreeRoot(context, treeUri)?.createFile(SafHelper.guessMimeType(fileName), fileName)
+    }
+    return target ?: throw IOException("Failed to create destination SAF document")
 }
 
 private suspend fun streamIntoDocument(

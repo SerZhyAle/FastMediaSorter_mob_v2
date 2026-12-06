@@ -6,8 +6,10 @@ import com.sza.fastmediasorter.data.identity.transfer.TransferableSignInWriter
 import com.sza.fastmediasorter.domain.identity.transfer.TransferableSignInProviderKeys
 import com.sza.fastmediasorter.domain.identity.transfer.TransferableSignInRecord
 import com.sza.fastmediasorter.domain.identity.transfer.TransferableSignInStore
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -23,6 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.security.GeneralSecurityException
+import kotlin.coroutines.CoroutineContext
 
 /**
  * S2115: covers the purge of credential entries left by the removed plaintext fallback.
@@ -67,10 +70,11 @@ class DropboxCredentialsManagerTest {
      */
     private fun buildManager(
         scope: CoroutineScope,
+        ioDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(),
         openEncryptedPrefs: (Context, String) -> SharedPreferences = { _, _ -> standInPrefs() },
     ): DropboxCredentialsManager {
         val writer = TransferableSignInWriter(transferStore)
-        return DropboxCredentialsManager(context, scope, { writer }, openEncryptedPrefs)
+        return DropboxCredentialsManager(context, scope, { writer }, openEncryptedPrefs, ioDispatcher)
     }
 
     private fun dropboxEntries(): List<TransferableSignInRecord.Entry> =
@@ -131,6 +135,18 @@ class DropboxCredentialsManagerTest {
             "the purge runs before the store is touched, so a broken keystore must not keep the leak",
             plainPrefs().all.keys.contains(LEGACY_KEY)
         )
+    }
+
+    @Test
+    fun `storage operations dispatch onto the injected IO dispatcher`() = runTest(UnconfinedTestDispatcher()) {
+        val recording = RecordingDispatcher()
+        val manager = buildManager(this, ioDispatcher = recording)
+
+        manager.saveCredentials(CREDENTIALS_A, ACCOUNT_A)
+        assertEquals(CREDENTIALS_A, manager.loadStoredCredentials(ACCOUNT_A))
+        manager.clearStoredCredentials(ACCOUNT_A)
+
+        assertEquals(EXPECTED_STORAGE_DISPATCHES, recording.dispatchCount)
     }
 
     // region - S2101 transferable secret
@@ -234,6 +250,15 @@ class DropboxCredentialsManagerTest {
             it.providerKey == TransferableSignInProviderKeys.GOOGLE_PRIMARY
         }
 
+    private class RecordingDispatcher : CoroutineDispatcher() {
+        var dispatchCount = 0
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            dispatchCount++
+            block.run()
+        }
+    }
+
     /** In-memory stand-in for the platform-backed store, with a refusing-save mode. */
     private class FakeTransferableSignInStore : TransferableSignInStore {
         var record: TransferableSignInRecord? = null
@@ -270,5 +295,6 @@ class DropboxCredentialsManagerTest {
         const val CREDENTIALS_A = """{"refresh_token":"first"}"""
         const val CREDENTIALS_B = """{"refresh_token":"second"}"""
         const val SEED_WRITTEN_AT = 1_700_000_000_000L
+        const val EXPECTED_STORAGE_DISPATCHES = 3
     }
 }

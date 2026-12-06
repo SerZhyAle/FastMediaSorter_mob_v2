@@ -29,121 +29,132 @@
         android:fillViewport="true"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-        <LinearLayout
+        <!-- S5254: the content column stops growing on wide windows (the VR shell projects this 2D
+             screen far wider than a phone), so the server data and the buttons stay one centered column. -->
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:layout_height="wrap_content">
 
             <LinearLayout
-                android:id="@+id/headerExchangeDevices"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="@dimen/margin_medium"
-                android:paddingVertical="@dimen/margin_small">
+                android:orientation="vertical"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintWidth_max="@dimen/exchange_devices_content_max_width">
 
-                <ImageView
-                    android:layout_width="@dimen/icon_size_normal"
-                    android:layout_height="@dimen/icon_size_normal"
-                    android:layout_marginEnd="@dimen/margin_small"
-                    android:contentDescription="@string/settings_sftp_exchange_enable_title"
-                    android:importantForAccessibility="yes"
-                    android:src="@drawable/ic_exchange_mark" />
+                <LinearLayout
+                    android:id="@+id/headerExchangeDevices"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="@dimen/margin_medium"
+                    android:paddingVertical="@dimen/margin_small">
+
+                    <ImageView
+                        android:layout_width="@dimen/icon_size_normal"
+                        android:layout_height="@dimen/icon_size_normal"
+                        android:layout_marginEnd="@dimen/margin_small"
+                        android:contentDescription="@string/settings_sftp_exchange_enable_title"
+                        android:importantForAccessibility="yes"
+                        android:src="@drawable/ic_exchange_mark" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/exchange_devices_title"
+                        android:textAppearance="?attr/textAppearanceTitleMedium" />
+                </LinearLayout>
 
                 <TextView
+                    android:id="@+id/textExchangeServersEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="@dimen/margin_medium"
+                    android:text="@string/exchange_devices_empty"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:visibility="gone" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvExchangeServers"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipToPadding="false"
+                    android:nestedScrollingEnabled="false"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/toolbar"
+                    android:nextFocusDown="@id/btnExchangeAddServer"
+                    android:paddingVertical="@dimen/margin_small" />
+
+                <!-- S4240: contract DEVICE-EXCHANGE 27 item DE - what the server sees, in these words wherever it is described. -->
+                <TextView
+                    android:id="@+id/textExchangeServerHonest"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="@dimen/margin_medium"
+                    android:paddingVertical="@dimen/margin_small"
+                    android:text="@string/exchange_server_honest_text"
+                    android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnExchangeAddServer"
+                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/exchange_devices_title"
-                    android:textAppearance="?attr/textAppearanceTitleMedium" />
+                    android:layout_gravity="center_horizontal"
+                    android:layout_margin="@dimen/margin_small"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/rvExchangeServers"
+                    android:nextFocusDown="@+id/btnExchangePortalAddServer"
+                    android:text="@string/exchange_devices_add_server"
+                    app:icon="@drawable/ic_add" />
+
+                <!-- S4273: SITE-STRUCTURE 0.2 item E - the page of adding a server, pairing code and connection string. -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnExchangePortalAddServer"
+                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginHorizontal="@dimen/margin_small"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/btnExchangeAddServer"
+                    android:nextFocusDown="@+id/btnExchangePortalServer"
+                    android:text="@string/exchange_portal_link_my_devices" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnExchangePortalServer"
+                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginHorizontal="@dimen/margin_small"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/btnExchangePortalAddServer"
+                    android:nextFocusDown="@+id/btnExchangePortalWatch"
+                    android:text="@string/exchange_portal_link_server" />
+
+                <!-- S4273: SITE-STRUCTURE 0.2 item E - the page of the watch connection, shown with the Connect watch menu item. -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnExchangePortalWatch"
+                    style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginHorizontal="@dimen/margin_small"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@id/btnExchangePortalServer"
+                    android:text="@string/exchange_portal_link_watch" />
             </LinearLayout>
-
-            <TextView
-                android:id="@+id/textExchangeServersEmpty"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:padding="@dimen/margin_medium"
-                android:text="@string/exchange_devices_empty"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                android:visibility="gone" />
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvExchangeServers"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clipToPadding="false"
-                android:nestedScrollingEnabled="false"
-                android:focusable="true"
-                android:nextFocusUp="@id/toolbar"
-                android:nextFocusDown="@id/btnExchangeAddServer"
-                android:paddingVertical="@dimen/margin_small" />
-
-            <!-- S4240: contract DEVICE-EXCHANGE 27 item DE - what the server sees, in these words wherever it is described. -->
-            <TextView
-                android:id="@+id/textExchangeServerHonest"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="@dimen/margin_medium"
-                android:paddingVertical="@dimen/margin_small"
-                android:text="@string/exchange_server_honest_text"
-                android:textAppearance="@style/TextAppearance.FastMediaSorter.HelperText" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnExchangeAddServer"
-                style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_margin="@dimen/margin_small"
-                android:clickable="true"
-                android:focusable="true"
-                android:nextFocusUp="@id/rvExchangeServers"
-                android:nextFocusDown="@+id/btnExchangePortalAddServer"
-                android:text="@string/exchange_devices_add_server"
-                app:icon="@drawable/ic_add" />
-
-            <!-- S4273: SITE-STRUCTURE 0.2 item E - the page of adding a server, pairing code and connection string. -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnExchangePortalAddServer"
-                style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginHorizontal="@dimen/margin_small"
-                android:layout_marginBottom="@dimen/margin_small"
-                android:clickable="true"
-                android:focusable="true"
-                android:nextFocusUp="@id/btnExchangeAddServer"
-                android:nextFocusDown="@+id/btnExchangePortalServer"
-                android:text="@string/exchange_portal_link_my_devices" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnExchangePortalServer"
-                style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginHorizontal="@dimen/margin_small"
-                android:layout_marginBottom="@dimen/margin_small"
-                android:clickable="true"
-                android:focusable="true"
-                android:nextFocusUp="@id/btnExchangePortalAddServer"
-                android:nextFocusDown="@+id/btnExchangePortalWatch"
-                android:text="@string/exchange_portal_link_server" />
-
-            <!-- S4273: SITE-STRUCTURE 0.2 item E - the page of the watch connection, shown with the Connect watch menu item. -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnExchangePortalWatch"
-                style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginHorizontal="@dimen/margin_small"
-                android:layout_marginBottom="@dimen/margin_small"
-                android:clickable="true"
-                android:focusable="true"
-                android:nextFocusUp="@id/btnExchangePortalServer"
-                android:text="@string/exchange_portal_link_watch" />
-        </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.core.widget.NestedScrollView>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

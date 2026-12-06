@@ -60,6 +60,13 @@
       "id": "QEFCQ0RFRkdISUpLTE1OTw",
       "text": "{\"schemaVersion\":1,\"type\":\"request\",\"writtenAt\":\"2026-10-07T12:00:00.000Z\",\"ttlSeconds\":600,\"record\":{\"toDeviceId\":\"AAECAwQFBgcICQoLDA0ODw\",\"action\":\"announce\",\"fromDeviceId\":\"MDEyMzQ1Njc4OTo7PD0-Pw\"}}",
       "fileName": "fmsx-request-QEFCQ0RFRkdISUpLTE1OTw.json"
+    },
+    {
+      "name": "device-command-capable",
+      "type": "device",
+      "id": "AAECAwQFBgcICQoLDA0ODw",
+      "text": "{\"schemaVersion\":1,\"type\":\"device\",\"writtenAt\":\"2026-12-04T12:00:00.000Z\",\"ttlSeconds\":1800,\"record\":{\"deviceId\":\"AAECAwQFBgcICQoLDA0ODw\",\"deviceName\":\"Pixel 8\",\"product\":\"fms-android\",\"productVersion\":\"2.6.1\",\"platform\":\"android\",\"roles\":[\"resource-consumer\"],\"capabilities\":[\"e2e-v1\",\"command-v1\"],\"e2eKey\":{\"v\":1,\"kem\":\"BMHBNOi24fTvs6FVK82lwF9b1Kmd1yjW_czRpmXYba0FIgE5tdQz6-ECIg4o1ZsDxuymoQC3aCvBDvmY6UO4iZw\"},\"presence\":\"online\",\"updatedAt\":\"2026-12-04T11:59:30.000Z\"}}",
+      "fileName": "fmsx-device-AAECAwQFBgcICQoLDA0ODw.json"
     }
   ],
   "tolerated": [

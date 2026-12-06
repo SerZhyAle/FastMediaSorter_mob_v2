@@ -125,7 +125,7 @@ outcome: |
   The watch app is on your wrist, Wear Companion is switched on and reachable from the programs panel, the phone shows the watch as connected, and the watch is a resource in the resource list that you can send files to.
 tips:
   - "**Using a screen reader?** Every control of the Wear Companion window says what it is: each switch reads its name and state, the group headers announce whether they are expanded and can be opened and closed from TalkBack, and each button says what it does."
-  - "**No Wear Companion group in Settings?** Your phone runs an edition without the watch link - Lite, Photos, Legacy, VR or FOSS. Install the Standard or noLegal edition to use a watch."
+  - "**No Wear Companion group in Settings?** Your phone runs an edition without the watch link - Lite, Photos, Legacy or VR. Install the Standard or noLegal edition to use a watch."
   - "**The watch says the phone is not connected?** Check the pairing in the watch maker's app first; the Fast Media Sorter & Organizer link rides on it."
   - "**Getting around on the watch:** every watch screen has a back arrow at the middle of the left edge, and a black-screen button (a phone with a dark screen) opposite it that blanks the screen. A double tap, a press and hold or the watch's own button brings the screen back."
   - "**Want the watch face too?** [FastMediaSorter Watch Face](https://play.google.com/store/apps/details?id=com.sza.fastmediasorter.watchface) is a separate, free watch face for Wear OS 6 and newer. Install it from Google Play on the watch - search for FastMediaSorter there, or use the Wear settings on the phone, which offer to open its page on the watch. Its round buttons appear together with the watch app."

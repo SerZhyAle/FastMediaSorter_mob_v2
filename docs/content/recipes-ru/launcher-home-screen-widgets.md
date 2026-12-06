@@ -14,7 +14,7 @@ why: |
 
   Виджеты работают с любым домашним экраном - как со стандартным лаунчером вашего смартфона, так и со встроенным [лаунчером](term:launcher) Fast Media Sorter & Organizer.
 ingredients:
-  - "Fast Media Sorter & Organizer в любой [редакции](term:edition). Доступные в каждой редакции виджеты перечислены на шаге 2 (см. также [Сравнение семи редакций Fast Media Sorter & Organizer](page:flavors.overview-and-comparison))."
+  - "Fast Media Sorter & Organizer в любой [редакции](term:edition). Доступные в каждой редакции виджеты перечислены на шаге 2 (см. также [Сравнение шести редакций Fast Media Sorter & Organizer](page:flavors.overview-and-comparison))."
   - "Домашний экран со свободным местом для размещения элемента."
   - "Для фоторамки, музыки и папок: хотя бы один добавленный [ресурс](term:resource) в приложении (см. [Добавление папок с устройства, карты памяти и USB-накопителя](page:storage.storage-sources-setup))."
 steps:

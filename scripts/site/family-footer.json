@@ -117,6 +117,25 @@
       }
     },
     {
+      "url": "https://serzhyale.github.io/StreamsPlayer_Android/",
+      "name": "StreamsPlayer",
+      "caption": {
+        "en": "Android and Wear OS stream player",
+        "ru": "Плеер потоков для Android и Wear OS",
+        "uk": "Плеєр потоків для Android і Wear OS",
+        "zh-hans": "Android 和 Wear OS 流媒体播放器",
+        "hi": "Android और Wear OS स्ट्रीम प्लेयर",
+        "es": "Reproductor de transmisiones para Android y Wear OS",
+        "fr": "Lecteur de flux Android et Wear OS",
+        "ar": "مشغل بث لـ Android وWear OS",
+        "bn": "Android ও Wear OS স্ট্রিম প্লেয়ার",
+        "pt": "reprodutor de streams para Android e Wear OS",
+        "ur": "Android اور Wear OS اسٹریم پلیئر",
+        "de": "Stream-Player für Android und Wear OS",
+        "it": "Lettore di stream per Android e Wear OS"
+      }
+    },
+    {
       "url": "https://serzhyale.github.io/OneClickRunner/",
       "name": "OneClickRunner",
       "caption": {

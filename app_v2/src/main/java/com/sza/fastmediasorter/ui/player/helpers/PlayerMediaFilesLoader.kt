@@ -314,7 +314,6 @@ class PlayerMediaFilesLoader(
                 // scheme to a stream ResourceType and routes it to the stream playback helper.
                 val streamPath = initialFilePath?.takeIf(StreamAddressSchemes::isStream)
                 if (streamPath != null) {
-                    Timber.d("S4905: stream launch by supplied address")
                     // S0590: show the human-readable channel name (from the stream list) as the
                     // player title instead of the raw URL segment. Resolved by URL so it works for
                     // any launch path; null title falls back to the URL-derived name downstream.

@@ -13,7 +13,7 @@ canonical_url: documentation/player/subtitles-and-audio-tracks.html
 why: |
   A film downloaded from the internet often carries several soundtracks - the original language, a dubbed one, a commentary - and several sets of subtitles. The phone does not know which one you want. This recipe shows where to pick them, how streams pick your language by themselves, and a few extras that live in the same window: loudness, the balance between the ears, the playback speed, colors and 3D.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard, noLegal, Lite, Legacy, VR or FOSS [edition](term:edition). The Photos edition does not play video."
+  - "Fast Media Sorter & Organizer in the Standard, noLegal, Lite, Legacy or VR [edition](term:edition). The Photos edition does not play video."
   - "A video with more than one soundtrack or with subtitles - for example an MKV film."
   - "Color controls (HUE and Light) are in Standard, noLegal, Legacy and VR."
 steps:

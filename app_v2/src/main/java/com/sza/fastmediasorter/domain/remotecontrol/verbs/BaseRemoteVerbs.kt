@@ -28,7 +28,11 @@ class CommandsRemoteVerb @Inject constructor(
         context.getString(R.string.remote_command_verb_commands)
 
     override suspend fun run(args: JsonObject): RemoteCommandAnswer =
-        RemoteCommandAnswer.done(RemoteVerbManifest.render(handlers.get().map { it.spec }))
+        RemoteCommandAnswer.done(
+            RemoteVerbManifest.render(
+                handlers.get().filter { it.available() }.map { it.spec },
+            ),
+        )
 
     companion object {
         val SPEC = RemoteVerbSpec(

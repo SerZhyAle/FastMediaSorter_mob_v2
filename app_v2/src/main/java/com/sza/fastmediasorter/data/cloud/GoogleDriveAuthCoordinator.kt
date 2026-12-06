@@ -41,7 +41,8 @@ class GoogleDriveAuthCoordinator(
     private val context: Context,
     private val httpClient: GoogleDriveHttpClient,
     private val identityRepository: GoogleIdentityRepository,
-    private val browserAuthManager: GoogleDriveBrowserAuthManager
+    private val browserAuthManager: GoogleDriveBrowserAuthManager,
+    private val nowMs: () -> Long = System::currentTimeMillis
 ) {
 
     private val driveScopes: Set<GoogleScope> = setOf(GoogleScope.DRIVE, GoogleScope.DRIVE_READONLY)
@@ -53,8 +54,16 @@ class GoogleDriveAuthCoordinator(
     private val tokenMutex = Mutex()
 
     @Volatile private var cachedAccessToken: String? = null
+
     @Volatile private var tokenTimestamp: Long = 0L
+
     @Volatile private var gmsOnlyMode: Boolean = false
+
+    @Volatile private var lastSilentFailureAtMs: Long = 0L
+
+    @Volatile private var lastSilentFailureStateKey: String? = null
+
+    @Volatile private var signedOutWarnedStateKey: String? = null
 
     /** Synchronous read of the cached token. Always refresh via [fetchTokenFromIdentity] first. */
     val accessToken: String? get() = cachedAccessToken
@@ -62,6 +71,7 @@ class GoogleDriveAuthCoordinator(
     fun setGmsOnlyMode(enabled: Boolean): Boolean {
         val previous = gmsOnlyMode
         gmsOnlyMode = enabled
+        if (previous != enabled) resetSilentSignInBackoff()
         Timber.d("Google Drive auth coordinator gmsOnlyMode set to $enabled")
         return previous
     }
@@ -92,6 +102,7 @@ class GoogleDriveAuthCoordinator(
     fun clearAuth() {
         cachedAccessToken = null
         tokenTimestamp = 0L
+        resetSilentSignInBackoff()
     }
 
     /**
@@ -103,7 +114,8 @@ class GoogleDriveAuthCoordinator(
         val token = resolveAccessToken()
         if (token != null) {
             cachedAccessToken = token
-            tokenTimestamp = System.currentTimeMillis()
+            tokenTimestamp = nowMs()
+            resetSilentSignInBackoff()
         } else {
             cachedAccessToken = null
         }
@@ -149,17 +161,70 @@ class GoogleDriveAuthCoordinator(
      * client-id configuration so the parameter is ignored.
      */
     suspend fun silentSignIn(@Suppress("UNUSED_PARAMETER") webClientIdResId: Int): AuthResult {
-        val token = fetchAccessToken()
-        return if (token != null) {
-            Timber.i("Silent sign-in successful for Google Drive")
-            AuthResult.Success(
-                accountName = accountEmail ?: "Unknown",
-                credentialsJson = accountEmail.orEmpty()
-            )
-        } else {
-            Timber.w("Silent sign-in failed: no Google Drive token source returned a token")
-            AuthResult.Error("Silent sign-in failed: no Google Drive token source returned a token")
+        val stateKey = authStateKey()
+        return when {
+            !isAuthenticated() -> {
+                if (signedOutWarnedStateKey != stateKey) {
+                    signedOutWarnedStateKey = stateKey
+                    lastSilentFailureStateKey = stateKey
+                    lastSilentFailureAtMs = nowMs()
+                    Timber.w(SILENT_SIGN_IN_NO_TOKEN_MSG)
+                } else {
+                    Timber.d("Silent sign-in skipped: Google Drive is not signed in")
+                }
+                AuthResult.Error(SILENT_SIGN_IN_NO_TOKEN_MSG)
+            }
+            isNegativeCooldownActive(stateKey) -> {
+                Timber.d("Silent sign-in skipped: recent negative result cooldown active")
+                AuthResult.Error(SILENT_SIGN_IN_NO_TOKEN_MSG)
+            }
+            else -> {
+                val token = fetchAccessToken()
+                if (token != null) {
+                    Timber.i("Silent sign-in successful for Google Drive")
+                    AuthResult.Success(
+                        accountName = accountEmail ?: "Unknown",
+                        credentialsJson = accountEmail.orEmpty()
+                    )
+                } else {
+                    lastSilentFailureStateKey = stateKey
+                    lastSilentFailureAtMs = nowMs()
+                    Timber.w(SILENT_SIGN_IN_NO_TOKEN_MSG)
+                    AuthResult.Error(SILENT_SIGN_IN_NO_TOKEN_MSG)
+                }
+            }
         }
+    }
+
+    /**
+     * True while [silentSignIn] would short-circuit without probing a token source - either the
+     * signed-out state has not changed since the first miss or a negative-result cooldown is active.
+     */
+    internal fun isSilentSignInBackedOff(): Boolean {
+        val stateKey = authStateKey()
+        return if (!isAuthenticated()) {
+            signedOutWarnedStateKey == stateKey
+        } else {
+            isNegativeCooldownActive(stateKey)
+        }
+    }
+
+    private fun isNegativeCooldownActive(stateKey: String): Boolean =
+        lastSilentFailureStateKey == stateKey &&
+            lastSilentFailureAtMs > 0L &&
+            nowMs() - lastSilentFailureAtMs < SILENT_SIGN_IN_COOLDOWN_MS
+
+    private fun authStateKey(): String {
+        val boundEmail = (identityRepository.state.value as? PrimaryGoogleAccountState.Bound)?.account?.email
+        val browserActive = !gmsOnlyMode && browserAuthManager.hasActiveSession()
+        val browserStored = !gmsOnlyMode && browserAuthManager.hasStoredCredentials()
+        return "$gmsOnlyMode|$boundEmail|$browserActive|$browserStored"
+    }
+
+    private fun resetSilentSignInBackoff() {
+        lastSilentFailureAtMs = 0L
+        lastSilentFailureStateKey = null
+        signedOutWarnedStateKey = null
     }
 
     /**
@@ -181,7 +246,7 @@ class GoogleDriveAuthCoordinator(
 
     private fun shouldRefreshToken(): Boolean {
         if (tokenTimestamp == 0L) return false
-        return System.currentTimeMillis() - tokenTimestamp > TOKEN_REFRESH_THRESHOLD_MS
+        return nowMs() - tokenTimestamp > TOKEN_REFRESH_THRESHOLD_MS
     }
 
     /** Pre-emptive refresh past the 50-minute threshold to avoid 401 mid-operation. */
@@ -208,6 +273,7 @@ class GoogleDriveAuthCoordinator(
             fetchAccessToken() != null
         }
         if (ok) {
+            resetSilentSignInBackoff()
             Timber.d("Initialized Google Drive authentication state")
         } else {
             Timber.w("No Google Drive token source was available during initializeFromStored")
@@ -317,6 +383,9 @@ class GoogleDriveAuthCoordinator(
 
     companion object {
         private const val TOKEN_REFRESH_THRESHOLD_MS = 50 * 60 * 1000L  // 50 minutes
+        internal const val SILENT_SIGN_IN_COOLDOWN_MS = 60_000L
+        private const val SILENT_SIGN_IN_NO_TOKEN_MSG =
+            "Silent sign-in failed: no Google Drive token source returned a token"
         private const val TOKEN_MAX_RETRY_ATTEMPTS = 3
         private const val TOKEN_RETRY_DELAY_MS = 2000L
         private const val BACKOFF_BASE_MS = 1000L

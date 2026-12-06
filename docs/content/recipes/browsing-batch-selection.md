@@ -15,7 +15,7 @@ why: |
   A copy or move of many files can take a while, especially over a network. It keeps running in the background once you send it there, so you are never stuck staring at a progress bar.
 ingredients:
   - "Fast Media Sorter & Organizer installed, with a [resource](term:resource) open in the [file browser](page:browsing.grid-and-list-views)."
-  - "Multi-selection, the grouped file menu, row swipe actions and the background transfer strip are part of every [edition](term:edition): Standard, noLegal, Lite, Photos, Legacy, VR and FOSS."
+  - "Multi-selection, the grouped file menu, row swipe actions and the background transfer strip are part of every [edition](term:edition): Standard, noLegal, Lite, Photos, Legacy and VR."
   - "Write access to the resource for Move, Rename, Delete and Archive - a read-only resource still allows Copy and Share."
 steps:
   - number: 1

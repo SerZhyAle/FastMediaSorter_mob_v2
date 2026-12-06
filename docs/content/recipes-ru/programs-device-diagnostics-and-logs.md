@@ -14,7 +14,7 @@ why: |
 
   Никакие данные не отправляются автоматически. Вы формируете файл, можете лично просмотреть его содержимое и сами решаете, куда и кому его отправить.
 ingredients:
-  - "Fast Media Sorter & Organizer в любой [редакции](term:edition) - см. [Семь редакций Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer в любой [редакции](term:edition) - см. [Шесть редакций Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "Приложение для отправки файлов (почта, мессенджер или облако), если вы хотите передать отчет разработчику."
   - "Для отчета со смарт-часов: сопряженные [часы](term:watch) с FastMedia Wear - см. [Установка на Wear OS и сопряжение с телефоном](page:wear.installation-and-pairing)."
 steps:

@@ -6,7 +6,7 @@ description: Как подключить общую папку на домашн
 category: Источники, назначения и операции с файлами
 category_slug: storage
 ticket: S2949
-availability_note: Сетевые папки - все редакции, кроме Lite; облачные хранилища - все, кроме Lite и FOSS
+availability_note: Сетевые папки - все редакции, кроме Lite; облачные хранилища - все, кроме Lite
 recipe_number: "02"
 canonical_url: documentation/storage/network-and-cloud-sources-ru.html
 why: |
@@ -14,7 +14,7 @@ why: |
 
   На этой странице представлен общий обзор: какие типы удалённых хранилищ можно подключить и как приложение оптимизирует скорость доступа к ним. Пошаговая настройка каждого типа сервера подробно разобрана в отдельных рецептах по ссылкам ниже.
 ingredients:
-  - "Сетевые папки и серверы FTP/SFTP: все [редакции](term:edition), кроме Lite. Облачные хранилища: Standard, noLegal, Photos, Legacy и VR (кроме Lite и FOSS). См. [Сравнение семи редакций приложения](page:flavors.overview-and-comparison)."
+  - "Сетевые папки и серверы FTP/SFTP: все [редакции](term:edition), кроме Lite. Облачные хранилища: Standard, noLegal, Photos, Legacy и VR (кроме Lite). См. [Сравнение шести редакций приложения](page:flavors.overview-and-comparison)."
   - "Для [сетевой папки](term:network-folder): телефон и компьютер/NAS в одной локальной сети Wi-Fi, логин и пароль к общей папке."
   - "Для сервера FTP или SFTP: сетевой адрес, логин с паролем или ключ SSH."
   - "Для [облачного хранилища](term:cloud-storage): учётная запись Google, Dropbox или Microsoft."

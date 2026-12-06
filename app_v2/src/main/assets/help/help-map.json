@@ -38,7 +38,10 @@
         { "id": "ExternalControlActivity.t2", "name": "Waiting for your answer", "help": "settings-general", "anchor": "external-control-waiting" },
         { "id": "ExternalControlActivity.t3", "name": "Who can control this device", "help": "settings-general", "anchor": "external-control-devices" },
         { "id": "ExternalControlActivity.t4", "name": "Commands this program accepts", "help": "settings-general", "anchor": "external-control-commands" },
-        { "id": "ExternalControlActivity.t5", "name": "Recent requests", "help": "settings-general", "anchor": "external-control-log" }
+        { "id": "ExternalControlActivity.t5", "name": "Recent requests", "help": "settings-general", "anchor": "external-control-log" },
+        { "id": "ExternalControlActivity.c1", "name": "Devices you can control", "help": "settings-general", "anchor": "external-control-targets" },
+        { "id": "ExternalControlActivity.c2", "name": "Commands", "help": "settings-general", "anchor": "external-control-target-commands" },
+        { "id": "ExternalControlActivity.c3", "name": "Sent commands", "help": "settings-general", "anchor": "external-control-sent" }
       ] },
 
     { "id": "DefaultAppsDialogFragment", "name": "Default apps", "form": "inherit", "parent": "SettingsActivity",
@@ -98,6 +101,8 @@
     { "id": "StopwatchActivity", "name": "Stopwatch", "form": "page", "help": "stopwatch" },
     { "id": "NetworkMonitorActivity", "name": "Network Monitor", "form": "page", "help": "network-monitor" },
     { "id": "SystemInfoActivity", "name": "System information", "form": "page", "help": "system-info" },
+    { "id": "BatteryRuntimeDialogFragment", "name": "Battery runtime", "form": "inherit", "parent": "SystemInfoActivity",
+      "reason": "Battery drain and remaining-time dialog opened from System information or Wear companion." },
     { "id": "LogReviewActivity", "name": "Check before sending", "form": "inherit", "parent": "SettingsActivity",
       "reason": "The review every log send opens; the settings page explains the log buttons that lead here." },
     { "id": "FrontFlashlightActivity", "name": "Front flashlight", "form": "page", "help": "front-flashlight" },

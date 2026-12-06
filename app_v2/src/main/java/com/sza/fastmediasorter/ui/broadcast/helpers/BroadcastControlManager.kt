@@ -571,7 +571,7 @@ class BroadcastControlManager @Inject constructor(
                 binding.layoutLiveControls.visibility = View.VISIBLE
                 binding.layoutSharePanel.visibility = View.VISIBLE
                 renderScreenRealEstate(binding, state)
-                selectionRows.setEnabled(binding, !switching)
+                selectionRows.renderLive(binding, switching, BroadcastEntryUi.showsSelectionRows(state))
                 if (!switching) {
                     checkModeChip(binding, state.descriptor.mode)
                     checkLensChip(binding, state.activeLensId)
@@ -619,7 +619,7 @@ class BroadcastControlManager @Inject constructor(
         renderLightControls(binding, state)
         renderScreenRealEstate(binding, state)
         landscapeVideo.render(activity, binding, state)
-        selectionRows.setEnabled(binding, true)
+        selectionRows.renderIdle(binding, selectedMode, lastLensChoice)
         refreshPreStreamPreview(activity, binding)
     }
 

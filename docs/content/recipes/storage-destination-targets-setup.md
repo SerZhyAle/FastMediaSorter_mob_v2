@@ -14,7 +14,7 @@ why: |
 
   [Quick Sort](term:quick-sort) turns this into a rhythm: look at a photo, tap the button of the folder it belongs to, and the next photo is already on the screen. Each folder you sort into is a [destination](term:destination) - a resource with its own number and color.
 ingredients:
-  - "Fast Media Sorter & Organizer in any [edition](term:edition). Network destinations need any edition except Lite; cloud destinations any edition except Lite and FOSS."
+  - "Fast Media Sorter & Organizer in any [edition](term:edition). Network destinations need any edition except Lite; cloud destinations any edition except Lite."
   - "The folders you want to sort into, added as [resources](term:resource) the app can write to - see [Adding folders from this device](page:storage.storage-sources-setup). Read-only resources cannot be destinations."
 steps:
   - number: 1

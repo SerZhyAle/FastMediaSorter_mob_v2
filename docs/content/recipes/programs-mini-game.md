@@ -15,7 +15,7 @@ why: |
 
   You lead a monster to the exit while its hunters close in. Every level is a little maze, and pushing a wall in the right place is often the whole trick.
 ingredients:
-  - "Fast Media Sorter & Organizer in any [edition](term:edition) - see [The seven editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in any [edition](term:edition) - see [The Six Editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "**Mini-game** switched on in **Settings**, the **Management** tab, **Additional programs and scenarios**. It is off after installation - see [Built-in programs](page:programs.built-in-mini-apps)."
 steps:
   - number: 1

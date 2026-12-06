@@ -30,7 +30,11 @@ class BuildLogArchiveUseCase @Inject constructor(
             if (archive == null) {
                 LogArchiveBuildResult.Failed
             } else {
-                LogArchiveBuildResult.Built(archive, LogExportHelper.shareableUri(context, archive.file))
+                LogArchiveBuildResult.Built(
+                    archive = archive,
+                    uri = LogExportHelper.shareableUri(context, archive.file),
+                    archiveBytes = archive.file.length(),
+                )
             }
         }
     }

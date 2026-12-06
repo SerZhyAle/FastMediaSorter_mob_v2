@@ -120,6 +120,607 @@
       }
     },
     {
+      "name": "device brightness-set",
+      "aliases": [],
+      "summary": "Set this device's screen brightness in percent.",
+      "synopsis": "device brightness-set --level <int>",
+      "args": [
+        {
+          "name": "level",
+          "kind": "int",
+          "required": true,
+          "description": "the brightness to set, 0 to 100 percent"
+        }
+      ],
+      "returns": [],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.0",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.0"
+      }
+    },
+    {
+      "name": "device dnd-set",
+      "aliases": [],
+      "summary": "Turn this device's Do Not Disturb on or off.",
+      "synopsis": "device dnd-set --enabled <bool>",
+      "args": [
+        {
+          "name": "enabled",
+          "kind": "bool",
+          "required": true,
+          "description": "true to turn Do Not Disturb on"
+        }
+      ],
+      "returns": [],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.0",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.0"
+      }
+    },
+    {
+      "name": "device flashlight",
+      "aliases": [],
+      "summary": "Turn this device's flashlight on or off.",
+      "synopsis": "device flashlight --enabled <bool>",
+      "args": [
+        {
+          "name": "enabled",
+          "kind": "bool",
+          "required": true,
+          "description": "true to turn the flashlight on"
+        }
+      ],
+      "returns": [],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.0",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.0"
+      }
+    },
+    {
+      "name": "device keep-awake",
+      "aliases": [],
+      "summary": "Keep this device awake for a while, or let it sleep again.",
+      "synopsis": "device keep-awake --enabled <bool> [--minutes]",
+      "args": [
+        {
+          "name": "enabled",
+          "kind": "bool",
+          "required": true,
+          "description": "whether to keep the device awake"
+        },
+        {
+          "name": "minutes",
+          "kind": "int",
+          "required": false,
+          "description": "how long to hold, in minutes (1 to 1440)"
+        }
+      ],
+      "returns": [],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.0",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.0"
+      }
+    },
+    {
+      "name": "device media-control",
+      "aliases": [],
+      "summary": "Press one media key on this device: play-pause, next, previous or stop.",
+      "synopsis": "device media-control --action <enum>",
+      "args": [
+        {
+          "name": "action",
+          "kind": "enum",
+          "required": true,
+          "values": [
+            "play-pause",
+            "next",
+            "previous",
+            "stop"
+          ],
+          "description": "the media key to press"
+        }
+      ],
+      "returns": [],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.0",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.0"
+      }
+    },
+    {
+      "name": "device notify",
+      "aliases": [],
+      "summary": "Show a notification on this device with the given title and text.",
+      "synopsis": "device notify --title <string> [--text] [--sound]",
+      "args": [
+        {
+          "name": "title",
+          "kind": "string",
+          "required": true,
+          "description": "the notification title"
+        },
+        {
+          "name": "text",
+          "kind": "string",
+          "required": false,
+          "description": "the notification text"
+        },
+        {
+          "name": "sound",
+          "kind": "bool",
+          "required": false,
+          "description": "true to play a sound with it"
+        }
+      ],
+      "returns": [],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.0",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.0"
+      }
+    },
+    {
+      "name": "device power-cancel",
+      "aliases": [],
+      "summary": "Cancel this device's pending power countdown; nothing ever stands on this phone.",
+      "synopsis": "device power-cancel",
+      "args": [],
+      "returns": [],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.0",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.0"
+      }
+    },
+    {
+      "name": "device ring",
+      "aliases": [],
+      "summary": "Make this device ring for a few seconds, or stop the ringing.",
+      "synopsis": "device ring [--seconds] [--stop]",
+      "args": [
+        {
+          "name": "seconds",
+          "kind": "int",
+          "required": false,
+          "description": "how long to ring, 5 to 60 seconds"
+        },
+        {
+          "name": "stop",
+          "kind": "bool",
+          "required": false,
+          "description": "true to stop the ringing"
+        }
+      ],
+      "returns": [],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.0",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.0"
+      }
+    },
+    {
+      "name": "device screenshot",
+      "aliases": [],
+      "summary": "Capture this device's screen once; the system asks the person at it for permission.",
+      "synopsis": "device screenshot",
+      "args": [],
+      "returns": [],
+      "risk": "reads-user-data",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 60000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        },
+        {
+          "code": 1,
+          "meaning": "the screenshot was not taken"
+        }
+      ],
+      "examples": [],
+      "since": "1.0",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.0"
+      }
+    },
+    {
+      "name": "device status",
+      "aliases": [],
+      "summary": "Tell this device's battery, uptime, screen and sound state.",
+      "synopsis": "device status",
+      "args": [],
+      "returns": [
+        {
+          "name": "battery",
+          "kind": "int",
+          "description": "battery charge in percent"
+        },
+        {
+          "name": "charging",
+          "kind": "bool",
+          "description": "whether the battery is charging"
+        },
+        {
+          "name": "uptimeSeconds",
+          "kind": "int",
+          "description": "seconds since the device booted"
+        },
+        {
+          "name": "idle",
+          "kind": "bool",
+          "description": "whether the device is in doze/idle"
+        },
+        {
+          "name": "screenOn",
+          "kind": "bool",
+          "description": "whether the screen is on"
+        },
+        {
+          "name": "locked",
+          "kind": "bool",
+          "description": "whether the device is locked"
+        },
+        {
+          "name": "volumes",
+          "kind": "string",
+          "description": "the media, ring and alarm stream volumes"
+        },
+        {
+          "name": "keepAwake",
+          "kind": "bool",
+          "description": "whether a keep-awake request holds"
+        }
+      ],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.0",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.0"
+      }
+    },
+    {
+      "name": "device volume-get",
+      "aliases": [],
+      "summary": "Read this device's volume, one stream or all of them.",
+      "synopsis": "device volume-get [--stream]",
+      "args": [
+        {
+          "name": "stream",
+          "kind": "enum",
+          "required": false,
+          "values": [
+            "media",
+            "ring",
+            "alarm",
+            "master"
+          ],
+          "description": "which stream to read: media, ring, alarm or master"
+        }
+      ],
+      "returns": [],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.0",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.0"
+      }
+    },
+    {
+      "name": "device volume-set",
+      "aliases": [],
+      "summary": "Set this device's volume by level, by change or by mute.",
+      "synopsis": "device volume-set [--level] [--delta] [--mute] [--stream]",
+      "args": [
+        {
+          "name": "level",
+          "kind": "int",
+          "required": false,
+          "description": "the level to set, 0 to 100 percent"
+        },
+        {
+          "name": "delta",
+          "kind": "int",
+          "required": false,
+          "description": "the change in percent, negative to lower"
+        },
+        {
+          "name": "mute",
+          "kind": "bool",
+          "required": false,
+          "description": "true to mute the stream, false to unmute"
+        },
+        {
+          "name": "stream",
+          "kind": "enum",
+          "required": false,
+          "values": [
+            "media",
+            "ring",
+            "alarm",
+            "master"
+          ],
+          "description": "which stream to set: media, ring, alarm or master"
+        }
+      ],
+      "returns": [],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.0",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.0"
+      }
+    },
+    {
+      "name": "playback-next",
+      "aliases": [],
+      "summary": "Skip to the next item of the list playing on this phone; done also when nothing plays.",
+      "synopsis": "playback-next",
+      "args": [],
+      "returns": [],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.0",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.0"
+      }
+    },
+    {
+      "name": "playback-play-pause",
+      "aliases": [],
+      "summary": "Pause or resume the audio that plays on this phone; done also when nothing plays.",
+      "synopsis": "playback-play-pause",
+      "args": [],
+      "returns": [],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.0",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.0"
+      }
+    },
+    {
+      "name": "playback-previous",
+      "aliases": [],
+      "summary": "Return to the previous item of the list playing on this phone; done also when nothing plays.",
+      "synopsis": "playback-previous",
+      "args": [],
+      "returns": [],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 5000,
+      "interactive": false,
+      "idempotent": true,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        }
+      ],
+      "examples": [],
+      "since": "1.0",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.0"
+      }
+    },
+    {
+      "name": "playback-start",
+      "aliases": [],
+      "summary": "Open the given stream or file in this app and play it.",
+      "synopsis": "playback-start --url <string> [--title]",
+      "args": [
+        {
+          "name": "url",
+          "kind": "string",
+          "required": true,
+          "description": "the stream or file to open and play"
+        },
+        {
+          "name": "title",
+          "kind": "string",
+          "required": false,
+          "description": "the title to show in the media notification"
+        }
+      ],
+      "returns": [],
+      "risk": "safe",
+      "coldStart": "refuse",
+      "wait": "done",
+      "timeoutMs": 15000,
+      "interactive": false,
+      "idempotent": false,
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "done"
+        },
+        {
+          "code": 1,
+          "meaning": "the audio did not start"
+        }
+      ],
+      "examples": [],
+      "since": "1.0",
+      "remote": {
+        "confirm": "grant",
+        "since": "1.0"
+      }
+    },
+    {
       "name": "playback-stop",
       "aliases": [],
       "summary": "Stop the audio that plays on this phone; done also when nothing plays.",

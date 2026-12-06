@@ -16,7 +16,7 @@ why: |
 
   This page covers the ground floor: which edition and which headset you need, turning immersive mode on, how the app tells a real headset from an ordinary phone, and the handful of screens - VR Cinema, the file browser's VR badge, the in-headset browser, the controls legend - you will meet before you ever press play. Playback itself and the floating control panel are their own recipes, linked at the bottom.
 ingredients:
-  - "Fast Media Sorter & Organizer in the [noLegal edition](term:nolegal-edition) or the [VR edition](term:vr-edition) - immersive mode does not exist in Standard, Lite, Photos, Legacy or FOSS."
+  - "Fast Media Sorter & Organizer in the [noLegal edition](term:nolegal-edition) or the [VR edition](term:vr-edition) - immersive mode does not exist in Standard, Lite, Photos or Legacy."
   - "A [VR headset](term:vr-headset) such as a Meta Quest, or another Android XR / OpenXR-compatible headset. A phone-in-a-box viewer does not qualify - see the disambiguation on that term."
   - "For the noLegal edition: the APK installed on the headset the same way you would install it on a phone. The VR edition installs like any other headset app."
 steps:
@@ -24,7 +24,7 @@ steps:
     id: which-editions-which-headsets
     title: Which edition, which headset
     text: |
-      Immersive mode is a headset feature, so it lives in the two editions that run on one: the [noLegal edition](term:nolegal-edition), the general-purpose sideload build that happens to work on a headset too, and the [VR edition](term:vr-edition), built specifically for one. Every other edition - Standard, Lite, Photos, Legacy, FOSS - never shows a VR button anywhere, because the capability is not compiled in. See the full grid in the [edition](term:edition) comparison if you are choosing between them.
+      Immersive mode is a headset feature, so it lives in the two editions that run on one: the [noLegal edition](term:nolegal-edition), the general-purpose sideload build that happens to work on a headset too, and the [VR edition](term:vr-edition), built specifically for one. Every other edition - Standard, Lite, Photos, Legacy - never shows a VR button anywhere, because the capability is not compiled in. See the full grid in the [edition](term:edition) comparison if you are choosing between them.
 
       On the headset itself, Fast Media Sorter & Organizer checks what it is running on before it shows anything immersive: a real [Meta Quest](term:meta-quest), a non-Quest Android XR headset, or a device with no XR support at all. Nothing here is a manual setting - plug in a supported headset and the VR controls simply appear; leave the app on an ordinary phone and they simply do not.
   - number: 2

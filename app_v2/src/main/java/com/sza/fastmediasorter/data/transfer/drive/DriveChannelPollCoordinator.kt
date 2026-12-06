@@ -58,6 +58,7 @@ class DriveChannelPollCoordinator @Inject constructor(
     private val cycle: DriveChannelPollCycle,
     private val settings: DriveChannelSettings,
     private val foreground: ForegroundSignal,
+    private val recordWriter: DriveDeviceRecordWriter,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) : DriveQueueSnapshots {
 
@@ -80,6 +81,8 @@ class DriveChannelPollCoordinator @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     fun start() {
         if (!started.compareAndSet(false, true)) return
+        // The own device record follows the loop this coordinator owns: online while it polls, offline when it stops.
+        scope.launch { recordWriter.follow(state) }
         scope.launch {
             combine(settings.enabled, foreground.isForeground(), demands) { enabled, visible, held ->
                 intervalFor(enabled, visible, held.values)

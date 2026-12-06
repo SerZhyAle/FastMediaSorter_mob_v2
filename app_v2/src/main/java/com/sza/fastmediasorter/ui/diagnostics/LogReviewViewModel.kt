@@ -95,7 +95,7 @@ class LogReviewViewModel @Inject constructor(
                 _state.value = LogReviewUiState(
                     loading = false,
                     archiveName = result.archive.file.name,
-                    archiveBytes = result.archive.file.length(),
+                    archiveBytes = result.archiveBytes,
                     entries = result.archive.entries,
                     message = composeMessage(includeFallback = false),
                 )

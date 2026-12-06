@@ -83,7 +83,7 @@ steps:
       * the measurement history of the [Network Monitor](term:network-monitor), where every row is stamped with its time;
       * the weather and clock [gadgets](term:gadget) of the [launcher](term:launcher) and the [widgets](term:widget) on your [home screen](term:home-screen).
 
-      When you move to another edition with a settings file, your unit choice comes with you. See [The seven editions](page:flavors.overview-and-comparison).
+      When you move to another edition with a settings file, your unit choice comes with you. See [The Six Editions](page:flavors.overview-and-comparison).
 outcome: |
   The app speaks your language - picked from your phone's list on the first start, or chosen by you from thirteen - and shows every time, distance and temperature in the units you are used to.
 tips:
@@ -92,7 +92,7 @@ tips:
   - "**Switched to US units but the phone shows a 24-hour clock?** That is expected: the app follows its own **Unit system**, not the phone's clock setting."
   - "**Want the app in a language that is not in the list?** The app then keeps the closest language from your phone's list, or English."
 next_recipes:
-  - title: The seven editions
+  - title: The Six Editions
     url: page:flavors.overview-and-comparison
     badge: Editions
     badge_type: docs

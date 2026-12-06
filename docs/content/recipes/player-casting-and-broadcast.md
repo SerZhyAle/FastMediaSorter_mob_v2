@@ -112,6 +112,7 @@ tips:
   - "**Music on a Chromecast** works the same way from the audio player - see [playing and organizing music files](page:audio.playing-and-organizing-music)."
   - "**Want to record the screen instead?** See [recording the screen with audio](page:capture.screen-recording-and-audio)."
   - "**Want a phone or a watch to go on air for your other devices?** The [media exchange portal](../../docs/media-exchange-portal/live-broadcast.html) describes the routes between devices, step by step."
+  - "**A separate stream player:** [StreamsPlayer for Android](https://play.google.com/store/apps/details?id=com.sza.streamsplayer) - an independent product of the same family that plays streams and live broadcasts without the launcher and the file manager."
 next_recipes:
   - title: Watching videos - controls and gestures
     url: page:player.video-playback-controls
@@ -130,6 +131,6 @@ next_recipes:
     description: Keep watching in a small window.
 ---
 
-<sub class="doc-stamp">26.11.14 03:05</sub>
+<sub class="doc-stamp">26.12.05 07:46</sub>
 
 Send the video you are watching to a TV with Chromecast, or turn your phone into a small live sound or camera station that others open with a QR code.

@@ -706,10 +706,14 @@ class BrowseFileTransferWorker @AssistedInject constructor(
             }
         }
 
-        notificationManager.notify(
-            NotificationIds.slotIn(NotificationIds.BROWSE_TRANSFER_RESULTS, id.hashCode()),
-            builder.build(),
-        )
+        // S5241: only the last success stays in the shade; a failure keeps its own slot, since it asks
+        // for something and a later success must not remove it.
+        val notificationId = if (event is BrowseFileTransferTerminalEvent.Success) {
+            NotificationIds.BROWSE_TRANSFER_DONE
+        } else {
+            NotificationIds.slotIn(NotificationIds.BROWSE_TRANSFER_RESULTS, id.hashCode())
+        }
+        notificationManager.notify(notificationId, builder.build())
     }
 
     private fun buildBrowsePendingIntent(request: BrowseFileTransferRequest?): PendingIntent? {

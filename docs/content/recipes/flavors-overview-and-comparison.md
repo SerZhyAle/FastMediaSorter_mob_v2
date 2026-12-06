@@ -1,8 +1,8 @@
 ---
 page_id: flavors.overview-and-comparison
-title: The Seven Editions of Fast Media Sorter & Organizer
-nav_title: The seven editions
-description: What each of the seven editions of Fast Media Sorter & Organizer is made for, where to get it, which features it has, how to see which one you have, and how to move from one edition to another without losing your settings.
+title: The Six Editions of Fast Media Sorter & Organizer
+nav_title: The Six Editions
+description: What each of the Six Editions of Fast Media Sorter & Organizer is made for, where to get it, which features it has, how to see which one you have, and how to move from one edition to another without losing your settings.
 category: Editions, Extensions & Languages
 category_slug: flavors
 ticket: S2947
@@ -10,17 +10,17 @@ availability: all
 recipe_number: "01"
 canonical_url: documentation/flavors/overview-and-comparison.html
 why: |
-  Fast Media Sorter & Organizer is published in seven [editions](term:edition). They share the same look and the same way of working, but each one is made for a certain kind of device or store. A phone, an old tablet, a VR headset and a phone without Google services each get the edition that fits them best.
+  Fast Media Sorter & Organizer is published in six [editions](term:edition). They share the same look and the same way of working, but each one is made for a certain kind of device or store. A phone, an old tablet and a VR headset each get the edition that fits them best.
 
   This page helps you pick the right edition before you install it, and tells you what to do if you later want a different one. If you already have the app and only want to know which edition it is, jump to step 3.
 ingredients:
   - "An Android phone, tablet, TV box, car head unit or VR headset."
-  - "Its Android version. You find it in the phone's own **Settings**, usually under **About phone** or **Software information**. Most editions need Android 8 or newer; the Legacy and FOSS editions also run on Android 6 and 7; the VR edition needs Android 10 or newer."
+  - "Its Android version. You find it in the phone's own **Settings**, usually under **About phone** or **Software information**. Most editions need Android 8 or newer; the Legacy edition also runs on Android 6 and 7; the VR edition needs Android 10 or newer."
   - "About 100 MB of free space for the app itself, and more for your media."
 steps:
   - number: 1
     id: meet-the-editions
-    title: Meet the seven editions
+    title: Meet the Six Editions
     text: |
       Here is what each edition is for, in one sentence each.
 
@@ -28,7 +28,6 @@ steps:
       * **[Lite edition](term:lite-edition)** - a lighter edition that plays local photos, videos and music only, without network folders, cloud storage, documents or Streams.
       * **[Photos edition](term:photos-edition)** - for pictures only, with network folders and cloud storage but without video, audio, documents or Streams.
       * **[Legacy edition](term:legacy-edition)** - for older Android devices, starting from Android 6, with most Standard features but without the [launcher](term:launcher) and the watch companion.
-      * **[FOSS edition](term:foss-edition)** - the open-source edition published in F-Droid, built without any closed-source parts.
       * **[VR edition](term:vr-edition)** - for VR headsets such as [Meta Quest](term:meta-quest), with the full media set and [immersive mode](term:immersive-mode) for 3D and 360-degree files.
       * **[noLegal edition](term:nolegal-edition)** - a sideload-only edition, installed from an APK file outside the app stores. It has everything the Standard edition has, plus a few extras that stores do not allow.
     callout:
@@ -43,12 +42,12 @@ steps:
 
       * **Video and music** - in every edition except Photos.
       * **Network folders** ([SMB](term:smb), [FTP and SFTP](term:sftp)) - in every edition except Lite.
-      * **[Cloud storage](term:cloud-storage)** (Google Drive, Dropbox, OneDrive) - in Standard, noLegal, Photos, Legacy and VR. Not in Lite and FOSS.
-      * **Documents and e-books** (PDF, EPUB and text files) - in Standard, noLegal, Legacy, VR and FOSS. Not in Lite and Photos.
-      * **Streams** (internet radio and TV [channels](term:channel)) and recording from the microphone - in Standard, noLegal, Legacy and VR. Not in Lite, Photos and FOSS.
-      * **Text translation** - in Standard, noLegal, Legacy and VR. Not in Lite, Photos and FOSS.
+      * **[Cloud storage](term:cloud-storage)** (Google Drive, Dropbox, OneDrive) - in Standard, noLegal, Photos, Legacy and VR. Not in Lite.
+      * **Documents and e-books** (PDF, EPUB and text files) - in Standard, noLegal, Legacy and VR. Not in Lite and Photos.
+      * **Streams** (internet radio and TV [channels](term:channel)) and recording from the microphone - in Standard, noLegal, Legacy and VR. Not in Lite and Photos.
+      * **Text translation** - in Standard, noLegal, Legacy and VR. Not in Lite and Photos.
       * **Playing music in the background** after you leave the player - in every edition except Lite and Photos.
-      * **[Chromecast](term:chromecast)**, sending a video or photo to your TV - in Standard, noLegal, Lite, Photos and Legacy. Not in VR and FOSS.
+      * **[Chromecast](term:chromecast)**, sending a video or photo to your TV - in Standard, noLegal, Lite, Photos and Legacy. Not in VR.
       * **The [launcher](term:launcher)** (Fast Media Sorter & Organizer as your home screen), the [Network Monitor](term:network-monitor) and the [watch companion](term:wear-companion) - in Standard and noLegal only.
       * **[Live Broadcast](term:live-broadcast)** of your camera or microphone to other devices - in Standard, noLegal and Legacy.
       * **Immersive VR playback** of 3D and 360-degree video - in the VR and noLegal editions.
@@ -64,7 +63,7 @@ steps:
       The end of the version tells you the edition:
 
       * nothing after the number - Standard edition;
-      * `-Lite`, `-Photos`, `-Legacy`, `-FOSS`, `-VR` or `-NoLegal` - the edition with that name.
+      * `-Lite`, `-Photos`, `-Legacy`, `-VR` or `-NoLegal` - the edition with that name.
 
       The same information is in **Settings**, **General**, **Statistics**: the technical part of the report has an **Edition** row and an **App version** row. The Edition row uses the short internal name, such as `standard`, `photos` or `noLegal`.
     image_bookmark:
@@ -84,14 +83,13 @@ steps:
       * **Standard** - [Google Play](https://play.google.com/store/apps/details?id=com.sza.fastmediasorter), or the APK file from the [latest GitHub release](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/latest).
       * **Lite, Photos and Legacy** - the APK files from the [latest GitHub release](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/latest). The same files are also kept in a Google Drive mirror as ZIP archives, for networks that block APK downloads.
       * **VR** - the APK file from the same GitHub release, installed on the headset.
-      * **FOSS** - the [F-Droid](https://f-droid.org/) catalog.
       * **noLegal** - its own download page on the Fast Media Sorter & Organizer website. It is never published in a store.
 
       When you install an APK file yourself, Android asks whether you trust the source. That is normal for every app that does not come from a store: allow it once for the browser or file manager you are installing from. The [Android help page on unknown apps](https://support.google.com/android/answer/7391672) explains this screen. If Android shows a warning about the package, [this page explains why and what to tap](../../docs/INSTALL_TRUST.html).
     callout:
       type: warning
       title: Some editions replace each other
-      text: "The Lite, Photos, Legacy and FOSS editions are separate apps: each has its own icon and can live next to the Standard edition on the same phone. The Standard, VR and noLegal editions are the same app to Android, so installing one of them over another replaces it. Your files are never touched, and your settings usually stay, but a backup first costs nothing - see step 5."
+      text: "The Lite, Photos and Legacy editions are separate apps: each has its own icon and can live next to the Standard edition on the same phone. The Standard, VR and noLegal editions are the same app to Android, so installing one of them over another replaces it. Your files are never touched, and your settings usually stay, but a backup first costs nothing - see step 5."
   - number: 5
     id: move-between-editions
     title: Move your settings to another edition
@@ -116,9 +114,8 @@ steps:
 outcome: |
   You know which edition fits your device, where to get it, which features it brings, how to check which one is installed, and how to carry your settings over when you change your mind.
 tips:
-  - "**The FOSS edition from F-Droid** is built from source without any closed-source library. It keeps local media, network folders (SMB, FTP, SFTP), documents, EPUB, animations, background audio and the default player, and it has no cloud storage, casting, watch pairing, translation or text recognition - those leave no button, row or widget behind. It installs next to a copy from Google Play or a sideloaded copy instead of replacing it."
   - "**No install prompt in the VR edition.** Opening 3D content in the VR edition plays it straight away - the app no longer asks you to install the VR edition you are already running."
-  - "**An old tablet refuses to install the app?** If it runs Android 6 or 7, take the Legacy or the FOSS edition instead - they are made for exactly that."
+  - "**An old tablet refuses to install the app?** If it runs Android 6 or 7, take the Legacy edition instead - it is made for exactly that."
   - "**A feature from another page is missing on your phone?** Check step 2. Every page of this guide also names the editions each feature is in, near the top."
   - "**Some features need a download.** Text recognition, extra audio formats and a few other parts are downloaded only when you want them. See [Downloadable extensions](page:flavors.extensions-and-plugins)."
   - "**The app is in the wrong language?** See [Choosing the app language and units](page:flavors.multilingual-support)."
@@ -140,6 +137,6 @@ next_recipes:
     description: What happens the first time you open the app, step by step.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.05 23:08</sub>
 
-Fast Media Sorter & Organizer comes in seven [editions](term:edition). They look and work the same, but each one is made for a certain kind of device or store. This page shows what each edition is for, which features it has, where to get it and how to move between them.
+Fast Media Sorter & Organizer comes in six [editions](term:edition). They look and work the same, but each one is made for a certain kind of device or store. This page shows what each edition is for, which features it has, where to get it and how to move between them.

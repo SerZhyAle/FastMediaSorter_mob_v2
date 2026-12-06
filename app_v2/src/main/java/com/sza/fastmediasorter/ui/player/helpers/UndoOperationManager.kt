@@ -38,7 +38,11 @@ class UndoOperationManager(
         
         return when (operation.type) {
             com.sza.fastmediasorter.domain.model.FileOperationType.DELETE -> {
-                context.getString(R.string.deleted_n_files, count)
+                TransferDoneMessage.format(
+                    context,
+                    com.sza.fastmediasorter.domain.model.FileOperationType.DELETE,
+                    count
+                )
             }
             com.sza.fastmediasorter.domain.model.FileOperationType.COPY -> {
                 val destination = operation.destinationFolder?.substringAfterLast('/') ?: "destination"

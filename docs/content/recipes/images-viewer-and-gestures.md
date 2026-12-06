@@ -14,7 +14,7 @@ why: |
 
   Nothing on this page changes your files. Zooming, turning a photo for a moment and pausing an animation only change what you see right now.
 ingredients:
-  - "Fast Media Sorter & Organizer installed. The image viewer is part of every [edition](term:edition): Standard, noLegal, Lite, Photos, Legacy, VR and FOSS."
+  - "Fast Media Sorter & Organizer installed. The image viewer is part of every [edition](term:edition): Standard, noLegal, Lite, Photos, Legacy and VR."
   - "At least one [resource](term:resource) with pictures in it, for example the [All Images](term:all-images) collection or a folder you added yourself."
   - "For HEIC and HEIF photos (the format many phones use for camera shots): Android 9 or newer. For AVIF pictures: Android 12 or newer."
 steps:

@@ -674,6 +674,7 @@ class SettingsViewModel @Inject constructor(
                 linkAutoDownloadEnabled = defaults.linkAutoDownloadEnabled,
                 linkAutoDownloadOpenInPlayer = defaults.linkAutoDownloadOpenInPlayer,
                 linkAutoDownloadResourceId = defaults.linkAutoDownloadResourceId,
+                linkDownloadWithoutAsking = defaults.linkDownloadWithoutAsking,
                 // ScreenGestures group (moved from Player tab)
                 gestureOverlayEnabled = defaults.gestureOverlayEnabled,
                 // S0847: reset the four edge bands (toggles + 12 slots). S1008: + per-zone strip visibility.

@@ -14,6 +14,8 @@
       BAD-FORM       - a row whose `form` is not page, inherit or none, or a `page` row without `help`;
       MISSING-PAGE   - a help id of a `page` row (or of a page it lists, or the map's index) with no
                        <locale>/<help>.html for en, ru or uk under app_v2/src/main/assets/help/;
+      MISSING-ANCHOR - a `page` row, or a page it lists, names an anchor that the en, ru or uk page of its help id
+                       carries as no id, so `?` and F1 would open the top of the page;
       BROKEN-LINK    - a local href or src in a page that resolves to no file, or to a fragment the target lacks;
       SCRIPT         - a `<script` element in a page (rule 12, rung 1);
       REMOTE-URL     - an http(s) URL a page would load: in a src/srcset/poster attribute, in an href of any
@@ -227,6 +229,22 @@ function Get-PageIds([string]$path) {
         $idCache[$path] = [System.Collections.Generic.HashSet[string]]::new([string[]]@([regex]::Matches($text, '\bid="([^"]+)"') | ForEach-Object { $_.Groups[1].Value }))
     }
     return $idCache[$path]
+}
+
+# A mapped anchor is where `?` and F1 scroll to; a viewer silently shows the top of the page for one it lacks.
+foreach ($row in $rows) {
+    if ([string](Get-Field $row 'form') -ne 'page') { continue }
+    foreach ($entry in @($row) + @(Get-Field $row 'pages')) {
+        $anchor = [string](Get-Field $entry 'anchor')
+        $anchorHelp = [string](Get-Field $entry 'help')
+        if (-not $anchor -or -not $anchorHelp) { continue }
+        foreach ($locale in $locales) {
+            $page = [System.IO.Path]::GetFullPath((Join-Path $helpRoot "$locale/$anchorHelp.html"))
+            if ((Test-Path -LiteralPath $page -PathType Leaf) -and -not (Get-PageIds $page).Contains($anchor)) {
+                Add-Finding 'MISSING-ANCHOR' "$locale/$anchorHelp.html#$anchor (row '$(Get-Field $entry 'id')'): add the element to docs/content/help/$anchorHelp.json and regenerate"
+            }
+        }
+    }
 }
 
 foreach ($file in $pageFiles) {

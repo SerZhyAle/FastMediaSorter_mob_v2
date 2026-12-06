@@ -7,7 +7,7 @@ category: Sources, Destinations & File Operations
 category_slug: storage
 ticket: S2949
 availability: SUPPORT_LOCAL_NETWORK, SUPPORT_CLOUD
-availability_note: Network folders - all except Lite; cloud storage - all except Lite and FOSS
+availability_note: Network folders - all except Lite; cloud storage - all except Lite
 recipe_number: "02"
 canonical_url: documentation/storage/network-and-cloud-sources.html
 why: |
@@ -15,7 +15,7 @@ why: |
 
   This page is the overview: what kinds of places you can add and what the app does to keep them quick. The step-by-step setup for each kind of server has its own page, linked below.
 ingredients:
-  - "Network folders and FTP or SFTP servers: every [edition](term:edition) except Lite. Cloud storage: Standard, noLegal, Photos, Legacy and VR - not Lite and not FOSS. See [The seven editions](page:flavors.overview-and-comparison)."
+  - "Network folders and FTP or SFTP servers: every [edition](term:edition) except Lite. Cloud storage: Standard, noLegal, Photos, Legacy and VR - not Lite. See [The Six Editions](page:flavors.overview-and-comparison)."
   - "For a [network folder](term:network-folder): the phone and the computer or NAS on the same Wi-Fi or network, and the user name and password of the shared folder."
   - "For an FTP or SFTP server: its address, and a user name with a password or an SSH key."
   - "For [cloud storage](term:cloud-storage): a Google, Dropbox or Microsoft account."

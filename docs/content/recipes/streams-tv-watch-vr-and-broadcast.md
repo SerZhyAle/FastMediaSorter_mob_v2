@@ -116,6 +116,7 @@ tips:
   - "**A broadcast does not play?** On the same Wi-Fi network, you and the broadcasting phone must both be on it, and some routers keep devices apart - look for an option called client or AP isolation. From another network, the broadcast plays through your [exchange server](../../docs/media-exchange-portal/exchange-server.html) once the broadcasting phone is signed in to it in **My devices**."
   - "**Open in VR is missing?** It appears only on a headset with 3D VR playback turned on and only for video channels. Headset setup is described in [setting up the headset](page:vr.headset-setup-and-openxr)."
   - "**Want a phone or a watch to go on air for your other devices?** The [media exchange portal](../../docs/media-exchange-portal/live-broadcast.html) describes the routes between devices, step by step."
+  - "**A separate stream player:** [StreamsPlayer for Android](https://play.google.com/store/apps/details?id=com.sza.streamsplayer) - an independent product of the same family that plays streams and live broadcasts without the launcher and the file manager."
 next_recipes:
   - title: Chromecast casting and live broadcast
     url: page:player.casting-and-broadcast
@@ -134,6 +135,6 @@ next_recipes:
     description: The basics of playing a channel on the phone.
 ---
 
-<sub class="doc-stamp">26.11.14 03:05</sub>
+<sub class="doc-stamp">26.12.05 07:46</sub>
 
 Take a live [channel](term:channel) to the TV with [Chromecast](term:chromecast), to your [watch](term:watch) or into a [VR headset](term:vr-headset), and add a friend's [Live Broadcast](term:live-broadcast) to your Streams with a QR code, a link or a file.

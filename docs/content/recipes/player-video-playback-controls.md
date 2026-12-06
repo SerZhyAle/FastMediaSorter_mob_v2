@@ -15,7 +15,7 @@ why: |
 
   So the player does two things at once. It plays the video with everything you expect - full screen, speed, resume - and it keeps your sorting tools one tap away: next, previous, copy, move, delete.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard, noLegal, Lite, Legacy, VR or FOSS [edition](term:edition). The Photos edition does not play video."
+  - "Fast Media Sorter & Organizer in the Standard, noLegal, Lite, Legacy or VR [edition](term:edition). The Photos edition does not play video."
   - "A [resource](term:resource) with videos, for example the [All Videos](term:all-videos) collection, a folder on the phone or a [network folder](term:network-folder)."
   - "Optional: a [TV](term:tv) box or a car head unit with a remote - everything here works with a [D-pad](term:d-pad) too."
 steps:

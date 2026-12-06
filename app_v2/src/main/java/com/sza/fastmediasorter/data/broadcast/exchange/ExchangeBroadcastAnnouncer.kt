@@ -307,7 +307,6 @@ class ExchangeBroadcastAnnouncer @Inject constructor(
     @Synchronized
     private fun end(): Boolean {
         current ?: return false
-        Timber.d("S4912: own broadcast end forgets the tunnel identity, Keystore entries go to the IO scope")
         current = null
         mutablePreparedOutcome.value = PreparedBroadcastStartOutcome.None
         announced.value = null

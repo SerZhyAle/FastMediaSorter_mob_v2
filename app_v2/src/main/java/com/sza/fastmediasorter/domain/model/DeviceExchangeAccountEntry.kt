@@ -90,6 +90,14 @@ data class DeviceExchangeAccountEntry(
         get() = features?.contains(FEATURE_SETTINGS) == true
 
     /**
+     * Whether the sealed ticket channel may use this entry (DEVICE-EXCHANGE 1.20 item GI): never a `guest`
+     * account, and only a server that lists both `tickets` and `sealed`, since packets never travel in clear.
+     */
+    val takesPartInTickets: Boolean
+        get() = accountKind != ACCOUNT_KIND_GUEST &&
+            features?.let { FEATURE_TICKETS in it && FEATURE_SEALED in it } == true
+
+    /**
      * Whether a standard of this entry is sealed (1.28 items GY and HA): the server lists `settings`, `settings-sealed`
      * and `sealed` together. Without all three the standard stays `formatVersion` 1.
      */
@@ -108,6 +116,7 @@ data class DeviceExchangeAccountEntry(
         const val FEATURE_CLIPBOARD = "clipboard"
         const val FEATURE_SEALED = "sealed"
         const val FEATURE_NOTES = "notes"
+        const val FEATURE_TICKETS = "tickets"
         const val FEATURE_SETTINGS = "settings"
         const val FEATURE_SETTINGS_SEALED = "settings-sealed"
         const val FEATURE_COMMAND = "command"
@@ -192,6 +201,9 @@ data class DeviceExchangeEnrollment(
         /** Syncs the account's notes (item FI); only devices holding it are a note box's recipients. */
         const val ROLE_NOTES = "notes"
 
+        /** Receives sealed ticket packets on this account (1.20 item GI); recognized in directory only. */
+        const val ROLE_TICKET_INBOX = "ticket-inbox"
+
         /**
          * Every role this product may take on an entry, declared at `enroll` ahead of use (item AC), so making the
          * entry the outgoing one later needs no second enrollment and no password.
@@ -223,6 +235,8 @@ data class DeviceExchangeWelcome(
     val serverVersion: String?,
     /** `member` or `guest` (19 item AO); a server that sends none is a 0.20 server, read as `member`. */
     val accountKind: String? = null,
+    /** Optional server limit in sealed bytes for `ticket-put` (1.20 item GI), null when omitted. */
+    val ticketBytes: Long? = null,
 ) {
 
     // The account is the login and the endpoint an address the sink must know (DIAGNOSTIC-REPORT section 10).

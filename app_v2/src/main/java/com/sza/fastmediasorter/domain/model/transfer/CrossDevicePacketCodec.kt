@@ -28,6 +28,8 @@ object CrossDevicePacketCodec {
     private const val KEY_IN_REPLY_TO = "inReplyTo"
     private const val KEY_TTL_SECONDS = "ttlSeconds"
     private const val KEY_REQUEST = "request"
+    private const val KEY_COMMAND = "command"
+    private const val KEY_RESULT_MEMBER = "result"
     private const val KEY_OUTCOME = "outcome"
     private const val KEY_REASON = "reason"
     private const val KEY_FINAL = "final"
@@ -115,7 +117,9 @@ object CrossDevicePacketCodec {
             manifest.inReplyTo != null ||
             manifest.ttlSeconds != null ||
             manifest.request != null ||
-            manifest.reply != null
+            manifest.reply != null ||
+            manifest.command != null ||
+            manifest.result != null
 
     private fun writeVersion2(json: JSONObject, manifest: CrossDevicePacketManifest) {
         json.put(KEY_SCHEMA, CrossDevicePacketManifest.SCHEMA_V2)
@@ -125,6 +129,9 @@ object CrossDevicePacketCodec {
         manifest.inReplyTo?.let { json.put(KEY_IN_REPLY_TO, it) }
         manifest.ttlSeconds?.let { json.put(KEY_TTL_SECONDS, it) }
         manifest.request?.let { json.put(KEY_REQUEST, requestToJson(it)) }
+        // A box is the only authority, so it travels as one member and never as a payload file (1.30 item HH).
+        manifest.command?.let { json.put(KEY_COMMAND, JSONObject(it)) }
+        manifest.result?.let { json.put(KEY_RESULT_MEMBER, JSONObject(it)) }
         manifest.reply?.let { reply ->
             json.put(KEY_OUTCOME, reply.outcome.wire)
             reply.reason?.let { json.put(KEY_REASON, it.wire) }
@@ -178,7 +185,9 @@ object CrossDevicePacketCodec {
             inReplyTo = optNullableString(json, KEY_IN_REPLY_TO),
             ttlSeconds = if (json.has(KEY_TTL_SECONDS)) json.getLong(KEY_TTL_SECONDS) else null,
             request = json.optJSONObject(KEY_REQUEST)?.let(::readRequest),
-            reply = readReply(json)
+            reply = readReply(json),
+            command = json.optJSONObject(KEY_COMMAND)?.toString(),
+            result = json.optJSONObject(KEY_RESULT_MEMBER)?.toString()
         )
     }
 

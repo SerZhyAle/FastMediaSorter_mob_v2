@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.03 03:23</sub>
+<sub class="doc-stamp">26.12.04 01:45</sub>
 
 # scripts/release - Operator Handbook
 
@@ -10,7 +10,7 @@ Operating procedures for FastMediaSorter releases on Google Play and GitHub Rele
 
 | Script | Purpose |
 |--------|---------|
-| `assert-sweep-verdicts.ps1` | Release-point read of the phone and watch pre-release verdicts - each must exist, pass and be newer than the source group it judged (S4249, S4498). |
+| `assert-sweep-verdicts.ps1` | Checks the phone and watch sweep verdicts at the release decision. |
 | `report-derived-port-drift.ps1` | `/spec-prerelease` step 0.11: what the products derived from this one have not carried, and their untriaged reverse-port notices; advisory (S5135, contract `PORT-LEDGER` rule 11). |
 | `release-campaign.ps1` | Open, mark, report and close a release campaign - the record and phase journal under `temp/metrics/` that every gate and sweep step writes its duration to (S4413). |
 | `run-ci-parity.ps1` | `/skill-release` Step 6b: runs locally the checks GitHub CI runs (whole-tree static gates, lint of both modules, lint-detector tests, both unit suites), every step even after a red, before the first push. |

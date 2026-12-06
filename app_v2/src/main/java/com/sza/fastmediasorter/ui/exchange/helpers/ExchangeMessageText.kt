@@ -62,6 +62,12 @@ object ExchangeMessageText {
         ExchangeMessage.SETTINGS_APP_ID_MISMATCH to R.string.exchange_failure_app_id_mismatch,
         ExchangeMessage.SETTINGS_VERSION_INCOMPATIBLE to R.string.exchange_failure_version_incompatible,
         ExchangeMessage.SETTINGS_NOT_ADDRESSED to R.string.exchange_failure_settings_not_addressed,
+        ExchangeMessage.COMMAND_UNAVAILABLE to R.string.exchange_failure_unavailable_command,
+        ExchangeMessage.COMMAND_UNSUPPORTED to R.string.exchange_failure_unsupported_command,
+        ExchangeMessage.COMMAND_NOT_PERMITTED to R.string.exchange_failure_not_permitted_command,
+        ExchangeMessage.COMMAND_DECLINED to R.string.exchange_failure_declined_command,
+        ExchangeMessage.COMMAND_EXPIRED to R.string.exchange_failure_expired_command,
+        ExchangeMessage.COMMAND_TIMEOUT to R.string.exchange_failure_timeout_command,
     )
 
     private val ADMIN_REPLY: Map<ExchangeAdminReplyCode, Int> = mapOf(

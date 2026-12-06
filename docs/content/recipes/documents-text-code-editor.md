@@ -14,11 +14,11 @@ why: |
 
   The same place is a small notebook: create a [text note](term:text-note) right in a folder, write it, save it - on the phone, on your home computer or in the cloud.
 ingredients:
-  - "Fast Media Sorter & Organizer in an [edition](term:edition) with the [reader](term:reader): Standard, noLegal, Legacy, VR or FOSS. The Lite and Photos editions do not open text files."
+  - "Fast Media Sorter & Organizer in an [edition](term:edition) with the [reader](term:reader): Standard, noLegal, Legacy or VR. The Lite and Photos editions do not open text files."
   - "**Support text files (.txt, .md, .log, .json, .xml)** switched on in **Settings**, the **Media** tab, **Documents**."
   - "A text file up to 100 MB: `.txt`, `.md`, `.log`, `.json`, `.xml`, `.csv`, `.conf`, `.ini`, `.properties`, `.yml` or `.yaml` - on this device, in a [network folder](term:network-folder) or in [cloud storage](term:cloud-storage)."
   - "To change a file: a folder you are allowed to write to."
-  - "For translation: an edition with translation (all of the above except FOSS) and **Enable Translation** switched on in **Settings**. For **Send to Keep**: the Google Keep app."
+  - "For translation: an edition with translation (all of the above) and **Enable Translation** switched on in **Settings**. For **Send to Keep**: the Google Keep app."
 steps:
   - number: 1
     id: open

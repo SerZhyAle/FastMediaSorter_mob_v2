@@ -65,7 +65,7 @@ steps:
       - **Плеєр** - фото та GIF у [перегляді зображень](page:images.viewer-and-gestures), відео в [керуванні відтворенням](page:player.video-playback-controls), а музика у [відтворенні й упорядкуванні](page:audio.playing-and-organizing-music).
       - **Будь-яке джерело** - локальні, мережеві та хмарні папки починаються з [налаштування джерел сховища](page:storage.storage-sources-setup) і [мережевих ресурсів Windows](page:network.smb-samba-shares).
       - **Трансляції**, у редакціях, що їх підтримують, - починаються з [каталогу каналів](page:streams.channel-catalog-browsing).
-      - **Більше** - робочий стіл [лаунчера](page:launcher.desktop-grid-and-icons), [застосунок для годинника](page:wear.installation-and-pairing), [VR-шолом](page:vr.headset-setup-and-openxr) і повна [карта налаштувань](page:settings.settings-overview-and-search) - усе розгалужується звідси, поряд із [порівнянням семи редакцій](page:flavors.overview-and-comparison).
+      - **Більше** - робочий стіл [лаунчера](page:launcher.desktop-grid-and-icons), [застосунок для годинника](page:wear.installation-and-pairing), [VR-шолом](page:vr.headset-setup-and-openxr) і повна [карта налаштувань](page:settings.settings-overview-and-search) - усе розгалужується звідси, поряд із [порівнянням шести редакцій](page:flavors.overview-and-comparison).
     callout:
       type: tip
       title: Годинник довіряє тому, кому довіряє телефон
@@ -108,7 +108,7 @@ next_recipes:
     badge: Перші кроки
     badge_type: docs
     description: Повний огляд списку ресурсів, на який ви потрапляєте після налаштування.
-  - title: Порівняння семи редакцій
+  - title: Порівняння шести редакцій
     url: page:flavors.overview-and-comparison
     badge: Редакції
     badge_type: docs

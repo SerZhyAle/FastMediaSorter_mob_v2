@@ -36,6 +36,18 @@
         <item quantity="many">Переименовываем %1$d файлов из %2$s..</item>
         <item quantity="other">Переименовываем %1$d файлов из %2$s..</item>
     </plurals>
+    <plurals name="copied_n_files_plural">
+        <item quantity="one">Скопировали %1$d файл.</item>
+        <item quantity="few">Скопировали %1$d файла.</item>
+        <item quantity="many">Скопировали %1$d файлов.</item>
+        <item quantity="other">Скопировали %1$d файлов.</item>
+    </plurals>
+    <plurals name="deleted_n_files_plural">
+        <item quantity="one">Удалили %1$d файл.</item>
+        <item quantity="few">Удалили %1$d файла.</item>
+        <item quantity="many">Удалили %1$d файлов.</item>
+        <item quantity="other">Удалили %1$d файлов.</item>
+    </plurals>
     <plurals name="moved_n_files_plural">
         <item quantity="one">Переместили %1$d файл.</item>
         <item quantity="few">Переместили %1$d файла.</item>

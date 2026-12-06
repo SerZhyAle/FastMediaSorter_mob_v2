@@ -1,0 +1,119 @@
+package com.sza.fastmediasorter.data.transfer.drive
+
+import com.google.gson.JsonParser
+import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeE2eKeyStore
+import com.sza.fastmediasorter.data.remote.exchange.DeviceExchangeEnvelope
+import com.sza.fastmediasorter.data.remote.exchange.ExchangeSealing
+import com.sza.fastmediasorter.data.remotecontrol.DriveCommandTrustStore
+import com.sza.fastmediasorter.data.security.e2e.E2eSelf
+import com.sza.fastmediasorter.domain.exchange.RemoteCommandAnswerManager
+import com.sza.fastmediasorter.domain.exchange.RemoteCommandReply
+import com.sza.fastmediasorter.domain.model.transfer.CrossDevicePacketEntry
+import com.sza.fastmediasorter.domain.model.transfer.CrossDevicePacketExpiry
+import com.sza.fastmediasorter.domain.model.transfer.CrossDevicePacketManifest
+import com.sza.fastmediasorter.domain.model.transfer.CrossDevicePayloadKind
+import com.sza.fastmediasorter.domain.model.transfer.DriveCommandPackets
+import com.sza.fastmediasorter.domain.model.transfer.DriveCommandParty
+import com.sza.fastmediasorter.domain.port.LocalDeviceIdentity
+import com.sza.fastmediasorter.domain.transfer.CrossDeviceTransferRepository
+import com.sza.fastmediasorter.domain.usecase.transfer.ReceiveCrossDevicePacketUseCase
+import timber.log.Timber
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+
+/**
+ * S5240: the target half of the Drive command carrier (contract DEVICE-EXCHANGE 1.30 items HH and HJ).
+ * A `COMMAND_REQUEST` addressed to this device is opened as an item DH box and judged by the same
+ * rules 8 to 12 that decide a server request, because the transport never widens a right
+ * (REMOTE-CONTROL rule 23, ADR-1); the controller is the `from` of the opened box, never the manifest.
+ */
+class DriveCommandIntake @Inject constructor(
+    private val repository: CrossDeviceTransferRepository,
+    private val answers: RemoteCommandAnswerManager,
+    private val trustStore: DriveCommandTrustStore,
+    private val keyStore: DeviceExchangeE2eKeyStore,
+) {
+
+    // A request is handled once: an answered one is deleted, a sealed-failed one waits for its expiry.
+    private val handled = ConcurrentHashMap<String, Long>()
+
+    /** Answer [entry] when it is a `COMMAND_REQUEST` targeted at [self]; anything else is ignored. */
+    suspend fun handle(entry: CrossDevicePacketEntry, self: LocalDeviceIdentity, serverNowMs: Long) {
+        handled.entries.removeIf { serverNowMs - it.value > HANDLED_MEMORY_MS }
+        val manifest = entry.manifest
+        val isOurs = manifest.payloadKind == CrossDevicePayloadKind.COMMAND_REQUEST &&
+            ReceiveCrossDevicePacketUseCase.isTargetedAt(manifest, self)
+        if (!isOurs || handled.putIfAbsent(entry.packetId, serverNowMs) != null) return
+        Timber.d("S5240: Drive COMMAND_REQUEST taken by the target")
+        runCatching { answer(entry, manifest, self) }
+            .onFailure { error ->
+                error.rethrowIfCancellation()
+                // Not answered: forget it so a later poll tries again within the request's lifetime.
+                handled.remove(entry.packetId)
+                Timber.w(error, "Drive command %s not answered", entry.packetId)
+            }
+    }
+
+    private suspend fun answer(
+        entry: CrossDevicePacketEntry,
+        manifest: CrossDevicePacketManifest,
+        self: LocalDeviceIdentity
+    ) {
+        val reply = answers.answer(requestEnvelope(manifest)) { driveSealing(self) }
+            // sealed-failed is logged inside; the packet is never deleted by the target (item HH).
+            ?: return
+        val controller = reply.envelope.string(RemoteCommandAnswerManager.KEY_TO_DEVICE_ID)
+        val published = controller != null && publish(entry, self, controller, reply)
+        if (published) reply.afterAnswer?.invoke()
+        if (published || reply.refused) {
+            // The answer written or the refusal logged both count: the packet has nothing further to give (item HJ).
+            repository.deletePacket(entry).getOrThrow()
+        } else {
+            // The answer never left: forget it so a later poll replays the ring's stored answer within the lifetime.
+            handled.remove(entry.packetId)
+        }
+    }
+
+    private fun requestEnvelope(manifest: CrossDevicePacketManifest): DeviceExchangeEnvelope =
+        DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_COMMAND_REQUEST) {
+            addProperty(RemoteCommandAnswerManager.KEY_REQUEST_ID, manifest.packetId)
+            manifest.command?.let { add(RemoteCommandAnswerManager.KEY_BOX, JsonParser.parseString(it)) }
+        }
+
+    private suspend fun publish(
+        entry: CrossDevicePacketEntry,
+        self: LocalDeviceIdentity,
+        controllerId: String,
+        reply: RemoteCommandReply
+    ): Boolean {
+        val box = reply.envelope.obj(RemoteCommandAnswerManager.KEY_BOX) ?: return false
+        return repository.publishPacket(
+            DriveCommandPackets.result(
+                packetId = freshPacketId(),
+                createdAtEpochMs = System.currentTimeMillis(),
+                sender = DriveCommandParty(self.deviceId, self.displayName),
+                controller = DriveCommandParty(controllerId, entry.manifest.senderDeviceName),
+                inReplyTo = entry.packetId,
+                result = box.toString()
+            ),
+            emptyList()
+        ).isSuccess
+    }
+
+    // The Drive record's key stands where the server's directory stands: same trust, same opening check (item HI).
+    private suspend fun driveSealing(self: LocalDeviceIdentity) = ExchangeSealing(
+        self = keyStore.keyFor(self.deviceId)?.let { key -> E2eSelf(self.deviceId, key) },
+        recipients = emptyList(),
+        states = emptyMap(),
+        trusted = trustStore.trusted(self.deviceId)
+    )
+
+    private fun freshPacketId(): String = UUID.randomUUID().toString().replace("-", "")
+
+    private companion object {
+        val HANDLED_MEMORY_MS: Long = TimeUnit.SECONDS.toMillis(CrossDevicePacketExpiry.COMMAND_REQUEST_TTL_SECONDS)
+    }
+}

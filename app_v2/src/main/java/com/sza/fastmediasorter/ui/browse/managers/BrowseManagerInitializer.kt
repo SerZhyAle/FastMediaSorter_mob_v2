@@ -204,9 +204,21 @@ class BrowseManagerInitializer(
         // by a killed process is swept before this screen can make another one.
         browseFdSecManager.sweepWorkspace(lifecycleScope)
 
-        mediaStoreObserver = BrowseMediaStoreObserver(activity, object : BrowseMediaStoreObserver.MediaStoreCallbacks {
-            override fun onMediaStoreChanged() { if (!viewModel.isIgnoringFileChanges()) viewModel.reloadFiles(syncMediaStore = false) }
-        })
+        mediaStoreObserver = BrowseMediaStoreObserver(
+            activity,
+            object : BrowseMediaStoreObserver.MediaStoreCallbacks {
+                // S5258: a background transfer deletes sources one by one and each delete would
+                // re-read the whole list; the terminal event already reloads once, so mid-operation
+                // observer reloads are suppressed while the transfer is active.
+                override fun onMediaStoreChanged() {
+                    if (!viewModel.isIgnoringFileChanges() && !viewModel.backgroundTransferActive.value) {
+                        viewModel.reloadFiles(syncMediaStore = false)
+                    } else if (viewModel.backgroundTransferActive.value) {
+                        Timber.d("S5258: media store change skipped while background transfer is active")
+                    }
+                }
+            }
+        )
 
         mediaFileAdapter = MediaFileAdapter(
             onFileClick = { file ->

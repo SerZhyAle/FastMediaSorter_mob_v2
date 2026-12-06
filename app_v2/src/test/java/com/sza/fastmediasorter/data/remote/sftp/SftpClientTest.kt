@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.data.remote.sftp
 
 import com.jcraft.jsch.ChannelSftp
+import com.jcraft.jsch.JSchException
 import com.jcraft.jsch.SftpException
 import com.sza.fastmediasorter.core.network.NetworkReachabilityGate
 import com.sza.fastmediasorter.core.network.NetworkStateMonitor
@@ -11,11 +12,13 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
+import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.SocketTimeoutException
 
 class SftpClientTest {
 
@@ -108,13 +111,29 @@ class SftpClientTest {
         assertNotNull(thrown)
     }
 
+    @Test
+    fun `withConnection skips idle disconnect touch and arm when host is cached unreachable`() = runTest {
+        val idlePolicy = mockk<IdleDisconnectPolicy>(relaxed = true)
+        val client = testClient(mockk(relaxed = true), idlePolicy = idlePolicy)
+        val info = SftpClient.SftpConnectionInfo(host = "192.168.1.100", port = 61423, username = "fms")
+        val timeout = JSchException("timeout: socket is not established", SocketTimeoutException("timeout"))
+        client.recordConnectFailureForTest(info, timeout)
+
+        val result = client.exists(info, "/done/pkt/result.json")
+
+        assertTrue(result.isFailure)
+        verify(exactly = 0) { idlePolicy.touch(any()) }
+        verify(exactly = 0) { idlePolicy.arm(any(), any(), any()) }
+    }
+
     private fun testClient(
         gate: NetworkReachabilityGate,
         proofRegistry: SftpRootProofRegistry = mockk(relaxed = true),
+        idlePolicy: IdleDisconnectPolicy = mockk(relaxed = true),
     ) = SftpClient(
         gate,
         dagger.Lazy { mockk(relaxed = true) },
-        mockk<IdleDisconnectPolicy>(relaxed = true),
+        idlePolicy,
         mockk<NetworkStateMonitor>(relaxed = true),
         mockk<SftpHostKeyPinRegistry>(relaxed = true),
         com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpRendezvousVerdicts(),

@@ -152,6 +152,19 @@ try {
     Set-File $root 'app_v2/src/main/assets/help/en/main.html' ($page.Replace('<h1>', '<img src="https://example.org/a.png" alt="A"><h1>'))
     Invoke-Case 'a remotely loaded image fails' $root 1 'REMOTE-URL'
 
+    $anchored = '"help": "main", "anchor": "top", "pages": [ { "id": "main.part", "help": "main", "anchor": "top" } ] }'
+    $root = New-Fixture
+    Set-File $root 'app_v2/src/main/assets/help/help-map.json' ($map.Replace('"help": "main" }', $anchored))
+    Invoke-Case 'mapped anchors the pages carry pass' $root 0 'assert-help-map: PASS'
+
+    $root = New-Fixture
+    Set-File $root 'app_v2/src/main/assets/help/help-map.json' ($map.Replace('"help": "main" }', '"help": "main", "anchor": "gone" }'))
+    Invoke-Case 'a row anchor no page carries fails' $root 1 'MISSING-ANCHOR en/main.html#gone'
+
+    $root = New-Fixture
+    Set-File $root 'app_v2/src/main/assets/help/help-map.json' ($map.Replace('"help": "main" }', $anchored.Replace('"help": "main", "anchor": "top" }', '"help": "main", "anchor": "lost" }')))
+    Invoke-Case 'a sub-page anchor no page carries fails' $root 1 'MISSING-ANCHOR uk/main.html#lost'
+
     Invoke-Case 'a watch fixture with a row per route passes' (New-WearFixture) 0 '2 watch routes'
 
     $root = New-WearFixture

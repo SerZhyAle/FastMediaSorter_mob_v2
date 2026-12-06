@@ -6,7 +6,7 @@ description: "Додавання сервера за адресою, вхід з
 category: Мережеві папки та хмари
 category_slug: network
 ticket: S2950
-availability_note: SFTP і FTP - усі редакції, крім Lite. Вхід за SSH-ключем, закріплення сервера і спільний доступ або імпорт файлів доступу - Standard, noLegal, Photos, Legacy та VR (не Lite, не FOSS); власна перевірка з'єднання на годиннику - Standard, noLegal, Lite, Photos, Legacy, VR і FOSS.
+availability_note: SFTP і FTP - усі редакції, крім Lite. Вхід за SSH-ключем, закріплення сервера і спільний доступ або імпорт файлів доступу - Standard, noLegal, Photos, Legacy та VR (не Lite); власна перевірка з'єднання на годиннику - Standard, noLegal, Lite, Photos, Legacy і VR.
 recipe_number: "02"
 canonical_url: documentation/network/sftp-ftp-servers-uk.html
 why: |
@@ -14,7 +14,7 @@ why: |
 
   Якщо ви ще не визначилися між SMB і SFTP, у [Підключенні спільних ресурсів SMB/Windows](page:network.smb-samba-shares) наприкінці є коротке порівняння.
 ingredients:
-  - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition), крім Lite - див. [Сім редакцій](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition), крім Lite - див. [Шість редакцій](page:flavors.overview-and-comparison)."
   - "Адреса й порт сервера, а також або ім'я користувача з паролем, або SSH-ключ."
   - "Для входу за ключем: файл приватного ключа і його парольна фраза, якщо вона є."
   - "Для спільного доступу чи імпорту доступу до папки: будь-який застосунок, що вміє надсилати файл, наприклад Telegram чи пошта."

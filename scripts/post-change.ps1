@@ -47,7 +47,8 @@
 #     1  a gate failed. Something was inspected and judged defective. The run
 #        does NOT stop at that gate (S1598): every remaining gate still runs, and
 #        the full list, each with the command that reproduces it alone, is followed
-#        by the tail "post-change: FAIL (n gate(s): <names>; <ChangeType>)". Nothing is written.
+#        by the tail "post-change: FAIL (n gate(s): <names>; <ChangeType>)". No changelog row
+#        and no catalog sync; sources the detekt-format pass already rewrote are named.
 #     2  could not verify. Nothing was inspected, or a gate could not run:
 #        an invalid/absent/unexpanded file argument, missing tooling, (S2612)
 #        a build-backed gate that was QUEUED behind another session's hold on the
@@ -1065,8 +1066,8 @@ $ratchetRunner = if ($ScopeToFile) { 'Invoke-AdvisoryStep' } else { 'Invoke-Gate
 # S2326: the formatter's own judging pass is the preflight. -Fix runs the full configured rule set
 # over the whole changed set BEFORE it corrects anything; when that pass finds nothing there is
 # nothing to correct, the source is left untouched, and the preflight below would start a second
-# analyser over the same files to reach the same verdict. The verdict file records that case, and
-# only that case - a run that corrected anything still leaves the judging to the preflight.
+# analyser over the same files to reach the same verdict. The verdict file says which it was - a
+# run that corrected anything leaves the judging to the preflight and names what it rewrote (S5228).
 $detektFixVerdictPath = Join-Path $root ("temp/scratch/detekt-fix-verdict-{0}.json" -f $PID)
 if (Test-Path -LiteralPath $detektFixVerdictPath) { Remove-Item -LiteralPath $detektFixVerdictPath -Force -ErrorAction SilentlyContinue }
 
@@ -1082,17 +1083,7 @@ if ($runsDetektPreflight -and $changedFiles.Count -gt 0) {
     }
 }
 
-$detektFixJudgedClean = $false
-if (Test-Path -LiteralPath $detektFixVerdictPath) {
-    try {
-        $detektFixJudgedClean = ((Get-Content -LiteralPath $detektFixVerdictPath -Raw | ConvertFrom-Json).status -eq 'clean')
-    }
-    catch {
-        # An unreadable verdict is not a clean one - fall through and run the preflight.
-        $detektFixJudgedClean = $false
-    }
-    Remove-Item -LiteralPath $detektFixVerdictPath -Force -ErrorAction SilentlyContinue
-}
+$detektFixJudgedClean = Read-DetektFixVerdict $detektFixVerdictPath
 
 if ($runsDetektPreflight -and $changedFiles.Count -gt 0 -and $detektFixJudgedClean) {
     Skip-Step "detekt-preflight" ("the detekt-format pass judged the whole changed set with the same analyser and " +
@@ -1835,7 +1826,7 @@ catch {
     # S4056: CHECK-VERDICT 0.11 rule 11 - a throw while building or running the gate batch is a
     # closure that could not run, and it still owes its caller a verdict line rather than a trace.
     Write-Host "  closure error: $($_.Exception.Message)" -ForegroundColor Red
-    Write-Host "  Nothing was written: no changelog row, no catalog sync." -ForegroundColor Red
+    Write-Host "  $(Get-UnwrittenRunNote)" -ForegroundColor Red
     Write-ProtocolPointer
     Write-Host "post-change: COULD NOT VERIFY (closure error before the verdict)" -ForegroundColor Red
     exit 2

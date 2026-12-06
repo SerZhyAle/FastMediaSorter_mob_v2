@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.screencapture.RemoteScreenshotResult
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.util.showBoundToHost
 import dagger.hilt.android.AndroidEntryPoint
@@ -26,9 +27,13 @@ class ScreenCaptureConsentActivity : AppCompatActivity() {
     @Inject
     lateinit var consentManager: ScreenCaptureConsentManager
 
+    @Inject
+    lateinit var remotePerformer: RemoteScreenshotPerformerImpl
+
     private var gestureDirection: String? = null
     private var gestureZone: String? = null
     private var action: String? = null
+    private var remoteCapture = false
     private var consentLaunched = false
 
     private val consentLauncher = registerForActivityResult(
@@ -36,7 +41,24 @@ class ScreenCaptureConsentActivity : AppCompatActivity() {
     ) { result ->
         val data = result.data
         if (result.resultCode == Activity.RESULT_OK && data != null) {
-            ScreenCaptureService.start(this, result.resultCode, data, gestureDirection, gestureZone, action)
+            // A remote request whose wait already ran out gets no capture: the verb has answered
+            // failed, and no capture outlives that answer (REMOTE-CONTROL rule 26).
+            if (!remoteCapture || remotePerformer.isAwaiting()) {
+                ScreenCaptureService.start(
+                    this,
+                    result.resultCode,
+                    data,
+                    gestureDirection,
+                    gestureZone,
+                    action,
+                    remoteCapture,
+                )
+            }
+        } else if (remoteCapture) {
+            // ADR-2: the system dialog is the person's own step, and its refusal is a failed
+            // capture (REMOTE-CONTROL rule 26), not a decline of the request.
+            remotePerformer.publish(RemoteScreenshotResult.Failed(REFUSED_MESSAGE))
+            Toast.makeText(this, R.string.msg_operation_cancelled, Toast.LENGTH_SHORT).show()
         } else {
             Toast.makeText(this, R.string.msg_operation_cancelled, Toast.LENGTH_SHORT).show()
         }
@@ -48,6 +70,7 @@ class ScreenCaptureConsentActivity : AppCompatActivity() {
         gestureDirection = intent?.getStringExtra(EXTRA_GESTURE_DIRECTION)
         gestureZone = intent?.getStringExtra(EXTRA_GESTURE_ZONE)
         action = intent?.getStringExtra(EXTRA_ACTION)
+        remoteCapture = intent?.getBooleanExtra(EXTRA_REMOTE_CAPTURE, false) ?: false
         consentLaunched = savedInstanceState?.getBoolean(STATE_CONSENT_LAUNCHED) ?: false
         if (consentLaunched) return
         lifecycleScope.launch {
@@ -77,9 +100,15 @@ class ScreenCaptureConsentActivity : AppCompatActivity() {
                     acceptDisclosureAndLaunchConsent()
                 }
             }
-            .setNegativeButton(R.string.cancel) { _, _ -> finish() }
-            .setOnCancelListener { finish() }
+            .setNegativeButton(R.string.cancel) { _, _ -> declineDisclosure() }
+            .setOnCancelListener { declineDisclosure() }
             .showBoundToHost(this@ScreenCaptureConsentActivity)
+    }
+
+    private fun declineDisclosure() {
+        // Answered at once rather than by the verb's wait running out (ADR-2: a failed capture).
+        if (remoteCapture) remotePerformer.publish(RemoteScreenshotResult.Failed(REFUSED_MESSAGE))
+        finish()
     }
 
     private suspend fun acceptDisclosureAndLaunchConsent() {
@@ -90,6 +119,9 @@ class ScreenCaptureConsentActivity : AppCompatActivity() {
     private fun launchSystemConsent() {
         val projectionManager = getSystemService(MediaProjectionManager::class.java)
         if (projectionManager == null) {
+            if (remoteCapture) {
+                remotePerformer.publish(RemoteScreenshotResult.Failed(NO_PROJECTION_MANAGER_MESSAGE))
+            }
             Toast.makeText(this, R.string.save_frame_error, Toast.LENGTH_SHORT).show()
             finish()
             return
@@ -102,6 +134,11 @@ class ScreenCaptureConsentActivity : AppCompatActivity() {
         const val EXTRA_GESTURE_DIRECTION = "gesture_direction"
         const val EXTRA_GESTURE_ZONE = "gesture_zone"
         const val EXTRA_ACTION = "screen_capture_action"
+        const val EXTRA_REMOTE_CAPTURE = "screen_capture_remote"
         private const val STATE_CONSENT_LAUNCHED = "screen_capture_consent_launched"
+
+        // Informational only: the remote verb answers with its own message (REMOTE-CONTROL rule 26).
+        private const val REFUSED_MESSAGE = "The person at the device did not allow the capture."
+        private const val NO_PROJECTION_MANAGER_MESSAGE = "This device cannot capture its screen."
     }
 }

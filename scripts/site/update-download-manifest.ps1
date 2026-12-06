@@ -109,6 +109,11 @@ try {
         $rmJson = ($releaseManifest | ConvertTo-Json -Depth 6) -replace "`r`n", "`n"
         [IO.File]::WriteAllText((Join-Path $dataDir 'release-manifest.json'), $rmJson + "`n", [Text.UTF8Encoding]::new($false))
     }
+    $renderDownloadsDoc = Join-Path $PSScriptRoot 'render-downloads-doc.ps1'
+    if ((Test-Path -LiteralPath $renderDownloadsDoc -PathType Leaf) -and (Test-Path -LiteralPath (Join-Path $Root 'docs/DOWNLOADS.md') -PathType Leaf)) {
+        & $renderDownloadsDoc -Root $Root
+        if ($LASTEXITCODE -ne 0) { throw "render-downloads-doc.ps1 failed with exit code $LASTEXITCODE" }
+    }
     Write-Host 'update-download-manifest: PASS'
     exit 0
 } catch { Write-Host "update-download-manifest: FAIL - $_"; exit 1 }

@@ -347,6 +347,9 @@ data class AppSettings(
     val linkAutoDownloadEnabled: Boolean = true,
     val linkAutoDownloadResourceId: Long? = null,
     val linkAutoDownloadOpenInPlayer: Boolean = false,
+    // S5241: the person's standing consent to fetch a link another app sends, with no confirmation.
+    // A recorded departure from SYSTEM-SHARING rule 4, so it stays off until the person turns it on.
+    val linkDownloadWithoutAsking: Boolean = false,
 
     // S0116 §5.1 pillar J: quality preference applied to streaming variant selection
     // and direct-file candidates with declared resolution.
@@ -511,6 +514,7 @@ data class AppSettings(
     val enableNotes: Boolean get() = programs.enableNotes
     val enableFeedback: Boolean get() = programs.enableFeedback
     val feedbackInboxResourceId: Long? get() = programs.feedbackInboxResourceId
+    val feedbackDirectChannel: Boolean get() = programs.feedbackDirectChannel
     val enableWearCompanion: Boolean get() = programs.enableWearCompanion
     val suppressWearMediaTakeover: Boolean get() = programs.suppressWearMediaTakeover
     val showProgramsPanelInMainWindow: Boolean get() = programs.showProgramsPanelInMainWindow

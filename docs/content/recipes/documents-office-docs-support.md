@@ -14,11 +14,11 @@ why: |
 
   For Office files the app picks the best way your [edition](term:edition) offers: it either shows the document itself or passes it to an office app you already have.
 ingredients:
-  - "Fast Media Sorter & Organizer in an edition with the reader: Standard, noLegal, Legacy, VR or FOSS. The Lite and Photos editions do not open documents."
+  - "Fast Media Sorter & Organizer in an edition with the reader: Standard, noLegal, Legacy or VR. The Lite and Photos editions do not open documents."
   - "An EPUB book without copy protection. Books locked by a shop's copy protection (DRM) open only in that shop's app."
   - "**Support EPUB e-books** and **Support Office documents** switched on in **Settings**, the **Media** tab, **Documents**."
   - "For Office files in Standard, Legacy and VR: an office app installed on the phone."
-  - "For translation: an edition with translation (all of the above except FOSS) and **Enable Translation** switched on in **Settings**."
+  - "For translation: an edition with translation (all of the above) and **Enable Translation** switched on in **Settings**."
 steps:
   - number: 1
     id: open-book
@@ -102,7 +102,6 @@ steps:
 
       - **Standard, Legacy and VR** - Word and text-document files (`.doc`, `.docx`, `.rtf`, `.odt`) are recognized as documents. Tap one and Fast Media Sorter & Organizer passes it to an office app on your phone, such as Word or Google Docs. If no such app is installed, you see "No app available to open this file" - install any office app from the Play Store and try again.
       - **noLegal** - available only in the sideload version (see [the noLegal edition](term:nolegal-edition)). It also recognizes Excel and PowerPoint files and their OpenDocument cousins (`.xlsx`, `.xls`, `.pptx`, `.ppt`, `.ods`, `.odp`), and it shows `.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods`, `.odp` and `.rtf` files right inside the app as a read-only preview. The preview shows the text, tables and slides in a simple form - it is for reading, not for exact print layout. Older `.doc`, `.xls` and `.ppt` files open the window **This document can't be shown here**: choose **Open in another app** or **Share**.
-      - **FOSS** - Office files are not recognized; open them from another file manager.
 
       While a document is open in the reader, **Text Settings** in the three-dots menu opens the options for text recognition and translation, the same as for PDFs and books.
     image_bookmark:

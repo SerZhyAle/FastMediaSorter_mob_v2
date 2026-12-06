@@ -56,7 +56,6 @@ class MainStoragePermissionsHelper(
         if (permissionCheckDoneThisSession) return
         permissionCheckDoneThisSession = true
 
-        Timber.d("S4912: storage rationale shown with no persisted asked flag read or written")
         showStoragePermissionRequestDialog()
     }
 

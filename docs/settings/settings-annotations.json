@@ -1445,14 +1445,19 @@
     "uk": "Налаштовує прозорість підкладки віджетів на робочому столі лаунчера (від 0% прозоро до 100% непрозоро; за замовчуванням 25%)."
   },
   "rowLinkAutodownloadEnabled": {
-    "en": "Offers to download the file behind a link shared into the app. Every download is confirmed first, with a choice of destination.",
-    "ru": "Предлагает скачать файл по ссылке, присланной через меню «Поделиться». Каждая загрузка сначала подтверждается, с выбором места сохранения.",
-    "uk": "Пропонує завантажити файл за посиланням, надісланим через меню «Поділитися». Кожне завантаження спершу підтверджується, з вибором місця збереження."
+    "en": "Downloads the file behind an http(s) link shared into the app. Each download is confirmed first, with a choice of destination, unless Download without asking is on. Turning this off also turns off Download without asking.",
+    "ru": "Скачивает файл по http(s)-ссылке, присланной через меню «Поделиться». Каждая загрузка сначала подтверждается, с выбором места сохранения, если не включено «Скачивать без подтверждения». Выключение этого переключателя также выключает «Скачивать без подтверждения».",
+    "uk": "Завантажує файл за http(s)-посиланням, надісланим через меню «Поділитися». Кожне завантаження спершу підтверджується, з вибором місця збереження, якщо не ввімкнено «Завантажувати без підтвердження». Вимкнення цього перемикача також вимикає «Завантажувати без підтвердження»."
   },
   "rowLinkAutodownloadOpenInPlayer": {
     "en": "Opens the downloaded file in the player immediately after the auto-download finishes.",
     "ru": "Открывает скачанный файл в плеере сразу после завершения автоматической загрузки.",
     "uk": "Відкриває завантажений файл у плеєрі одразу після завершення автоматичного завантаження."
+  },
+  "rowLinkAutodownloadWithoutAsking": {
+    "en": "Downloads a link shared from another app at once into the chosen destination, with no confirmation window. Enabling it also turns on Download incoming links. A link that arrives with other text is still confirmed. Off by default, because any app can then make the phone fetch its link.",
+    "ru": "Ссылка из другого приложения сразу скачивается в выбранное место, без окна подтверждения. Включение этого параметра также включает «Скачивать входящие ссылки». Если вместе со ссылкой пришёл другой текст, подтверждение остаётся. По умолчанию выключено: иначе любое приложение может заставить телефон скачать свою ссылку.",
+    "uk": "Посилання з іншого застосунку одразу завантажується в обране місце, без вікна підтвердження. Увімкнення цього параметра також вмикає «Завантажувати вхідні посилання». Якщо разом із посиланням надійшов інший текст, підтвердження лишається. За замовчуванням вимкнено: інакше будь-який застосунок може змусити телефон завантажити своє посилання."
   },
   "rowLoadFullSizeImages": {
     "en": "Loads images at their original resolution instead of downsampling them for display.",

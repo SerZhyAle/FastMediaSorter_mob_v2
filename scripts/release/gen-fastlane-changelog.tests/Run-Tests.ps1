@@ -19,6 +19,7 @@
       1 - at least one case failed.
       2 - the fixture could not be prepared.
 #>
+# Subject: scripts/release/gen_fastlane_changelog.ps1
 [CmdletBinding()]
 param()
 
@@ -45,7 +46,7 @@ function Assert-That {
 }
 
 $run = Get-Date -Format 'yyyyMMdd-HHmmss'
-$sandbox = Join-Path $repoRoot "temp/S3027/gen-changelog-tests/$run"
+$sandbox = Join-Path $repoRoot "temp/scratch/gen-changelog-tests/$run"
 $whatsNew = Join-Path $sandbox 'docs'
 $fastlane = Join-Path $sandbox 'fastlane'
 try {
@@ -123,12 +124,20 @@ try {
     Assert-That 'an anchored source exits 0' ($r5.Code -eq 0) "exit=$($r5.Code) $($r5.Text)"
     Assert-That 'the anchor is stripped' ((-not $anchored.Contains('<!--')) -and $anchored -match 'with its inventory anchor\.') $anchored
 
+    Write-Host 'The truncation marker stays inside the 500-character limit'
+    Write-Sources -Bullet "$(('x' * 496))`n- tail"
+    $r6 = Invoke-Generator -Extra @('-Overwrite')
+    $bounded = if (Test-Path -LiteralPath $enPath) { [System.IO.File]::ReadAllText($enPath).TrimEnd("`r", "`n") } else { '' }
+    Assert-That 'the boundary input exits 0' ($r6.Code -eq 0) "exit=$($r6.Code) $($r6.Text)"
+    Assert-That 'the truncation marker is present' $bounded.EndsWith('..') $bounded
+    Assert-That 'the generated text is at most 500 characters' ($bounded.Length -le 500) "length=$($bounded.Length)"
+
     Write-Host 'The real tree is untouched'
     $realChangelog = Join-Path $repoRoot 'fastlane/metadata/android/en-US/changelogs/999999999.txt'
     Assert-That 'no changelog was written under the real fastlane root' (-not (Test-Path -LiteralPath $realChangelog)) $realChangelog
 }
 finally {
-    Remove-Item -LiteralPath (Split-Path -Parent $sandbox) -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $sandbox -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 Write-Host ''

@@ -1195,4 +1195,25 @@
     <string name="phone_resource_pin_locked">Под PIN-кодом</string>
     <string name="system_info_state_expanded">Развёрнуто</string>
     <string name="system_info_state_collapsed">Свёрнуто</string>
+    <string name="wear_complication_face_slot_battery_dual_a11y">Батарея: часы %1$s, телефон %2$s</string>
+    <string name="wear_battery_slot_phone_unknown">--</string>
+    <string name="wear_battery_status_title">Батарея</string>
+    <string name="wear_battery_device_watch">Часы</string>
+    <string name="wear_battery_device_phone">Телефон</string>
+    <string name="wear_battery_state_charging">Зарядка</string>
+    <string name="wear_battery_state_discharging">Разрядка</string>
+    <string name="wear_battery_state_full">Заряжена</string>
+    <string name="wear_battery_remaining_fmt">Осталось: ~%1$s</string>
+    <string name="wear_battery_charge_time_fmt">До полной: ~%1$s</string>
+    <string name="wear_battery_rate_fmt">Расход: %1$s</string>
+    <string name="wear_battery_current_fmt">Ток: %1$d мА</string>
+    <string name="wear_battery_updated_fmt">Обновлено: %1$s</string>
+    <string name="wear_battery_unavailable">Расчёт недоступен</string>
+    <string name="wear_battery_phone_missing">Пока нет данных от телефона..</string>
+    <string name="wear_battery_phone_stale">Данные телефона устарели (&gt;1 ч)</string>
+    <string name="wear_battery_refresh">Обновить</string>
+    <string name="wear_battery_duration_hm">%1$d ч %2$d м</string>
+    <string name="wear_battery_duration_m">%1$d мин</string>
+    <string name="wear_battery_duration_lt1m">&lt; 1 мин</string>
+    <string name="wear_battery_just_now">только что</string>
 </resources>

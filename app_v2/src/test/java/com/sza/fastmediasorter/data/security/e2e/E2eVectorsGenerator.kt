@@ -17,6 +17,10 @@ object E2eVectorsGenerator {
     const val BROADCAST_ID = "b7c1d2e3-0000-4000-8000-00000000e2e1"
     const val RESOURCE_ID = "r7c1d2e3-0000-4000-8000-00000000e2e1"
     const val GRANT_ID = "g7c1d2e3-0000-4000-8000-00000000e2e1"
+
+    /** The `requestId` of the two command contexts (DEVICE-EXCHANGE 1.30 item HK owes them to this file). */
+    const val COMMAND_REQUEST_ID = "drive-cmd-req-0001"
+    private const val COMMAND_TTL_SECONDS = 900
     const val CLEAR_PATTERN_MODULUS = 251
     private const val SEGMENT = E2eSegmentStream.SEGMENT_SIZE
     private const val ONE_SEGMENT_SIZE = 1000
@@ -133,6 +137,31 @@ object E2eVectorsGenerator {
             E2eSealedBox.CLIPBOARD_CONTEXT,
             clipboardMeta("text", "text/plain", null, ONE_SEGMENT_SIZE),
             listOf("tablet", "watch"),
+        ),
+        // Appended after the older cases, each sealed from its own seed, so no earlier box changes a byte.
+        BoxCase(
+            "command",
+            E2eSealedBox.commandContext(COMMAND_REQUEST_ID),
+            JsonObject().apply {
+                addProperty("v", 1)
+                addProperty("verb", "status")
+                add("args", JsonObject())
+                addProperty("issuedAt", "2027-01-15T08:00:00Z")
+                addProperty("ttlSeconds", COMMAND_TTL_SECONDS)
+            },
+            listOf("tablet"),
+        ),
+        BoxCase(
+            "command-result",
+            E2eSealedBox.commandResultContext(COMMAND_REQUEST_ID),
+            JsonObject().apply {
+                addProperty("status", "done")
+                addProperty("exit", 0)
+                addProperty("message", "")
+                add("data", JsonObject())
+                addProperty("truncated", false)
+            },
+            listOf("tablet"),
         ),
     )
 

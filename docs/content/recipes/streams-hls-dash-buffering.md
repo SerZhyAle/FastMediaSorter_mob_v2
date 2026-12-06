@@ -97,6 +97,7 @@ tips:
   - "**The picture got blurry?** The connection was slow for a while. The player tries a better quality again by itself; you do not need to reopen the channel."
   - "**Want to see the actual speed?** Open the channel's menu and **About this channel** while it plays: the section **This connection** shows the incoming speed, the picture size and the codecs."
   - "Curious how live TV streams work? The two common formats are [HLS](https://en.wikipedia.org/wiki/HTTP_Live_Streaming) and [MPEG-DASH](https://en.wikipedia.org/wiki/Dynamic_Adaptive_Streaming_over_HTTP); both send the picture in short pieces and in several qualities."
+  - "**A separate stream player:** [StreamsPlayer for Android](https://play.google.com/store/apps/details?id=com.sza.streamsplayer) - an independent product of the same family that plays streams and live broadcasts without the launcher and the file manager."
 next_recipes:
   - title: Playing live streams and radio
     url: page:streams.live-stream-playback
@@ -115,6 +116,6 @@ next_recipes:
     description: Check channels in bulk and clean up the ones that no longer play.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.05 07:46</sub>
 
 A weak connection does not have to spoil a live [stream](term:stream): Fast Media Sorter & Organizer buffers, reconnects, catches up with live TV and adjusts the picture quality on its own, and tells you plainly when it is your connection and when it is the channel.

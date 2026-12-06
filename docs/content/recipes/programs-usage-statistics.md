@@ -15,7 +15,7 @@ why: |
 
   The numbers never leave the device by themselves. If you want to help the author understand how the app is used, you send the summary yourself, from your own email app, and you see every line of it before it goes.
 ingredients:
-  - "Fast Media Sorter & Organizer in any [edition](term:edition) - see [The seven editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in any [edition](term:edition) - see [The Six Editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "Some time spent in the app - a new install shows **No activity yet. Your stats will fill in as you sort, view and capture files.**"
   - "For **Send to author**: an email app on the phone. For **Export**: any app that can save or send a file."
 steps:

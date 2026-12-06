@@ -190,8 +190,8 @@ $sb = [System.Text.StringBuilder]::new()
 
 $pagePermalink = if ($Lang -eq 'ru') { "/documentation/general/glossary-ru.html" } elseif ($Lang -eq 'uk') { "/documentation/general/glossary-uk.html" } else { "/documentation/general/glossary.html" }
 $pageHtmlLang = if ($Lang -eq 'ru') { "ru" } elseif ($Lang -eq 'uk') { "uk" } else { "en" }
-$pageTitle = if ($Lang -eq 'ru') { "Словарь терминов - Документация Fast Media Sorter" } elseif ($Lang -eq 'uk') { "Словник термінів - Документація Fast Media Sorter" } else { "Glossary of Terms - Fast Media Sorter Documentation" }
-$pageDesc = if ($Lang -eq 'ru') { "Официальный словарь терминов, концепций интерфейса, элементов навигации и функций для Fast Media Sorter во всех $siteEditionCount редакциях Android." } elseif ($Lang -eq 'uk') { "Офіційний словник термінів, концепцій інтерфейсу, елементів навігації та функцій для Fast Media Sorter у всіх $siteEditionCount редакціях Android." } else { "Authoritative glossary of terms, UI concepts, navigation surfaces, and feature definitions for Fast Media Sorter across all $siteEditionCount Android editions." }
+$pageTitle = if ($Lang -eq 'ru') { "Словарь терминов - Документация Fast Media Sorter & Organizer" } elseif ($Lang -eq 'uk') { "Словник термінів - Документація Fast Media Sorter & Organizer" } else { "Glossary of Terms - Fast Media Sorter & Organizer Documentation" }
+$pageDesc = if ($Lang -eq 'ru') { "Официальный словарь терминов, концепций интерфейса, элементов навигации и функций для Fast Media Sorter & Organizer во всех $siteEditionCount редакциях Android." } elseif ($Lang -eq 'uk') { "Офіційний словник термінів, концепцій інтерфейсу, елементів навігації та функцій для Fast Media Sorter & Organizer у всіх $siteEditionCount редакціях Android." } else { "Authoritative glossary of terms, UI concepts, navigation surfaces, and feature definitions for Fast Media Sorter & Organizer across all $siteEditionCount Android editions." }
 $pageLocale = if ($Lang -eq 'ru') { "ru_RU" } elseif ($Lang -eq 'uk') { "uk_UA" } else { "en_US" }
 
 $sb.AppendLine(@"
@@ -214,17 +214,17 @@ layout: null
     <link rel="alternate" hreflang="x-default" href="$siteBase/documentation/general/glossary.html">
     <meta property="og:type" content="article">
     <meta property="og:url" content="$siteBase/documentation/general/glossary.html">
-    <meta property="og:title" content="Glossary of Terms - Fast Media Sorter Documentation">
-    <meta property="og:description" content="Authoritative glossary of terms, UI concepts, navigation surfaces, and feature definitions for Fast Media Sorter across all $siteEditionCount Android editions.">
+    <meta property="og:title" content="$pageTitle">
+    <meta property="og:description" content="$pageDesc">
     <meta property="og:image" content="$siteBase/assets/og/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Fast Media Sorter">
+    <meta property="og:image:alt" content="Fast Media Sorter &amp; Organizer">
     <meta property="og:locale" content="en_US">
     <meta property="og:site_name" content="Fast Media Sorter &amp; Organizer">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Glossary of Terms - Fast Media Sorter Documentation">
-    <meta name="twitter:description" content="Authoritative glossary of terms, UI concepts, navigation surfaces, and feature definitions for Fast Media Sorter across all $siteEditionCount Android editions.">
+    <meta name="twitter:title" content="$pageTitle">
+    <meta name="twitter:description" content="$pageDesc">
     <meta name="twitter:image" content="$siteBase/assets/og/og-image.png">
 
     <script type="application/ld+json">
@@ -266,8 +266,8 @@ layout: null
       "isPartOf": { "@type": "WebSite", "@id": "$siteBase/", "url": "$siteBase/", "name": "Fast Media Sorter & Organizer" },
       "mainEntity": {
         "@type": "DefinedTermSet",
-        "name": "Fast Media Sorter Terminology Glossary",
-        "description": "Canonical definitions of media management, sorting, navigation, and playback concepts in Fast Media Sorter.",
+        "name": "Fast Media Sorter & Organizer Terminology Glossary",
+        "description": "Canonical definitions of media management, sorting, navigation, and playback concepts in Fast Media Sorter & Organizer.",
         "inLanguage": "en",
         "url": "$siteBase/documentation/general/glossary.html"
       }
@@ -316,7 +316,7 @@ layout: null
     <header class="doc-header">
         <div class="doc-header-inner">
             <div class="doc-header-start">
-                <a class="doc-header-brand" href="${p}../index.html">Fast Media Sorter<span class="doc-header-brand-dot">.</span></a>
+                <a class="doc-header-brand" href="${p}../index.html">Fast Media Sorter &amp; Organizer<span class="doc-header-brand-dot">.</span></a>
                 <a href="${p}index.html" class="doc-badge doc-badge-sm doc-header-docs-link">Docs</a>
             </div>
 
@@ -411,7 +411,7 @@ layout: null
                 <h1>$(if ($Lang -eq 'ru') { 'Словарь терминов' } elseif ($Lang -eq 'uk') { 'Словник термінів' } else { 'Glossary of Terms' })</h1>
 
                 <p class="doc-lead">
-                    $(if ($Lang -eq 'ru') { "Официальный словарь терминов, концепций интерфейса, элементов навигации и функций Fast Media Sorter во всех $siteEditionCount редакциях Android. Скомпилирован автоматически из единой базы терминов (<code>docs/termbase.jsonl</code>)." } elseif ($Lang -eq 'uk') { "Офіційний словник термінів, концепцій інтерфейсу, елементів навігації та функцій для Fast Media Sorter у всіх $siteEditionCount редакціях Android. Скомпільовано автоматично з єдиної бази термінів (<code>docs/termbase.jsonl</code>)." } else { 'The authoritative dictionary of Fast Media Sorter concepts, navigation surfaces, media categories, and edition features. Compiled automatically from the single-source-of-truth termbase (<code>docs/termbase.jsonl</code>).' })
+                    $(if ($Lang -eq 'ru') { "Официальный словарь терминов, концепций интерфейса, элементов навигации и функций Fast Media Sorter &amp; Organizer во всех $siteEditionCount редакциях Android. Скомпилирован автоматически из единой базы терминов (<code>docs/termbase.jsonl</code>)." } elseif ($Lang -eq 'uk') { "Офіційний словник термінів, концепцій інтерфейсу, елементів навігації та функцій для Fast Media Sorter &amp; Organizer у всіх $siteEditionCount редакціях Android. Скомпільовано автоматично з єдиної бази термінів (<code>docs/termbase.jsonl</code>)." } else { 'The authoritative dictionary of Fast Media Sorter &amp; Organizer concepts, navigation surfaces, media categories, and edition features. Compiled automatically from the single-source-of-truth termbase (<code>docs/termbase.jsonl</code>).' })
                 </p>
 
                 <!-- Filter & Search Controls -->
@@ -457,6 +457,7 @@ $sb.AppendLine(@"
 
                 <!-- Terms Container -->
                 <div id="glossaryTermsContainer">
+                    <span id="term-foss-edition" hidden></span>
 "@) | Out-Null
 
 foreach ($entry in $letters.GetEnumerator()) {
@@ -664,7 +665,7 @@ $sb.AppendLine(@"
 
     <footer class="doc-footer">
         <div class="doc-footer-inner">
-            <div>$(if ($Lang -eq 'ru') { 'Fast Media Sorter &copy; 2026 SerZhyAle. Бесплатный органайзер с открытым исходным кодом.' } elseif ($Lang -eq 'uk') { 'Fast Media Sorter &copy; 2026 SerZhyAle. Безкоштовний органайзер із відкритим вихідним кодом.' } else { 'Fast Media Sorter &copy; 2026 SerZhyAle. Free and open-source Android organizer.' })</div>
+            <div>$(if ($Lang -eq 'ru') { 'Fast Media Sorter &amp; Organizer &copy; 2026 SerZhyAle. Бесплатный органайзер с открытым исходным кодом.' } elseif ($Lang -eq 'uk') { 'Fast Media Sorter &amp; Organizer &copy; 2026 SerZhyAle. Безкоштовний органайзер із відкритим вихідним кодом.' } else { 'Fast Media Sorter &amp; Organizer &copy; 2026 SerZhyAle. Free and open-source Android organizer.' })</div>
             <div class="doc-footer-links">
                 <a href="${p}../docs/$(if ($Lang -eq 'ru') { 'PRIVACY_POLICY-ru.html' } elseif ($Lang -eq 'uk') { 'PRIVACY_POLICY-uk.html' } else { 'PRIVACY_POLICY.html' })">$(if ($Lang -eq 'ru') { 'Политика конфиденциальности' } elseif ($Lang -eq 'uk') { 'Політика конфіденційності' } else { 'Privacy Policy' })</a>
                 <a href="${p}../docs/$(if ($Lang -eq 'ru') { 'TERMS_OF_SERVICE-ru.html' } elseif ($Lang -eq 'uk') { 'TERMS_OF_SERVICE-uk.html' } else { 'TERMS_OF_SERVICE.html' })">$(if ($Lang -eq 'ru') { 'Условия использования' } elseif ($Lang -eq 'uk') { 'Умови використання' } else { 'Terms of Service' })</a>

@@ -88,7 +88,6 @@ class ExportCompanionConfigUseCase @Inject constructor(
         // blank-fingerprint config whole - refuse at the share action instead of shipping a broken file.
         // FMSCFG 2.7: a pin restored from a backup or typed by hand may use another spelling, so the file
         // gets the canonical one, and a pin that has none counts as no pin.
-        Timber.d("S4905: companion export fingerprint canonicalisation")
         val fingerprint = SshFingerprintNormalizer.canonical(resource.hostKeyFingerprint)
             ?: throw CompanionConfigException(
                 CompanionConfigException.Reason.UNPINNED_HOST_KEY,

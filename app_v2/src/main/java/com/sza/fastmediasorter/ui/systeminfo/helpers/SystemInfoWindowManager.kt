@@ -28,6 +28,7 @@ import com.sza.fastmediasorter.core.systeminfo.renderSystemInfo
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.databinding.ActivitySystemInfoBinding
 import com.sza.fastmediasorter.domain.repository.SystemInfoGroupStateRepository
+import com.sza.fastmediasorter.ui.battery.BatteryRuntimeDialogFragment
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.systeminfo.adapter.SystemInfoAdapter
 import com.sza.fastmediasorter.ui.systeminfo.model.SystemInfoListItem
@@ -153,6 +154,8 @@ class SystemInfoWindowManager @Inject constructor(
             R.id.action_system_info_save -> report?.let { activity.lifecycleScope.launch { saveReport(it) } }
             R.id.action_system_info_share -> report?.let { share(activity, it.maskedText) }
             R.id.action_system_info_expand_collapse -> toggleExpandCollapseAll(binding)
+            R.id.action_system_info_battery_runtime ->
+                BatteryRuntimeDialogFragment.show(activity.supportFragmentManager)
             // S4328: the "?" of the screen's own toolbar menu; the map decides through the host's id.
             R.id.action_help -> HelpOpenManager.open(activity, activity::class.java.simpleName, null)
             else -> return false

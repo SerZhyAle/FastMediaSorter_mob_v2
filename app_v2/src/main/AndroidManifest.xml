@@ -78,6 +78,10 @@
          (SecurityException: "Neither user … nor current process has WAKE_LOCK"). -->
     <uses-permission android:name="android.permission.WAKE_LOCK" tools:remove="android:maxSdkVersion" />
 
+    <!-- Remote-control OS verbs (REMOTE-CONTROL rule 19): brightness and DND ride the user's opt-in grants -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+
     <!-- Haptic feedback on Wear sync success (BeamAnimationDialog) -->
     <uses-permission android:name="android.permission.VIBRATE" />
 

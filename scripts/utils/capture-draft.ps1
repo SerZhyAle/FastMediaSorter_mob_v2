@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
     S3151: capture a Draft ticket from a slug and the owner's verbatim text in one call.
@@ -215,11 +215,22 @@ if ($AppendToOpen) {
     }
 }
 
-$insertOut = & $pwshExe -NoProfile -File (Join-Path $RepoRoot 'scripts/spec_catalog/insert.ps1') `
-    -Name $Slug -Slug $Slug -Status Draft -Tier $Tier -Priority $Priority 2>&1 | Out-String
-$id = [regex]::Match($insertOut, 'S\d{4}(?=\s*$)').Value
-if ($LASTEXITCODE -ne 0 -or -not $id) {
-    Write-Host "capture-draft: the catalog refused the insert (exit $LASTEXITCODE): $($insertOut.Trim())"
+$insertOutput = & $pwshExe -NoProfile -File (Join-Path $RepoRoot 'scripts/spec_catalog/insert.ps1') `
+    -Name $Slug -Slug $Slug -Status Draft -Tier $Tier -Priority $Priority 2>&1
+$insertExitCode = $LASTEXITCODE
+$insertOut = $insertOutput | Out-String
+if ($insertExitCode -ne 0) {
+    Write-Host "capture-draft: the catalog refused the insert (exit $insertExitCode): $($insertOut.Trim())"
+    exit 1
+}
+$profilePath = Join-Path $RepoRoot '.sza-profile.json'
+$idPattern = if (Test-Path -LiteralPath $profilePath) {
+    [string]((Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json).grammar.ticketIdPattern)
+} else { '' }
+if (-not $idPattern) { $idPattern = '^S\d{4}$' }
+$id = @($insertOutput | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match $idPattern }) | Select-Object -Last 1
+if (-not $id) {
+    Write-Host "capture-draft: insert.ps1 exited 0 but printed no ticket id:`n$($insertOut.Trim())"
     exit 1
 }
 

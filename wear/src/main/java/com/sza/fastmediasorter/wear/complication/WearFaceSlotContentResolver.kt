@@ -40,6 +40,12 @@ sealed interface WearFaceSlotPlan {
 
     /** S4944: a glyph-only button whose tap raises the watch app's dark screen-off overlay. */
     data class ScreenOff(@DrawableRes val icon: Int = R.drawable.ic_night_mode) : WearFaceSlotPlan
+
+    /** S5265: dual-percentage watch/phone battery slot whose tap opens the battery status screen. */
+    data class Battery(@DrawableRes val icon: Int = R.drawable.ic_complication_battery) : WearFaceSlotPlan
+
+    /** S5266: day/month date text with no glyph; the tap opens the watch's calendar when one answers. */
+    data object Date : WearFaceSlotPlan
 }
 
 /**
@@ -66,10 +72,8 @@ object WearFaceSlotContentResolver {
     // NEXT_ALARM keeps its value when no alarm screen answers - only the tap goes, while the two
     // screen-only items have nothing left to draw without one (strategic section 7).
     private fun systemPlanFor(item: WearFaceSystemItem): WearFaceSlotPlan = when (item) {
-        WearFaceSystemItem.BATTERY ->
-            WearFaceSlotPlan.System(R.drawable.ic_complication_battery, item, tapAction = null, needsHandler = false)
-        WearFaceSystemItem.DATE ->
-            WearFaceSlotPlan.System(R.drawable.ic_complication_date, item, tapAction = null, needsHandler = false)
+        WearFaceSystemItem.BATTERY -> WearFaceSlotPlan.Battery(R.drawable.ic_complication_battery)
+        WearFaceSystemItem.DATE -> WearFaceSlotPlan.Date
         WearFaceSystemItem.NEXT_ALARM -> WearFaceSlotPlan.System(
             R.drawable.ic_complication_alarm,
             item,

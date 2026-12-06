@@ -73,6 +73,7 @@ class WelcomeViewModel @Inject constructor(
     override fun getInitialState(): WelcomeState = WelcomeState()
 
     init {
+        Timber.d("S5252: welcome window config %s", context.resources.configuration)
         detectDeviceProfile()
         maybeSeedDefaultGestureBindings()
     }

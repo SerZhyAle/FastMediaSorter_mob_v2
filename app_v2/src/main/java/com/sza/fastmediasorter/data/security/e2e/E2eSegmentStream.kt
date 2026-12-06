@@ -21,8 +21,12 @@ object E2eSegmentStream {
     private const val LAST_FLAG: Byte = 0x01
     private const val NOT_LAST_FLAG: Byte = 0x00
     private val VALUE_KEY_INFO = E2eBytes.ascii("fmsx-e2e-v1 clipboard")
+    private val TICKET_VALUE_KEY_INFO = E2eBytes.ascii("fmsx-e2e-v1 ticket")
 
     fun valueKey(contentKey: ByteArray): ByteArray = E2eKdf.derive(contentKey, VALUE_KEY_INFO, VALUE_KEY_LENGTH)
+
+    fun ticketValueKey(contentKey: ByteArray): ByteArray =
+        E2eKdf.derive(contentKey, TICKET_VALUE_KEY_INFO, VALUE_KEY_LENGTH)
 
     fun segmentCount(clearSize: Long): Long {
         require(clearSize > 0) { "a sealed clipboard value is never empty" }

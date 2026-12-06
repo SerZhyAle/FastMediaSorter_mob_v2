@@ -21,6 +21,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.notification.RemoteCommandConsentPrompt
 import com.sza.fastmediasorter.core.notification.externalControlLabel
 import com.sza.fastmediasorter.databinding.ActivityExternalControlBinding
+import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteConfirm
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteConsentMode
@@ -45,6 +46,7 @@ internal class ExternalControlScreenManager(
 ) : RemoteControllerChoiceListener {
     private val sections = binding.externalControlSections
     private val deviceRows = LinkedHashMap<String, RemoteControllerRowView>()
+    private var lastDevices = emptyList<SftpRendezvousDevice>()
     private var fullLog = false
     private var entries = emptyList<RemoteCommandLogEntry>()
     private var lastHelpSection = SURFACE
@@ -80,6 +82,13 @@ internal class ExternalControlScreenManager(
         section(sections.headerExternalControlControllers, sections.externalControlControllersBody, expanded = true)
         section(sections.headerExternalControlCommands, sections.externalControlCommandRows, expanded = false)
         section(sections.headerExternalControlLog, sections.externalControlLogBody, expanded = true)
+        section(sections.headerExternalControlTargets, sections.externalControlTargetsBody, expanded = true)
+        section(
+            sections.headerExternalControlTargetCommands,
+            sections.externalControlTargetCommandsBody,
+            expanded = true,
+        )
+        section(sections.headerExternalControlSent, sections.externalControlSentRows, expanded = true)
     }
 
     private fun section(header: CollapsibleSectionHeader, body: View, expanded: Boolean) {
@@ -93,6 +102,7 @@ internal class ExternalControlScreenManager(
         sections.btnExternalControlDecline.setOnClickListener { answer(accepted = false) }
         sections.btnExternalControlAllow.setOnClickListener { answer(accepted = true) }
         sections.btnExternalControlFullLog.setOnClickListener { setFullLog(true) }
+        sections.btnExternalControlAllowAll.setOnClickListener { viewModel.grantAll() }
     }
 
     private fun bindHelpFocus() {
@@ -102,6 +112,9 @@ internal class ExternalControlScreenManager(
             sections.externalControlControllers to "$SURFACE.t3",
             sections.externalControlCommands to "$SURFACE.t4",
             sections.externalControlLog to "$SURFACE.t5",
+            sections.externalControlTargets to "$SURFACE.c1",
+            sections.externalControlTargetCommands to "$SURFACE.c2",
+            sections.externalControlSent to "$SURFACE.c3",
         )
         val listener = ViewTreeObserver.OnGlobalFocusChangeListener { _, focused ->
             groups.entries.firstOrNull { (group, _) -> containsFocus(group, focused) }
@@ -179,7 +192,17 @@ internal class ExternalControlScreenManager(
 
     private fun renderControllers(state: ExternalControlState) {
         val directory = state.directory
-        val devices = directory.devices.takeIf { state.listening }.orEmpty()
+        // A restarting or broken subscribe stream reports no devices for a moment; dropping every row then
+        // collapses the scroll content and throws the reader back to the top of the form.
+        val transient = !directory.checked || !directory.reachable
+        val devices = when {
+            !state.listening -> emptyList()
+            transient && directory.devices.isEmpty() -> lastDevices
+            else -> directory.devices
+        }
+        lastDevices = devices
+        val grants = state.grants.associateBy { it.deviceId }
+        sections.btnExternalControlAllowAll.isVisible = devices.any { it.deviceId !in grants }
         val label = when {
             !state.listening -> R.string.external_control_t3_off
             devices.isNotEmpty() -> null
@@ -195,7 +218,6 @@ internal class ExternalControlScreenManager(
         deviceRows.entries.removeAll { (id, row) ->
             (id !in ids).also { removed -> if (removed) container.removeView(row.root) }
         }
-        val grants = state.grants.associateBy { it.deviceId }
         devices.forEach { device ->
             val id = device.deviceId
             val row = deviceRows.getOrPut(id) {

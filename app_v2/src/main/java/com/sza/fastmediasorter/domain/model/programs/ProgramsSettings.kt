@@ -65,6 +65,8 @@ data class ProgramsSettings(
     // S4573: the resource the feedback form writes its packet into, a folder published by the computer
     // through the exchange server; null keeps feedback on the Send to.. menu alone.
     val feedbackInboxResourceId: Long? = null,
+    // S4806: true when the feedback form targets the direct sealed exchange channel instead of a folder.
+    val feedbackDirectChannel: Boolean = false,
     // S1735: the Wear companion becomes a program like its neighbours. Off by default so an update never
     // adds an entry to the programs panel on its own; it is shown at all only where the build carries the
     // watch bridge, which is a separate condition read from MediaCapabilities.

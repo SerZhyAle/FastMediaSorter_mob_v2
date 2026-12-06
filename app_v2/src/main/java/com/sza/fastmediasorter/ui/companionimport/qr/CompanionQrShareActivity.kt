@@ -9,12 +9,14 @@ import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.google.zxing.WriterException
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.databinding.ActivityCompanionQrShareBinding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import kotlin.math.min
 
@@ -72,12 +74,14 @@ class CompanionQrShareActivity : AppCompatActivity() {
         val size = (min(metrics.widthPixels, metrics.heightPixels) * QR_SIZE_FRACTION)
             .toInt()
             .coerceIn(QR_SIZE_MIN_PX, QR_SIZE_MAX_PX)
-        try {
-            binding.imgQr.setImageBitmap(QrCodeEncoder.encode(payload, size))
-        } catch (e: WriterException) {
-            failEncode(e)
-        } catch (e: IllegalArgumentException) {
-            failEncode(e)
+        lifecycleScope.launch {
+            try {
+                binding.imgQr.setImageBitmap(QrCodeEncoder.encodeOffMain(payload, size))
+            } catch (e: WriterException) {
+                failEncode(e)
+            } catch (e: IllegalArgumentException) {
+                failEncode(e)
+            }
         }
     }
 

@@ -1,0 +1,73 @@
+package com.sza.fastmediasorter.domain.remotecontrol.controller
+
+import com.google.gson.JsonObject
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteRiskClass
+
+/** One option of a target's remote verb (APP-COMMANDS rule 18 `args[]`); [kind] is the manifest token. */
+data class RemoteTargetArg(
+    val name: String,
+    val kind: String,
+    val required: Boolean,
+    val default: String?,
+    val values: List<String>,
+    val description: String,
+) {
+    companion object {
+        const val KIND_BOOL = "bool"
+        const val KIND_ENUM = "enum"
+        const val KIND_INT = "int"
+    }
+}
+
+/** One remote verb as the target's own `commands` answer lists it; [risk] is the manifest token as written. */
+data class RemoteTargetVerb(
+    val name: String,
+    val summary: String,
+    val risk: String,
+    val args: List<RemoteTargetArg>,
+    val timeoutMs: Long,
+) {
+    val riskClass: RemoteRiskClass? get() = RemoteRiskClass.fromWire(risk)
+
+    /**
+     * REMOTE-CONTROL rule 14: a verb that changes data, sends it off the target or runs terminal text on it is
+     * confirmed on the controller first (0.12 extends rule 14 to `runs-code`). A class this build does not know is
+     * confirmed too; `device-power` is not, because the target guards it with its own cancellable countdown
+     * (rules 21 and 22).
+     */
+    val needsConfirm: Boolean
+        get() = when (riskClass) {
+            RemoteRiskClass.SAFE, RemoteRiskClass.READS_USER_DATA, RemoteRiskClass.DEVICE_POWER -> false
+            RemoteRiskClass.WRITES_USER_DATA, RemoteRiskClass.LEAVES_MACHINE, RemoteRiskClass.RUNS_CODE, null -> true
+        }
+}
+
+/**
+ * The carrier that reaches a target (WINDOW.md C1, REMOTE-CONTROL rule 25): the exchange server when both hold
+ * one, else Google Drive when both hold the Drive channel. A Drive answer waits on polling, never instant (rule 24).
+ */
+enum class RemoteTransport { SERVER, VIA_GD }
+
+/** How one sent command ended, as the controller saw it (REMOTE-CONTROL rule 13). */
+sealed interface RemoteSendOutcome {
+
+    /** The target's own answer, opened from its box (rule 5). */
+    data class Answered(
+        val status: String,
+        val exit: Int,
+        val reason: String?,
+        val data: JsonObject?,
+        val truncated: Boolean,
+    ) : RemoteSendOutcome
+
+    /** The server could not deliver the request and said why in clear (DEVICE-EXCHANGE item GC). */
+    data class ServerRefused(val reason: String) : RemoteSendOutcome
+
+    data object TimedOut : RemoteSendOutcome
+
+    /** Nothing left this phone: no live stream, no trusted key of the target, or a request above the bound. */
+    data object NotSent : RemoteSendOutcome
+
+    /** An answer came whose box did not open for this request (item DR). */
+    data object SealedFailed : RemoteSendOutcome
+}

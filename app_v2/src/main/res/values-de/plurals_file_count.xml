@@ -6,4 +6,6 @@
     <plurals name="moving_n_files_from_folder_plural"><item quantity="one">%1$d Datei wird von %2$s verschoben..</item><item quantity="other">%1$d Dateien werden von %2$s verschoben..</item></plurals>
     <plurals name="renaming_n_files_from_folder_plural"><item quantity="one">%1$d Datei wird von %2$s umbenannt..</item><item quantity="other">%1$d Dateien werden von %2$s umbenannt..</item></plurals>
     <plurals name="delete_n_files_confirm_plural"><item quantity="one">%1$d Datei löschen? Diese Aktion kann nicht rückgängig gemacht werden.</item><item quantity="other">%1$d Dateien löschen? Diese Aktion kann nicht rückgängig gemacht werden.</item></plurals>
+    <plurals name="copied_n_files_plural"><item quantity="one">%1$d Datei kopiert.</item><item quantity="other">%1$d Dateien kopiert.</item></plurals>
+    <plurals name="deleted_n_files_plural"><item quantity="one">%1$d Datei gelöscht.</item><item quantity="other">%1$d Dateien gelöscht.</item></plurals>
 </resources>

@@ -110,6 +110,7 @@ import com.sza.fastmediasorter.wear.ui.apps.systeminfo.SystemInfoScreen
 import com.sza.fastmediasorter.wear.ui.apps.tourist.TouristScreen
 import com.sza.fastmediasorter.wear.ui.apps.tourist.counter.TouristCounterScreen
 import com.sza.fastmediasorter.wear.ui.apps.waterflashlight.WaterFlashlightScreen
+import com.sza.fastmediasorter.wear.ui.battery.WearBatteryStatusScreen
 import com.sza.fastmediasorter.wear.ui.brand.BrandFrameScreen
 import com.sza.fastmediasorter.wear.ui.broadcast.WearBroadcastQrScreen
 import com.sza.fastmediasorter.wear.ui.broadcast.WearBroadcastScreen
@@ -1395,7 +1396,9 @@ private fun NavGraphBuilder.miniAppRoutes(
     // S3178: that report is device and usage data, which the store artifact does not collect.
     if (capabilities.offersDeviceDiagnostics) {
         composable(WearRoutes.SYSTEM_INFO) {
-            SystemInfoScreen()
+            SystemInfoScreen(
+                onOpenBatteryStatus = { navController.navigate(WearRoutes.BATTERY_STATUS) }
+            )
         }
 
         // S3007: Tourist telemetry and navigation dashboard
@@ -1417,6 +1420,13 @@ private fun NavGraphBuilder.miniAppRoutes(
     healthAndHardwareAppRoutes(navController, capabilities)
 }
 
+/** S5265: store-safe watch and paired phone battery runtime route. */
+private fun NavGraphBuilder.batteryStatusRoute() {
+    composable(WearRoutes.BATTERY_STATUS) {
+        WearBatteryStatusScreen()
+    }
+}
+
 /**
  * Health sensors, broadcast and auxiliary hardware program routes.
  */
@@ -1424,6 +1434,7 @@ private fun NavGraphBuilder.healthAndHardwareAppRoutes(
     navController: NavHostController,
     capabilities: WearRestrictedCapabilities,
 ) {
+    batteryStatusRoute()
     if (capabilities.offersHealthFeatures) {
         // S2458: a live session rather than a report, so the destination owns nothing - leaving the
         // composition is what unregisters the sensors, through the repository's own awaitClose.

@@ -41,6 +41,28 @@ object WearDataLayerPaths {
      */
     const val PHONE_BATTERY = "/fms/phone/phone_battery"
 
+    /**
+     * Data Item, watch -> phone. Carries this watch's battery runtime snapshot (S5265).
+     *
+     * Mirrors [PHONE_BATTERY] in the reverse direction under the `/fms/watch` prefix that
+     * `PhoneWearListenerService` already declares.
+     */
+    const val WATCH_BATTERY = "/fms/watch/watch_battery"
+
+    /**
+     * Message, watch -> phone. Asks the paired phone to push a fresh battery report now (S5265).
+     *
+     * Lives under `/fms/watch` so no phone manifest filter needs editing.
+     */
+    const val PHONE_BATTERY_REQUEST = "/fms/watch/phone_battery_request"
+
+    /**
+     * Message, phone -> watch. Asks the paired watch to push a fresh battery report now (S5265).
+     *
+     * Lives under `/fms/phone` so no watch manifest filter needs editing.
+     */
+    const val WATCH_BATTERY_REQUEST = "/fms/phone/watch_battery_request"
+
     /** Message, watch → phone. Carries network sources export payload. */
     const val SOURCES_EXPORT = "/fms/watch/sources_export"
 
@@ -446,6 +468,9 @@ object WearDataLayerPaths {
 
     /** eventType value for PHONE_BATTERY envelopes (S3764). */
     const val EVENT_PHONE_BATTERY = "PHONE_BATTERY"
+
+    /** eventType value for WATCH_BATTERY envelopes (S5265). */
+    const val EVENT_WATCH_BATTERY = "WATCH_BATTERY"
 
     /** eventType value for STREAM_PINS_DELTA envelopes (S2497). */
     const val EVENT_STREAM_PINS_DELTA = "STREAM_PINS_DELTA"

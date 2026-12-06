@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.04 01:32</sub>
+<sub class="doc-stamp">26.12.05 22:58</sub>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/identity/out/readme-head-128-dark.png"><img src="assets/identity/out/readme-head-128.png" width="64" height="64" alt=""></picture>
 
@@ -10,7 +10,7 @@
 
 **📖 Other Languages:** [🇷🇺 Русский](docs/README-ru.md) | [🇺🇦 Українська](docs/README-uk.md)
 
-**📦 Download:** [GitHub Releases](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/latest)
+**📦 Download:** [GitHub Releases](https://github.com/SerZhyAle/FastMediaSorter_mob_v2/releases/latest) · [Add to Obtainium](obtainium://add/https://github.com/SerZhyAle/FastMediaSorter_mob_v2)
 
 Installing the APK directly? Android warns about a package it has not seen before - [why the warning appears, and what to tap](docs/INSTALL_TRUST.md).
 
@@ -148,15 +148,14 @@ Features include:
 
 ## Editions 🎯
 
-Fast Media Sorter & Organizer ships **seven editions** - five for everyday phones and tablets (Standard, Lite, Photos, Legacy, FOSS) plus two headset and sideload builds, VR and noLegal. The exact capability grid is generated from the build in [FLAVOR_MATRIX.md](docs/FLAVOR_MATRIX.md):
+Fast Media Sorter & Organizer ships **six editions** - four for everyday phones and tablets (Standard, Lite, Photos, Legacy) plus two headset and sideload builds, VR and noLegal. The exact capability grid is generated from the build in [FLAVOR_MATRIX.md](docs/FLAVOR_MATRIX.md):
 
 | Edition | Description | Features |
-|--------|-------------|----------|
+|---------|-------------|----------|
 | **Standard** | Full-featured version | Broadest feature set for media, documents, OCR, and integrations |
 | **Lite** | Lightweight daily-use version | Local files only - video, audio and images; no network sources, cloud, documents or Streams |
 | **Photos** | Image-centric version | Images only, with network sources and cloud; no video and no audio |
 | **Legacy** | Compatibility-focused version | Same feature set as Standard, built for older Android devices (API 23-25) |
-| **FOSS** | F-Droid catalog build | No proprietary SDKs: local media, documents, EPUB and SMB/FTP/SFTP; no cloud, no Streams, no OCR, no translation, no Cast and no Wear OS companion |
 | **VR** | Store-clean headset build | Full media set for headsets; no Google Cast and no Wear OS companion |
 | **noLegal** | Sideload build | Everything in Standard plus the OpenXR immersive player and sideload-only extras |
 
@@ -166,7 +165,6 @@ Fast Media Sorter & Organizer ships **seven editions** - five for everyday phone
 - **Lite**: Prefer this if you want a lighter package and simpler setup
 - **Photos**: Prefer this for photo-first workflows
 - **Legacy**: Choose this for older Android devices (API 23-25)
-- **FOSS**: Choose this from the F-Droid catalog when you want a build free of proprietary SDKs
 - **VR**: Choose this for an XR headset - the store build without Cast and Wear support
 - **noLegal**: Sideload only - pick it when you need the OpenXR immersive player
 

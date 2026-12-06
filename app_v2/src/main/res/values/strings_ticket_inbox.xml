@@ -56,4 +56,15 @@
     <string name="ticket_inbox_voice_caption">Record</string>
     <string name="ticket_inbox_attach_caption">File</string>
     <string name="ticket_inbox_logs_caption">Log</string>
+    <string name="ticket_inbox_destination_exchange_direct">This computer (exchange account)</string>
+    <string name="ticket_inbox_state_direct_sent">On the server - waiting for the computer</string>
+    <string name="ticket_inbox_state_direct_received">Received by the computer</string>
+    <string name="ticket_inbox_state_direct_waiting">Waiting to send to the computer: %1$s</string>
+    <string name="ticket_inbox_direct_reason_no_receiver">None of your computers takes tickets through this account yet. Turn on receiving tickets in the program on the computer.</string>
+    <string name="ticket_inbox_direct_reason_limit_reached">The server cannot hold this ticket: it is larger than its limit or the queue is full. Remove large files or try again later.</string>
+    <string name="ticket_inbox_direct_reason_capacity">The server is busy right now. The ticket stays on your phone and will be sent again.</string>
+    <string name="ticket_inbox_direct_reason_not_supported">This exchange server does not support direct tickets yet. Update the server or pick another destination.</string>
+    <string name="ticket_inbox_direct_reason_guest">A guest account cannot send direct tickets. Sign in with your own account or pick another destination.</string>
+    <string name="ticket_inbox_direct_reason_unavailable">Could not reach the exchange server - check your connection and try again later.</string>
+    <string name="ticket_inbox_refusal_expired">the ticket expired before the computer opened it - tap Resend to send a new one</string>
 </resources>

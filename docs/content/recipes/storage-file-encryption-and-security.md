@@ -7,7 +7,7 @@ category: Sources, Destinations & File Operations
 category_slug: storage
 ticket: S2949
 availability: all
-availability_note: All editions (containers in the cloud - all except Lite and FOSS)
+availability_note: All editions (containers in the cloud - all except Lite)
 recipe_number: "11"
 canonical_url: documentation/storage/file-encryption-and-security.html
 why: |

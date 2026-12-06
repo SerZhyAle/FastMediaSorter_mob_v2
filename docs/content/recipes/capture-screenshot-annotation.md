@@ -14,7 +14,7 @@ why: |
 
   Screen capture is not a separate program you launch. It rides on the same [edge gesture](term:edge-gesture) system used for quick photos and app shortcuts, so once it is set up, it works from inside any app.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard or noLegal [edition](term:edition). Screen capture is not part of the Lite, Photos, Legacy, VR or FOSS editions."
+  - "Fast Media Sorter & Organizer in the Standard or noLegal [edition](term:edition). Screen capture is not part of the Lite, Photos, Legacy or VR editions."
   - "The **Display over other apps** permission, so the gesture strip can sit on top of whatever you are looking at."
   - "Android's own on-screen confirmation before a capture - on Standard, before every one; on noLegal, only until you turn on the accessibility shortcut described below."
 steps:

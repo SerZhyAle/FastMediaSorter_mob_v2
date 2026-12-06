@@ -583,16 +583,14 @@ class MainLayoutChromeManager(
         androidx.core.view.ViewCompat.requestApplyInsets(binding.tvMediaTypeLegend)
     }
 
-    /** Shows colored media-type letter meanings below the list when any visible row uses letter badges. */
-    fun updateMediaTypeLegend(resources: List<MediaResource>, isTableShowing: Boolean) {
+    /** Shows colored media-type letter meanings below the list when any of [resources] uses letter badges. */
+    fun updateMediaTypeLegend(resources: List<MediaResource>) {
         val usedTypes = LinkedHashSet<MediaType>()
-        if (!isTableShowing) {
-            resources.forEach { resource ->
-                if (resource.id != FAVORITES_ENTRY_ID &&
-                    ResourceAdapter.usesLetterBadges(resource.supportedMediaTypes, resource.allFiles)
-                ) {
-                    usedTypes.addAll(resource.supportedMediaTypes)
-                }
+        resources.forEach { resource ->
+            if (resource.id != FAVORITES_ENTRY_ID &&
+                ResourceAdapter.usesLetterBadges(resource.supportedMediaTypes, resource.allFiles)
+            ) {
+                usedTypes.addAll(resource.supportedMediaTypes)
             }
         }
         val wasVisible = binding.tvMediaTypeLegend.isVisible

@@ -30,6 +30,7 @@ object ProgramsSettingsStore {
     private val KEY_ENABLE_NOTES = booleanPreferencesKey("enable_notes")
     private val KEY_ENABLE_FEEDBACK = booleanPreferencesKey("enable_feedback")
     private val KEY_FEEDBACK_INBOX_RESOURCE_ID = longPreferencesKey("feedback_inbox_resource_id")
+    private val KEY_FEEDBACK_DIRECT_CHANNEL = booleanPreferencesKey("feedback_direct_channel")
 
     // S2050: this field stays in AppSettings/DataStore rather than the watch-mirror store because it
     // is read as a reactive phone-behaviour toggle by code outside the companion sheet (e.g. the
@@ -70,6 +71,7 @@ object ProgramsSettingsStore {
         enableNotes = preferences[KEY_ENABLE_NOTES] ?: false,
         enableFeedback = preferences[KEY_ENABLE_FEEDBACK] ?: false,
         feedbackInboxResourceId = preferences[KEY_FEEDBACK_INBOX_RESOURCE_ID],
+        feedbackDirectChannel = preferences[KEY_FEEDBACK_DIRECT_CHANNEL] ?: false,
         enableWearCompanion = preferences[KEY_ENABLE_WEAR_COMPANION] ?: false,
         suppressWearMediaTakeover = preferences[KEY_SUPPRESS_WEAR_MEDIA_TAKEOVER] ?: false,
         // S1433: recording a satellite track is a separate choice from opening the Monitor.
@@ -118,6 +120,7 @@ object ProgramsSettingsStore {
         } else {
             preferences[KEY_FEEDBACK_INBOX_RESOURCE_ID] = inbox
         }
+        preferences[KEY_FEEDBACK_DIRECT_CHANNEL] = settings.feedbackDirectChannel
         preferences[KEY_ENABLE_WEAR_COMPANION] = settings.enableWearCompanion
         preferences[KEY_SUPPRESS_WEAR_MEDIA_TAKEOVER] = settings.suppressWearMediaTakeover
         preferences[KEY_RECORD_GNSS_TRACK] = settings.recordGnssTrack

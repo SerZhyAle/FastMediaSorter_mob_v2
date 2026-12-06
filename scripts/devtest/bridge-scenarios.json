@@ -142,6 +142,20 @@
       "notes": "S3764. Added by the ticket rather than transcribed from S2861 section 5.1; verdict read from the face, and it needs the release-id watch build, since the face slot binds only to com.sza.fastmediasorter."
     },
     {
+      "id": "B9",
+      "slug": "watch-phone-battery-runtime-exchange",
+      "group": "B",
+      "channels": [
+        "/fms/watch/watch_battery",
+        "/fms/watch/phone_battery_request",
+        "/fms/phone/watch_battery_request"
+      ],
+      "logMarker": "S5265:",
+      "requiresPair": true,
+      "expectation": "Assigning Battery to a watch-face slot renders watch and paired phone percents stacked; tapping the slot opens the watch battery runtime screen and requests a fresh phone report, while opening Battery runtime on the phone requests a fresh watch battery report and displays both devices' drain and remaining time.",
+      "notes": "S5265. Dual-percentage slot rendering requires the release-id watch build bound by watchface.xml."
+    },
+    {
       "id": "C1",
       "slug": "resource-selection-syncs",
       "group": "C",

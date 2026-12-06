@@ -14,7 +14,7 @@ why: |
 
   Жоден з них нікуди не надсилається сам собою. Ви створюєте файл, за бажанням переглядаєте його і самі вирішуєте, куди він піде.
 ingredients:
-  - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition) - див. [Сім редакцій Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition) - див. [Шість редакцій Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "Застосунок, що вміє надсилати файли - пошта, месенджер чи хмарне сховище - якщо ви хочете надіслати звіт."
   - "Для звіту з годинника: спарований [годинник](term:watch) із FastMedia Wear - див. [Встановлення на Wear OS і сполучення з телефоном](page:wear.installation-and-pairing)."
 steps:

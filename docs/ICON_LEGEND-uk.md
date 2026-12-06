@@ -179,7 +179,7 @@ permalink: /docs/ICON_LEGEND-uk.html
 | <img src="icons/svg/ic_language.svg" alt="ic_language" width="24" height="24"> | Language/Язык/Мова |
 | <img src="icons/svg/ic_blur_on.svg" alt="ic_blur_on" width="24" height="24"> | Ореол навколо смуг |
 | <img src="icons/svg/ic_blur_on.svg" alt="ic_blur_on" width="24" height="24"> | Вирощувати ореол на новому фото |
-| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Під час отримання посилання - запропонувати завантажити |
+| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Завантажувати вхідні посилання |
 | <img src="icons/svg/ic_play.svg" alt="ic_play" width="24" height="24"> | Відкривати завантажене у плеєрі |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Ресурс для завантаження |
 | <img src="icons/svg/ic_hd.svg" alt="ic_hd" width="24" height="24"> | Завантажувати зображення повністю |

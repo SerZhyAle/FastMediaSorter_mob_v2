@@ -1101,6 +1101,9 @@
     <dimen name="filler_content_padding_horizontal_land">48dp</dimen>
     <!-- External control: the sections column stops growing on wide windows so its rows stay readable. -->
     <dimen name="external_control_content_max_width">720dp</dimen>
+    <!-- S5254: the My devices (exchange connect) column stops growing on wide windows (the VR shell
+         projects the 2D screen far wider than a phone) so the server data and buttons stay one centered column. -->
+    <dimen name="exchange_devices_content_max_width">720dp</dimen>
     <!-- Notes list: room kept clear of the New note FAB - below the last row in portrait, beside the rows in
          landscape, where the extended FAB sits over the list's end instead of under it. -->
     <dimen name="notes_list_fab_clearance_bottom">96dp</dimen>

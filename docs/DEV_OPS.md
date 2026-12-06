@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.03 04:57</sub>
+<sub class="doc-stamp">26.12.04 01:56</sub>
 
 # FastMediaSorter v2: OPS & Guidelines
 
@@ -1277,13 +1277,16 @@ runs, and reproduced in isolation on one file (`PASS`, 0 findings, then `FAIL`, 
   set costs exactly one analyser pass and every file stays byte-identical. This is the common case,
   and it is also the case that produced the defect.
 - **Correct only the files that carry a finding**, after snapshotting each one byte for byte.
-- **Re-judge those files and restore any whose finding count grew**, naming the file and the rules
-  that made it worse. `-Fix` still always exits 0: the verdict belongs to the preflight behind it.
+- **Re-judge those files and restore any that came back with a finding it did not have before**,
+  naming the file and the introduced rules. A count comparison is not enough (S5228, 2026-12-04: two
+  `ArgumentListWrapping` traded for a `LargeClass` and a `MaxLineLength` passed as "none made
+  worse"), so findings are matched on rule plus line text; the matching rule is in the script header.
+  `-Fix` still always exits 0: the verdict belongs to the preflight behind it.
 
 The overlay `config/detekt/format-autocorrect.yml` was deliberately *not* narrowed to a denylist of
 wrapping rules - a hand-kept list would need extending on every ktlint bump, while judging the
-result catches a rule that does not exist yet. Contract tests for all three passes:
-`scripts/quality/detekt-scoped.tests/Run-Tests.ps1` (cases F, G, H).
+result catches a rule that does not exist yet. Contract tests for the mode:
+`scripts/quality/detekt-scoped.tests/Run-Tests.ps1`.
 
 ### Resource-link gate - S1915
 

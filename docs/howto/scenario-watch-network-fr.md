@@ -3,7 +3,7 @@ layout: doc
 title: "Connecter la montre connectée aux partages NAS et PC - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-watch-network-fr.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.05 19:18</sub>
 
 <div lang="fr" dir="ltr" markdown="1">
 
@@ -11,7 +11,7 @@ permalink: /docs/howto/scenario-watch-network-fr.html
 
 > **Niveau :** Intermédiaire &bull; **Durée :** ~10 minutes &bull; **Appareil :** Montre connectée Wear OS
 
-> **Version complète uniquement** - ce guide n'est pas implémenté dans la version distribuée via Google Play. Il s'applique à la version complète, un téléchargement direct de l'APK depuis [Téléchargements](../DOWNLOADS.md).
+> **Google Play et version complète.** La navigation et la lecture depuis des partages réseau sur la montre fonctionnent aussi dans la version Google Play lorsque vous ajoutez la connexion sur le téléphone et la synchronisez avec la montre (Étape 1). La saisie directe du nom d'utilisateur et du mot de passe sur la montre (Étape 2) est réservée à la version complète en téléchargement APK direct depuis [Téléchargements](../DOWNLOADS.md).
 
 Fast Media Sorter & Organizer sur Wear OS se connecte directement au stockage de votre réseau domestique (NAS, dossiers partagés PC, serveurs FTP ou SFTP) via le Wi-Fi. Vous pouvez parcourir des fichiers distants, diffuser de la musique vers des écouteurs Bluetooth, et synchroniser vos dossiers favoris sans avoir besoin de votre téléphone.
 
@@ -41,6 +41,8 @@ Fast Media Sorter & Organizer sur Wear OS se connecte directement au stockage de
 ---
 
 ## Étape 2 - Ajouter une source réseau
+
+> **Version complète (sideload) uniquement.** La saisie d'identifiants directement sur la montre est réservée à la version complète ; avec Google Play, ajoutez le partage sur le téléphone et utilisez **Synchroniser depuis le téléphone** (Étape 1).
 
 1. Sur l'écran Ressources, appuyez sur **Ajouter une ressource**.
 2. Sélectionnez votre protocole réseau :

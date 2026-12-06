@@ -6,7 +6,7 @@ permalink: /docs/FAQ.html
 lang: en
 ---
 
-<sub class="doc-stamp">26.12.01 18:19</sub>
+<sub class="doc-stamp">26.12.05 07:46</sub>
 
 <div lang="en" markdown="1">
 
@@ -270,6 +270,9 @@ Only if you turn it on, and only the way you allow. **External control** is off 
 
 A request that needs your answer appears as a notification and on the External control screen; answer in either place. If you do not answer within 60 seconds, the command does not run. No command from another device can switch listening on or off or change what is allowed - that can only be done on this phone. Open the screen with **Settings → General → Access from anywhere → Open External control**. Step by step: [How to Use External Control from Your Other Devices](HOW_TO.html#how-to-use-external-control-from-your-other-devices).
 
+### Can I control my other devices from this phone?
+Yes. On the other device, turn on listening to commands and allow this phone. Then open **External control** here and pick that device under **Devices you can control**. You see the commands it offers, send one and read its answer; a command that changes data or sends it off that device asks you to confirm first. The permissions higher on the same screen only decide what others may do with this phone. Step by step: [How to Use External Control from Your Other Devices](HOW_TO.html#how-to-use-external-control-from-your-other-devices).
+
 ---
 
 ## Auto-Translation
@@ -344,6 +347,9 @@ Switch the Streams toolbar toggle to **Grid** view - each channel shows as a til
 
 ### Can I cast a stream to my TV?
 Yes, for video streams - tap **Cast** in the player and pick a Chromecast on the same Wi-Fi network. RTSP streams can't be cast; the button only appears for formats the Chromecast receiver supports.
+
+### Does the family have a separate stream player?
+Yes - [StreamsPlayer for Android](https://play.google.com/store/apps/details?id=com.sza.streamsplayer), a separate stream player of the same family. It is an independent product that plays streams and live broadcasts without the launcher and the file manager.
 
 ---
 

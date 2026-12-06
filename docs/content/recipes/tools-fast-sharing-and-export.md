@@ -15,7 +15,7 @@ why: |
 
   It is the app's own address book of places a file can go, not a copy of Android's system share sheet - "Other apps" is simply one more entry on the same list, next to your messenger, Google Keep, the printer and your own [resources](term:resource).
 ingredients:
-  - "Fast Media Sorter & Organizer in any [edition](term:edition): the Send to.. menu itself is in all seven - Standard, noLegal, Lite, Photos, Legacy, VR and FOSS."
+  - "Fast Media Sorter & Organizer in any [edition](term:edition): the Send to.. menu itself is in all seven - Standard, noLegal, Lite, Photos, Legacy and VR."
   - "The apps you want to send to (Telegram, WhatsApp, Instagram, Google Keep, Viber, Messenger, a short-video app) installed on this phone, for their row to appear."
   - "For sending straight to a watch: the Standard or noLegal edition with a paired Wear OS watch and its app open."
   - "For downloading a file before sending it: Standard, noLegal, Photos, Legacy or VR."

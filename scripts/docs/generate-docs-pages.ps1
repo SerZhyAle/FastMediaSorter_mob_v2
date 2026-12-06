@@ -342,7 +342,7 @@ function ConvertTo-HtmlAttribute([string]$text) {
 # so the budget is in code points of the entity-decoded text.
 $script:SeoTitleMax = 59
 $script:SeoDescriptionMax = 159
-$script:SeoTitleSuffix = ' - Fast Media Sorter'
+$script:SeoTitleSuffix = ' - Fast Media Sorter & Organizer'
 
 function Get-CodePointCount([string]$text) {
     return @($text.EnumerateRunes()).Count
@@ -445,7 +445,7 @@ $($altHtml.ToString())
     <meta property="og:image" content="$ogImage">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Fast Media Sorter">
+    <meta property="og:image:alt" content="Fast Media Sorter &amp; Organizer">
     <meta property="og:locale" content="$ogLocale">
     <meta property="og:site_name" content="Fast Media Sorter &amp; Organizer">
     <meta name="twitter:card" content="summary_large_image">
@@ -560,7 +560,7 @@ $seoHead
         <div class="doc-header-inner">
             <div class="doc-header-start">
                 <button class="doc-mobile-menu-btn" id="mobileMenuBtn" aria-label="Open Navigation Menu" title="Menu">$(Get-PortalGlyph 'nav.contents')</button>
-                <a class="doc-header-brand" href="${p}../$(if ($Lang -eq 'ru') { 'index-ru.html' } elseif ($Lang -eq 'uk') { 'index-uk.html' } else { 'index.html' })">Fast Media Sorter<span class="doc-header-brand-dot">.</span></a>
+                <a class="doc-header-brand" href="${p}../$(if ($Lang -eq 'ru') { 'index-ru.html' } elseif ($Lang -eq 'uk') { 'index-uk.html' } else { 'index.html' })">Fast Media Sorter &amp; Organizer<span class="doc-header-brand-dot">.</span></a>
                 <a href="${p}$(if ($Lang -eq 'ru') { 'index-ru.html' } elseif ($Lang -eq 'uk') { 'index-uk.html' } else { 'index.html' })" class="doc-badge doc-badge-sm doc-header-docs-link">Docs</a>
             </div>
 
@@ -903,7 +903,7 @@ $($availabilityHtml.Badges)
 
     <footer class="doc-footer">
         <div class="doc-footer-inner">
-            <div>$(if ($Lang -eq 'ru') { 'Fast Media Sorter &copy; 2026 SerZhyAle. Бесплатный органайзер с открытым исходным кодом.' } elseif ($Lang -eq 'uk') { 'Fast Media Sorter &copy; 2026 SerZhyAle. Безкоштовний органайзер із відкритим вихідним кодом.' } else { 'Fast Media Sorter &copy; 2026 SerZhyAle. Free and open-source Android organizer.' })</div>
+            <div>$(if ($Lang -eq 'ru') { 'Fast Media Sorter &amp; Organizer &copy; 2026 SerZhyAle. Бесплатный органайзер с открытым исходным кодом.' } elseif ($Lang -eq 'uk') { 'Fast Media Sorter &amp; Organizer &copy; 2026 SerZhyAle. Безкоштовний органайзер із відкритим вихідним кодом.' } else { 'Fast Media Sorter &amp; Organizer &copy; 2026 SerZhyAle. Free and open-source Android organizer.' })</div>
             <div class="doc-footer-links">
                 <a href="$(Resolve-DocsAddress $outRel ($p + '../docs/' + $(if ($Lang -eq 'ru') { 'PRIVACY_POLICY-ru' } elseif ($Lang -eq 'uk') { 'PRIVACY_POLICY-uk' } else { 'PRIVACY_POLICY' }) + '.html'))">$(if ($Lang -eq 'ru') { 'Политика конфиденциальности' } elseif ($Lang -eq 'uk') { 'Політика конфіденційності' } else { 'Privacy Policy' })</a>
                 <a href="$(Resolve-DocsAddress $outRel ($p + '../docs/' + $(if ($Lang -eq 'ru') { 'TERMS_OF_SERVICE-ru' } elseif ($Lang -eq 'uk') { 'TERMS_OF_SERVICE-uk' } else { 'TERMS_OF_SERVICE' }) + '.html'))">$(if ($Lang -eq 'ru') { 'Условия использования' } elseif ($Lang -eq 'uk') { 'Умови використання' } else { 'Terms of Service' })</a>

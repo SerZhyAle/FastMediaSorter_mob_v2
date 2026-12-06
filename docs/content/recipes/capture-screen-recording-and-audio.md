@@ -14,7 +14,7 @@ why: |
 
   The same gesture family also gets you a plain camera video or a quick voice note in one move, without opening the camera app or a recorder screen first.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard or noLegal [edition](term:edition). Screen recording is not part of the Lite, Photos, Legacy, VR or FOSS editions."
+  - "Fast Media Sorter & Organizer in the Standard or noLegal [edition](term:edition). Screen recording is not part of the Lite, Photos, Legacy or VR editions."
   - "The microphone permission for the sound track, and Android's own screen-recording consent at the start of every recording - this step can never be skipped, on either edition."
   - "On Android 13 and newer, the notifications permission, so the recording's controls have somewhere to live."
 steps:

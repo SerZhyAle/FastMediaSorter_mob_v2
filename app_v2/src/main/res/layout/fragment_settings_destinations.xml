@@ -964,6 +964,15 @@
                             app:str_title="@string/link_autodownload_master_label"
                             app:str_subtitle="@string/link_autodownload_master_summary" />
 
+                        <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
+                            android:id="@+id/rowLinkAutodownloadWithoutAsking"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="@dimen/margin_small"
+                            app:str_icon="@drawable/ic_cloud_download"
+                            app:str_title="@string/link_download_without_asking_label"
+                            app:str_subtitle="@string/link_download_without_asking_summary" />
+
                         <!-- S0648: button-pattern destination selector (label + value + Select) to match the camera/video folder rows. -->
                         <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
                             android:id="@+id/rowLinkAutodownloadResource"

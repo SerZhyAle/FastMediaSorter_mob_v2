@@ -7,13 +7,13 @@ category: Network & Cloud
 category_slug: network
 ticket: S2950
 availability: SUPPORT_CLOUD
-availability_note: Standard, noLegal, Photos, Legacy and VR - not Lite, not FOSS. Needs a Dropbox and/or Microsoft account.
+availability_note: Standard, noLegal, Photos, Legacy and VR - not Lite. Needs a Dropbox and/or Microsoft account.
 recipe_number: "06"
 canonical_url: documentation/network/cloud-dropbox-onedrive.html
 why: |
   Work files live in OneDrive, personal photos are backed up to Dropbox, and you would rather browse both from inside Fast Media Sorter & Organizer than juggle two more apps. Sign in to either one, or both, and their folders sit in the resource list next to everything else.
 ingredients:
-  - "Fast Media Sorter & Organizer in the Standard, noLegal, Photos, Legacy or VR [edition](term:edition) - not Lite, not FOSS. See [The seven editions](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in the Standard, noLegal, Photos, Legacy or VR [edition](term:edition) - not Lite. See [The Six Editions](page:flavors.overview-and-comparison)."
   - "A [Dropbox](term:dropbox) account, a Microsoft account for [OneDrive](term:onedrive), or both."
 steps:
   - number: 1

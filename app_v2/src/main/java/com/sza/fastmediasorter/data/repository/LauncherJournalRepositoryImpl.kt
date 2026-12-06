@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 
 class LauncherJournalRepositoryImpl @Inject constructor(
@@ -20,6 +21,7 @@ class LauncherJournalRepositoryImpl @Inject constructor(
     override suspend fun record(target: LauncherCellCommand) {
         withContext(Dispatchers.IO) {
             val encoded = target.encode()
+            Timber.d("S5257: journal record %s", encoded)
             val launchedAt = System.currentTimeMillis()
             dao.insert(LauncherJournalEntity(target = encoded, launchedAt = launchedAt))
             dao.trim(LauncherJournalRepository.MAX_RECENT_PROGRAMS)

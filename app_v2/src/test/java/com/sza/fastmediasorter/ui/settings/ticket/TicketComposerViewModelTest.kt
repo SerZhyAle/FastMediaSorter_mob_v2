@@ -51,7 +51,7 @@ class TicketComposerViewModelTest {
     private val activity = mockk<Activity>()
 
     private fun viewModel(): TicketComposerViewModel {
-        coEvery { getProjects() } returns null
+        coEvery { getProjects(any()) } returns null
         every { observeOutbox() } returns outboxRows
         coEvery { observeOutbox.refresh() } just Runs
         every { observeFolders() } returns flowOf(FeedbackFolderChoice())
@@ -118,7 +118,7 @@ class TicketComposerViewModelTest {
 
         assertEquals(TicketComposerNotice.DriveAccessGranted, viewModel.state.value.notice)
         assertFalse(viewModel.state.value.busy)
-        coVerify(exactly = 2) { getProjects() }
+        coVerify(exactly = 2) { getProjects(TicketDestination.Drive) }
         coVerify(exactly = 2) { observeOutbox.refresh() }
     }
 
@@ -133,7 +133,7 @@ class TicketComposerViewModelTest {
 
         assertEquals(TicketComposerNotice.DriveAccessDeclined, viewModel.state.value.notice)
         assertFalse(viewModel.state.value.busy)
-        coVerify(exactly = 1) { getProjects() }
+        coVerify(exactly = 1) { getProjects(TicketDestination.Drive) }
         coVerify(exactly = 1) { observeOutbox.refresh() }
     }
 
@@ -272,10 +272,22 @@ class TicketComposerViewModelTest {
 
         assertEquals(TicketComposerNotice.Restored, viewModel.state.value.notice)
         assertEquals(listOf(shot), viewModel.state.value.attachments)
-        assertEquals(42L, viewModel.state.value.destinationId)
+        assertEquals(TicketDestination.Folder(42L), viewModel.state.value.destination)
         assertEquals("Restored body", viewModel.state.value.restoredForm?.text)
         assertEquals("fms-a", viewModel.state.value.restoredForm?.project)
         assertFalse(viewModel.state.value.busy)
+    }
+
+    @Test
+    fun `choosing ExchangeDirect reloads projects for that destination`() = runTest {
+        val viewModel = viewModel()
+        advanceUntilIdle()
+
+        viewModel.chooseDestination(TicketDestination.ExchangeDirect)
+        advanceUntilIdle()
+
+        assertEquals(TicketDestination.ExchangeDirect, viewModel.state.value.destination)
+        coVerify(exactly = 1) { getProjects(TicketDestination.ExchangeDirect) }
     }
 
     @Test

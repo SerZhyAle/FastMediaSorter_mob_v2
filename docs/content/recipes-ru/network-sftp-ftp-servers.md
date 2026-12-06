@@ -6,7 +6,7 @@ description: Добавление сервера по адресу, вход п�
 category: Сеть и облачные хранилища
 category_slug: network
 ticket: S2950
-availability_note: SFTP и FTP - все редакции, кроме Lite. Вход по SSH-ключу, закрепление сервера, экспорт и импорт файлов доступа - Standard, noLegal, Photos, Legacy и VR (кроме Lite и FOSS); проверка соединения с часов - Standard, noLegal, Lite, Photos, Legacy, VR и FOSS.
+availability_note: SFTP и FTP - все редакции, кроме Lite. Вход по SSH-ключу, закрепление сервера, экспорт и импорт файлов доступа - Standard, noLegal, Photos, Legacy и VR (кроме Lite); проверка соединения с часов - Standard, noLegal, Lite, Photos, Legacy и VR.
 recipe_number: "02"
 canonical_url: documentation/network/sftp-ftp-servers-ru.html
 why: |
@@ -14,7 +14,7 @@ why: |
 
   Если вы еще выбираете между SMB и SFTP, в конце руководства [Подключение сетевых ресурсов SMB/Windows](page:network.smb-samba-shares) приведено их краткое сравнение.
 ingredients:
-  - "Fast Media Sorter & Organizer в любой [редакции](term:edition), кроме Lite - см. [Обзор и сравнение семи редакций](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer в любой [редакции](term:edition), кроме Lite - см. [Обзор и сравнение шести редакций](page:flavors.overview-and-comparison)."
   - "Адрес и порт сервера, а также имя пользователя с паролем либо SSH-ключ."
   - "Для входа по ключу: файл закрытого SSH-ключа и кодовая фраза (если ключ зашифрован)."
   - "Для передачи или импорта файла доступа: любое приложение для отправки файлов (Telegram, электронная почта и др.)."

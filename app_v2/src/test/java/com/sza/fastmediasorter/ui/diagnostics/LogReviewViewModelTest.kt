@@ -51,13 +51,14 @@ class LogReviewViewModelTest {
     @Test
     fun `the built archive is shown with its inventory`() = runTest(dispatcherRule.testDispatcher) {
         val built = archive()
-        coEvery { build() } returns LogArchiveBuildResult.Built(built, null)
+        coEvery { build() } returns LogArchiveBuildResult.Built(built, null, archiveBytes = EXPECTED_ARCHIVE_BYTES)
 
         val vm = viewModel(this)
         advanceUntilIdle()
 
         assertFalse(vm.state.value.loading)
         assertEquals(built.file.name, vm.state.value.archiveName)
+        assertEquals(EXPECTED_ARCHIVE_BYTES, vm.state.value.archiveBytes)
         assertEquals(1, vm.state.value.entries.size)
     }
 
@@ -124,5 +125,9 @@ class LogReviewViewModelTest {
         advanceUntilIdle()
 
         assertEquals(LogReviewViewModel.MESSAGE_LIMIT_CHARS, vm.state.value.message.length)
+    }
+
+    private companion object {
+        const val EXPECTED_ARCHIVE_BYTES = 4096L
     }
 }

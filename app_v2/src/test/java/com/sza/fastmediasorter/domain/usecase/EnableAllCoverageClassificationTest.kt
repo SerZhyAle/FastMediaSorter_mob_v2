@@ -440,6 +440,7 @@ class EnableAllCoverageClassificationTest {
                 "linkAutoDownloadOpenInPlayer",
                 "linkDownloadAudioOnly",
                 "linkDownloadLoginWallHeuristicEnabled",
+                "linkDownloadWithoutAsking",
                 "loadFullSizeImages",
                 "markdownRendered",
                 "micRecordingAskFilename",

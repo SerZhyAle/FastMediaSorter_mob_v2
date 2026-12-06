@@ -43,6 +43,7 @@ import com.sza.fastmediasorter.ui.share.helpers.ReceiveShareUiFactory
 import com.sza.fastmediasorter.ui.share.helpers.SharedPayloadIntakeManager
 import com.sza.fastmediasorter.ui.share.helpers.SharedPayloadScreen
 import com.sza.fastmediasorter.ui.share.helpers.SharedPayloadText
+import com.sza.fastmediasorter.ui.share.helpers.SilentLinkDownloadStarter
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.worker.LinkDownloadProgressCodec
 import com.sza.fastmediasorter.worker.LinkDownloadWorker
@@ -238,10 +239,16 @@ class ReceiveShareActivity : AppCompatActivity() {
                         return@launch
                     }
                     val urls = UrlInTextDetector.httpUrls(text)
-                    if (urls.isNotEmpty() && viewModel.isLinkAutoDownloadEnabled()) {
-                        loadingDialog.dismiss()
-                        startAfterConsent(intent, urls, text.orEmpty())
-                        return@launch
+                    if (urls.isNotEmpty()) {
+                        if (viewModel.isLinkAutoDownloadEnabled()) {
+                            loadingDialog.dismiss()
+                            startAfterConsent(intent, urls, text.orEmpty())
+                            return@launch
+                        }
+                        Timber.i(
+                            "ReceiveShareActivity: %d url(s) skipped (linkAutoDownloadEnabled=false); staging text",
+                            urls.size,
+                        )
                     }
                 }
                 val staged = withContext(ioDispatcher) { intake.stage(intent, streams, text) }
@@ -270,13 +277,22 @@ class ReceiveShareActivity : AppCompatActivity() {
             start()
             return
         }
+        val message = intake.linkMessage(intent, text, urls)
+        // S5241: standing consent skips the question. A link that came with other text still asks,
+        // or that text would be lost without a word.
+        if (message == null && viewModel.isLinkDownloadWithoutAskingEnabled()) {
+            SilentLinkDownloadStarter(applicationContext, viewModel::accountIdForDownload)
+                .start(urls, uniqueWorkNameFor(urls.first()))
+            cleanupAndFinish()
+            return
+        }
         LinkDownloadConsentManager(
             activity = this,
             dialogContext = dialogContext,
             urls = urls,
             options = viewModel.linkDestinationOptions(),
             // S5123: the download leaves the surrounding text behind, so the dialog shows it and can keep it.
-            message = intake.linkMessage(intent, text, urls),
+            message = message,
             onConfirmed = { destination ->
                 confirmedDestination = destination
                 start()

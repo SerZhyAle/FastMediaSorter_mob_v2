@@ -16,7 +16,7 @@ why: |
   This page shows three tools that deal with it: a finder for identical files, a way to delete files by size, and a ZIP packer that turns a pile of small files into one tidy archive.
 ingredients:
   - "Finding duplicates and deleting by size: the Standard, noLegal, Legacy and VR [editions](term:edition)."
-  - "ZIP archives: every edition - Standard, noLegal, Lite, Photos, Legacy, VR and FOSS."
+  - "ZIP archives: every edition - Standard, noLegal, Lite, Photos, Legacy and VR."
   - "A [resource](term:resource) you can write to. ZIP archives are made from files on this device only."
 steps:
   - number: 1

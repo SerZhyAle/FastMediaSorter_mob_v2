@@ -14,7 +14,7 @@ why: |
 
   Nothing here changes your files. This page is a map of the screen, not a set of actions to perform.
 ingredients:
-  - "Fast Media Sorter & Organizer in any [edition](term:edition): Standard, noLegal, Lite, Photos, Legacy, VR or FOSS. A couple of pieces described here - the streams panel and the paired-watch filter - only exist on editions that ship streams or a Wear OS companion."
+  - "Fast Media Sorter & Organizer in any [edition](term:edition): Standard, noLegal, Lite, Photos, Legacy or VR. A couple of pieces described here - the streams panel and the paired-watch filter - only exist on editions that ship streams or a Wear OS companion."
   - "At least one [resource](term:resource) added, so the list and the panels have something to show. See [Setting up local and removable storage](page:storage.storage-sources-setup) if you have not added one yet."
 steps:
   - number: 1

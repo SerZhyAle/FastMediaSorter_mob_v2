@@ -28,10 +28,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 
 sealed class FileOperation {
@@ -197,11 +200,22 @@ class FileOperationUseCase @Inject constructor(
                 is FileOperation.Rename -> operation.file.name
             }
 
-            // Create progress callback that sends to channel (thread-safe)
-            var completedFileBytes = 0L
+            // Create progress callback that sends to channel (thread-safe). The callback object is
+            // shared by every task an operation launches, so all state is either atomic or
+            // mutex-guarded. Completed bytes come from two sources: a monotone base raised by
+            // onFileStarted to the prefix of started files (the sequential contract every
+            // single-threaded handler relies on), and a completion counter raised by
+            // onFileCompleted (the precise signal parallel execution needs). The display takes
+            // the max: sequential operations get exactly the previous behavior, parallel ones run
+            // at most a few in-flight files ahead and never past the total.
+            val startedPrefixBytes = AtomicLong(0L)
+            val completedFileBytes = AtomicLong(0L)
+            val currentFileMutex = Mutex()
             val progressCallback = object : ByteProgressCallback {
                 override suspend fun onProgress(bytesTransferred: Long, totalBytes: Long, speedBytesPerSecond: Long) {
-                    val completedOperationBytes = completedFileBytes + bytesTransferred
+                    val (currentFile, currentIndex) = currentFileMutex.withLock { currentFileName to currentFileIndex }
+                    val completedOperationBytes =
+                        maxOf(startedPrefixBytes.get(), completedFileBytes.get()) + bytesTransferred
                     val report = transferProgressReporter.report(
                         operationId = progressOperationId,
                         bytesTransferred = completedOperationBytes,
@@ -213,8 +227,8 @@ class FileOperationUseCase @Inject constructor(
                     // Use trySend to avoid blocking if channel is full
                     trySend(
                         FileOperationProgress.Processing(
-                            currentFile = currentFileName,
-                            currentIndex = currentFileIndex - 1,
+                            currentFile = currentFile,
+                            currentIndex = currentIndex - 1,
                             totalFiles = totalFiles,
                             bytesTransferred = bytesTransferred,
                             totalBytes = totalBytes,
@@ -225,10 +239,16 @@ class FileOperationUseCase @Inject constructor(
                 }
 
                 override suspend fun onFileStarted(index: Int, fileName: String, total: Int) {
-                    currentFileIndex = index
-                    currentFileName = fileName
-                    // Accumulate bytes from all files that completed before this one
-                    completedFileBytes = fileSizes.take(index - 1).sum()
+                    currentFileMutex.withLock {
+                        currentFileIndex = index
+                        currentFileName = fileName
+                    }
+                    // Raise the base to the prefix of started files, monotonically: sequential
+                    // handlers never call onFileCompleted, so this alone reproduces their
+                    // accumulated-bytes behavior exactly.
+                    startedPrefixBytes.accumulateAndGet(fileSizes.take(index - 1).sum()) { current, update ->
+                        maxOf(current, update)
+                    }
                     // Send an immediate Processing update so the dialog shows the new file
                     trySend(
                         FileOperationProgress.Processing(
@@ -238,7 +258,23 @@ class FileOperationUseCase @Inject constructor(
                             bytesTransferred = 0L,
                             totalBytes = 0L,
                             speedBytesPerSecond = 0L,
-                            completedOperationBytes = completedFileBytes
+                            completedOperationBytes = maxOf(startedPrefixBytes.get(), completedFileBytes.get())
+                        )
+                    )
+                }
+
+                override suspend fun onFileCompleted(fileSize: Long) {
+                    val completedOperationBytes = completedFileBytes.addAndGet(fileSize)
+                    val (currentFile, currentIndex) = currentFileMutex.withLock { currentFileName to currentFileIndex }
+                    trySend(
+                        FileOperationProgress.Processing(
+                            currentFile = currentFile,
+                            currentIndex = currentIndex - 1,
+                            totalFiles = totalFiles,
+                            bytesTransferred = 0L,
+                            totalBytes = 0L,
+                            speedBytesPerSecond = 0L,
+                            completedOperationBytes = maxOf(startedPrefixBytes.get(), completedOperationBytes)
                         )
                     )
                 }

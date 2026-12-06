@@ -13,7 +13,7 @@ why: |
 
   Вам не придется начинать с пустой сетки: готовый рабочий стол сразу наполнен полезными инструментами, сгруппированными по секциям, а любая плитка настраивается долгим нажатием.
 ingredients:
-  - "Fast Media Sorter & Organizer в [редакции Standard](term:standard-edition) или [noLegal](term:nolegal-edition). [Лаунчер](term:launcher) отсутствует в редакциях Lite, Photos, Legacy, VR и FOSS (см. [Сравнение семи редакций Fast Media Sorter & Organizer](page:flavors.overview-and-comparison))."
+  - "Fast Media Sorter & Organizer в [редакции Standard](term:standard-edition) или [noLegal](term:nolegal-edition). [Лаунчер](term:launcher) отсутствует в редакциях Lite, Photos, Legacy и VR (см. [Сравнение шести редакций Fast Media Sorter & Organizer](page:flavors.overview-and-comparison))."
   - "Несколько минут на знакомство с интерфейсом. Root-доступ и сторонние утилиты не требуются."
   - "Необязательно: один или два ранее добавленных [ресурса](term:resource), чтобы рабочий стол отображал ваши личные папки."
 steps:

@@ -333,7 +333,7 @@ _Available in: Standard, Legacy, VR, FOSS_
 | Gesture overlay | Enables the left-edge gesture overlay, allowing swipe shortcuts to trigger file operations. |
 | Go to next file after copying | Automatically advances to the next file in the list after a copy operation completes. |
 | Keep screen on while player is active | Prevents the screen from turning off while the media player is active. |
-| Download incoming links | Offers to download the file behind a link shared into the app. Every download is confirmed first, with a choice of destination. |
+| Download incoming links | Downloads the file behind an http(s) link shared into the app. Each download is confirmed first, with a choice of destination, unless Download without asking is on. Turning this off also turns off Download without asking. |
 | Open downloaded file in player | Opens the downloaded file in the player immediately after the auto-download finishes. |
 | Download destination resource | Chooses the destination resource where files from incoming links are downloaded automatically. |
 | Ask for filename | Prompts you to enter a filename before each microphone recording starts. |

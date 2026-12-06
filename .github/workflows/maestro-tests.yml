@@ -66,6 +66,16 @@ jobs:
         env:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY || 'dpy64e70kqobr6x' }}
 
+      # S5261: ubuntu-latest has 16 GB RAM; Gradle (-Xmx6g, ~7.7 GB RSS) and Kotlin (-Xmx4g, ~4.2 GB RSS)
+      # daemons remain resident after assembleStandardDebug and push the runner over 16 GB once the 4 GB
+      # QEMU emulator and Maestro JVM start (run 47303715685 attempts 1 and 2 were killed with
+      # "The runner has received a shutdown signal" while two java daemons were still alive).
+      - name: Stop Gradle and Kotlin daemons before emulator
+        run: |
+          ./gradlew --stop
+          pkill -f '[K]otlinCompileDaemon|[k]otlin-compiler-embeddable' || true
+          free -m
+
       # Official Linux installer (replaces macOS-only, slow brew).
       - name: Install Maestro CLI
         run: |

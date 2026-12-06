@@ -14,7 +14,7 @@ why: |
 
   Темный подъезд, быстрая проверка прически перед видеозвонком, мокрые руки под дождем или непредвиденная ситуация в походе в сумерках - именно для таких моментов созданы фонарики, зеркало и сигнал SOS.
 ingredients:
-  - "Fast Media Sorter & Organizer в любой [редакции](term:edition) - см. [Семь редакций Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer в любой [редакции](term:edition) - см. [Шесть редакций Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "Для фонарика со вспышкой и фонарика для воды: смартфон со вспышкой камеры. Для зеркала: фронтальная камера."
   - "Для дублирования сигнала SOS на часы: сопряженные [часы](term:watch) с FastMedia Wear в редакции Standard или noLegal - см. [Установка на Wear OS и сопряжение с телефоном](page:wear.installation-and-pairing)."
 steps:

@@ -409,6 +409,7 @@ scripts/all_features/add.ps1
     -ListAreas    (req)  [SwitchParameter]
     -NoLegal             [SwitchParameter]
     -Quiet               [SwitchParameter]
+    -CheckOnly           [SwitchParameter]
     -Help         (req)  [SwitchParameter]
 ```
 
@@ -2279,6 +2280,15 @@ scripts/devtest/lib/frame-signal.ps1
   (no param block)
 ```
 
+### host-load-guard.ps1
+S5223 - keeps the release-scope gates and the pre-release device walk off the host at the same time.
+
+```
+scripts/devtest/lib/host-load-guard.ps1
+  S5223 - keeps the release-scope gates and the pre-release device walk off the host at the same time.
+  (no param block)
+```
+
 ### invoke-child-pwsh.ps1
 S4413 - runs a child pwsh script through System.Diagnostics.Process, never the call operator.
 
@@ -2453,11 +2463,11 @@ scripts/devtest/maestro-run-tests.tests/Run-Tests.ps1
 ## scripts\devtest\prerelease-device-half.tests
 
 ### Run-Tests.ps1
-S4249 contract suite for the phone device half's planning library: device roles, the exit-code fold and the stage-record shape. # Subject: scripts/devtest/prerelease-device-half.ps1, scripts/devtest/lib/device-half-plan.ps1, scripts/devtest/lib/device-half-lanes.ps1
+S4249 contract suite for the phone device half's planning library: device roles, the exit-code fold and the stage-record shape, and the S5223 host-load guard that keeps the walk off a host the release-scope gates hold. # Subject: scripts/devtest/prerelease-device-half.ps1, scripts/devtest/lib/device-half-plan.ps1, scripts/devtest/lib/device-half-lanes.ps1, scripts/devtest/lib/host-load-guard.ps1
 
 ```
 scripts/devtest/prerelease-device-half.tests/Run-Tests.ps1
-  S4249 contract suite for the phone device half's planning library: device roles, the exit-code fold and the stage-record shape. # Subject: scripts/devtest/prerelease-device-half.ps1, scripts/devtest/lib/device-half-plan.ps1, scripts/devtest/lib/device-half-lanes.ps1
+  S4249 contract suite for the phone device half's planning library: device roles, the exit-code fold and the stage-record shape, and the S5223 host-load guard that keeps the walk off a host the release-scope gates hold. # Subject: scripts/devtest/prerelease-device-half.ps1, scripts/devtest/lib/device-half-plan.ps1, scripts/devtest/lib/device-half-lanes.ps1, scripts/devtest/lib/host-load-guard.ps1
   (no param block)
   Exit: 0 - every case passed.; 1 - at least one case failed.
 ```
@@ -3457,6 +3467,7 @@ scripts/document_registry/generate.ps1
   Generate DOCS_MAP.md and sitemap.xml from the document registry.
   Params:
     -Check            [SwitchParameter]
+    -MapOnly          [SwitchParameter]
     -RepoRoot         [String] = ''
 ```
 
@@ -8409,7 +8420,7 @@ scripts/release/assert-sweep-verdicts.ps1
     -NoWear               [SwitchParameter]
     -NoWearReason         [String]
     -RepoRoot             [String]
-  Exit: 0 - every verdict exists, passed and is not blocked; a passed verdict older than a judged group; 1 - a verdict FAILED or is BLOCKED; 2 - a verdict file, a fingerprint record or the verdictGroups map is missing or unreadable, or
+  Exit: 0 - every verdict exists, passed and is not blocked; a passed verdict older than a judged group; 1 - a verdict FAILED, is BLOCKED or belongs to a previous release; 2 - a verdict file, a fingerprint record or the verdictGroups map is missing or unreadable, or
 ```
 
 ### build-release-spectrum.ps1
@@ -8549,7 +8560,7 @@ scripts/release/gen_fastlane_changelog.ps1
     -WhatsNewRoot         [String]
     -FastlaneRoot         [String]
     -Overwrite            [SwitchParameter]
-  Exit: 0 - at least one locale produced a changelog file.; 1 - a locale's "Current release" block is missing or empty, or no changelog was produced
+  Exit: 0 - at least one locale produced a changelog file.; 1 - a locale's "Current release" block is missing or empty, or no changelog was produced; 3 - a changelog for this versionCode already exists with different content and -Overwrite was
 ```
 
 ### measure-wear-change.ps1
@@ -9141,6 +9152,33 @@ scripts/site/ping-indexnow.ps1
   Exit: 2 = invalid invocation or unreadable sitemap.
 ```
 
+### record-promotion-checkpoint.ps1
+Write a dated promotion checkpoint file from GitHub repository, release and traffic counters (S1268 step 0.2).
+
+```
+scripts/site/record-promotion-checkpoint.ps1
+  Write a dated promotion checkpoint file from GitHub repository, release and traffic counters (S1268 step 0.2).
+  Params:
+    -Repo              [String] = 'SerZhyAle/FastMediaSorter_mob_v2'
+    -OutDir            [String] = 'temp/S1268/checkpoints'
+    -Date              [String] = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+    -InputJson         [String]
+    -RepoRoot          [String] = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
+  Exit: 0 checkpoint written (or -WhatIf printed target path); 1 failed to write or validate the checkpoint output; 2 could not verify: missing `gh` CLI (without -InputJson), invalid arguments, or unreadable -InputJson
+```
+
+### render-downloads-doc.ps1
+Render the versioned edition download tables in docs/DOWNLOADS.md, DOWNLOADS-ru.md and DOWNLOADS-uk.md from _data/downloads.json.
+
+```
+scripts/site/render-downloads-doc.ps1
+  Render the versioned edition download tables in docs/DOWNLOADS.md, DOWNLOADS-ru.md and DOWNLOADS-uk.md from _data/downloads.json.
+  Params:
+    -Root          [String] = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
+    -Check         [SwitchParameter]
+  Exit: 0 - all download pages rendered (or current under -Check).; 1 - under -Check, at least one download page is stale or missing markers.; 2 - cannot verify: _data/downloads.json or a target doc is missing or unreadable.
+```
+
 ### render-family-footer.ps1
 Render the footer tools grid of the six product pages from scripts/site/family-footer.json.
 
@@ -9532,6 +9570,7 @@ scripts/spec_catalog/release-queue.ps1
     -Ship         (req)  [SwitchParameter]
     -Release      (req)  [String] = ''
     -Version             [String] = ''
+    -Exclude             [String] = ''
     -DryRun              [SwitchParameter]
     -KeepCurrent         [SwitchParameter]
     -Seed         (req)  [SwitchParameter]

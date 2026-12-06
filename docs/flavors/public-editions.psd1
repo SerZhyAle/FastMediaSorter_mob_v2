@@ -15,10 +15,13 @@
         @{ Flavor = 'photos'; Name = 'Photos' }
         @{ Flavor = 'legacy'; Name = 'Legacy' }
         @{ Flavor = 'vr'; Name = 'VR' }
-        @{ Flavor = 'foss'; Name = 'FOSS' }
     )
 
     NotPublic = @(
+        @{
+            Flavor = 'foss'
+            Reason = 'No GitHub release or F-Droid catalog build publishes a foss asset yet (carried by S0403); move back to Editions once a release carries it.'
+        }
         @{
             Flavor = 'xr'
             Reason = 'Built for the Google Play Android XR track; the site names no such edition and carries no download for it.'

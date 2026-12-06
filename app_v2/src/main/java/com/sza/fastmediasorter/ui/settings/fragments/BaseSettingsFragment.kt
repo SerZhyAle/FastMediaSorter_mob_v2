@@ -74,6 +74,11 @@ abstract class BaseSettingsFragment : Fragment() {
         collapsibleSections()?.collapseAll()
     }
 
+    /** S5255: expands every section of this page, the mirror of [collapseAllSections]. */
+    fun expandAllSections() {
+        collapsibleSections()?.expandAll()
+    }
+
     /**
      * S4394: hands this page's aggregate expansion state to the activity's toolbar affordance.
      * Reports the state read at attach, then on every register-restore and toggle through the
@@ -84,6 +89,18 @@ abstract class BaseSettingsFragment : Fragment() {
         val manager = collapsibleSections()
         manager?.onAnyExpandedChanged = observer
         observer(manager?.hasExpandedSection() == true)
+    }
+
+    /**
+     * S5255: hands this page's aggregate collapsed state to the activity's expand-all affordance,
+     * the mirror of [observeCollapseState]: the state read at attach, then every register-restore
+     * and toggle through [CollapsibleSectionsManager.onAnyCollapsedChanged]. A page without
+     * sections reports `false` so the affordance stays hidden.
+     */
+    fun observeExpandState(observer: (Boolean) -> Unit) {
+        val manager = collapsibleSections()
+        manager?.onAnyCollapsedChanged = observer
+        observer(manager?.hasCollapsedSection() == true)
     }
 
     protected inline fun withSettingsUpdate(block: () -> Unit) {

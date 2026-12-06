@@ -7,7 +7,7 @@ category: Network & Cloud
 category_slug: network
 ticket: S2950
 availability: SUPPORT_CLOUD
-availability_note: Import by file - Standard, noLegal, Photos, Legacy, VR (not Lite, not FOSS). Import by QR scan and the in-app setup guide - the same list minus VR, since scanning needs a camera. Following the PC between networks, finding it on the local network by itself, and importing a folder as writable - Standard only.
+availability_note: Import by file - Standard, noLegal, Photos, Legacy, VR (not Lite). Import by QR scan and the in-app setup guide - the same list minus VR, since scanning needs a camera. Following the PC between networks, finding it on the local network by itself, and importing a folder as writable - Standard only.
 recipe_number: "03"
 canonical_url: documentation/network/windows-companion.html
 why: |
@@ -15,7 +15,7 @@ why: |
 
   This page covers the companion side of things: bringing a shared folder in, keeping the connection working as you leave the house, and what the app tells you when it cannot reach the PC. Setting up a server folder by hand instead is [Connecting SFTP and FTP servers](page:network.sftp-ftp-servers); the reverse direction - sharing folders from this phone instead - is [Turning the phone into an SFTP server](page:network.phone-as-sftp-server).
 ingredients:
-  - "This app in any [edition](term:edition) except Lite and FOSS - see the narrower notes on each step below."
+  - "This app in any [edition](term:edition) except Lite - see the narrower notes on each step below."
   - "[Fast Media Sorter & Sharing for Windows](term:windows-companion) installed on the PC with its folder-sharing part, and at least one folder already shared from it."
   - "Either the config file it saved, or its QR code and a phone with a camera."
   - "To reach the folder away from home: the PC's owner has already set up port forwarding on the router, or turned on the companion program's own internet access."

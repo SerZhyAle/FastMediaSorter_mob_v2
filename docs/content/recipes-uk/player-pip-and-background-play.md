@@ -14,7 +14,7 @@ why: |
 
   Та сама сторінка пояснює, що відбувається зі звуком, коли ви йдете з плеєра, і як Fast Media Sorter & Organizer ділить сцену з іншими застосунками, що хочуть відтворювати звук.
 ingredients:
-  - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition), що відтворює відео: Standard, noLegal, Lite, Legacy, VR або FOSS."
+  - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition), що відтворює відео: Standard, noLegal, Lite, Legacy або VR."
   - "Для картинки в картинці: Android 12 або новіший, і телефон чи планшет, чий виробник дозволяє плавучі вікна."
   - "Для кроку з годинником: [годинник](term:watch) на [Wear OS](term:wear-os), спарений із телефоном, і редакція Standard або noLegal."
 steps:

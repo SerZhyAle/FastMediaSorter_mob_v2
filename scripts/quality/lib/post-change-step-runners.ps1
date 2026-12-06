@@ -43,6 +43,37 @@ $script:NotApplicableCount = 0
 $script:ClosureReuseActive = $false
 $script:ClosureReuseRecord = $null
 
+# S5228: sources the detekt-format pass left changed, repo-relative. That pass runs before the
+# barrier, so every exit that reports an unfinished closure reads this instead of claiming that
+# nothing was written.
+$script:RewrittenSources = @()
+
+# Reads and consumes the verdict file of `detekt-scoped.ps1 -Fix`. $true only when that pass judged
+# the whole set clean; an absent or unreadable verdict is not a clean one, so the preflight runs.
+function Read-DetektFixVerdict([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { return $false }
+    try {
+        $verdict = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+        if ($verdict.PSObject.Properties.Name -contains 'rewritten') {
+            $script:RewrittenSources = @($verdict.rewritten | Where-Object { $_ })
+        }
+        return ($verdict.status -eq 'clean')
+    }
+    catch {
+        Write-Host "  [detekt-format] WARN - unreadable fix verdict, the preflight judges: $($_.Exception.Message)" -ForegroundColor Yellow
+        return $false
+    }
+    finally { Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue }
+}
+
+# What a closure that stopped short can truthfully say about the tree it leaves behind.
+function Get-UnwrittenRunNote {
+    $rewritten = @($script:RewrittenSources)
+    if ($rewritten.Count -eq 0) { return 'Nothing was written: no changelog row, no catalog sync.' }
+    return ("No changelog row, no catalog sync - but detekt-format already rewrote $($rewritten.Count) " +
+        "source file(s): $($rewritten -join ', ').")
+}
+
 # S3151: per-gate lines go to a protocol file; the console gets them only on request.
 $script:ConsoleVerbose = $env:FMS_POSTCHANGE_VERBOSE -eq '1'
 $script:ConsolePasses = $ShowPasses -or $script:ConsoleVerbose
@@ -252,7 +283,8 @@ function Stop-ClosureOnQueuedBuild([int]$ExitCode, [string]$Label) {
     if (-not $script:ConsolePasses) { foreach ($captureText in $script:CaptureLines) { [Console]::Out.WriteLine($captureText) } }
     [Console]::Out.WriteLine('')
     [Console]::Out.WriteLine("  '$Label' was QUEUED behind another session's build, not run.")
-    [Console]::Out.WriteLine("  Nothing was inspected and nothing was written. Your place in the build queue is taken.")
+    [Console]::Out.WriteLine("  Nothing was inspected by it. $(Get-UnwrittenRunNote)")
+    [Console]::Out.WriteLine("  Your place in the build queue is taken.")
     [Console]::Out.WriteLine("  Wait for the turn in the background with the command the check printed above, then re-run this closure.")
     # S4056: CHECK-VERDICT 0.11 rule 5 - the verdict line is the last stdout line, in its one spelling.
     [Console]::Out.WriteLine("post-change: COULD NOT VERIFY ('$Label' queued behind another build)")
@@ -344,7 +376,7 @@ function Test-FatalFindings {
         $hint = Get-GateHint $finding.Label
         if ($hint -and $hint.Repro) { Write-Host "      repro: $($hint.Repro)" -ForegroundColor Yellow }
     }
-    Write-Host "  Nothing was written: no changelog row, no catalog sync. Fix the above and re-run." -ForegroundColor Red
+    Write-Host "  $(Get-UnwrittenRunNote) Fix the above and re-run." -ForegroundColor Red
     Write-ProtocolPointer
     $unverifiedNames = ($script:UnverifiedFindings | ForEach-Object { $_.Label }) -join ', '
     if ($fatalCount -gt 0) {

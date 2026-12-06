@@ -14,7 +14,7 @@ why: |
 
   The engine is [Tesseract](term:ocr), tuned here for strong Cyrillic support - so a Russian or Ukrainian sign is read as Russian or Ukrainian letters, not as the nearest-looking Latin ones.
 ingredients:
-  - "Fast Media Sorter & Organizer in an [edition](term:edition) with OCR: Standard, noLegal, Legacy or VR. The Lite, Photos and FOSS editions do not read text from pictures."
+  - "Fast Media Sorter & Organizer in an [edition](term:edition) with OCR: Standard, noLegal, Legacy or VR. The Lite and Photos editions do not read text from pictures."
   - "The **OCR Engines** extension, downloaded once from **Settings**, the **General** tab, **Downloadable Extensions** - or turned on right on the setup wizard's functionality page. See [first launch and setup](page:getting-started.welcome-and-setup) and [downloadable extensions](page:flavors.extensions-and-plugins)."
   - "For better recognition of Cyrillic text: the **Russian OCR Model** or the **Ukrainian OCR Model**, downloaded the same way."
   - "A device with Android 8.0 (API 26) or newer and at least 3 GB of RAM. On an older or smaller device you will see "OCR is unavailable on this device.""

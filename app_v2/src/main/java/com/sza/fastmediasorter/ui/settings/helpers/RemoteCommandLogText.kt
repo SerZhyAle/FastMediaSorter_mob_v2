@@ -6,9 +6,14 @@ import androidx.core.text.BidiFormatter
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandLogEntry
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteSentCommand
 import com.sza.fastmediasorter.ui.browse.AdapterFileInfoFormatter
+import com.sza.fastmediasorter.ui.remotecontrol.helpers.RemoteDeviceWords
 
 internal object RemoteCommandLogText {
+
+    private const val VERB_COMMANDS = "commands"
+    private const val REASON_POWER_CANCELLED = "power-cancelled"
 
     fun line(context: Context, entry: RemoteCommandLogEntry): String {
         val time = AdapterFileInfoFormatter.formatTimestamp(context, entry.timeMillis)
@@ -37,8 +42,39 @@ internal object RemoteCommandLogText {
         else -> null
     }
 
+    /** One line of the controller's sent record: the T5 line shape with the target's name (WINDOW.md C3). */
+    fun sentLine(context: Context, command: RemoteSentCommand): String {
+        val time = AdapterFileInfoFormatter.formatTimestamp(context, command.timeMillis)
+        val verb = if (command.verb == VERB_COMMANDS) {
+            context.getString(R.string.external_control_c2)
+        } else {
+            command.summary.ifEmpty { command.verb }
+        }
+        val outcome = if (command.status == RemoteSentCommand.STATUS_PENDING) {
+            RemoteDeviceWords.waiting(context, command.transport)
+        } else {
+            context.getString(outcomeRes(command.status, command.reason))
+        }
+        return context.getString(
+            R.string.external_control_log_line,
+            time,
+            BidiFormatter.getInstance().unicodeWrap(command.targetName),
+            verb,
+            outcome,
+        )
+    }
+
+    /** The outcome word of a log line; the controller's own pending and `timeout` and a cancelled countdown first. */
     @StringRes
-    private fun outcomeRes(status: String, reason: String?): Int = when (status) {
+    fun outcomeRes(status: String, reason: String?): Int = when {
+        status == RemoteSentCommand.STATUS_PENDING -> R.string.external_control_waiting
+        reason == RemoteSentCommand.REASON_TIMEOUT -> R.string.external_control_outcome_timeout
+        reason == REASON_POWER_CANCELLED -> R.string.external_control_outcome_power_cancelled
+        else -> statusRes(status, reason)
+    }
+
+    @StringRes
+    private fun statusRes(status: String, reason: String?): Int = when (status) {
         RemoteCommandLogEntry.STATUS_SEALED_FAILED -> R.string.external_control_outcome_sealed_failed
         RemoteCommandAnswer.STATUS_DONE -> R.string.external_control_outcome_done
         RemoteCommandAnswer.STATUS_ACCEPTED -> R.string.external_control_outcome_accepted

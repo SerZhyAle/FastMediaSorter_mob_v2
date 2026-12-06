@@ -3,7 +3,9 @@ package com.sza.fastmediasorter.data.ticket
 import android.content.Context
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.transfer.isHostUnreachable
 import com.sza.fastmediasorter.domain.model.ticket.TicketDestination
+import com.sza.fastmediasorter.domain.model.ticket.TicketDirectFailureCodes
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
@@ -37,11 +39,14 @@ class TicketInboxRepositoryImpl @Inject constructor(
     private val store: TicketOutboxStore,
     private val inbox: GoogleDriveTicketInboxDataSource,
     private val folderInbox: ResourceTicketInboxDataSource,
+    private val exchangeInbox: ExchangeTicketInboxDataSource,
     @IoDispatcher private val io: CoroutineDispatcher
 ) : TicketInboxRepository {
 
     private val mutex = Mutex()
     private val entries = MutableStateFlow<List<TicketOutboxEntry>>(emptyList())
+
+    @Volatile private var driveSignedOutNoted: Boolean = false
 
     override val outbox: StateFlow<List<TicketOutboxEntry>> = entries.asStateFlow()
 
@@ -79,14 +84,15 @@ class TicketInboxRepositoryImpl @Inject constructor(
         if (pending.isNotEmpty()) {
             // S4573: a packet bound for a resource folder needs no Drive sign-in, so only ask when one goes to Drive.
             val signedIn = pending.any { it.entry.destination == TicketDestination.Drive } && try {
-                inbox.ensureSignedIn()
+                inbox.ensureSignedIn().also { if (it) driveSignedOutNoted = false }
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
                 Timber.w(e, "Ticket inbox sign-in check failed, packets stay queued")
                 false
             }
+            val unreachableFolders = mutableMapOf<Long, String>()
             pending.forEach { packet ->
-                val failure = uploadFailure(packet, signedIn)
+                val failure = uploadFailure(packet, signedIn, unreachableFolders)
                 val next = if (failure == null) {
                     delivered++
                     Timber.i("Ticket packet delivered: ${packet.entry.packetId}")
@@ -103,34 +109,79 @@ class TicketInboxRepositoryImpl @Inject constructor(
     }
 
     override suspend fun syncStatuses(): Result<Unit> = locked {
-        val sent = store.list().filter { it.entry.state == TicketOutboxState.SENT }
+        val sent = store.list().filter {
+            it.entry.state == TicketOutboxState.SENT || it.entry.state == TicketOutboxState.RECEIVED
+        }
+        val unreachableFolders = mutableSetOf<Long>()
+        var deferredFailure: Throwable? = null
+        var logFailure = true
         val outcome = runCatching {
             val viaDrive = sent.filter { it.entry.destination == TicketDestination.Drive }
             sent.forEach { packet ->
                 when (val destination = packet.entry.destination) {
-                    is TicketDestination.Folder ->
-                        applyVerdict(packet, folderInbox.readVerdict(destination.resourceId, packet.entry.packetId))
-                    // Drive is read below after its sign-in check; the direct channel has no reader yet.
-                    TicketDestination.Drive, TicketDestination.ExchangeDirect -> Unit
+                    is TicketDestination.Folder -> {
+                        if (destination.resourceId !in unreachableFolders) {
+                            try {
+                                val verdict = folderInbox.readVerdict(destination.resourceId, packet.entry.packetId)
+                                applyVerdict(packet, verdict)
+                            } catch (e: IOException) {
+                                unreachableFolders.add(destination.resourceId)
+                                if (deferredFailure == null) deferredFailure = e
+                                Timber.w(
+                                    "Ticket inbox folder %d unreachable, skipping remaining packets: %s",
+                                    destination.resourceId,
+                                    e.message
+                                )
+                            }
+                        }
+                    }
+                    TicketDestination.ExchangeDirect ->
+                        applyVerdict(packet, exchangeInbox.readVerdict(packet.entry.packetId))
+                    TicketDestination.Drive -> Unit
                 }
             }
-            if (viaDrive.isNotEmpty() && !inbox.ensureSignedIn()) {
-                throw IOException(TicketOutboxEntry.NOT_SIGNED_IN_FAILURE)
+            if (viaDrive.isNotEmpty()) {
+                if (!inbox.ensureSignedIn()) {
+                    if (!driveSignedOutNoted) {
+                        driveSignedOutNoted = true
+                        Timber.w("Ticket inbox status read skipped: Google Drive is not signed in")
+                    } else {
+                        Timber.d("Ticket inbox status read skipped: Google Drive is still not signed in")
+                    }
+                    logFailure = false
+                    throw IOException(TicketOutboxEntry.NOT_SIGNED_IN_FAILURE)
+                }
+                driveSignedOutNoted = false
+                viaDrive.forEach { packet -> applyVerdict(packet, inbox.readVerdict(packet.entry.packetId)) }
             }
-            viaDrive.forEach { packet -> applyVerdict(packet, inbox.readVerdict(packet.entry.packetId)) }
+            deferredFailure?.let {
+                logFailure = false
+                throw it
+            }
         }.onFailure {
             it.rethrowIfCancellation()
-            Timber.w(it, "Ticket inbox status read failed")
+            if (logFailure) Timber.w(it, "Ticket inbox status read failed")
         }
         publish()
         outcome
     }
 
-    override suspend fun loadProjects(): List<TicketProject>? = withContext(io) {
-        runCatching { if (inbox.ensureSignedIn()) inbox.readProjects() else null }
+    override suspend fun loadProjects(destination: TicketDestination): List<TicketProject>? = withContext(io) {
+        runCatching {
+            when (destination) {
+                TicketDestination.Drive -> if (inbox.ensureSignedIn()) {
+                    driveSignedOutNoted = false
+                    inbox.readProjects()
+                } else {
+                    null
+                }
+                TicketDestination.ExchangeDirect -> exchangeInbox.readProjects()
+                is TicketDestination.Folder -> null
+            }
+        }
             .onFailure {
                 it.rethrowIfCancellation()
-                Timber.w(it, "Ticket inbox projects.json unreadable")
+                Timber.w(it, "Ticket inbox projects unreadable")
             }
             .getOrNull()
     }
@@ -144,6 +195,10 @@ class TicketInboxRepositoryImpl @Inject constructor(
 
     private fun applyVerdict(packet: StagedTicketPacket, verdict: TicketInboxVerdict) {
         when (verdict) {
+            TicketInboxVerdict.Received ->
+                if (packet.entry.state != TicketOutboxState.RECEIVED) {
+                    store.update(packet, packet.entry.copy(state = TicketOutboxState.RECEIVED))
+                }
             is TicketInboxVerdict.Done -> store.update(
                 packet,
                 packet.entry.copy(state = TicketOutboxState.PROCESSED, tickets = verdict.result.tickets)
@@ -156,7 +211,11 @@ class TicketInboxRepositoryImpl @Inject constructor(
         }
     }
 
-    private suspend fun uploadFailure(packet: StagedTicketPacket, driveSignedIn: Boolean): String? {
+    private suspend fun uploadFailure(
+        packet: StagedTicketPacket,
+        driveSignedIn: Boolean,
+        unreachableFolders: MutableMap<Long, String>
+    ): String? {
         return when (val destination = packet.entry.destination) {
             TicketDestination.Drive ->
                 if (driveSignedIn) {
@@ -165,17 +224,25 @@ class TicketInboxRepositoryImpl @Inject constructor(
                     TicketOutboxEntry.NOT_SIGNED_IN_FAILURE
                 }
             is TicketDestination.Folder ->
-                attemptUpload { folderInbox.upload(destination.resourceId, packet.folder, packet.manifest) }
-            TicketDestination.ExchangeDirect -> DIRECT_CHANNEL_UNAVAILABLE
+                unreachableFolders[destination.resourceId] ?: attemptUpload(
+                    onUnreachable = { reason -> unreachableFolders.putIfAbsent(destination.resourceId, reason) }
+                ) { folderInbox.upload(destination.resourceId, packet.folder, packet.manifest) }
+            TicketDestination.ExchangeDirect ->
+                attemptUpload { exchangeInbox.upload(packet.folder, packet.manifest) }
         }
     }
 
-    private suspend fun attemptUpload(upload: suspend () -> Unit): String? = try {
+    private suspend fun attemptUpload(
+        onUnreachable: ((String) -> Unit)? = null,
+        upload: suspend () -> Unit
+    ): String? = try {
         upload()
         null
     } catch (error: IOException) {
         Timber.w(error, "Ticket packet upload failed")
-        error.message ?: error.javaClass.simpleName
+        val reason = error.message ?: error.javaClass.simpleName
+        if (onUnreachable != null && isHostUnreachable(error)) onUnreachable(reason)
+        reason
     }
 
     private fun refusalLine(verdict: TicketInboxVerdict.Failed): String =
@@ -188,9 +255,12 @@ class TicketInboxRepositoryImpl @Inject constructor(
     private suspend fun <T> locked(block: suspend () -> T): T = withContext(io) { mutex.withLock { block() } }
 
     private companion object {
-        const val DIRECT_CHANNEL_UNAVAILABLE = "Direct channel is not available in this build"
-
-        // S4909: only a Drive grant or a different build clears these, so a timed retry would just burn attempts.
-        val USER_BLOCKED_FAILURES = setOf(TicketOutboxEntry.NOT_SIGNED_IN_FAILURE, DIRECT_CHANNEL_UNAVAILABLE)
+        // S4909: only user action (Drive grant, reducing packet size, or switching account/server) clears these.
+        val USER_BLOCKED_FAILURES = setOf(
+            TicketOutboxEntry.NOT_SIGNED_IN_FAILURE,
+            TicketDirectFailureCodes.LIMIT_REACHED,
+            TicketDirectFailureCodes.GUEST,
+            TicketDirectFailureCodes.NOT_SUPPORTED,
+        )
     }
 }

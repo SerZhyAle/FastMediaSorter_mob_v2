@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.remote.sftp
 
+import android.util.Log
 import com.jcraft.jsch.ChannelSftp
 import com.jcraft.jsch.JSchException
 import com.sza.fastmediasorter.data.network.exceptions.NetworkPinRefusedException
@@ -14,6 +15,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import timber.log.Timber
 import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
@@ -209,6 +211,37 @@ class SftpConnectionPoolTest {
         assertSame(failure, guardFailure(pool, music))
         assertPasses(pool, info())
         assertPasses(pool, info().copy(rootProof = SftpRootProof("Photos", "4711")))
+    }
+
+    @Test
+    fun `reusing cached connect failure in withConnection emits no warning log`() = runBlocking {
+        val pool = SftpConnectionPool()
+        val endpoint = info()
+        val failure = unreachable()
+        val warnings = mutableListOf<String>()
+        val infos = mutableListOf<String>()
+        val tree = object : Timber.Tree() {
+            override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
+                if (priority >= Log.WARN) warnings.add(message)
+                if (priority == Log.INFO) infos.add(message)
+            }
+        }
+        pool.applyHandshakeOutcomeForTest(endpoint, failure)
+        assertTrue(pool.hasRecentFailureWithoutLiveSession(endpoint))
+
+        Timber.plant(tree)
+        try {
+            val result = pool.withConnection(endpoint) { Result.success(Unit) }
+
+            assertSame(failure, result.exceptionOrNull())
+            assertTrue("expected no warn logs on reused failure, got $warnings", warnings.isEmpty())
+            assertTrue(infos.any { it.contains("SFTP connect skipped") })
+        } finally {
+            Timber.uproot(tree)
+        }
+
+        pool.invalidate(endpoint)
+        assertFalse(pool.hasRecentFailureWithoutLiveSession(endpoint))
     }
 
     private fun guardFailure(pool: SftpConnectionPool, info: SftpClient.SftpConnectionInfo): Throwable =

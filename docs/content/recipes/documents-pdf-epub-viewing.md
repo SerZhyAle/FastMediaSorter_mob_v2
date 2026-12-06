@@ -14,11 +14,11 @@ why: |
 
   The reader remembers where you stopped, can show a whole document as one long scroll, dims the page for reading at night, finds a word on the page, reads the text aloud and even translates it without the internet. When you need the pages somewhere else, it saves them as pictures or sends the document to a printer.
 ingredients:
-  - "Fast Media Sorter & Organizer in an [edition](term:edition) with the reader: Standard, noLegal, Legacy, VR or FOSS. The Lite and Photos editions do not open documents."
+  - "Fast Media Sorter & Organizer in an [edition](term:edition) with the reader: Standard, noLegal, Legacy or VR. The Lite and Photos editions do not open documents."
   - "A PDF file - on this device, in a [network folder](term:network-folder) or in [cloud storage](term:cloud-storage). Files from a network or the cloud are downloaded first, so the first page may take a moment."
   - "**Support PDF documents** switched on in **Settings**, the **Media** tab, **Documents**. It is on from the start."
   - "For tapping links inside a PDF and for picking the exact word under your finger: Android 15 or newer."
-  - "For translation: an edition with translation (all of the above except FOSS) and **Enable Translation** switched on in **Settings**."
+  - "For translation: an edition with translation (all of the above) and **Enable Translation** switched on in **Settings**."
 steps:
   - number: 1
     id: open

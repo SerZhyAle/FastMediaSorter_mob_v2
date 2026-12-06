@@ -14,7 +14,7 @@ why: |
 
   The same channels also carry two kinds of small labels: a play-status dot that remembers whether a channel worked last time, and an access badge that warns you a channel might not play from where you are. Knowing what these mean saves you a wasted tap on a channel that is unlikely to work.
 ingredients:
-  - "Fast Media Sorter & Organizer installed in the Standard, noLegal, Legacy or VR [edition](term:edition). Streams and everything on this page is absent from Lite, Photos and FOSS."
+  - "Fast Media Sorter & Organizer installed in the Standard, noLegal, Legacy or VR [edition](term:edition). Streams and everything on this page is absent from Lite and Photos."
   - "The [Streams](term:streams-screen) screen open, with some channels in it - your own or from the [catalog](term:catalog). See [Browsing internet stream channels](page:streams.channel-catalog-browsing) for how the catalog fills the list."
   - "An internet connection the first time you want the picture packs - after that, everything on this page works from what is already on the phone."
 steps:
@@ -139,6 +139,7 @@ tips:
   - "**A tile still shows a flag or a plain icon after a while?** That channel is not in the current picture pack yet, or you have not downloaded the pack - see step 6 above."
   - "**Want to know exactly why a channel is badged?** Open its **About this channel** window from the tile or row menu for the full explanation."
   - "**Only care about the channels you already trust?** Pinning keeps your favorites at the top regardless of pictures or badges - see [Pinned and favorite channels](page:streams.favorites-and-epg)."
+  - "**A separate stream player:** [StreamsPlayer for Android](https://play.google.com/store/apps/details?id=com.sza.streamsplayer) - an independent product of the same family that plays streams and live broadcasts without the launcher and the file manager."
 next_recipes:
   - title: Browsing internet stream channels
     url: page:streams.channel-catalog-browsing
@@ -157,6 +158,6 @@ next_recipes:
     description: Install, update and delete the channel preview atlas, station logos and other downloadable extras by hand.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.05 07:46</sub>
 
 Every [channel](term:channel) in [Streams](term:streams-screen) always shows something - a live frame, a downloaded logo, a small favicon, a flag, or a plain icon - and a small dot and badge next to it tell you whether it is worth a tap. This page explains what each picture and badge means and where the channel picture packs come from.

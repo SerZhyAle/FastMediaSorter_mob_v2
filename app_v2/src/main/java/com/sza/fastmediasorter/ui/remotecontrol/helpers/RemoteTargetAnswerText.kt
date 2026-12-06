@@ -1,0 +1,64 @@
+package com.sza.fastmediasorter.ui.remotecontrol.helpers
+
+import android.content.Context
+import com.google.gson.JsonElement
+import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.model.ExchangeMessage
+import com.sza.fastmediasorter.domain.remotecontrol.RemoteCommandAnswer
+import com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteSendOutcome
+import com.sza.fastmediasorter.ui.exchange.helpers.ExchangeMessageText
+import com.sza.fastmediasorter.ui.settings.helpers.RemoteCommandLogText
+
+/**
+ * The words under a verb (WINDOW.md C2): the answer's data, or the refusal in the words of DEVICE-EXCHANGE item GE
+ * with its next step. The sentence a target writes for its own log is never shown (REMOTE-CONTROL rule 5).
+ */
+internal object RemoteTargetAnswerText {
+
+    fun text(context: Context, outcome: RemoteSendOutcome): String = when (outcome) {
+        is RemoteSendOutcome.Answered -> answered(context, outcome)
+        is RemoteSendOutcome.ServerRefused -> row(context, serverRow(outcome.reason))
+        RemoteSendOutcome.TimedOut -> row(context, ExchangeMessage.COMMAND_TIMEOUT)
+        RemoteSendOutcome.NotSent -> row(context, ExchangeMessage.UNREACHABLE_SERVER)
+        RemoteSendOutcome.SealedFailed -> row(context, ExchangeMessage.SEALED_FAILED)
+    }
+
+    private fun row(context: Context, message: ExchangeMessage): String = ExchangeMessageText.twoParts(context, message)
+
+    // A clear `not-permitted` is the server refusing a guest account, which item CZ already words (item GE).
+    private fun serverRow(reason: String): ExchangeMessage =
+        if (reason == RemoteCommandAnswer.REASON_NOT_PERMITTED) {
+            ExchangeMessage.NOT_PERMITTED
+        } else {
+            ExchangeMessage.ofCommand(reason)
+        }
+
+    private fun answered(context: Context, answer: RemoteSendOutcome.Answered): String {
+        val word = context.getString(RemoteCommandLogText.outcomeRes(answer.status, answer.reason))
+        val done = answer.status == RemoteCommandAnswer.STATUS_DONE ||
+            answer.status == RemoteCommandAnswer.STATUS_ACCEPTED
+        return if (done) dataLines(context, word, answer) else refusal(context, answer)
+    }
+
+    // A reason without a row of its own is the generic refusal with the word of the answer's status (item GE).
+    private fun refusal(context: Context, answer: RemoteSendOutcome.Answered): String {
+        val message = ExchangeMessage.ofCommand(answer.reason)
+        if (message != ExchangeMessage.REFUSED) return row(context, message)
+        return context.getString(
+            R.string.external_control_answer_refused,
+            context.getString(ExchangeMessageText.what(message)),
+            context.getString(RemoteCommandLogText.outcomeRes(answer.status, null)),
+        )
+    }
+
+    private fun dataLines(context: Context, word: String, answer: RemoteSendOutcome.Answered): String {
+        val lines = mutableListOf(word)
+        answer.data?.entrySet()?.forEach { (key, value) ->
+            lines += context.getString(R.string.external_control_answer_value, key, plain(value))
+        }
+        if (answer.truncated) lines += context.getString(R.string.external_control_answer_truncated)
+        return lines.joinToString("\n")
+    }
+
+    private fun plain(value: JsonElement): String = if (value.isJsonPrimitive) value.asString else value.toString()
+}

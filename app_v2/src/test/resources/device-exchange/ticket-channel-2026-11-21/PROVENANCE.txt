@@ -1,0 +1,26 @@
+Sealed ticket channel conformance vectors for DEVICE-EXCHANGE 1.21 (sections 44 and 45, items GI to GO and GQ to GS: the rung 2
+transcripts item GO owes the first server), offered for adoption beside the contract.
+
+origin:    the exchange server of Fast Media Sorter & Sharing for Windows; the channel was built by ticket FMSWIN-0389,
+           the corpus generated and offered by ticket FMSWIN-0642 (2026-12-05)
+generator: cmd/exchange-vectors in the exchange-server module of the FastMediaSorter_Lite repository
+command:   go run ./cmd/exchange-vectors -tickets   (run from exchange-server/; the switch prints one separate file to
+           standard output and writes nothing - it never touches the adopted 1.1 corpus and ignores -out, -check and -commit)
+commit:    not recorded - generated from the working tree of the FMSWIN-0642 pass of 2026-12-05 (the channel build is
+           uncommitted in that tree; the transcript mode ignores -commit)
+fixture:   the packet carried end to end is vectors/ticket-packet-v1/ticket-vector-s0045-a/, embedded in the generator as
+           byte-for-byte copies and pinned by SHA-256; a copy that differs by one byte stops the generator
+
+This file is generated, never edited: a hand edit changes the hash below and fails the replay; the only way to change it is
+to change the server (or the script) and run the command again. Regenerating without a change gives the same bytes - the
+FMSWIN-0642 pass ran the command twice and the two transcripts were byte for byte identical.
+
+The five transcripts are separate because a transcript has one server and one life: `tickets` (every frame, the stages and
+the refusals of a guest, the limit, the missing receiver and the duplicate), `tickets-paging` (`more`), `tickets-limits`
+(the limits and the server-wide capacity), `tickets-capacity` (an answer or a verdict a frame cannot carry) and
+`tickets-expiry` (the retention); the file's own `notes`, `sealed.notes` and `negatives` say what each shows and how a
+product replays the boxes. The corpus is an offer: the adopted 1.1 corpus (frames-v2.json and the other hashed files) keeps
+its bytes, and adoption is the owner's decision on this proposal.
+
+sha256:
+52e6023717309b3632f48108e4cfe14584ddd951a68c6aa14a488060c6689746  tickets-v1.json

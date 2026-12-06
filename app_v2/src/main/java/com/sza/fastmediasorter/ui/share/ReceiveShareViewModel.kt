@@ -71,6 +71,10 @@ class ReceiveShareViewModel @Inject constructor(
     suspend fun isLinkAutoDownloadEnabled(): Boolean =
         settingsRepository.getSettings().first().linkAutoDownloadEnabled
 
+    /** Whether the person gave standing consent, so a received link is fetched with no confirmation. */
+    suspend fun isLinkDownloadWithoutAskingEnabled(): Boolean =
+        settingsRepository.getSettings().first().linkDownloadWithoutAsking
+
     /** S5122: the destinations the consent dialog offers, preselecting the configured one if it still exists. */
     suspend fun linkDestinationOptions(): LinkDestinationOptions {
         val destinations = getDestinationsUseCase().first().map { LinkDestinationOption(it.id, it.name) }

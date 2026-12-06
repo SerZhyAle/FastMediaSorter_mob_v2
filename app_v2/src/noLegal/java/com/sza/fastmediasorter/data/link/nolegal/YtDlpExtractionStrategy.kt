@@ -564,11 +564,21 @@ class YtDlpExtractionStrategy @Inject constructor(
         ytdlp.callAttr("YoutubeDL", opts).callAttr("extract_info", url, false)
     } catch (e: PyException) {
         val host = url.toHttpUrlOrNull()?.host.orEmpty()
-        if (!hasCookieFile || !isRefusedInstagramSession(host, e.message)) throw e
+        if (!recordRefusedSessionIfApplicable(host, e.message, hasCookieFile)) throw e
         Timber.w(e, "YtDlpExtractionStrategy: session refused, retrying without cookies host=%s", host)
         opts.callAttr("pop", "cookiefile")
         onCookiesDropped()
         ytdlp.callAttr("YoutubeDL", opts).callAttr("extract_info", url, false)
+    }
+
+    internal fun recordRefusedSessionIfApplicable(
+        host: String,
+        errorMessage: String?,
+        hasCookieFile: Boolean,
+    ): Boolean {
+        if (!hasCookieFile || !isRefusedInstagramSession(host, errorMessage)) return false
+        sessionContext.markSessionRefused(host)
+        return true
     }
 
     /**

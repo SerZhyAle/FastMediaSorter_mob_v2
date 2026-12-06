@@ -104,9 +104,77 @@ class DeviceExchangeEnvelopeTest {
         }
         // 37 through the account amendments, plus the eight clipboard envelopes of 22 items BW and BY, plus the
         // four admin envelopes (admin-auth, admin-auth-ok, admin-request, admin-reply), plus the two command frames
-        // of 1.18 item GC.
-        assertEquals(51, DeviceExchangeEnvelope.KNOWN_TYPES.size)
+        // of 1.18 item GC, plus the sixteen ticket-channel envelopes of 1.20 item GK.
+        assertEquals(KNOWN_TYPE_COUNT, DeviceExchangeEnvelope.KNOWN_TYPES.size)
         assertFalse(DeviceExchangeEnvelope.decode("""{"schemaVersion":2,"type":"ping"}""").isKnown)
+    }
+
+    @Test
+    fun `ticket channel frames encode and decode their members`() {
+        val put = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_TICKET_PUT) {
+            addProperty(DeviceExchangeEnvelope.KEY_PACKET_ID, PACKET_ID)
+            addProperty(DeviceExchangeEnvelope.KEY_SIZE, TICKET_SIZE)
+            add(DeviceExchangeEnvelope.KEY_BOX, JsonParser.parseString(BOX_STUB))
+        }
+        val state = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_TICKET_STATE) {
+            add(DeviceExchangeEnvelope.KEY_PACKET_IDS, JsonArray().apply { add(PACKET_ID) })
+        }
+        val projectsGet = DeviceExchangeEnvelope.of(DeviceExchangeEnvelope.TYPE_TICKET_PROJECTS_GET)
+        listOf(
+            put to """{"schemaVersion":2,"type":"ticket-put","packetId":"$PACKET_ID",""" +
+                """"size":$TICKET_SIZE,"box":$BOX_STUB}""",
+            state to """{"schemaVersion":2,"type":"ticket-state","packetIds":["$PACKET_ID"]}""",
+            projectsGet to """{"schemaVersion":2,"type":"ticket-projects-get"}""",
+            DeviceExchangeEnvelope.refused(DeviceExchangeEnvelope.REASON_NO_RECEIVER) to
+                """{"schemaVersion":2,"type":"refused","reason":"no-receiver"}""",
+            DeviceExchangeEnvelope.refused(DeviceExchangeEnvelope.REASON_DUPLICATE) to
+                """{"schemaVersion":2,"type":"refused","reason":"duplicate"}""",
+            DeviceExchangeEnvelope.refused(DeviceExchangeEnvelope.REASON_NOT_FOUND) to
+                """{"schemaVersion":2,"type":"refused","reason":"not-found"}""",
+        ).forEach { (envelope, json) ->
+            assertEquals(json, envelope.encode())
+            assertEquals(envelope, DeviceExchangeEnvelope.decode(json))
+        }
+
+        val ready = DeviceExchangeEnvelope.decode("""{"schemaVersion":2,"type":"ticket-ready"}""")
+        val stored = DeviceExchangeEnvelope.decode(
+            """{"schemaVersion":2,"type":"ticket-stored","packetId":"$PACKET_ID",""" +
+                """"storedAt":"2026-10-07T12:00:00Z"}"""
+        )
+        val arrived = DeviceExchangeEnvelope.decode(
+            """{"schemaVersion":2,"type":"ticket-arrived","count":2}"""
+        )
+        val ok = DeviceExchangeEnvelope.decode(
+            """{"schemaVersion":2,"type":"ticket-ok","packetId":"$PACKET_ID","storedAt":"2026-10-07T12:00:00Z"}"""
+        )
+        val states = DeviceExchangeEnvelope.decode(
+            """{"schemaVersion":2,"type":"ticket-states","records":[{"packetId":"$PACKET_ID",""" +
+                """"stage":"answered","box":$BOX_STUB}]}"""
+        )
+        val projects = DeviceExchangeEnvelope.decode(
+            """{"schemaVersion":2,"type":"ticket-projects","box":$BOX_STUB}"""
+        )
+        val list = DeviceExchangeEnvelope.decode("""{"schemaVersion":2,"type":"ticket-list","since":0}""")
+        val queue = DeviceExchangeEnvelope.decode(
+            """{"schemaVersion":2,"type":"ticket-queue","records":[],"more":false}"""
+        )
+        val get = DeviceExchangeEnvelope.decode("""{"schemaVersion":2,"type":"ticket-get","packetId":"$PACKET_ID"}""")
+        val data = DeviceExchangeEnvelope.decode(
+            """{"schemaVersion":2,"type":"ticket-data","packetId":"$PACKET_ID","size":$TICKET_SIZE,"box":$BOX_STUB}"""
+        )
+        val ack = DeviceExchangeEnvelope.decode("""{"schemaVersion":2,"type":"ticket-ack","packetId":"$PACKET_ID"}""")
+        val result = DeviceExchangeEnvelope.decode(
+            """{"schemaVersion":2,"type":"ticket-result","packetId":"$PACKET_ID","box":$BOX_STUB}"""
+        )
+        val projectsPut = DeviceExchangeEnvelope.decode(
+            """{"schemaVersion":2,"type":"ticket-projects-put","box":$BOX_STUB}"""
+        )
+        listOf(ready, stored, arrived, ok, states, projects, list, queue, get, data, ack, result, projectsPut)
+            .forEach { assertTrue(it.type, it.isKnown) }
+        assertEquals(PACKET_ID, stored.string(DeviceExchangeEnvelope.KEY_PACKET_ID))
+        assertEquals(2, arrived.int(DeviceExchangeEnvelope.KEY_COUNT))
+        assertEquals(false, queue.boolean(DeviceExchangeEnvelope.KEY_MORE))
+        assertEquals(0, list.int(DeviceExchangeEnvelope.KEY_SINCE))
     }
 
     @Test
@@ -156,6 +224,10 @@ class DeviceExchangeEnvelopeTest {
 
     private companion object {
         const val LENGTH_BYTES = 4
+        const val KNOWN_TYPE_COUNT = 67
+        const val TICKET_SIZE = 1957
+        const val PACKET_ID = "ticket-vector-s0045-a"
+        const val BOX_STUB = """{"ct":"AAAA"}"""
         const val KEEPALIVE = 30
         const val DEVICE_ID = "AAECAwQFBgcICQoLDA0ODw"
         const val RESOURCE_ID = "EBESExQVFhcYGRobHB0eHw"

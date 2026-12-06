@@ -22,6 +22,14 @@ interface ByteProgressCallback {
      */
     suspend fun onFileStarted(index: Int, fileName: String, total: Int) {}
 
+    /**
+     * Called once after a file finishes processing. Under concurrent operation execution
+     * files complete out of order, so accumulated progress cannot be derived from start
+     * indexes; the completion signal is what the accumulated byte count is built from.
+     * @param fileSize Size of the completed file in bytes
+     */
+    suspend fun onFileCompleted(fileSize: Long) {}
+
     companion object {
         /**
          * Report progress every 100KB to avoid too frequent UI updates

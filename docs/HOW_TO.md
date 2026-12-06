@@ -4,7 +4,7 @@ title: "How-To Guides"
 description: "Step-by-step guides for everyday tasks in Fast Media Sorter & Organizer: real-life scenarios first, then a reference of single-feature recipes."
 permalink: /docs/HOW_TO.html
 ---
-<sub class="doc-stamp">26.12.03 05:59</sub>
+<sub class="doc-stamp">26.12.04 13:13</sub>
 
 <a id="-how-to-guides"></a>
 
@@ -1515,6 +1515,17 @@ External control lets another of your own devices - signed in to the same accoun
 - Switch listening off and the phone stops accepting commands at once.
 - No command from another device can turn listening on or off or change what is allowed. Only you can, on this phone.
 - The log stays on this phone.
+
+**To control another device from this phone:**
+
+1. On the other device, open its External control, turn on listening, and allow this phone and the kinds of commands you want to send.
+2. On this phone, open External control and find **Devices you can control**. It lists the devices of your account whose program takes commands, with the program, whether the device is online, and **Exchange server**.
+3. Tap the device. **Commands** shows what it can be asked; the list comes from that device.
+4. Fill in the fields a command has and tap **Send**. A command that changes data or sends it off that device asks you to confirm first.
+5. Read the answer under the command: the result, or why it did not run and what to do. If the other device asks for a confirmation, confirm it there. Without an answer in time the command is not run.
+6. **Sent commands** keeps what you sent and how each one ended, also after you close the app.
+
+If the answer says the program does not accept the command from this device, turn on listening there and allow this phone. If the device is not available, its program has to be running and online.
 
 ---
 

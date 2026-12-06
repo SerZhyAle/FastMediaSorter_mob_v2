@@ -3,13 +3,13 @@ layout: doc
 title: "Connect Smartwatch to NAS & PC Shares - Fast Media Sorter & Organizer"
 permalink: /docs/howto/scenario-watch-network.html
 ---
-<sub class="doc-stamp">26.10.15 19:27</sub>
+<sub class="doc-stamp">26.12.05 19:18</sub>
 
 # <img src="../icons/doc/ic_resource_smb.png" alt="" width="20" height="20" style="vertical-align:text-bottom"> Connect Smartwatch to NAS & PC Shares
 
 > **Level:** Intermediate &bull; **Time:** ~10 minutes &bull; **Device:** Wear OS smartwatch
 
-> **Full version only** - this guide is not implemented in the version distributed through Google Play. It applies to the full version, a direct APK download from [Downloads](../DOWNLOADS.md).
+> **Google Play and full builds.** Browsing and playing from network shares on the watch works in the Google Play build too when you add the connection in the phone app and sync it to the watch (Step 1). Typing a new connection's username and password directly on the watch (Step 2) is available only in the full sideload build from [Downloads](../DOWNLOADS.md).
 
 Fast Media Sorter & Organizer on Wear OS connects directly to your home network storage (NAS, PC shared folders, FTP, or SFTP servers) over Wi-Fi. You can browse remote files, stream music to Bluetooth headphones, and sync your favorite folders without needing your phone.
 
@@ -39,6 +39,8 @@ Fast Media Sorter & Organizer on Wear OS connects directly to your home network 
 ---
 
 ## Step 2 - Add a Network Source
+
+> **Full sideload build only.** Typing a new connection's username and password directly on the watch is available in the full sideload build; Google Play users add the share on the phone and use **Sync from Phone** (Step 1).
 
 1. On the Resources screen, tap **Add resource**.
 2. Select your network protocol:

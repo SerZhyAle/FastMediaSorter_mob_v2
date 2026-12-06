@@ -115,4 +115,89 @@ class LinkDownloadSessionContextTest {
         assertEquals(cookiesA, context.cookiesFor("instagram.com"))
         assertFalse(context.audioOnlyFor("instagram.com"))
     }
+
+    @Test
+    fun markSessionRefused_clears_active_cookies_and_places_same_session_on_cooldown() {
+        var nowMs = 1_000_000L
+        val timedContext = LinkDownloadSessionContext { nowMs }
+        val staleCookies = listOf(HttpCookie("sessionid", "expired-tok"), HttpCookie("csrftoken", "csrf-1"))
+        val run1 = Any()
+        val run2 = Any()
+
+        timedContext.set("instagram.com", staleCookies, "mobile-ua", audioOnly = false, owner = run1)
+        assertTrue(timedContext.markSessionRefused("www.instagram.com"))
+
+        // Refusal clears cookies immediately for downstream strategies in the same run.
+        assertEquals(emptyList<HttpCookie>(), timedContext.cookiesFor("www.instagram.com"))
+        assertTrue(timedContext.wasSessionRefused(run1))
+        timedContext.clear(run1)
+
+        // Next download with the same expired cookies is skipped without resending them.
+        nowMs += 5_000L
+        timedContext.set("instagram.com", staleCookies, "mobile-ua", audioOnly = false, owner = run2)
+        assertEquals(emptyList<HttpCookie>(), timedContext.cookiesFor("www.instagram.com"))
+        assertTrue(timedContext.wasSessionRefused(run2))
+        assertEquals("mobile-ua", timedContext.userAgentFor("www.instagram.com"))
+    }
+
+    @Test
+    fun refused_session_cooldown_applies_across_subdomains_and_cookie_order() {
+        var nowMs = 2_000_000L
+        val timedContext = LinkDownloadSessionContext { nowMs }
+        val c1 = HttpCookie("sessionid", "expired-tok")
+        val c2 = HttpCookie("ds_user_id", "42")
+        val run1 = Any()
+        val run2 = Any()
+
+        timedContext.set("www.instagram.com", listOf(c1, c2), null, audioOnly = false, owner = run1)
+        assertTrue(timedContext.markSessionRefused("www.instagram.com"))
+        timedContext.clear(run1)
+
+        nowMs += 1_000L
+        timedContext.set("m.instagram.com", listOf(c2, c1), null, audioOnly = false, owner = run2)
+        assertEquals(emptyList<HttpCookie>(), timedContext.cookiesFor("instagram.com"))
+        assertTrue(timedContext.wasSessionRefused(run2))
+    }
+
+    @Test
+    fun relogin_or_different_account_bypasses_refused_session_cooldown_immediately() {
+        var nowMs = 3_000_000L
+        val timedContext = LinkDownloadSessionContext { nowMs }
+        val expiredCookies = listOf(HttpCookie("sessionid", "expired-tok"))
+        val freshCookies = listOf(HttpCookie("sessionid", "fresh-tok"))
+        val run1 = Any()
+        val run2 = Any()
+
+        timedContext.set("instagram.com", expiredCookies, null, audioOnly = false, owner = run1)
+        assertTrue(timedContext.markSessionRefused("www.instagram.com"))
+        timedContext.clear(run1)
+
+        nowMs += 1_000L
+        timedContext.set("instagram.com", freshCookies, null, audioOnly = false, owner = run2)
+        assertEquals(freshCookies, timedContext.cookiesFor("www.instagram.com"))
+        assertFalse(timedContext.wasSessionRefused(run2))
+    }
+
+    @Test
+    fun refused_session_cooldown_expires_after_ttl() {
+        var nowMs = 4_000_000L
+        val timedContext = LinkDownloadSessionContext { nowMs }
+        val cookies = listOf(HttpCookie("sessionid", "transient-401-tok"))
+        val run1 = Any()
+        val run2 = Any()
+
+        timedContext.set("instagram.com", cookies, null, audioOnly = false, owner = run1)
+        assertTrue(timedContext.markSessionRefused("www.instagram.com"))
+        timedContext.clear(run1)
+
+        nowMs += LinkDownloadSessionContext.REFUSED_SESSION_COOLDOWN_MS
+        timedContext.set("instagram.com", cookies, null, audioOnly = false, owner = run2)
+        assertEquals(cookies, timedContext.cookiesFor("www.instagram.com"))
+        assertFalse(timedContext.wasSessionRefused(run2))
+    }
+
+    @Test
+    fun markSessionRefused_without_active_session_returns_false() {
+        assertFalse(context.markSessionRefused("www.instagram.com"))
+    }
 }

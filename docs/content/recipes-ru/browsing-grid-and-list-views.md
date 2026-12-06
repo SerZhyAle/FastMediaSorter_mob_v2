@@ -13,7 +13,7 @@ why: |
 
   Никакие действия на этой странице не изменяют сами файлы. Включение настроек или открытие меню меняет лишь то, как отображается уже имеющийся контент.
 ingredients:
-  - "Установленный Fast Media Sorter & Organizer. Файловый браузер входит во все [редакции](term:edition): Standard, noLegal, Lite, Photos, Legacy, VR и FOSS."
+  - "Установленный Fast Media Sorter & Organizer. Файловый браузер входит во все [редакции](term:edition): Standard, noLegal, Lite, Photos, Legacy и VR."
   - "Как минимум один добавленный [ресурс](term:resource). Если вы ещё ничего не добавили, см. рецепт [Настройка локальных и съёмных хранилищ](page:storage.storage-sources-setup)."
   - "Установка APK-пакетов напрямую из браузера доступна только в автономной [редакции noLegal](term:nolegal-edition)."
 steps:

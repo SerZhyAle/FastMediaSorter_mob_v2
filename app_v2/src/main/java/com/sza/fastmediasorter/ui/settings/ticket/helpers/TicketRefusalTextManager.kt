@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.settings.ticket.helpers
 import android.content.Context
 import androidx.annotation.StringRes
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.model.ticket.TicketDirectFailureCodes
 
 /**
  * S5024: the one plain line shown for a ticket packet the PC refused.
@@ -14,6 +15,8 @@ import com.sza.fastmediasorter.R
 class TicketRefusalTextManager(private val context: Context) {
 
     fun line(failure: String?): String = context.getString(reasonRes(failure))
+
+    fun directWaitingLine(failure: String?): String = context.getString(directWaitingRes(failure))
 
     companion object {
         private val LEADING_NAME = Regex("^[A-Za-z]+")
@@ -47,8 +50,19 @@ class TicketRefusalTextManager(private val context: Context) {
                 "TextInvalid" -> R.string.ticket_inbox_refusal_empty
                 "FileNameUnsafe" -> R.string.ticket_inbox_refusal_file_name
                 "ProjectKeyInvalid" -> R.string.ticket_inbox_refusal_project
+                "PacketExpired" -> R.string.ticket_inbox_refusal_expired
                 else -> R.string.ticket_inbox_refusal_generic
             }
+        }
+
+        @StringRes
+        fun directWaitingRes(failure: String?): Int = when (failure) {
+            TicketDirectFailureCodes.NO_RECEIVER -> R.string.ticket_inbox_direct_reason_no_receiver
+            TicketDirectFailureCodes.LIMIT_REACHED -> R.string.ticket_inbox_direct_reason_limit_reached
+            TicketDirectFailureCodes.CAPACITY -> R.string.ticket_inbox_direct_reason_capacity
+            TicketDirectFailureCodes.NOT_SUPPORTED -> R.string.ticket_inbox_direct_reason_not_supported
+            TicketDirectFailureCodes.GUEST -> R.string.ticket_inbox_direct_reason_guest
+            else -> R.string.ticket_inbox_direct_reason_unavailable
         }
     }
 }

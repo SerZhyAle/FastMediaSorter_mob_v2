@@ -3,14 +3,18 @@ package com.sza.fastmediasorter.data.cloud.helpers
 import android.content.Context
 import android.content.SharedPreferences
 import com.sza.fastmediasorter.core.di.ApplicationScope
+import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.security.EncryptedPrefsOpener
 import com.sza.fastmediasorter.data.identity.transfer.TransferableSignInWriter
 import com.sza.fastmediasorter.domain.identity.transfer.TransferableSignInProviderKeys
 import com.sza.fastmediasorter.domain.identity.transfer.TransferableSignInRecord
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,7 +37,8 @@ class DropboxCredentialsManager internal constructor(
     private val context: Context,
     private val appScope: CoroutineScope,
     private val transferWriter: Lazy<TransferableSignInWriter>,
-    private val openEncryptedPrefs: (Context, String) -> SharedPreferences
+    private val openEncryptedPrefs: (Context, String) -> SharedPreferences,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     /**
      * The opener is a parameter only so a JVM test, which has no AndroidKeyStore, can stand in for the
@@ -44,8 +49,9 @@ class DropboxCredentialsManager internal constructor(
     constructor(
         @ApplicationContext context: Context,
         @ApplicationScope appScope: CoroutineScope,
-        transferWriter: Lazy<TransferableSignInWriter>
-    ) : this(context, appScope, transferWriter, EncryptedPrefsOpener::open)
+        transferWriter: Lazy<TransferableSignInWriter>,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher
+    ) : this(context, appScope, transferWriter, EncryptedPrefsOpener::open, ioDispatcher)
 
     companion object {
         private const val PREFS_NAME = "dropbox_credentials"
@@ -63,23 +69,25 @@ class DropboxCredentialsManager internal constructor(
     private val prefs: SharedPreferences by lazy { openEncryptedPrefs(context, PREFS_NAME) }
 
     /** Save under the legacy single-account key and, when the account is known, the per-account key. */
-    fun saveCredentials(credentialsJson: String, accountEmail: String? = null) {
-        purgeLegacyPlaintextCredentials()
-        guardStorage("save", Unit) {
-            val edit = prefs.edit().putString(KEY_CREDENTIALS, credentialsJson)
-            if (!accountEmail.isNullOrEmpty()) {
-                edit.putString("$KEY_CREDENTIALS_PREFIX$accountEmail", credentialsJson)
+    suspend fun saveCredentials(credentialsJson: String, accountEmail: String? = null) {
+        withContext(ioDispatcher) {
+            purgeLegacyPlaintextCredentials()
+            guardStorage("save", Unit) {
+                val edit = prefs.edit().putString(KEY_CREDENTIALS, credentialsJson)
+                if (!accountEmail.isNullOrEmpty()) {
+                    edit.putString("$KEY_CREDENTIALS_PREFIX$accountEmail", credentialsJson)
+                }
+                edit.apply()
+                Timber.d("Dropbox credentials saved (account: ${accountEmail ?: "unknown"})")
             }
-            edit.apply()
-            Timber.d("Dropbox credentials saved (account: ${accountEmail ?: "unknown"})")
         }
         publishTransferableSecret(credentialsJson, accountEmail)
     }
 
     /** Load credentials, preferring the per-account key when [accountEmail] is given. */
-    fun loadStoredCredentials(accountEmail: String? = null): String? {
+    suspend fun loadStoredCredentials(accountEmail: String? = null): String? = withContext(ioDispatcher) {
         purgeLegacyPlaintextCredentials()
-        return guardStorage("load", null) {
+        guardStorage("load", null) {
             val perAccount = if (accountEmail.isNullOrEmpty()) {
                 null
             } else {
@@ -90,18 +98,20 @@ class DropboxCredentialsManager internal constructor(
     }
 
     /** Clear stored credentials (legacy single-account key and per-account entry/all per-account entries). */
-    fun clearStoredCredentials(accountEmail: String? = null) {
-        purgeLegacyPlaintextCredentials()
-        guardStorage("clear", Unit) {
-            val editor = prefs.edit().remove(KEY_CREDENTIALS)
-            if (!accountEmail.isNullOrEmpty()) {
-                editor.remove("$KEY_CREDENTIALS_PREFIX$accountEmail")
-            } else {
-                prefs.all.keys
-                    .filter { it.startsWith(KEY_CREDENTIALS_PREFIX) }
-                    .forEach { editor.remove(it) }
+    suspend fun clearStoredCredentials(accountEmail: String? = null) {
+        withContext(ioDispatcher) {
+            purgeLegacyPlaintextCredentials()
+            guardStorage("clear", Unit) {
+                val editor = prefs.edit().remove(KEY_CREDENTIALS)
+                if (!accountEmail.isNullOrEmpty()) {
+                    editor.remove("$KEY_CREDENTIALS_PREFIX$accountEmail")
+                } else {
+                    prefs.all.keys
+                        .filter { it.startsWith(KEY_CREDENTIALS_PREFIX) }
+                        .forEach { editor.remove(it) }
+                }
+                editor.apply()
             }
-            editor.apply()
         }
         forgetTransferableSecret()
     }

@@ -182,13 +182,18 @@ function New-ShapeTail {
     $verdictCommand = "& '{0}' -LogFile '{1}' -ArtifactManifest '{2}' -WalkResults '{3}' -Json | Set-Content -LiteralPath '{4}' -Encoding utf8NoBOM; exit `$LASTEXITCODE" -f `
         (Join-Path $RepoRoot 'scripts/devtest/prerelease-verdict.ps1'), (Join-Path $Shape.Out 'wear_session.log'),
         (Join-Path $Shape.Out 'artifact.json'), (Join-Path $Shape.Out 'walk.json'), $verdictFile
+    # The package comes from artifact.json at the moment the walk starts: this argument list is built
+    # before the prepare stage has written that file. A manifest without the field passes no -Package,
+    # and the walk falls back to its own choice.
+    $walkCommand = "`$m = Get-Content -LiteralPath '{0}' -Raw | ConvertFrom-Json; & '{1}' -DeviceId '{2}' -OutDir '{3}' -Package `$m.package; exit `$LASTEXITCODE" -f `
+        (Join-Path $Shape.Out 'artifact.json'), (Join-Path $RepoRoot 'scripts/devtest/wear-prerelease-walk.ps1'), $Shape.Device, $Shape.Out
     return @(
         [pscustomobject]@{ Name = "bench-$($Shape.Profile)"; Device = $Shape.Device; Requires = @($Requires)
             Arguments = (Get-PwshArgs 'scripts/devtest/wear-shape-bench.ps1' @('-Profile', $Shape.Profile, '-Assert', '-DeviceId', $Shape.Device)) },
         # The walk runs even when the bench disagrees: a shape mismatch is a content finding, and the
         # walk's own reading of the same device is evidence for it.
         [pscustomobject]@{ Name = "walk-$($Shape.Profile)"; Device = $Shape.Device; Requires = @($Requires)
-            Arguments = (Get-PwshArgs 'scripts/devtest/wear-prerelease-walk.ps1' @('-DeviceId', $Shape.Device, '-OutDir', $Shape.Out)) },
+            Arguments = @('-NoProfile', '-Command', $walkCommand) },
         [pscustomobject]@{ Name = "verdict-$($Shape.Profile)"; Device = $Shape.Device; Requires = @($Requires)
             Arguments = @('-NoProfile', '-Command', $verdictCommand) }
     )

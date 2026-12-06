@@ -60,7 +60,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -809,7 +808,6 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
 
     private fun completeWelcomeFlow() {
         if (completionJob?.isActive == true) return
-        Timber.d("S4912: welcome finish stores the primary window choice off the main thread")
         if (hasRequiredMediaPermissions()) {
             viewModel.setMediaPermissionsGranted(true)
         }

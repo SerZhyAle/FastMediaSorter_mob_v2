@@ -95,15 +95,23 @@ jobs:
         run: |
           nohup bash -c 'n=0; while true; do { date -u +%T; free -m | sed -n 2p; ps -eo rss,args --sort=-rss | head -4 | cut -c1-140; } >> "$RUNNER_TEMP/runner-memory.log"; n=$((n+1)); if [ $((n % 10)) -eq 0 ]; then for p in $(pgrep -f "Gradle Test Executor"); do { echo "--- worker pid=$p at $(date -u +%T)"; jcmd "$p" Thread.print 2>&1 | grep -B3 -A12 "com.sza.fastmediasorter" | head -90; } >> "$RUNNER_TEMP/runner-threads.log"; done; fi; sleep 30; done' > /dev/null 2>&1 &
 
-      - name: Lint + unit tests + standard debug build (single invocation)
+      - name: Lint + build + unit tests (daemon reset before tests)
         # S3155: 2, not 4. On JDK 21 the Robolectric SDK 36 workers carry more native memory than the
         # classMethod-failing JDK 17 run ever reached; 4 x 2 GB forks beside the 6 GB and 4 GB daemons
         # got the runner killed with a shutdown signal mid-suite, twice at the same point.
-        # fms.unitTestLogStarts prints every test as it starts, so a stalled worker names its test. The
-        # unit ceiling stays at the shipped 20 minutes: the suite ran 6712 tests in 10 minutes on 2026-10-14,
-        # and a worker that spins ignores any ceiling (dev/REFUTED_APPROACHES.md, S2585), so a longer one
-        # would only make the same stall cost more.
-        run: ./gradlew :app_v2:lintStandardDebug :app_v2:testStandardDebugUnitTest :app_v2:assembleStandardDebug --continue --stacktrace -Pfms.unitTestMaxParallelForks=2 -Pfms.unitTestLogStarts=true
+        # S5261: on run 47303715680 attempt 1, even 2 forks beside the 7.65 GB Gradle daemon and the
+        # idle 4.25 GB Kotlin compiler daemon hit the 16 GB ubuntu-latest ceiling (attempt 2 peaked at
+        # 15,340 / 15,983 MB, 642 MB available). Compile main + unit tests, lint and assemble first,
+        # stop both daemons to reclaim ~11.9 GB, then run the unit suite on a 3 GB daemon with no
+        # Kotlin daemon launched. Preserves --continue behavior so all reports still upload.
+        # fms.unitTestLogStarts prints every test as it starts, so a stalled worker names its test.
+        run: |
+          rc=0
+          ./gradlew :app_v2:lintStandardDebug :app_v2:assembleStandardDebug :app_v2:compileStandardDebugUnitTestKotlin :app_v2:transformStandardDebugUnitTestClassesWithAsm --continue --stacktrace || rc=$?
+          ./gradlew --stop
+          pkill -f '[K]otlinCompileDaemon|[k]otlin-compiler-embeddable' || true
+          ./gradlew :app_v2:testStandardDebugUnitTest --continue --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8 --enable-native-access=ALL-UNNAMED" -Pfms.unitTestMaxParallelForks=2 -Pfms.unitTestLogStarts=true || rc=$?
+          exit $rc
         env:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY || 'dpy64e70kqobr6x' }}
 

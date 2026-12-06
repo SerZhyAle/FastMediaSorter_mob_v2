@@ -114,7 +114,7 @@ object SubProgramCatalog {
                 SubProgramSurface.LAUNCHER_SHORTCUT,
                 SubProgramSurface.OS_APP_SHORTCUT,
             ),
-            disable = { it.copy(linkAutoDownloadEnabled = false) },
+            disable = { it.copy(linkAutoDownloadEnabled = false, linkDownloadWithoutAsking = false) },
         ),
         SubProgramEntry(
             routeKey = InternalRouteCatalog.KEY_BROADCAST,

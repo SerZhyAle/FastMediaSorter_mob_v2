@@ -399,4 +399,14 @@
     <string name="remote_control_log_verb_unknown">unknown command</string>
     <string name="remote_control_outcome_refused">refused</string>
     <string name="exchange_failure_settings_not_addressed">This device was added after the settings standard was saved, so it cannot open it. Save the settings standard again from a device that already has those settings.</string>
+    <string name="exchange_failure_unavailable_command">The other device is not available right now. A program can be asked only while it is running and online.</string>
+    <string name="exchange_failure_unsupported_command">This program does not take commands from other devices.</string>
+    <string name="exchange_failure_not_permitted_command">This program does not accept this command from this device. Turn on listening and allow this device in that program\'s settings.</string>
+    <string name="exchange_failure_declined_command">The other device did not accept this command.</string>
+    <string name="exchange_failure_expired_command">The command arrived too late and was not run. Check the clock on both devices and send it again.</string>
+    <string name="exchange_failure_timeout_command">The other device did not answer in time. If it is waiting for a confirmation, confirm it on that device.</string>
+    <string name="remote_command_verb_playback_play_pause">Pause or resume the audio that plays</string>
+    <string name="remote_command_verb_playback_next">Skip to the next item of the playing list</string>
+    <string name="remote_command_verb_playback_previous">Return to the previous item of the playing list</string>
+    <string name="remote_command_verb_playback_start">Start playing in this app: %1$s</string>
 </resources>

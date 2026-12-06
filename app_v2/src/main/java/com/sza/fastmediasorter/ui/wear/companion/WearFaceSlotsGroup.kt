@@ -453,8 +453,8 @@ private fun WearFaceSlotOption.behaviorRes(): Int = when (this) {
     WearFaceSlotOption.DATA_FAVOURITES_COUNT -> R.string.wear_face_slot_behavior_favourites_count
     WearFaceSlotOption.DATA_LAST_RESOURCE -> R.string.wear_face_slot_behavior_last_resource
     WearFaceSlotOption.DATA_NOW_PLAYING -> R.string.wear_face_slot_behavior_now_playing
-    WearFaceSlotOption.SYS_BATTERY,
-    WearFaceSlotOption.SYS_DATE -> R.string.wear_face_slot_behavior_system_readout
+    WearFaceSlotOption.SYS_BATTERY -> R.string.wear_face_slot_behavior_system_readout
+    WearFaceSlotOption.SYS_DATE -> R.string.wear_face_slot_behavior_date
     WearFaceSlotOption.SYS_NEXT_ALARM -> R.string.wear_face_slot_behavior_next_alarm
     WearFaceSlotOption.SYS_ALARMS,
     WearFaceSlotOption.SYS_TIMER -> R.string.wear_face_slot_behavior_system_screen

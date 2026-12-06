@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.data.network.lifecycle
 
+import androidx.lifecycle.LifecycleOwner
+import com.sza.fastmediasorter.core.lifecycle.NetworkLifecycleObserver
 import com.sza.fastmediasorter.data.network.SmbConnectionManager
 import com.sza.fastmediasorter.data.remote.sftp.SftpClient
 import io.mockk.coEvery
@@ -131,5 +133,34 @@ class ConnectionGatesTest {
         assertNull(gate.lastRecreateMs("cloud://gdrive"))
         tracker.recordRecreate("cloud://gdrive")
         assertEquals(tracker.lastRecreateMs("cloud://gdrive"), gate.lastRecreateMs("cloud://gdrive"))
+    }
+
+    // -- NetworkLifecycleObserver --------------------------------------------
+
+    @Test
+    fun `networkLifecycleObserver onStop closes each gate UI once`() {
+        val manager = mockk<SmbConnectionManager>(relaxed = true)
+        val client = mockk<SftpClient>(relaxed = true)
+        coEvery { client.disconnectUiPool() } returns Unit
+        val diagnostics = ConnectionDiagnostics()
+        val registry = ConnectionGateRegistry().apply {
+            register(SmbConnectionGate(manager, SmbRecreateTracker(), diagnostics))
+            register(
+                SftpConnectionGate(
+                    client,
+                    SftpRecreateTracker(),
+                    CoroutineScope(Dispatchers.Unconfined),
+                    diagnostics
+                )
+            )
+            register(FtpConnectionGate(FtpRecreateTracker(), diagnostics))
+            register(CloudConnectionGate(CloudRecreateTracker(), diagnostics))
+        }
+        val observer = NetworkLifecycleObserver(registry, diagnostics)
+
+        observer.onStop(mockk<LifecycleOwner>(relaxed = true))
+
+        verify(exactly = 1) { manager.closeUiConnections() }
+        coVerify(exactly = 1) { client.disconnectUiPool() }
     }
 }

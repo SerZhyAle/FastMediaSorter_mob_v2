@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.data.transfer.drive
 
 import com.sza.fastmediasorter.data.cloud.GoogleDriveSftpRendezvousDataSource
+import com.sza.fastmediasorter.domain.model.SftpRendezvousDevice
 import com.sza.fastmediasorter.domain.port.LocalDeviceIdentitySource
 import com.sza.fastmediasorter.domain.transfer.OwnDriveDevice
 import com.sza.fastmediasorter.domain.transfer.OwnDriveDevices
@@ -22,6 +23,13 @@ class RendezvousOwnDriveDevices @Inject constructor(
             snapshot.devices
                 .filter { it.record.deviceId != self }
                 .map { OwnDriveDevice(it.record.deviceId, it.record.deviceName, it.modifiedMs) }
+        }
+    }
+
+    override suspend fun records(): Result<List<SftpRendezvousDevice>> {
+        val self = identity.current().deviceId
+        return records.snapshot().map { snapshot ->
+            snapshot.devices.map { it.record }.filter { it.deviceId != self }
         }
     }
 

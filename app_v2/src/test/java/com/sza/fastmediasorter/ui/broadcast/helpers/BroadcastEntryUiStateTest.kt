@@ -92,6 +92,16 @@ class BroadcastEntryUiStateTest {
     }
 
     @Test
+    fun `selection rows show for every state except a file or screen session`() {
+        assertTrue(BroadcastEntryUi.showsSelectionRows(liveState(mode = "VIDEO_AUDIO")))
+        assertTrue(BroadcastEntryUi.showsSelectionRows(liveState(mode = "AUDIO_ONLY")))
+        assertTrue(BroadcastEntryUi.showsSelectionRows(BroadcastState.Idle))
+        assertTrue(BroadcastEntryUi.showsSelectionRows(failedState()))
+        assertFalse(BroadcastEntryUi.showsSelectionRows(liveState(mode = "VIDEO_AUDIO", source = "file")))
+        assertFalse(BroadcastEntryUi.showsSelectionRows(liveState(mode = "VIDEO_AUDIO", source = "screen")))
+    }
+
+    @Test
     fun `torch button needs a flash on the lens on air and a camera that is on`() {
         val flash = liveState(mode = "VIDEO_AUDIO", torchAvailable = true, cameraEnabled = true)
         assertTrue(BroadcastEntryUi.showsTorchButton(flash))

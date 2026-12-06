@@ -15,7 +15,7 @@ why: |
 
   The same page explains what happens to the sound when you leave the player, and how Fast Media Sorter & Organizer shares the stage with other apps that want to play sound.
 ingredients:
-  - "Fast Media Sorter & Organizer in any [edition](term:edition) that plays video: Standard, noLegal, Lite, Legacy, VR or FOSS."
+  - "Fast Media Sorter & Organizer in any [edition](term:edition) that plays video: Standard, noLegal, Lite, Legacy or VR."
   - "For picture-in-picture: Android 12 or newer, and a phone or tablet whose maker allows floating windows."
   - "For the watch step: a [Wear OS](term:wear-os) [watch](term:watch) paired with the phone, and the Standard or noLegal edition."
 steps:

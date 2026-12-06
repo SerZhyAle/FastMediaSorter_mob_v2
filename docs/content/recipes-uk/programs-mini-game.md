@@ -14,7 +14,7 @@ why: |
 
   Ви ведете чудовисько до виходу, поки мисливці стискають кільце. Кожен рівень - невеликий лабіринт, і посунути стіну в потрібне місце часто і є всім фокусом.
 ingredients:
-  - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition) - див. [Сім редакцій Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer у будь-якій [редакції](term:edition) - див. [Шість редакцій Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "**Мінігра**, увімкнена в **Налаштуваннях**, на вкладці **Управління**, **Додаткові програми та сценарії**. Вона вимкнена після встановлення - див. [Вбудовані програми](page:programs.built-in-mini-apps)."
 steps:
   - number: 1

@@ -62,7 +62,7 @@ class ResourceTicketInboxDataSource @Inject constructor(
         return if (failed != null) TicketInboxVerdict.Failed(failed) else TicketInboxVerdict.Pending
     }
 
-    // A missing sidecar is the normal answer while the PC has not decided; only a present file counts.
+    // A missing sidecar is the normal answer while the PC has not decided; transport errors must propagate.
     private suspend fun sidecar(
         strategy: FileOperationStrategy,
         root: String,
@@ -71,7 +71,10 @@ class ResourceTicketInboxDataSource @Inject constructor(
         file: String
     ): String? {
         val path = join(join(join(root, spool), packetId), file)
-        if (!strategy.exists(path).getOrDefault(false)) return null
+        val exists = strategy.exists(path).getOrElse {
+            throw IOException("cannot check $path: ${it.message}", it)
+        }
+        if (!exists) return null
         return strategy.readFile(path).getOrElse { throw IOException("cannot read $path: ${it.message}", it) }
     }
 
@@ -80,7 +83,11 @@ class ResourceTicketInboxDataSource @Inject constructor(
     private suspend fun ensureDirectoryChain(strategy: FileOperationStrategy, path: String) {
         val missing = ArrayDeque<String>()
         var current: String? = path
-        while (current != null && !strategy.exists(current).getOrDefault(false)) {
+        while (current != null) {
+            val exists = strategy.exists(current).getOrElse {
+                throw IOException("cannot check $current: ${it.message}", it)
+            }
+            if (exists) break
             missing.addFirst(current)
             current = parentOf(current)
         }

@@ -117,6 +117,7 @@ class ResolveWearLaunchAddressUseCase @Inject constructor(
         WearDestinationId.CALCULATOR,
         WearDestinationId.GAME,
         WearDestinationId.STOPWATCH,
+        WearDestinationId.BATTERY_STATUS,
         WearDestinationId.HOME -> true
     }
 

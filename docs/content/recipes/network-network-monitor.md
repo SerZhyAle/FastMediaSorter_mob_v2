@@ -12,7 +12,7 @@ canonical_url: documentation/network/network-monitor.html
 why: |
   A video keeps stalling, a shared folder takes forever to open, or you just want to know why the bars on your phone look fine while nothing loads. [Network Monitor](term:network-monitor) is the app's own diagnostic panel for exactly that moment - your connection, your signal, your addresses and your speed, all in one place, without guessing which of the phone, the Wi-Fi or the server is at fault.
 ingredients:
-  - "Standard or noLegal [edition](term:edition). See [The seven editions](page:flavors.overview-and-comparison)."
+  - "Standard or noLegal [edition](term:edition). See [The Six Editions](page:flavors.overview-and-comparison)."
   - "Network Monitor switched on as a [program](term:program) in Settings - see [Built-in programs](page:programs.built-in-mini-apps)."
   - "Location permission for the Wi-Fi details and the Satellites section: the app explains what it is for before it asks."
 steps:

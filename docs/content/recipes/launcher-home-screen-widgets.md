@@ -15,7 +15,7 @@ why: |
 
   The widgets work with any home screen - the one that came with your phone, or the Fast Media Sorter & Organizer [launcher](term:launcher).
 ingredients:
-  - "Fast Media Sorter & Organizer in any [edition](term:edition). Which widgets each edition has is listed in step 2 - see also [The seven editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in any [edition](term:edition). Which widgets each edition has is listed in step 2 - see also [The Six Editions of Fast Media Sorter & Organizer](page:flavors.overview-and-comparison)."
   - "A home screen with a free spot."
   - "For the photo frame, the music and the folder widgets: at least one [resource](term:resource) added in the app - see [Adding folders from your phone, memory card and USB drive](page:storage.storage-sources-setup)."
 steps:

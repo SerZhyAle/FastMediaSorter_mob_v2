@@ -15,11 +15,13 @@ import com.sza.fastmediasorter.data.transfer.FileExistsException
 import com.sza.fastmediasorter.data.transfer.FileOperationStrategy
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
+import com.sza.fastmediasorter.data.transfer.noteIfHostUnreachable
 import com.sza.fastmediasorter.data.transfer.strategy.FtpOperationStrategy
 import com.sza.fastmediasorter.data.transfer.strategy.LocalOperationStrategy
 import com.sza.fastmediasorter.data.transfer.strategy.SftpOperationStrategy
 import com.sza.fastmediasorter.data.transfer.strategy.SmbOperationStrategy
 import com.sza.fastmediasorter.data.transfer.strategy.parseSftpStrategyPath
+import com.sza.fastmediasorter.data.transfer.unreachableReasonFor
 import com.sza.fastmediasorter.domain.model.SftpTunnelAddress.forLog
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.transfer.FileOperationError
@@ -112,11 +114,17 @@ class SftpFileOperationHandler @Inject constructor(
 
             // Collect files that need permission for batch delete after all uploads
             val pendingDeletePaths = mutableListOf<String>()
+            val unreachableHosts = mutableMapOf<String, String>()
 
             operation.sources.forEachIndexed { index, source ->
                 val sourcePath = source.path
                 val fileName = extractFileName(sourcePath, source.name)
                 val destFilePath = if (destinationPath.endsWith("/")) "$destinationPath$fileName" else "$destinationPath/$fileName"
+                val blockedReason = unreachableReasonFor(unreachableHosts, destFilePath)
+                if (blockedReason != null) {
+                    errors.add("Failed to upload $fileName to SFTP: $blockedReason")
+                    return@forEachIndexed
+                }
 
                 Timber.d("SFTP executeMove: [${index + 1}/${operation.sources.size}] Moving $fileName")
 
@@ -159,9 +167,13 @@ class SftpFileOperationHandler @Inject constructor(
                         // File was copied but not moved (source still exists)
                     }
                 } else {
-                    val error = "Failed to upload $fileName to SFTP: ${uploadResult.exceptionOrNull()?.message}"
+                    val uploadError = uploadResult.exceptionOrNull()
+                    if (uploadError != null) {
+                        noteIfHostUnreachable(unreachableHosts, uploadError, destFilePath)
+                    }
+                    val error = "Failed to upload $fileName to SFTP: ${uploadError?.message}"
                     errors.add(error)
-                    if (firstThrowable == null) firstThrowable = uploadResult.exceptionOrNull()
+                    if (firstThrowable == null) firstThrowable = uploadError
                 }
             }
 
@@ -192,12 +204,18 @@ class SftpFileOperationHandler @Inject constructor(
             val movedPaths = mutableListOf<String>()
             var successCount = 0
             var firstThrowable: Throwable? = null
+            val unreachableHosts = mutableMapOf<String, String>()
 
             operation.sources.forEachIndexed { index, source ->
                 val sftpPath = source.path
                 val fileName = extractFileName(sftpPath, source.name)
                 val ftpDestPath = if (destinationPath.endsWith("/")) "$destinationPath$fileName"
                                  else "$destinationPath/$fileName"
+                val blockedReason = unreachableReasonFor(unreachableHosts, sftpPath, ftpDestPath)
+                if (blockedReason != null) {
+                    errors.add("Failed to move $fileName: $blockedReason")
+                    return@forEachIndexed
+                }
 
                 Timber.d("SFTP executeMove: [${index + 1}/${operation.sources.size}] Bridging move $fileName")
 
@@ -233,16 +251,24 @@ class SftpFileOperationHandler @Inject constructor(
                                 errors.add(context.getString(spec.messageResId))
                             }
                         } else {
-                            val error = "Failed to upload $fileName to FTP: ${uploadResult.exceptionOrNull()?.message}"
+                            val uploadError = uploadResult.exceptionOrNull()
+                            if (uploadError != null) {
+                                noteIfHostUnreachable(unreachableHosts, uploadError, ftpDestPath)
+                            }
+                            val error = "Failed to upload $fileName to FTP: ${uploadError?.message}"
                             Timber.e("SFTP executeMove: $error")
                             errors.add(error)
-                            if (firstThrowable == null) firstThrowable = uploadResult.exceptionOrNull()
+                            if (firstThrowable == null) firstThrowable = uploadError
                         }
                     } else {
-                        val error = "Failed to download $fileName from SFTP: ${downloadResult.exceptionOrNull()?.message}"
+                        val downloadError = downloadResult.exceptionOrNull()
+                        if (downloadError != null) {
+                            noteIfHostUnreachable(unreachableHosts, downloadError, sftpPath)
+                        }
+                        val error = "Failed to download $fileName from SFTP: ${downloadError?.message}"
                         Timber.e("SFTP executeMove: $error")
                         errors.add(error)
-                        if (firstThrowable == null) firstThrowable = downloadResult.exceptionOrNull()
+                        if (firstThrowable == null) firstThrowable = downloadError
                     }
                 } catch (e: Exception) {
                     e.rethrowIfCancellation()

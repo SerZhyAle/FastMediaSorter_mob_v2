@@ -7,7 +7,7 @@ category: Network & Cloud
 category_slug: network
 ticket: S2950
 availability: SUPPORT_LOCAL_NETWORK
-availability_note: Network folders (SMB) - every edition except Lite. Finding a computer automatically, listing its shares, testing the connection and the quiet speed tuning - Standard, noLegal, Photos, Legacy and VR (not Lite, not FOSS).
+availability_note: Network folders (SMB) - every edition except Lite. Finding a computer automatically, listing its shares, testing the connection and the quiet speed tuning - Standard, noLegal, Photos, Legacy and VR (not Lite).
 recipe_number: "01"
 canonical_url: documentation/network/smb-samba-shares.html
 why: |
@@ -15,7 +15,7 @@ why: |
 
   It also starts one step earlier than the overview: a folder has to be shared on the Windows side before the app can find it at all.
 ingredients:
-  - "Fast Media Sorter & Organizer in any [edition](term:edition) except Lite - see [The seven editions](page:flavors.overview-and-comparison)."
+  - "Fast Media Sorter & Organizer in any [edition](term:edition) except Lite - see [The Six Editions](page:flavors.overview-and-comparison)."
   - "A Windows PC or NAS with a folder already shared on it, or a few minutes to share one - step 1 below."
   - "The phone and the computer on the same Wi-Fi or network."
   - "The user name and password of the shared folder (on a home PC this is usually your own Windows account)."
@@ -46,7 +46,7 @@ steps:
     id: manual-entry
     title: Or type everything by hand
     text: |
-      Scanning needs the phone and computer on the same network segment, and it is not offered in the FOSS edition, where every field is filled in yourself. Either way the fields are the same:
+      Scanning needs the phone and computer on the same network segment. Either way the fields are the same:
 
       - **Server IP** - the computer's address, for example `192.168.1.100`.
       - **Username** and **Password** of the shared folder, and **Domain (optional)** only if your network uses one ("Leave empty if not needed").

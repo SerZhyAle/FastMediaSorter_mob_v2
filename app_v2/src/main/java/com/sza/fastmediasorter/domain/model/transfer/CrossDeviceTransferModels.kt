@@ -18,7 +18,9 @@ enum class CrossDevicePayloadKind {
     FILES,
     CLIPBOARD,
     REQUEST,
-    REPLY
+    REPLY,
+    COMMAND_REQUEST,
+    COMMAND_RESULT
 }
 
 /** Where a packet stands in the queue, as recorded in its own manifest. */
@@ -80,7 +82,13 @@ data class CrossDevicePacketManifest(
     val inReplyTo: String? = null,
     val ttlSeconds: Long? = null,
     val request: DriveChannelRequest? = null,
-    val reply: DriveChannelReplyHeader? = null
+    val reply: DriveChannelReplyHeader? = null,
+
+    /** The sealed command box of a `COMMAND_REQUEST`, as JSON text; the box is the only authority (1.30 item HH). */
+    val command: String? = null,
+
+    /** The sealed answer box of a `COMMAND_RESULT`, as JSON text (1.30 item HH). */
+    val result: String? = null
 ) {
 
     companion object {

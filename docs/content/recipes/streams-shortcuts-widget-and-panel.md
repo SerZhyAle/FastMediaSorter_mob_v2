@@ -106,6 +106,7 @@ tips:
   - "**A shortcut opens Streams instead of playing?** Check that **Background Playback** is on and that you are online; video channels always open a screen."
   - "**Want the panel in a different order?** It follows the order of your pinned channels. Reorder them in Streams - see [pinned and favorite channels](page:streams.favorites-and-epg)."
   - "**Using the Fast Media Sorter & Organizer home screen?** A channel can also sit on its desktop. See [desktop grid and icons](page:launcher.desktop-grid-and-icons)."
+  - "**A separate stream player:** [StreamsPlayer for Android](https://play.google.com/store/apps/details?id=com.sza.streamsplayer) - an independent product of the same family that plays streams and live broadcasts without the launcher and the file manager."
 next_recipes:
   - title: Playing live streams and radio
     url: page:streams.live-stream-playback
@@ -124,6 +125,6 @@ next_recipes:
     description: Take a station to your wrist or a channel to the TV.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.05 07:46</sub>
 
 Your everyday stations, one tap away: a [shortcut](term:shortcut) or the **Stream** [widget](term:widget) on the Android home screen, or the [streams panel](term:streams-panel) with your pinned [channels](term:channel) on the Fast Media Sorter & Organizer resource list.

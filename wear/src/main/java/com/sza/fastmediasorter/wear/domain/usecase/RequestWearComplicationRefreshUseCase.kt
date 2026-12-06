@@ -77,6 +77,16 @@ class RequestWearComplicationRefreshUseCase @Inject constructor(
             .requestUpdateAll()
     }
 
+    /** S5265: updates only the watch-face slots currently showing the dual battery option. */
+    fun refreshFaceSlots(slots: Collection<Int>) {
+        for (slot in slots) {
+            val provider = FACE_SLOT_PROVIDERS.getOrNull(slot - 1) ?: continue
+            ComplicationDataSourceUpdateRequester
+                .create(context, ComponentName(context, provider))
+                .requestUpdateAll()
+        }
+    }
+
     /**
      * S4939: a tap action is a PendingIntent record the system can drop (a force-stop is the documented
      * case) while the face keeps the data it was handed. A provider with no update period is never asked

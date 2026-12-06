@@ -55,7 +55,6 @@ import com.sza.fastmediasorter.wear.ui.common.rememberCloseAppAction
 import com.sza.fastmediasorter.wear.ui.common.rememberMinimizeAppAction
 import com.sza.fastmediasorter.wear.ui.common.rememberWearCaptionGroup
 import com.sza.fastmediasorter.wear.ui.common.rememberWearListState
-import com.sza.fastmediasorter.wear.ui.common.rememberWidestCaptionWordDp
 import com.sza.fastmediasorter.wear.ui.common.wearBackAffordanceInset
 import com.sza.fastmediasorter.wear.ui.common.wearBoundedViewportInset
 import com.sza.fastmediasorter.wear.ui.common.wearListRowWidth
@@ -101,13 +100,11 @@ fun HomeScreen(
         // name - a narrow round watch cannot give three columns a 48 dp target (strategic ADR-2).
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val rowWidthDp = wearListRowWidth(maxWidth).value.toInt()
-            // S5036: the tap-target rule alone gave "Трансляции" 57 dp for a wider word at three columns
-            // and every caption then shrank or truncated on its own; the widest section word decides.
-            val columns = GridColumnFit.columnsFittingLabel(
-                columns = GridColumnFit.columnsFor(uiState.viewMode, rowWidthDp),
-                availableWidthDp = rowWidthDp,
-                widestLabelDp = captionFit.widestSectionWordDp
-            )
+            // S5262: only the tap-target rule decides the count. The caption rule (S5036) lowered
+            // GRID_3 to two columns whenever the widest section word did not fit its cell, which
+            // silently refused the setting the owner picked; a caption now ellipsizes inside its
+            // cell instead of the screen dropping a column.
+            val columns = GridColumnFit.columnsFor(uiState.viewMode, rowWidthDp)
             // S3362: the store build's fresh home is one section and the command bar. Laid out from
             // the top, that section's full-width row stands where the round glass is narrowest and its
             // bounds leave the glass on the 227 dp review emulator; centred, both rows sit where it is
@@ -211,17 +208,15 @@ private fun rememberShortcutOpener(navController: NavController, viewModel: Home
 }
 
 /**
- * What the home grid needs to keep its captions whole and equal (S5036).
+ * What the home grid needs to keep its captions equal.
  *
  * The section rows and the shortcut row get a caption group each rather than one between them: the
- * shortcut captions are the owner's own channel and resource names, and a long one stepping a shared size
- * down would shrink every fixed section caption below it. [widestSectionWordDp] is measured over the
- * sections alone for the same reason - a long channel name must not decide the column count.
+ * shortcut captions are the owner's own channel and resource names, and a long one stepping a shared
+ * size down would shrink every fixed section caption below it.
  */
 private class HomeCaptionFit(
     val sectionGroup: WearCaptionGroup,
-    val shortcutGroup: WearCaptionGroup,
-    val widestSectionWordDp: Int
+    val shortcutGroup: WearCaptionGroup
 )
 
 @Composable
@@ -230,8 +225,7 @@ private fun rememberHomeCaptionFit(sections: List<HomeSection>, shortcuts: List<
     val shortcutLabels = shortcuts.map { section -> section.dynamicLabel ?: stringResource(section.labelRes) }
     return HomeCaptionFit(
         sectionGroup = rememberWearCaptionGroup(sectionLabels),
-        shortcutGroup = rememberWearCaptionGroup(shortcutLabels),
-        widestSectionWordDp = rememberWidestCaptionWordDp(sectionLabels)
+        shortcutGroup = rememberWearCaptionGroup(shortcutLabels)
     )
 }
 

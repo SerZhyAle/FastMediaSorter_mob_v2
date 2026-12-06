@@ -70,6 +70,15 @@ class DeviceExchangeAccountRepository @Inject constructor(
     fun notesEntry(): Flow<DeviceExchangeAccountEntry?> =
         store.entries.map { held -> held.firstOrNull { it.syncNotes } }
 
+    /**
+     * The entry used for direct sealed tickets (DEVICE-EXCHANGE 1.20 item GI); prefers the outgoing entry when
+     * it qualifies, otherwise the first qualifying entry, or null when none qualifies.
+     */
+    fun ticketEntry(): Flow<DeviceExchangeAccountEntry?> = store.entries.map { held ->
+        held.firstOrNull { it.outgoing && it.takesPartInTickets }
+            ?: held.firstOrNull { it.takesPartInTickets }
+    }
+
     /** On moves the option to [entry] from every other one; off clears it there and deletes nothing (item FK). */
     suspend fun setSyncNotes(entry: DeviceExchangeAccountEntry, enabled: Boolean) =
         store.setSyncNotes(entry.identity, enabled)

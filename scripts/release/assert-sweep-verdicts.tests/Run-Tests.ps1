@@ -5,7 +5,7 @@
     the phone and watch sweep verdicts. S4498 cases pin what "current" means for a verdict.
 
 .DESCRIPTION
-    Hermetic: fixture verdict files, fingerprint records and a groups file in a scratch tree under
+    Hermetic: a Git tag, fixture verdicts, fingerprint records and a groups file in a scratch tree under
     the system temp directory, passed through -RepoRoot. File times are set explicitly, so staleness
     is decided by the fixture and not by the clock. Pins strategic S4249 section 11.7: a verdict
     missing a blocking branch is never a pass.
@@ -14,6 +14,7 @@
     after the file was written, read from the group's `since` stamp. S4904: a stale PASSED verdict
     is accepted (exit 0, printed STALE-ACCEPTED) - a campaign never walks a device twice - while a
     failed or blocked one still exits 1 whether stale or not.
+    A passing verdict older than the release tag exits 1 even if its fingerprint is older still.
 
 .EXAMPLE
     pwsh -NoProfile -File scripts/quality/run-script-suites.ps1 -ChangedFiles "scripts/release/assert-sweep-verdicts.ps1"
@@ -53,7 +54,6 @@ function Assert-Equal {
 $root = Join-Path ([System.IO.Path]::GetTempPath()) ('s4249-verdicts-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path (Join-Path $root 'temp') -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $root 'scripts\quality') -Force | Out-Null
-$recordedAt = [datetime]'2026-10-14T10:00:00'
 $groupsPath = Join-Path $root 'scripts\quality\release-scope-fingerprint.groups.json'
 
 function Write-Groups {
@@ -93,19 +93,40 @@ function New-Verdict {
 
 function Invoke-Check {
     param([string[]]$CheckArgs)
-    $null = & pwsh -NoProfile -File $script @CheckArgs -RepoRoot $root 2>&1
+    $null = & pwsh -NoProfile -NonInteractive -File $script @CheckArgs -RepoRoot $root 2>&1
     return $LASTEXITCODE
 }
 
 try {
+    & git init -q $root
+    if ($LASTEXITCODE -ne 0) { throw 'Could not initialize the release fixture.' }
+    & git -C $root -c user.name=Fixture -c user.email=fixture@example.invalid -c commit.gpgsign=false `
+        commit -q --allow-empty -m 'Previous release'
+    if ($LASTEXITCODE -ne 0) { throw 'Could not commit the release fixture.' }
+    $commitTime = & git -C $root log -1 --format=%ct
+    if ($LASTEXITCODE -ne 0) { throw 'Could not read the fixture commit timestamp.' }
+    $releaseAt = [datetimeoffset]::FromUnixTimeSeconds([long]$commitTime).LocalDateTime
+    $recordedAt = $releaseAt.AddMinutes(10)
+
     Write-Groups
     Write-Records
     $phone = New-Verdict -Name 'phone.json'
     $small = New-Verdict -Name 'small.json'
     $large = New-Verdict -Name 'large.json'
 
+    Assert-Equal -Label 'a missing release tag exits 2' -Expected 2 `
+        -Actual (Invoke-Check @('-PhoneVerdict', $phone, '-WearVerdicts', "$small,$large"))
+    & git -C $root -c tag.gpgsign=false tag release/v1.0.0
+    if ($LASTEXITCODE -ne 0) { throw 'Could not tag the release fixture.' }
+
     Assert-Equal -Label 'both pass exits 0' -Expected 0 `
         -Actual (Invoke-Check @('-PhoneVerdict', $phone, '-WearVerdicts', "$small,$large"))
+
+    $oldWear = New-Verdict -Name 'old-wear.json' -Written $releaseAt.AddMinutes(-1)
+    Write-Records -At $releaseAt.AddMinutes(-2)
+    Assert-Equal -Label 'a previous-release watch verdict newer than its fingerprint exits 1' -Expected 1 `
+        -Actual (Invoke-Check @('-PhoneVerdict', $phone, '-WearVerdicts', "$small,$oldWear"))
+    Write-Records
 
     $wearFail = New-Verdict -Name 'wear-fail.json' -Pass $false
     Assert-Equal -Label 'a failed watch verdict exits 1' -Expected 1 `

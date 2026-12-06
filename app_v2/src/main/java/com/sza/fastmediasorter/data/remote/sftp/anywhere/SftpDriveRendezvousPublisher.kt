@@ -49,6 +49,7 @@ class SftpDriveRendezvousPublisher @Inject constructor(
     private val identityStore: SftpServerIdentityStore,
     private val settings: SftpServerSettingsStore,
     private val ids: SftpRendezvousIdentityStore,
+    private val composer: DriveDeviceRecordComposer,
     @ApplicationScope private val appScope: CoroutineScope,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
@@ -163,18 +164,25 @@ class SftpDriveRendezvousPublisher @Inject constructor(
         now: Long,
         offlineReason: String? = null,
     ): Boolean {
-        val device = SftpRendezvousDevice(
-            deviceId = deviceId,
-            deviceName = Build.MODEL.orEmpty(),
-            product = SftpRendezvousDevice.PRODUCT_FMS_ANDROID,
-            productVersion = BuildConfig.VERSION_NAME,
-            platform = SftpRendezvousDevice.PLATFORM_ANDROID,
-            roles = listOf(SftpRendezvousDevice.ROLE_RESOURCE_PRODUCER, SftpRendezvousDevice.ROLE_RESOURCE_CONSUMER),
-            presence = presence,
-            updatedAtMs = now,
-            writtenAtMs = now,
-            ttlSeconds = RECORD_TTL_SECONDS,
-            offlineReason = offlineReason,
+        // The composer owns the key and the command capabilities (1.30 item HI); this writer owns presence, roles
+        // and the offline reason, so a share started or stopped never changes what the record declares.
+        val device = composer.compose(
+            SftpRendezvousDevice(
+                deviceId = deviceId,
+                deviceName = Build.MODEL.orEmpty(),
+                product = SftpRendezvousDevice.PRODUCT_FMS_ANDROID,
+                productVersion = BuildConfig.VERSION_NAME,
+                platform = SftpRendezvousDevice.PLATFORM_ANDROID,
+                roles = listOf(
+                    SftpRendezvousDevice.ROLE_RESOURCE_PRODUCER,
+                    SftpRendezvousDevice.ROLE_RESOURCE_CONSUMER
+                ),
+                presence = presence,
+                updatedAtMs = now,
+                writtenAtMs = now,
+                ttlSeconds = RECORD_TTL_SECONDS,
+                offlineReason = offlineReason,
+            )
         )
         return presenceWrites.withLock {
             if (!isCurrent(owner)) {

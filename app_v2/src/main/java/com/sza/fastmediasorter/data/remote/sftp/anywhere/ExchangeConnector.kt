@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.data.remote.sftp.anywhere
 
+import com.sza.fastmediasorter.core.network.isExpectedOfflineIo
 import com.sza.fastmediasorter.core.security.PrivateDiagnosticValues
 import com.sza.fastmediasorter.data.broadcast.exchange.ExchangeCertificateFingerprint
 import timber.log.Timber
@@ -148,7 +149,23 @@ class TlsExchangeConnector internal constructor(private val handshakeTimeoutMs: 
             socket.soTimeout = 0
         } catch (e: IOException) {
             // The class and message are what tells a refused port, a timeout and a failed handshake apart.
-            Timber.w(e, "Exchange connect failed before any envelope (%s:%d, %s)", host, port, e.javaClass.simpleName)
+            if (e.isExpectedOfflineIo()) {
+                Timber.w(
+                    "Exchange connect failed before any envelope (%s:%d, %s: %s)",
+                    host,
+                    port,
+                    e.javaClass.simpleName,
+                    e.message,
+                )
+            } else {
+                Timber.w(
+                    e,
+                    "Exchange connect failed before any envelope (%s:%d, %s)",
+                    host,
+                    port,
+                    e.javaClass.simpleName,
+                )
+            }
             socket.close()
             throw e
         }

@@ -856,13 +856,19 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         binding.btnCollapseAllGroups.setOnClickListener {
             (getSettingsFragment(binding.viewPager.currentItem) as? BaseSettingsFragment)?.collapseAllSections()
         }
+        binding.btnExpandAllGroups.setOnClickListener {
+            Timber.d("S5255: expand-all requested on settings page ${binding.viewPager.currentItem}")
+            (getSettingsFragment(binding.viewPager.currentItem) as? BaseSettingsFragment)?.expandAllSections()
+        }
         binding.viewPager.post { refreshCollapseAllButton() }
     }
 
     /**
-     * S4394: shows the toolbar collapse-all button while the current page has an expanded group.
-     * The observer stays attached for the page's view lifetime; the position guard keeps a
-     * background page's toggle from showing the button for a page the user is not on.
+     * S4394/S5255: shows the toolbar collapse-all button while the current page has an expanded
+     * group, and the expand-all button while it has a collapsed one - so a page with sections
+     * always shows at least one of the pair. The observers stay attached for the page's view
+     * lifetime; the position guard keeps a background page's state from moving the buttons of the
+     * page the user is on.
      */
     private fun refreshCollapseAllButton() {
         // Reached from viewPager.post, which can run after a theme recreate has already nulled the binding.
@@ -871,11 +877,17 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
         val fragment = getSettingsFragment(position) as? BaseSettingsFragment
         if (fragment == null) {
             binding.btnCollapseAllGroups.isVisible = false
+            binding.btnExpandAllGroups.isVisible = false
             return
         }
         fragment.observeCollapseState { anyExpanded ->
             if (binding.viewPager.currentItem == position) {
                 binding.btnCollapseAllGroups.isVisible = anyExpanded
+            }
+        }
+        fragment.observeExpandState { anyCollapsed ->
+            if (binding.viewPager.currentItem == position) {
+                binding.btnExpandAllGroups.isVisible = anyCollapsed
             }
         }
     }

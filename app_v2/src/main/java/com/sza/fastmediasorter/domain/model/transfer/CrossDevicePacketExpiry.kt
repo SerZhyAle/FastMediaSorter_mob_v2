@@ -13,6 +13,12 @@ object CrossDevicePacketExpiry {
     const val REPLY_TTL_SECONDS: Long = 86_400L
     const val FILES_TTL_DAYS: Int = 7
 
+    /** A `COMMAND_REQUEST` lives 15 minutes by default (1.30 item HH); expiry stays on Drive's clock (item HJ). */
+    const val COMMAND_REQUEST_TTL_SECONDS: Long = 900L
+
+    /** A `COMMAND_RESULT` lives one day by default; a controller that polls late still finds its answer (item HH). */
+    const val COMMAND_RESULT_TTL_SECONDS: Long = 86_400L
+
     /** A read of the clipboard value in progress is not cut by a newer value for this long (item CP). */
     val CLIPBOARD_GRACE_MS: Long = TimeUnit.MINUTES.toMillis(CLIPBOARD_GRACE_MINUTES)
 

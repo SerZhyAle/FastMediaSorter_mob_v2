@@ -7,10 +7,13 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.ImageView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.google.zxing.WriterException
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.ui.companionimport.qr.QrCodeEncoder
 import com.sza.fastmediasorter.util.showBoundTo
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import timber.log.Timber
 import kotlin.math.min
 
@@ -23,6 +26,7 @@ class BroadcastQrFullscreenManager {
     private var dialog: Dialog? = null
     private var imageView: ImageView? = null
     private var shownPayload: String? = null
+    private var renderJob: Job? = null
 
     fun show(activity: AppCompatActivity, payload: String) {
         if (dialog?.isShowing == true) return
@@ -48,9 +52,12 @@ class BroadcastQrFullscreenManager {
         }
         imageView = image
         dialog = fullscreen
-        if (!render(activity, payload)) return
-        fullscreen.showBoundTo(activity)
+        if (fullscreen.showBoundTo(activity) == null) {
+            forget()
+            return
+        }
         image.requestFocus()
+        render(activity, payload)
     }
 
     /** A mode switch re-issues the link, so an open code follows it instead of showing the dead one. */
@@ -64,26 +71,33 @@ class BroadcastQrFullscreenManager {
     }
 
     private fun forget() {
+        renderJob?.cancel()
+        renderJob = null
         dialog = null
         imageView = null
         shownPayload = null
     }
 
-    private fun render(activity: AppCompatActivity, payload: String): Boolean {
-        val image = imageView ?: return false
+    private fun render(activity: AppCompatActivity, payload: String) {
+        val targetDialog = dialog ?: return
+        val targetImage = imageView ?: return
         val metrics = activity.resources.displayMetrics
-        val bitmap = encodeOrNull(payload, min(metrics.widthPixels, metrics.heightPixels))
-        if (bitmap == null) {
-            dismiss()
-        } else {
-            image.setImageBitmap(bitmap)
-            shownPayload = payload
+        val sizePx = min(metrics.widthPixels, metrics.heightPixels)
+        renderJob?.cancel()
+        renderJob = activity.lifecycleScope.launch {
+            val bitmap = encodeOrNull(payload, sizePx)
+            if (dialog !== targetDialog || imageView !== targetImage) return@launch
+            if (bitmap == null) {
+                dismiss()
+            } else {
+                targetImage.setImageBitmap(bitmap)
+                shownPayload = payload
+            }
         }
-        return bitmap != null
     }
 
-    private fun encodeOrNull(payload: String, sizePx: Int): Bitmap? = try {
-        QrCodeEncoder.encode(payload, sizePx)
+    private suspend fun encodeOrNull(payload: String, sizePx: Int): Bitmap? = try {
+        QrCodeEncoder.encodeOffMain(payload, sizePx)
     } catch (e: WriterException) {
         Timber.w(e, "Full-screen broadcast QR could not be encoded")
         null
