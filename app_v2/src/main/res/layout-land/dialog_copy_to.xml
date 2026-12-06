@@ -28,6 +28,34 @@
 
     </LinearLayout>
 
+    <!-- Shown only for a share whose links were skipped because downloading incoming links is off. -->
+    <LinearLayout
+        android:id="@+id/layoutLinkDownloadOffHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvLinkDownloadOffHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/share_link_download_off_hint"
+            android:textAlignment="center"
+            android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnOpenLinkSettings"
+            style="@style/Widget.FastMediaSorter.Button.Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:focusable="true"
+            android:text="@string/share_link_download_off_settings" />
+
+    </LinearLayout>
+
     <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/progressBar"
         android:layout_width="match_parent"

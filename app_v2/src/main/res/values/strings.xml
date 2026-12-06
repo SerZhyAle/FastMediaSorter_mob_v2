@@ -4950,4 +4950,6 @@
     <string name="battery_runtime_refresh">Refresh</string>
     <string name="battery_runtime_close">Close</string>
     <string name="wear_face_slot_behavior_date">Shows day/month date - tap opens the watch calendar</string>
+    <string name="share_link_download_off_hint">Downloading incoming links is off, so the link is saved as a text file.</string>
+    <string name="share_link_download_off_settings">Link settings</string>
 </resources>

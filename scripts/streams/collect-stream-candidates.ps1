@@ -30,11 +30,11 @@
   This catches "declared but not playing" streams that the header probe marks alive. Runs many more
   concurrent runspaces (default -Throttle 48); each fetch is CancellationToken-bounded.
 
-  Region-locked verdict (S1117): a playlist/segment/manifest/body that returns HTTP 403 or 451 is
-  classified 'geo' (region-restricted from this network - may still play for a user in-region), a
-  separate verdict from 'dead'/'unknown'. On an un-pinned deep-signal -PruneDead run the prune widens
-  to 'dead','unknown' (non-geo failures) and 'geo' rows are kept and stamped access='geo' in the
-  catalog. Header-only prune stays conservative ('dead' only).
+  Region-locked verdict (S1117/S1830): a playlist/segment/manifest/body that returns HTTP 403 or 451 is
+  classified 'geo' (region-restricted from this network). By S1830 only verdicts about the channel
+  itself ('dead', 'geo') are prunable; 'unknown' (timeout/TLS/5xx) is refused because it does not
+  reproduce. An un-pinned deep-signal or -PruneFromReport run prunes 'dead','geo'; header-only prune
+  stays conservative ('dead' only).
 
   Discovery append gate (S0805): in the default discovery mode the same deep-signal verification runs
   as a SECOND stage after the header probe - only header-alive candidates are re-probed for real media
@@ -64,6 +64,7 @@
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly -DeepSignal -Limit 50
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly -DeepSignal -PruneDead
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly -DeepSignal -PruneDead -Publish
+  pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly -PruneFromReport temp/stream-catalog-liveness.20261206-020000.csv -PruneDead -Publish
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -CatalogOnly -Publish   # just (re)upload current streams.csv
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -SyncBrowserRoute        # S5088 mirror the release asset to the browser route
   pwsh -NoProfile -File scripts/streams/collect-stream-candidates.ps1 -WithChannelPreviews -PreviewLimit 40   # S1154 atlas smoke run
@@ -265,6 +266,9 @@ param(
     [string]$ExistingCsv = 'delivery/stream-catalog/streams.csv',
     [string]$OutDir = 'temp',
     [string]$CatalogLivenessReport = 'temp/stream-catalog-liveness.csv',
+    # S5277: replay an audited per-run deep-signal liveness CSV without repeating the ~20-minute probe.
+    # Refuses missing/empty/blank-status reports, -SkipLiveness, and -Limit; enforces S1830 prune rules.
+    [string]$PruneFromReport = '',
     # S1830: a prune that takes a large share of ONE provider is the shape of a probe failure, not of a
     # provider dying - on 2026-08-19 laut.fm lost 1 321 of its 2 038 rows and nothing printed said so,
     # because each station has its own subdomain and a per-host histogram showed only 17-row entries.
@@ -273,8 +277,8 @@ param(
     [int]$ProviderLossMin = 50,
     [switch]$AllowProviderLoss,
 
-    # Statuses removed by -PruneDead. Default 'dead'; an un-pinned deep-signal run widens it to
-    # 'dead','unknown' (S1117) since region-locked channels are separated into their own 'geo' verdict.
+    # Statuses removed by -PruneDead. Default 'dead'; an un-pinned deep-signal or -PruneFromReport
+    # run prunes 'dead','geo' per S1830 ('unknown' is refused).
     [string[]]$PruneStatuses = @('dead'),
 
     # radio-browser genre tags (exact match) - skewed toward catalog's weak genres.
@@ -304,10 +308,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $ua = 'FastMediaSorter-catalog/1.0 (+stream-candidate-collector)'
 
-# S1117: remember whether the caller pinned -PruneStatuses. When they did NOT and this is a
-# deep-signal run, prune widens from 'dead' to 'dead','unknown': deep-signal now separates
-# region-locked channels into their own 'geo' verdict, so the remaining 'unknown' rows are non-geo
-# failures (timeout / SSL / 401 / 5xx) safe to drop. Header-only runs stay conservative ('dead').
+# S1117/S1830: remember whether the caller pinned -PruneStatuses. When they did NOT and this is a
+# deep-signal or -PruneFromReport run, prune defaults to 'dead','geo' ('unknown' is refused by S1830).
+# Header-only runs stay conservative ('dead').
 $script:PruneStatusesExplicit = $PSBoundParameters.ContainsKey('PruneStatuses')
 
 # A `pwsh -File` invocation cannot build an array: `-PruneStatuses dead,unknown,geo` arrives as ONE

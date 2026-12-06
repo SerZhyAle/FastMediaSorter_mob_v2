@@ -4874,4 +4874,6 @@
     <string name="battery_runtime_refresh">Оновити</string>
     <string name="battery_runtime_close">Закрити</string>
     <string name="wear_face_slot_behavior_date">Показує дату день/місяць - натискання відкриває календар на годиннику</string>
+    <string name="share_link_download_off_hint">Завантаження вхідних посилань вимкнено, тому посилання збережеться як текстовий файл.</string>
+    <string name="share_link_download_off_settings">Налаштування посилань</string>
 </resources>

@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
+import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
 import com.sza.fastmediasorter.databinding.DialogCopyToBinding
@@ -109,6 +110,12 @@ class FileOperationDestinationDialog(
      */
     var directoryCount: Int = 0
 
+    /**
+     * The share target sets it only when a shared link was skipped because link download is off; its
+     * presence is what shows the hint, so every other caller keeps the dialog unchanged. Set before `show()`.
+     */
+    var onOpenLinkSettings: (() -> Unit)? = null
+
     private fun setupUI() {
         binding.apply {
             // Set message based on operation type
@@ -142,6 +149,12 @@ class FileOperationDestinationDialog(
             }
 
             btnCancel.setOnClickListenerDebounced { dismiss() }
+
+            layoutLinkDownloadOffHint.isVisible = onOpenLinkSettings != null
+            btnOpenLinkSettings.setOnClickListenerDebounced {
+                onOpenLinkSettings?.invoke()
+                dismiss()
+            }
 
             // ARCHIVE mode uses only registered destinations for folder selection -
             // SAF external folder picking is out of scope here.

@@ -4889,4 +4889,6 @@
     <string name="battery_runtime_refresh">Обновить</string>
     <string name="battery_runtime_close">Закрыть</string>
     <string name="wear_face_slot_behavior_date">Показывает дату день/месяц - нажатие открывает календарь на часах</string>
+    <string name="share_link_download_off_hint">Скачивание входящих ссылок выключено, поэтому ссылка сохранится как текстовый файл.</string>
+    <string name="share_link_download_off_settings">Настройки ссылок</string>
 </resources>

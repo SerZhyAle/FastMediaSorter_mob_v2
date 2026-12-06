@@ -149,6 +149,9 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
 
         /** S1883: the Wear OS group on the Operations tab - the settings target of the companion route. */
         const val SECTION_WEAR = "wear"
+
+        /** The incoming-links rows inside the System apps group on the Operations tab. */
+        const val SECTION_INCOMING_LINKS = "incoming_links"
         private const val PREFS_NAME = "settings_state"
         private const val KEY_LAST_TAB_POSITION = "last_tab_position"
 
@@ -190,6 +193,16 @@ class SettingsActivity : BaseActivity<ActivitySettingsBinding>() {
             Intent(context, SettingsActivity::class.java).apply {
                 putExtra(EXTRA_INITIAL_TAB, TAB_OPERATIONS)
                 putExtra(EXTRA_EXPAND_SECTION, SECTION_ADDITIONAL_PROGRAMS)
+            }
+
+        /**
+         * Opens the incoming-link toggles. The share destination dialog offers it when a shared link was
+         * not downloaded because downloading incoming links is off.
+         */
+        fun openIncomingLinksSectionIntent(context: Context): Intent =
+            Intent(context, SettingsActivity::class.java).apply {
+                putExtra(EXTRA_INITIAL_TAB, TAB_OPERATIONS)
+                putExtra(EXTRA_EXPAND_SECTION, SECTION_INCOMING_LINKS)
             }
 
         /**

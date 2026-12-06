@@ -115,7 +115,7 @@ class TicketInboxRepositoryImpl @Inject constructor(
         val unreachableFolders = mutableSetOf<Long>()
         var deferredFailure: Throwable? = null
         var logFailure = true
-        val outcome = runCatching {
+        val outcome = runCatching<Unit> {
             val viaDrive = sent.filter { it.entry.destination == TicketDestination.Drive }
             sent.forEach { packet ->
                 when (val destination = packet.entry.destination) {

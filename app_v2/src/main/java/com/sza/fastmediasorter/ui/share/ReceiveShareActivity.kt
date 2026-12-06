@@ -36,6 +36,7 @@ import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferCoordinator
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferRequest
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferSource
 import com.sza.fastmediasorter.ui.exchange.ExchangeSignInActivity
+import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.ui.share.auth.WebViewAuthDialogFragment
 import com.sza.fastmediasorter.ui.share.helpers.AccountSelectionManager
 import com.sza.fastmediasorter.ui.share.helpers.LinkDownloadConsentManager
@@ -162,6 +163,8 @@ class ReceiveShareActivity : AppCompatActivity() {
     // loops: offer → login → NoMediaFound → offer → … until the user escapes via Back.
     private var authOfferShown = false
 
+    private var linksSkippedByDisabledDownload = false
+
     // The picker outlives this process: a recreated instance receives its result at STARTED, while
     // processIntent is still re-caching the shared streams, so the result waits for cachedFiles here.
     private class DeferredFolderPick(val treeUri: Uri?)
@@ -249,6 +252,7 @@ class ReceiveShareActivity : AppCompatActivity() {
                             "ReceiveShareActivity: %d url(s) skipped (linkAutoDownloadEnabled=false); staging text",
                             urls.size,
                         )
+                        linksSkippedByDisabledDownload = true
                     }
                 }
                 val staged = withContext(ioDispatcher) { intake.stage(intent, streams, text) }
@@ -696,6 +700,8 @@ class ReceiveShareActivity : AppCompatActivity() {
                 enqueueBackgroundCopy(destination.path, destination.name)
             },
         ).apply {
+            onOpenLinkSettings = this@ReceiveShareActivity::openIncomingLinkSettings
+                .takeIf { linksSkippedByDisabledDownload }
             setOnDismissListener {
                 // Guard: when "Select Folder" was clicked, the picker is active - skip cleanup here.
                 // S1370: the dialog also dismisses itself the moment it hands the destination back, so
@@ -704,6 +710,14 @@ class ReceiveShareActivity : AppCompatActivity() {
             }
             show()
         }
+    }
+
+    // The share screen runs in the sender's task; without a new task Settings would stay stacked inside
+    // the other app after this screen finishes.
+    private fun openIncomingLinkSettings() {
+        startActivity(
+            SettingsActivity.openIncomingLinksSectionIntent(this).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 
     // ── Background copy handoff ──────────────────────────────────────────────

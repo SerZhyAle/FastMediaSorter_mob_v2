@@ -34,6 +34,8 @@ object DeviceCapabilities {
      * the 3 GB floor excludes truly low-end devices where any extra subsystem competes
      * with the foreground UI for memory.
      */
+    const val MIN_OCR_RAM_GB = 3.0
+
     private const val BYTES_PER_GB = 1024.0 * 1024.0 * 1024.0
 
     // Hardware facts (total RAM, API level, isLowRamDevice) are immutable for the process lifetime;

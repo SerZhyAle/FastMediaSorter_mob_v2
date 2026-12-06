@@ -5,7 +5,7 @@ description: "How a Wear OS watch joins your exchange account from the phone and
 category: "Media exchange"
 permalink: /docs/media-exchange-portal/watch-exchange.html
 ---
-<sub class="doc-stamp">26.10.23 14:53</sub>
+<sub class="doc-stamp">26.12.06 06:22</sub>
 
 # The watch on your account
 
@@ -53,6 +53,15 @@ The link between the phone and the watch carries the hand-over of the server ent
 ## When the phone is needed again
 
 Only for a new hand-over: after the watch was signed out because the account's password changed, or after its entry was removed from the account. On the phone, choose **Connect watch** again.
+
+## StreamsPlayer
+
+In StreamsPlayer the phone connects the watch to the account: on the **Exchange server** screen, **Connect watch** hands the watch a one-time pairing code, and the watch keeps its own encrypted sign-in; no account password is sent to it.
+
+- The watch broadcasts sound only. Every broadcast of a connected watch is announced on the exchange server from its start, with no switch, and its **Broadcast** screen says whether the broadcast is on the server; the watch carries at most four listeners across the local network, the relay through the server and the tunnel together.
+- The connection to the server stays open while a broadcast runs, and otherwise only while the broadcast or the audio player screen is visible.
+- **Help on the phone** on that screen opens this page on the phone, in the phone's language.
+- Signing out on the phone removes the watch from the account.
 
 ## Step-by-step guides
 
