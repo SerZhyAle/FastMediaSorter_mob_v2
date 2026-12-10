@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.tourist.helpers
 import android.content.Context
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.model.tourist.TouristDashboardState
+import com.sza.fastmediasorter.domain.model.weather.WeatherCondition
 import com.sza.fastmediasorter.ui.tourist.helpers.TouristTileValueFormatter.Companion.NO_VALUE
 import com.sza.fastmediasorter.ui.tourist.helpers.TouristTileValueFormatter.TileValue
 
@@ -35,7 +36,7 @@ class TouristWeatherTileContentBuilder(
 
     fun weather(state: TouristDashboardState): TouristTileContent = tileContent(
         context,
-        R.drawable.ic_info,
+        conditionIcon(state.weatherCondition),
         R.string.tourist_tile_weather,
         formatter.temperature(state.temperatureCelsius),
         formatter.weatherCondition(state.weatherCondition) ?: string(R.string.tourist_status_sensor_unavailable),
@@ -44,7 +45,7 @@ class TouristWeatherTileContentBuilder(
 
     fun dewPoint(state: TouristDashboardState): TouristTileContent = tileContent(
         context,
-        R.drawable.ic_info,
+        R.drawable.ic_sun_dewpoint,
         R.string.tourist_tile_dew_point,
         formatter.temperature(state.dewPointCelsius),
         string(R.string.launcher_gadget_weather_attribution),
@@ -124,6 +125,16 @@ class TouristWeatherTileContentBuilder(
         ),
         R.color.tourist_tile_bg_group_weather,
     )
+
+    private fun conditionIcon(condition: WeatherCondition?): Int = when (condition) {
+        WeatherCondition.CLEAR -> R.drawable.ic_weather_clear
+        WeatherCondition.CLOUDY -> R.drawable.ic_cloud
+        WeatherCondition.FOG -> R.drawable.ic_weather_fog
+        WeatherCondition.RAIN -> R.drawable.ic_weather_rain
+        WeatherCondition.SNOW -> R.drawable.ic_weather_snow
+        WeatherCondition.THUNDERSTORM -> R.drawable.ic_weather_thunderstorm
+        WeatherCondition.PARTLY_CLOUDY, WeatherCondition.UNKNOWN, null -> R.drawable.ic_weather_partly_cloudy
+    }
 
     private fun string(res: Int): String = context.getString(res)
 

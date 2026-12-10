@@ -65,4 +65,8 @@ interface StreamQualityMemoryDao {
 
     @Query("SELECT COUNT(DISTINCT normalizedUrl) FROM stream_quality_memory")
     suspend fun countChannels(): Int
+
+    /** Removes all learned stream quality rungs. */
+    @Query("DELETE FROM stream_quality_memory")
+    suspend fun deleteAll()
 }

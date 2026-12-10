@@ -59,20 +59,16 @@ class PlayerCropDelegate(
         val file = host.actionCurrentFile ?: return
         val resource = host.actionCurrentResource
         val isReadOnly = resource?.isReadOnly == true
+        val saveTo = if (isReadOnly) null else resource
         imageCropManager.showCropFilenameDialog(
             host.hostActivity,
             ImageCropManager.CropMode.COMPRESS_COPY,
             file,
-            isReadOnly
+            isReadOnly,
+            imageCropManager.destinationFolder(saveTo, file.path)
         ) { fileName ->
             imageCropManager.lifecycleScope.launch {
-                imageCropManager.performCompressedCopy(
-                    file,
-                    resource,
-                    fileName,
-                    if (isReadOnly) null else resource,
-                    imageCropCallback
-                )
+                imageCropManager.performCompressedCopy(file, resource, fileName, saveTo, imageCropCallback)
             }
         }
     }
@@ -127,11 +123,13 @@ class PlayerCropDelegate(
                     }
                 }
                 ImageCropManager.CropMode.CROP_TO_FILE -> {
+                    val saveTo = if (isReadOnly) null else resource
                     imageCropManager.showCropFilenameDialog(
                         host.hostActivity,
                         ImageCropManager.CropMode.CROP_TO_FILE,
                         file,
-                        isReadOnly
+                        isReadOnly,
+                        imageCropManager.destinationFolder(saveTo, file.path)
                     ) { fileName ->
                         host.hostScope.launch {
                             imageCropManager.performCropToFile(
@@ -141,7 +139,7 @@ class PlayerCropDelegate(
                                 file,
                                 resource,
                                 fileName,
-                                if (isReadOnly) null else resource,
+                                saveTo,
                                 imageCropCallback
                             )
                         }

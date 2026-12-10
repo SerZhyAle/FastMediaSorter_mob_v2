@@ -189,6 +189,7 @@ if ($szaMissingRequired.Count -gt 0) {
 # S4488: the tier this closure runs (Fast = checks of 5 s or less; Release = everything). Resolved once,
 # before any wrapper or pooled start asks. Exported so a gate child that resolves a tier itself agrees.
 . (Join-Path $root 'scripts/quality/lib/gate-tier.ps1')
+. (Join-Path $root 'scripts/utils/ticket-id-grammar.ps1')
 $script:ActiveTier = Resolve-ActiveTier $Tier
 $env:FMS_TIER = $script:ActiveTier
 $script:TierSkipped = @()
@@ -1538,7 +1539,8 @@ else {
 # (exit 2, an advisory here) for a ticket with no matching rollout on a process nothing identifies,
 # so this call cannot turn an ordinary Claude Code, Gemini or ZCode closure into a failure.
 # S3177: -Target too - Codex closed S3103 with the id in -Target only, and the gate was skipped.
-$codexHygieneTicketId = if ("$Target $Description" -match '(S\d{4})') { $Matches[1] } else { $null }
+$codexHygieneMatch = (Get-TicketIdTokenRegex -RepoRoot $root).Match("$Target $Description")
+$codexHygieneTicketId = if ($codexHygieneMatch.Success) { $codexHygieneMatch.Groups['id'].Value } else { $null }
 if ($codexHygieneTicketId) {
     Invoke-AdvisoryStep "codex-transcript-hygiene-gate" {
         & pwsh -NoProfile -File (Join-Path $root "scripts/quality/assert-codex-transcript-hygiene.ps1") -Id $codexHygieneTicketId
@@ -1908,7 +1910,7 @@ Invoke-Step "doc-stamp" {
     $global:LASTEXITCODE = 0
 }
 
-if ($Target -match '^S\d{4}$' -and -not $GatesOnly) {
+if ((Test-TicketId -Id $Target -RepoRoot $root) -and -not $GatesOnly) {
     # Silent by contract: the ledger is read later through the recorder's Summary verb, and printing
     # it here would add to the agent context it measures. A recorder failure never changes the verdict.
     #

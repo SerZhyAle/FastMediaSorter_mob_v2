@@ -1,16 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:padding="@dimen/padding_large">
 
-    <!-- List of files to rename -->
+    <!-- One pattern fills every name below, so the list is its preview -->
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/tilRenamePattern"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/margin_small"
+        android:hint="@string/rename_pattern_label"
+        app:boxBackgroundMode="outline"
+        app:helperText="@string/rename_pattern_helper">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/etRenamePattern"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionDone|flagNoExtractUi"
+            android:inputType="text|textNoSuggestions"
+            android:singleLine="true" />
+
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <!-- List of files to rename; weighted so a long list never pushes the buttons off the dialog -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvFileNames"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:maxHeight="@dimen/dialog_content_height_large"
+        android:fadeScrollbars="false"
         android:scrollbars="vertical" />
 
     <!-- Buttons -->

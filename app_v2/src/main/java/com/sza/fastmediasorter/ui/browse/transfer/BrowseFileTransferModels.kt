@@ -63,6 +63,9 @@ sealed interface BrowseFileTransferTerminalEvent {
         val undoOperation: UndoOperation?,
         val skippedCount: Int = 0,
         val skippedNames: List<String> = emptyList(),
+        val destinationName: String? = null,
+        // Files the provider could not move into the trash and were deleted permanently instead.
+        val softDeleteFallbackCount: Int = 0,
     ) : BrowseFileTransferTerminalEvent
 
     data class PartialSuccess(
@@ -78,6 +81,8 @@ sealed interface BrowseFileTransferTerminalEvent {
         // worker's exception does not survive the persisted payload; both null or both set.
         val hostKeyExpected: String? = null,
         val hostKeyActual: String? = null,
+        val destinationName: String? = null,
+        val softDeleteFallbackCount: Int = 0,
     ) : BrowseFileTransferTerminalEvent
 
     data class Failure(
@@ -88,6 +93,7 @@ sealed interface BrowseFileTransferTerminalEvent {
         // S4037: see PartialSuccess.hostKeyExpected.
         val hostKeyExpected: String? = null,
         val hostKeyActual: String? = null,
+        val destinationName: String? = null,
     ) : BrowseFileTransferTerminalEvent
 
     data class AuthenticationRequired(
@@ -101,6 +107,8 @@ sealed interface BrowseFileTransferTerminalEvent {
         override val workId: String,
         override val operationType: FileOperationType,
         val pendingIntent: PendingIntent? = null,
+        // Not stored: a replayed payload has no PendingIntent either, so it never launches a prompt.
+        val grantOnly: Boolean = false,
     ) : BrowseFileTransferTerminalEvent
 
     data class Cancelled(
@@ -142,6 +150,9 @@ data class BrowseFileTransferTerminalPayload(
     // "no typed mismatch" and keeps the static failure message.
     @SerializedName("hostKeyExpected") val hostKeyExpected: String? = null,
     @SerializedName("hostKeyActual") val hostKeyActual: String? = null,
+    @SerializedName("destinationName") val destinationName: String? = null,
+    // A blob written before this key existed reads as 0 (JVM default under Unsafe allocation): no fallback.
+    @SerializedName("softDeleteFallbackCount") val softDeleteFallbackCount: Int = 0,
 )
 
 // S1638: none of these types has a no-arg constructor, so Gson allocates the instance directly and leaves
@@ -188,12 +199,14 @@ fun BrowseFileTransferTerminalEvent.toPayload(): BrowseFileTransferTerminalPaylo
         processedCount = processedCount,
         skippedCount = skippedCount,
         skippedNames = skippedNames,
+        destinationName = destinationName,
         undoSourceFiles = undoOperation?.sourceFiles.orEmpty(),
         undoDestinationFolder = undoOperation?.destinationFolder,
         undoCopiedFiles = undoOperation?.copiedFiles.orEmpty(),
         undoSourceDirectories = undoOperation?.sourceDirectories,
         undoCopiedDirectories = undoOperation?.copiedDirectories,
         undoTimestamp = undoOperation?.timestamp ?: 0L,
+        softDeleteFallbackCount = softDeleteFallbackCount,
     )
     is BrowseFileTransferTerminalEvent.PartialSuccess -> BrowseFileTransferTerminalPayload(
         kind = KIND_PARTIAL,
@@ -204,6 +217,7 @@ fun BrowseFileTransferTerminalEvent.toPayload(): BrowseFileTransferTerminalPaylo
         details = details,
         skippedCount = skippedCount,
         skippedNames = skippedNames,
+        destinationName = destinationName,
         undoSourceFiles = undoOperation?.sourceFiles.orEmpty(),
         undoDestinationFolder = undoOperation?.destinationFolder,
         undoCopiedFiles = undoOperation?.copiedFiles.orEmpty(),
@@ -212,6 +226,7 @@ fun BrowseFileTransferTerminalEvent.toPayload(): BrowseFileTransferTerminalPaylo
         undoTimestamp = undoOperation?.timestamp ?: 0L,
         hostKeyExpected = hostKeyExpected,
         hostKeyActual = hostKeyActual,
+        softDeleteFallbackCount = softDeleteFallbackCount,
     )
     is BrowseFileTransferTerminalEvent.Failure -> BrowseFileTransferTerminalPayload(
         kind = KIND_FAILURE,
@@ -221,6 +236,7 @@ fun BrowseFileTransferTerminalEvent.toPayload(): BrowseFileTransferTerminalPaylo
         details = details,
         hostKeyExpected = hostKeyExpected,
         hostKeyActual = hostKeyActual,
+        destinationName = destinationName,
     )
     is BrowseFileTransferTerminalEvent.AuthenticationRequired -> BrowseFileTransferTerminalPayload(
         kind = KIND_AUTH,
@@ -253,6 +269,8 @@ fun BrowseFileTransferTerminalPayload.toEvent(
             undoOperation = undoOperation,
             skippedCount = skippedCount,
             skippedNames = skippedNames.orEmpty(),
+            destinationName = destinationName,
+            softDeleteFallbackCount = softDeleteFallbackCount,
         )
         KIND_PARTIAL -> BrowseFileTransferTerminalEvent.PartialSuccess(
             workId = workId,
@@ -265,6 +283,8 @@ fun BrowseFileTransferTerminalPayload.toEvent(
             skippedNames = skippedNames.orEmpty(),
             hostKeyExpected = hostKeyExpected,
             hostKeyActual = hostKeyActual,
+            destinationName = destinationName,
+            softDeleteFallbackCount = softDeleteFallbackCount,
         )
         KIND_FAILURE -> BrowseFileTransferTerminalEvent.Failure(
             workId = workId,
@@ -273,6 +293,7 @@ fun BrowseFileTransferTerminalPayload.toEvent(
             details = details,
             hostKeyExpected = hostKeyExpected,
             hostKeyActual = hostKeyActual,
+            destinationName = destinationName,
         )
         KIND_AUTH -> BrowseFileTransferTerminalEvent.AuthenticationRequired(
             workId = workId,

@@ -2,16 +2,15 @@ package com.sza.fastmediasorter.data.transfer
 
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import android.provider.DocumentsContract
 import com.sza.fastmediasorter.data.cloud.CloudResult
 import com.sza.fastmediasorter.data.transfer.strategy.CloudOperationStrategy
 import com.sza.fastmediasorter.data.transfer.strategy.parseCloudUri
 import com.sza.fastmediasorter.domain.transfer.SiblingFolder
+import com.sza.fastmediasorter.utils.SafDocumentParent
 import com.sza.fastmediasorter.utils.SafHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
-import java.io.FileNotFoundException
 import javax.inject.Inject
 
 /**
@@ -53,31 +52,8 @@ class SiblingFolderResolver @Inject constructor(
     }
 
     private fun safFolderOf(filePath: String, currentFolder: String?): Uri? =
-        treeParentOf(SafHelper.parseUri(filePath))
+        SafDocumentParent.of(context, SafHelper.parseUri(filePath))
             ?: currentFolder?.takeIf { SafHelper.isContentUri(it) }?.let { asFolderDocument(SafHelper.parseUri(it)) }
-
-    private fun treeParentOf(document: Uri): Uri? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !isTreeBased(document)) return null
-        val path = try {
-            DocumentsContract.findDocumentPath(context.contentResolver, document)?.path
-        } catch (e: FileNotFoundException) {
-            Timber.w("fdsec: the document's folder is unknown to its provider (%s)", e.javaClass.simpleName)
-            null
-        } catch (e: UnsupportedOperationException) {
-            Timber.w("fdsec: the provider cannot name a document's folder (%s)", e.javaClass.simpleName)
-            null
-        } catch (e: SecurityException) {
-            Timber.w("fdsec: the provider refused to name a document's folder (%s)", e.javaClass.simpleName)
-            null
-        } catch (e: IllegalArgumentException) {
-            Timber.w("fdsec: the provider did not accept the document address (%s)", e.javaClass.simpleName)
-            null
-        }
-        // The path runs from the tree root to the document itself, so its parent is the entry before last.
-        return path?.takeIf { it.size >= 2 }?.let { ids ->
-            DocumentsContract.buildDocumentUriUsingTree(document, ids[ids.size - 2])
-        }
-    }
 
     /** The Browse folder is a tree URI at a resource root and a tree-based document URI below it. */
     private fun asFolderDocument(folder: Uri): Uri? {
@@ -89,13 +65,11 @@ class SiblingFolderResolver @Inject constructor(
         }
     }
 
-    // DocumentsContract.isTreeUri is API 24 and the legacy flavor starts at 23.
-    private fun isTreeBased(uri: Uri): Boolean = uri.pathSegments.firstOrNull() == TREE_SEGMENT
+    private fun isTreeBased(uri: Uri): Boolean = SafDocumentParent.isTreeBased(uri)
 
     private companion object {
         const val SAF_KEY = "saf"
         const val CLOUD_KEY = "cloud"
-        const val TREE_SEGMENT = "tree"
 
         /** `tree/<treeId>`. */
         const val TREE_SEGMENTS = 2

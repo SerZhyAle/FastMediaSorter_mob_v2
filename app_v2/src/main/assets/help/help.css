@@ -88,7 +88,10 @@ kbd { font-family: var(--font-mono); font-size: .8em; padding: .12em .45em; bord
 /* ---------- the screenshot ---------- */
 .shot { margin: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-2);
   overflow: hidden; box-shadow: var(--shadow); margin-block-start: 1.6rem; }
-.shot img { width: 100%; }
+/* a capture is drawn at its own size, centred, and shrinks only to fit a narrow column: stretching a 540 px phone
+   capture across a tablet's full width made it soft and pushed the steps it numbers off the first screen */
+.shot { width: fit-content; max-width: 100%; margin-inline: auto; }
+.shot img { width: auto; max-width: 100%; }
 /* a light and a dark capture of one surface: the system's scheme chooses */
 .shot .on-dark { display: none; }
 @media (prefers-color-scheme: dark) {

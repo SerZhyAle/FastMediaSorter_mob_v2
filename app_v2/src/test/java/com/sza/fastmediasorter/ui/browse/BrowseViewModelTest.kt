@@ -64,7 +64,8 @@ class BrowseViewModelTest {
      */
     private fun createViewModel(
         context: Context = mockContext(),
-        contentDiscovery: BrowseContentDiscoveryDependencies = mockk(relaxed = true)
+        contentDiscovery: BrowseContentDiscoveryDependencies = mockk(relaxed = true),
+        savedStateHandle: SavedStateHandle = SavedStateHandle(mapOf("resourceId" to 1L))
     ): BrowseViewModel {
         val remoteAccess = mockk<BrowseRemoteAccessDependencies>(relaxed = true)
         val cleanupUseCases = mockk<BrowseCleanupUseCases>(relaxed = true)
@@ -84,7 +85,7 @@ class BrowseViewModelTest {
             contentAuthoringUseCases = contentAuthoringUseCases,
             fileMutation = fileMutation,
             ioDispatcher = dispatcherRule.testDispatcher,
-            savedStateHandle = SavedStateHandle(mapOf("resourceId" to 1L))
+            savedStateHandle = savedStateHandle
         )
     }
 
@@ -105,6 +106,14 @@ class BrowseViewModelTest {
 
         assertEquals(false, viewModel.loading.value)
         assertTrue(viewModel.state.value.mediaFiles.isEmpty())
+        assertEquals(UiState.Empty, viewModel.fileListUiState.value)
+    }
+
+    @Test
+    fun `String resourceId extra constructs without a ClassCastException`() = runTest(dispatcherRule.testDispatcher) {
+        val viewModel = createViewModel(savedStateHandle = SavedStateHandle(mapOf("resourceId" to "1")))
+        advanceUntilIdle()
+
         assertEquals(UiState.Empty, viewModel.fileListUiState.value)
     }
 

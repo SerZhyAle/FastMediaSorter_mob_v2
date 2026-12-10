@@ -109,7 +109,6 @@
                 app:str_icon="@drawable/ic_color_palette"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:nextFocusRight="@id/rowSlideshowBackgroundMusic"
                 app:str_title="@string/pref_dynamic_background_title"
                 app:str_subtitle="@string/setting_dynamic_background_desc"
                 app:str_showHelp="true"
@@ -124,7 +123,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/settings_nested_margin_start"
                 android:layout_marginBottom="@dimen/margin_small"
-                android:nextFocusRight="@id/rowSlideshowBackgroundMusic"
                 app:str_title="@string/pref_letterbox_halo_title"
                 app:str_subtitle="@string/pref_letterbox_halo_desc" />
 
@@ -135,7 +133,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/settings_margin_indent_level_2"
                 android:layout_marginBottom="@dimen/margin_small"
-                android:nextFocusRight="@id/rowSlideshowBackgroundMusic"
                 app:str_title="@string/pref_letterbox_halo_growth_title"
                 app:str_subtitle="@string/pref_letterbox_halo_growth_desc" />
 
@@ -146,31 +143,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/settings_margin_indent_level_2"
                 android:layout_marginBottom="@dimen/margin_small"
-                android:nextFocusRight="@id/rowSlideshowBackgroundMusic"
                 app:sdr_valueAsText="true"
                 app:sdr_title="@string/pref_letterbox_halo_speed_title" />
-
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/dialog_field_spacing"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <!-- Slideshow Background Music - help payload folded into the row -->
-            <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
-                android:id="@+id/rowSlideshowBackgroundMusic"
-                app:str_icon="@drawable/ic_audio"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:nextFocusLeft="@id/rowDynamicBackground"
-                app:str_title="@string/enable_slideshow_background_music"
-                app:str_subtitle="@string/setting_slideshow_background_music_desc"
-                app:str_showHelp="true"
-                app:str_helpTitle="@string/tooltip_slideshow_music_title"
-                app:str_helpMessage="@string/tooltip_slideshow_music_message" />
 
         </LinearLayout>
 
@@ -195,9 +169,6 @@
         </com.google.android.material.textfield.TextInputLayout>
 
     </LinearLayout>
-
-    <!-- Select Music Source Resource -->
-    <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow android:id="@+id/rowMusicSource" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="@dimen/settings_nested_margin_start" android:layout_marginBottom="@dimen/settings_item_margin_bottom" android:visibility="gone" app:ssr_icon="@drawable/ic_resource" app:ssr_title="@string/music_resource_label" app:ssr_value="@string/no_music_source_selected" />
 
     <com.google.android.material.button.MaterialButton android:id="@+id/btnSetDefaultImageViewer" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/margin_small" android:text="@string/settings_set_default_image_viewer" android:textAllCaps="false" />
 

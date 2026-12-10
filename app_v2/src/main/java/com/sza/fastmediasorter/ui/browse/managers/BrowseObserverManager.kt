@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.browse.BrowseViewModel
 import com.sza.fastmediasorter.ui.browse.MediaFileAdapter
+import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -50,7 +51,10 @@ class BrowseObserverManager(
     // recompute the OR-composed value against the latest `isMultiWindowActiveNow(activity)`.
     private val multiWindowTick = MutableStateFlow(0)
 
+    private val mediaAccess = BrowseMediaAccessManager(activity) { viewModel.reloadFiles() }
+
     fun startAll() {
+        lifecycleOwner.lifecycle.addObserver(mediaAccess)
         observeInlinePlayer()
         observeFavoritesSetting()
         observeHideGridActionButtons()
@@ -158,7 +162,9 @@ class BrowseObserverManager(
             binding.tvProgressMessage.contentDescription = progressMessage
             binding.layoutProgress.contentDescription = progressMessage
 
-            val shouldShowError = uiState is UiState.Error && adapter.itemCount == 0
+            // The adapter drops its rows after this state arrives, so an already empty state counts too.
+            val shouldShowError = uiState is UiState.Error &&
+                (adapter.itemCount == 0 || state.mediaFiles.isEmpty())
             binding.errorStateView.isVisible = shouldShowError
 
             val shouldShowEmpty = shouldShowEmptyState(uiState, state)
@@ -168,7 +174,7 @@ class BrowseObserverManager(
                 renderEmptyState(ctx, state)
             }
 
-            if (uiState is UiState.Error && adapter.itemCount == 0) {
+            if (shouldShowError && uiState is UiState.Error) {
                 binding.tvErrorMessage.text = uiState.message
             }
 
@@ -190,6 +196,11 @@ class BrowseObserverManager(
     }
 
     private fun renderEmptyState(ctx: android.content.Context, state: BrowseState) {
+        binding.tvEmptyStateHint.isClickable = false
+        binding.tvEmptyStateHint.isFocusable = false
+        binding.tvEmptyStateHint.setOnClickListener(null)
+        binding.btnEmptyStateGrantAccess.isVisible = false
+
         val resource = state.resource
         val isFavorites = resource?.id == -100L
         if (isFavorites) {
@@ -199,52 +210,53 @@ class BrowseObserverManager(
             return
         }
 
-        val filterExplanation = hiddenFilesExplanation(ctx, state)
-        if (filterExplanation != null) {
-            binding.tvEmptyStateMessage.text = filterExplanation.first
-            binding.tvEmptyStateHint.isVisible = true
-            binding.tvEmptyStateHint.text = filterExplanation.second
-            return
-        }
-
-        binding.tvEmptyStateMessage.text = ctx.getString(R.string.no_files_found)
-        if (resource != null && !resource.scanSubdirectories) {
-            binding.tvEmptyStateHint.isVisible = true
-            binding.tvEmptyStateHint.text = if (resource.subfolderCount > 0) {
-                ctx.getString(R.string.empty_folder_with_subfolders, resource.subfolderCount)
-            } else {
-                ctx.getString(R.string.empty_folder_hint_subdirectories)
+        when (resolveBrowseEmptyStateReason(state, mediaAccess.isAccessMissing(resource))) {
+            BrowseEmptyStateReason.NO_MEDIA_ACCESS -> renderNoMediaAccess(ctx)
+            BrowseEmptyStateReason.SEARCH_NO_MATCH -> {
+                val searchQuery = state.filter?.nameContains.orEmpty()
+                binding.tvEmptyStateMessage.text = ctx.getString(R.string.browse_empty_search_no_match, searchQuery)
+                binding.tvEmptyStateHint.isVisible = true
+                binding.tvEmptyStateHint.text = ctx.getString(R.string.browse_empty_search_no_match_hint)
             }
-        } else {
-            binding.tvEmptyStateHint.isVisible = false
+            BrowseEmptyStateReason.SIZE_FILTERED -> {
+                binding.tvEmptyStateMessage.text =
+                    ctx.getString(R.string.browse_empty_filtered_out, state.filteredOutCount)
+                binding.tvEmptyStateHint.isVisible = true
+                binding.tvEmptyStateHint.text = ctx.getString(R.string.browse_empty_filtered_out_hint)
+                binding.tvEmptyStateHint.isClickable = true
+                binding.tvEmptyStateHint.isFocusable = true
+                binding.tvEmptyStateHint.setOnClickListener {
+                    ctx.startActivity(SettingsActivity.openMediaSectionIntent(ctx))
+                }
+            }
+            BrowseEmptyStateReason.TYPE_GATED -> {
+                binding.tvEmptyStateMessage.text =
+                    ctx.getString(R.string.browse_empty_type_gated, state.typeGatedOutCount)
+                binding.tvEmptyStateHint.isVisible = true
+                binding.tvEmptyStateHint.text = ctx.getString(R.string.browse_empty_type_gated_hint)
+            }
+            BrowseEmptyStateReason.EMPTY -> {
+                binding.tvEmptyStateMessage.text = ctx.getString(R.string.no_files_found)
+                if (resource != null && !resource.scanSubdirectories) {
+                    binding.tvEmptyStateHint.isVisible = true
+                    binding.tvEmptyStateHint.text = if (resource.subfolderCount > 0) {
+                        ctx.getString(R.string.empty_folder_with_subfolders, resource.subfolderCount)
+                    } else {
+                        ctx.getString(R.string.empty_folder_hint_subdirectories)
+                    }
+                } else {
+                    binding.tvEmptyStateHint.isVisible = false
+                }
+            }
         }
     }
 
-    /**
-     * S1584/S1696: a filter, not an empty folder, produced this list. Saying "we checked twice"
-     * here reads as a promise the folder really holds nothing, so the user stops looking. Size is
-     * tested first because it is the narrower claim, and only one cause is worth naming at once.
-     *
-     * S4852: a typed name query is the third such cause. It comes last because the two settings
-     * above hide files whatever is typed, so naming the query there would be the wrong explanation.
-     */
-    private fun hiddenFilesExplanation(ctx: android.content.Context, state: BrowseState): Pair<String, String>? {
-        val searchQuery = state.filter?.nameContains?.takeIf { it.isNotBlank() }
-        return when {
-            state.filteredOutCount > 0 -> Pair(
-                ctx.getString(R.string.browse_empty_filtered_out, state.filteredOutCount),
-                ctx.getString(R.string.browse_empty_filtered_out_hint)
-            )
-            state.typeGatedOutCount > 0 -> Pair(
-                ctx.getString(R.string.browse_empty_type_gated, state.typeGatedOutCount),
-                ctx.getString(R.string.browse_empty_type_gated_hint)
-            )
-            searchQuery != null -> Pair(
-                ctx.getString(R.string.browse_empty_search_no_match, searchQuery),
-                ctx.getString(R.string.browse_empty_search_no_match_hint)
-            )
-            else -> null
-        }
+    private fun renderNoMediaAccess(ctx: android.content.Context) {
+        binding.tvEmptyStateMessage.text = ctx.getString(R.string.browse_empty_no_access_title)
+        binding.tvEmptyStateHint.isVisible = true
+        binding.tvEmptyStateHint.text = ctx.getString(R.string.browse_empty_no_access_hint)
+        binding.btnEmptyStateGrantAccess.isVisible = true
+        binding.btnEmptyStateGrantAccess.setOnClickListener { mediaAccess.requestAccess() }
     }
 
     private fun observeSettings() {
@@ -282,4 +294,37 @@ class BrowseObserverManager(
         }
     }
 
+}
+
+internal enum class BrowseEmptyStateReason {
+    NO_MEDIA_ACCESS,
+    SEARCH_NO_MATCH,
+    SIZE_FILTERED,
+    TYPE_GATED,
+    EMPTY
+}
+
+/**
+ * Classifies the Browse empty state when no items are displayed.
+ * A missing read permission outranks every other reason: the scan saw nothing, so its counters and
+ * the active filters explain nothing.
+ * When scanned files exist (totalFileCount > 0), an active search or session filter explains the
+ * empty list before any partial size/type suppression counters.
+ */
+internal fun resolveBrowseEmptyStateReason(
+    state: BrowseState,
+    isMediaAccessMissing: Boolean = false,
+): BrowseEmptyStateReason {
+    val hasSearchQuery = !state.filter?.nameContains.isNullOrBlank()
+    val hasUnfilteredFiles = (state.totalFileCount ?: 0) > 0
+    val hasOtherSessionFilter = state.filter != null && !state.filter.isEmpty() && !hasSearchQuery
+    return when {
+        isMediaAccessMissing -> BrowseEmptyStateReason.NO_MEDIA_ACCESS
+        hasSearchQuery && hasUnfilteredFiles -> BrowseEmptyStateReason.SEARCH_NO_MATCH
+        hasOtherSessionFilter && hasUnfilteredFiles -> BrowseEmptyStateReason.EMPTY
+        state.filteredOutCount > 0 -> BrowseEmptyStateReason.SIZE_FILTERED
+        state.typeGatedOutCount > 0 -> BrowseEmptyStateReason.TYPE_GATED
+        hasSearchQuery -> BrowseEmptyStateReason.SEARCH_NO_MATCH
+        else -> BrowseEmptyStateReason.EMPTY
+    }
 }

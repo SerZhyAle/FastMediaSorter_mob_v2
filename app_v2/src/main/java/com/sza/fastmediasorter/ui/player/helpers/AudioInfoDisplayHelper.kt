@@ -54,7 +54,13 @@ class AudioInfoDisplayHelper(
             metadataParts.joinToString(" - ")
         } else {
             val fileNameNoExt = file.name.substringBeforeLast('.')
-            val dirName = file.path.substringBeforeLast('/').substringAfterLast('/')
+            // Only real folder paths name a directory: in a document URI the segment before the file is
+            // the provider's "document" keyword (S5311).
+            val dirName = if (hasFolderPath(file.path)) {
+                file.path.substringBeforeLast('/').substringAfterLast('/')
+            } else {
+                ""
+            }
             if (dirName.isNotBlank() && dirName != fileNameNoExt) "$dirName / $fileNameNoExt"
             else fileNameNoExt
         }
@@ -109,7 +115,11 @@ class AudioInfoDisplayHelper(
      * Infers an artist name from the parent directory of the file path.
      * Handles: "YYYY-Artist-Album", "Artist - Album", plain "Artist" directory names.
      */
+    private fun hasFolderPath(path: String): Boolean =
+        FOLDER_PATH_PREFIXES.any { path.startsWith(it) }
+
     private fun parseArtistFromPath(path: String): String? {
+        if (!hasFolderPath(path)) return null
         val withoutScheme = path.substringAfter("://").ifEmpty { path }
         val parts = withoutScheme.split('/')
         val dirName = parts.dropLast(1).lastOrNull()?.takeIf { it.isNotBlank() } ?: return null
@@ -130,5 +140,9 @@ class AudioInfoDisplayHelper(
         val hours = minutes / 60
         return if (hours > 0) "%d:%02d:%02d".format(hours, minutes % 60, seconds % 60)
         else "%d:%02d".format(minutes, seconds % 60)
+    }
+
+    private companion object {
+        val FOLDER_PATH_PREFIXES = listOf("/", "smb://", "sftp://", "ftp://")
     }
 }

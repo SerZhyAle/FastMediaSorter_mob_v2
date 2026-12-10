@@ -67,6 +67,9 @@ object NotificationIds {
     /** S4609: a broadcast left to the background audio service stopped; a tap opens the Streams screen. */
     const val BROADCAST_STOPPED_IN_BACKGROUND = 4215
 
+    /** S5460: posted and removed at once to answer a foreground start of the bind-only wear listener. */
+    const val WEAR_LISTENER_START_GUARD = 4216
+
     /** Foreground notification of the shared-link download worker. */
     const val LINK_DOWNLOAD_PROGRESS = 7100
 

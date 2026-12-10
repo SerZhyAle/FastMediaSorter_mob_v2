@@ -47,17 +47,7 @@
     <string name="player_credentials_missing">आपके सहेजे गए क्रेडेंशियल मौजूद नहीं हैं। कृपया उन्हें अपडेट करें और पुनः प्रयास करें।</string>
     <string name="player_file_moved">फाइल स्थानांतरित हो गई।</string>
     <string name="player_file_not_found_message">फाइल \"%1$s\" अब नहीं चलाई जा सकती - इसे हटा दिया गया है या स्थानांतरित कर दिया गया है।</string>
-    <string name="player_health_default_block">विवरण: अतिरिक्त त्रुटि कोड %1$d.\n\nफ़ाइल दूषित, अपूर्ण या असमर्थित प्रारूप में हो सकती है।</string>
-    <string name="player_health_dialog_header">बैकअप प्लेयर इस फ़ाइल को नहीं चला सका।</string>
-    <string name="player_health_error_type_code">त्रुटि प्रकार: कोड %1$d</string>
-    <string name="player_health_error_type_server_died">त्रुटि का प्रकार: मीडिया सर्वर बंद हो गया</string>
-    <string name="player_health_error_type_unknown">त्रुटि का प्रकार: अज्ञात</string>
-    <string name="player_health_file_label">फ़ाइल: %1$s</string>
-    <string name="player_health_io_block">क्या हुआ: I/O त्रुटि - फ़ाइल खराब, अधूरी या पहुंच से बाहर हो सकती है.\n\nआप क्या कर सकते हैं:\n• सुनिश्चित करें कि फ़ाइल पूरी तरह डाउनलोड हुई है\n• जांचें कि फ़ाइल खराब तो नहीं है\n• नेटवर्क फ़ाइलों के लिए, कनेक्शन जांचें</string>
-    <string name="player_health_malformed_block">क्या हुआ: फ़ाइल फ़ॉर्मेट गलत बना है या खराब है.\n\nफ़ाइल संरचना मीडिया स्पेसिफिकेशन से मेल नहीं खाती.\n\nआप क्या कर सकते हैं:\n• फ़ाइल खराब या अधूरी हो सकती है\n• फ़ाइल फिर से डाउनलोड या री-एनकोड करें\n• सुनिश्चित करें कि फ़ाइल सही ढंग से ट्रांसफ़र हुई थी</string>
     <string name="player_health_switching_to_fallback">ऑडियो प्लेबैक में समस्या आ रही है - बैकअप प्लेयर पर स्विच किया जा रहा है।</string>
-    <string name="player_health_timeout_block">क्या हुआ: कार्रवाई का समय समाप्त हो गया.\n\nआप क्या कर सकते हैं:\n• नेटवर्क कनेक्शन जांचें\n• सुनिश्चित करें कि सर्वर प्रतिक्रिया दे रहा है\n• बाद में फिर से कोशिश करें</string>
-    <string name="player_health_unsupported_block">क्या हुआ: यह फ़ॉर्मेट समर्थित नहीं है.\n\nबैकअप प्लेयर इस फ़ॉर्मेट या कोडेक को हैंडल नहीं कर सकता.\n\nआप क्या कर सकते हैं:\n• फ़ाइल को किसी बाहरी मीडिया प्लेयर में खोलें\n• इसे मानक फ़ॉर्मेट (MP4, H.264) में बदलें</string>
     <string name="player_media_files_load_failed">फ़ाइल सूची लोड नहीं हो सकी। कृपया पुनः प्रयास करें।</string>
     <string name="player_open_link_failed">वह लिंक खुल नहीं पाया।</string>
     <string name="player_page_not_ready">वह पेज अभी तैयार नहीं है। कृपया पुनः प्रयास करें।</string>
@@ -105,5 +95,4 @@
     <string name="playback_control_low_speed_mute_message">0.5x से कम गति पर आवाज़ समझना मुश्किल है। म्यूट करें?</string>
     <string name="playback_control_low_speed_mute_cancel">आवाज़ चालू रखें</string>
     <string name="playback_resumed_from">%1$s से फिर शुरू किया गया</string>
-    <string name="player_health_fallback_failed">बैकअप प्लेयर से यह फ़ाइल नहीं चल सकी। %1$s</string>
 </resources>

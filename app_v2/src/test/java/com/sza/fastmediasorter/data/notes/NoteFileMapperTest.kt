@@ -78,6 +78,27 @@ class NoteFileMapperTest {
     }
 
     @Test
+    fun `three-state prefixes inside synced checklist map without degrading to text`() {
+        val back = NoteFileMapper.fromFileText(
+            "Shop\n\n- milk\n+ bread\n[x] eggs",
+            synced("Shop", NoteKind.CHECKLIST, ITEM_A, ITEM_B),
+            CREATED,
+            UPDATED,
+        )
+
+        assertEquals(NoteKind.CHECKLIST, back.kind)
+        assertEquals(3, back.items.size)
+        assertEquals(ITEM_A, back.items[0].itemId)
+        assertEquals(false, back.items[0].checked)
+        assertEquals("milk", back.items[0].text)
+        assertEquals(ITEM_B, back.items[1].itemId)
+        assertEquals(false, back.items[1].checked)
+        assertEquals("bread", back.items[1].text)
+        assertEquals(true, back.items[2].checked)
+        assertEquals("eggs", back.items[2].text)
+    }
+
+    @Test
     fun `hash ignores line end style`() {
         assertEquals(NoteFileMapper.sha256Of("a\nb"), NoteFileMapper.sha256Of("a\r\nb"))
     }

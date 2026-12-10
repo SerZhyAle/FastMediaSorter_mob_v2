@@ -188,6 +188,7 @@ internal class PlayerViewerFactory(private val activity: PlayerActivity) {
             saveFlow = saveFlow,
             textNoteStagingRegistry = activity.textNoteStagingRegistry,
             loadingIndicatorCoordinator = activity.loadingIndicatorCoordinator,
+            activeNoteDraftStore = activity.activeNoteDraftStore,
         )
     }
 

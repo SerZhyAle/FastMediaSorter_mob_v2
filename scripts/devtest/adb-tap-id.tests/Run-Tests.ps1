@@ -185,6 +185,64 @@ $empty = Get-ImeTouchRegion $emptyDump
 Assert-Equal $true  $empty.visible 'a visible keyboard with no region is still visible'
 Assert-Equal $false (Test-PointUnderImeRegion -X 540 -Y 2000 -Region $empty) 'an empty region covers no point - the tap is not refused'
 
+# ---- S5321: invisible chars, Select-UiNodeNearLabel, Z-order IME, focused/checked ----
+Assert-Equal 'walk_b01.png' (Remove-InvisibleChars "walk_$([char]0x200B)b01.png") 'Remove-InvisibleChars strips zero-width space'
+Assert-Equal 'clean' (Remove-InvisibleChars "$([char]0xFEFF)clean$([char]0x00AD)") 'Remove-InvisibleChars strips BOM and soft hyphen'
+
+$nearTree = [xml]@'
+<hierarchy rotation="0">
+  <node text="" resource-id="" class="android.view.View" bounds="[0,0][1080,2400]">
+    <node text="walk_a01.jpg" resource-id="com.x:id/tvFileName" bounds="[100,100][500,160]" />
+    <node text="" resource-id="com.x:id/ivThumbnail" clickable="true" bounds="[20,100][90,170]" />
+    <node text="walk_b01.png" resource-id="com.x:id/tvFileName" bounds="[100,300][500,360]" />
+    <node text="" resource-id="com.x:id/ivThumbnail" clickable="true" bounds="[20,300][90,370]" />
+  </node>
+</hierarchy>
+'@
+$nearNodes = @(Get-UiNodes $nearTree)
+$nearHits = @(Select-UiNodesById $nearNodes 'ivThumbnail')
+$picked = Select-UiNodeNearLabel -Nodes $nearNodes -Hits $nearHits -Near 'walk_b01.png'
+Assert-Equal 300 $picked.y1 'Select-UiNodeNearLabel picks the thumbnail next to walk_b01.png'
+$pickedExactMiss = Select-UiNodeNearLabel -Nodes $nearNodes -Hits $nearHits -Near 'walk_b01' -Exact
+Assert-Equal $null $pickedExactMiss 'Select-UiNodeNearLabel -Exact returns null on partial label'
+
+$shadeAboveIme = @'
+  mCurrentFocus=Window{9999999 u0 NotificationShade}
+  Window #2 Window{9999999 u0 NotificationShade}:
+    isOnScreen=true
+    isVisible=true
+  Window #7 Window{737a0f2 u0 InputMethod}:
+    package=com.google.android.inputmethod.latin
+    touchable region=SkRegion((0,1541,1080,2424))
+    isOnScreen=true
+    isVisible=true
+'@
+$shadeRes = Get-ImeTouchRegion $shadeAboveIme
+Assert-Equal $false $shadeRes.visible 'IME behind focused NotificationShade in Z-order is treated as not visible'
+
+$offscreenIme = @'
+  Window #7 Window{737a0f2 u0 InputMethod}:
+    package=com.google.android.inputmethod.latin
+    touchable region=SkRegion((0,1541,1080,2424))
+    isOnScreen=false
+    isVisible=true
+'@
+Assert-Equal $false (Get-ImeTouchRegion $offscreenIme).visible 'IME with isOnScreen=false is treated as not visible'
+
+$focusTree = [xml]@'
+<hierarchy rotation="0">
+  <node text="" resource-id="" class="android.view.View" bounds="[0,0][1080,2400]">
+    <node text="" resource-id="" class="android.widget.FrameLayout" focused="true" clickable="true" bounds="[40,100][300,360]" />
+    <node text="" resource-id="com.x:id/rbMode" checkable="true" checked="true" clickable="true" bounds="[40,400][120,480]" />
+  </node>
+</hierarchy>
+'@
+$focusNodes = @(Get-UiNodes $focusTree)
+Assert-Equal 2 $focusNodes.Count 'unlabelled focused container and checkable node are both collected'
+Assert-Equal $true $focusNodes[0].focused 'focused attribute is captured on unlabelled node'
+Assert-Equal $true $focusNodes[1].checked 'checked attribute is captured'
+Assert-Equal $true $focusNodes[1].checkable 'checkable attribute is captured'
+
 Write-Host ""
 Write-Host "adb-tap-id.tests: $(if ($script:failed -gt 0) { 'FAIL' } else { 'PASS' }) (run=$($script:passed + $script:failed) skipped=0)"
 if ($script:failed -gt 0) { exit 1 }

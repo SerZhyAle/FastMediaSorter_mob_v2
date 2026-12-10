@@ -94,7 +94,6 @@ class DeviceExchangeTicketClient @Inject constructor(
     ): ExchangeClipboardAnswer<ExchangeTicketOutcome<ExchangeTicketPutResult>> {
         val parsed = parseManifest(manifestBytes)
             ?: throw IOException("manifest.json is missing required packet metadata")
-        Timber.d("S4806: ticket-put start id=%s", shortPacketTag(parsed.packetId))
         verifyLocalFiles(packetFolder, parsed.files)
         val clearSize = parsed.files.sumOf { it.size } + manifestBytes.size.toLong()
         val sealedSize = E2eSegmentStream.sealedSize(clearSize)

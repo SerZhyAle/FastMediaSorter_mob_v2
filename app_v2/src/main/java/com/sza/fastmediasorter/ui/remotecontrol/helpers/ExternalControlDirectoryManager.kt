@@ -66,7 +66,6 @@ internal class ExternalControlDirectoryManager @Inject constructor(
         val records = driveDevices.records()
             .onFailure { Timber.d(it, "Drive device records not read; no Drive target listed") }
             .getOrNull().orEmpty()
-        Timber.d("S5240: Drive device records read for the C1 targets")
         emit(
             records.filter { COMMAND_V1 in it.capabilities }.map { device ->
                 RemoteControlTarget(

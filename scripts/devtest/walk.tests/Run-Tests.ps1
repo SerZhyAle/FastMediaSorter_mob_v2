@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
     Contract suite for the agent-walk driver and its scenario files: the invocation refusals that need
@@ -81,6 +81,8 @@ Assert-Equal 1 (Invoke-Walk @('begin', '-Scenario', $firstId, '-Fresh')).Exit 'b
 Assert-Equal 1 (Invoke-Walk @('no-such-verb')).Exit 'an unknown verb exits 1'
 Assert-Equal 1 (Invoke-Walk @('step')).Exit 'step without -Name exits 1'
 Assert-Equal 1 (Invoke-Walk @('fs')).Exit 'fs without -Path exits 1'
+Assert-Equal 2 (Invoke-Walk @('launch', '-DeviceId', 'nonexistent-test-serial')).Exit 'launch without an open run exits 2'
+Assert-Equal 1 (Invoke-Walk @('act', '-Key', 'BACK', '-Repeat', '0')).Exit 'act -Repeat 0 exits 1'
 
 # ---------------------------------------------------------------------------------------------------
 # the digest, run on the shipped functions
@@ -89,12 +91,14 @@ Assert-Equal 1 (Invoke-Walk @('fs')).Exit 'fs without -Path exits 1'
 $tokens = $null; $errors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($walk, [ref]$tokens, [ref]$errors)
 Assert-Equal 0 $errors.Count 'walk.ps1 parses without errors'
-$wanted = @('Read-TreeNodes', 'Format-Digest')
+$wanted = @('Strip-ZeroWidth', 'Resolve-ScreenSizeFromOutput', 'Test-WalkLogNoiseLine', 'Read-TreeNodes', 'Format-Digest')
 $functions = $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -in $wanted }, $true)
-Assert-Equal $wanted.Count @($functions).Count 'both digest functions are present in walk.ps1'
+Assert-Equal $wanted.Count @($functions).Count 'all tested helper and digest functions are present in walk.ps1'
 foreach ($fn in $functions) { . ([scriptblock]::Create($fn.Extent.Text)) }
 
 $DIGEST_LABEL_CAP = 45
+$DIGEST_LABEL_MAX_LEN = 160
+$TAP_ID_INDEX_CAP = 20
 $MIN_TARGET_DP = 44
 $CRASH_TEXT = 'DEBUG CRASH|isn.t responding|keeps stopping|has stopped'
 
@@ -156,6 +160,115 @@ finally {
 
 $thin = Format-Digest -Nodes @() -Density 420 -Header 'STEP 00 empty'
 Assert-True (@($thin.Flags | Where-Object { $_ -like 'thin-tree:*' }).Count -eq 1) 'an empty tree is flagged as thin, not read as a clean screen'
+
+# ---- S5321: screen size, log noise filter, and Format-Digest enhancements ----
+$landSz = Resolve-ScreenSizeFromOutput -DisplaysText '  mDisplayInfo=DisplayInfo{"Built-in", cur=2424x1080, app=2424x1080}' -WmSizeText 'Physical size: 1080x2424'
+Assert-Equal 2424 $landSz.Width 'Resolve-ScreenSizeFromOutput uses landscape cur width over portrait wm size'
+Assert-Equal 1080 $landSz.Height 'Resolve-ScreenSizeFromOutput uses landscape cur height over portrait wm size'
+$ovrSz = Resolve-ScreenSizeFromOutput -DisplaysText '' -WmSizeText "Physical size: 1080x2400`nOverride size: 720x1280"
+Assert-Equal 720 $ovrSz.Width 'Resolve-ScreenSizeFromOutput falls back to Override size'
+
+Assert-True (Test-WalkLogNoiseLine '01-01 12:00:00.000  100  100 E SystemUI: Timeout while waiting for metadata to sync') 'filters SystemUI metadata timeout'
+Assert-True (Test-WalkLogNoiseLine '01-01 12:00:00.000  100  100 E BufferPoolAccessor2.0: bufferpool error') 'filters Codec2 BufferPoolAccessor noise'
+Assert-True (-not (Test-WalkLogNoiseLine '01-01 12:00:00.000  100  100 E FastMediaSorter: Real crash in player')) 'keeps real app error lines'
+
+$zws = [char]0x200B
+$longText = 'A' * 80
+$s5321Xml = @"
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<hierarchy rotation="0">
+  <node text="" resource-id="" content-desc="" clickable="false" enabled="true" bounds="[0,0][1080,2400]">
+    <node text="Enable feature" resource-id="com.x:id/rowSwitch" content-desc="" clickable="true" enabled="true" checkable="false" checked="false" bounds="[0,100][1080,200]">
+      <node text="" resource-id="com.x:id/switchWidget" content-desc="" clickable="true" enabled="true" checkable="true" checked="true" bounds="[900,120][1020,180]" />
+    </node>
+    <node text="" resource-id="com.x:id/cardTile" content-desc="" clickable="true" enabled="true" focused="true" bounds="[40,220][500,420]">
+      <node text="Focused Resource" resource-id="com.x:id/tvTitle" content-desc="" clickable="false" enabled="true" bounds="[60,240][480,300]" />
+    </node>
+    <node text="$longText" resource-id="com.x:id/tvLong" content-desc="" clickable="false" enabled="true" bounds="[40,440][1000,500]" />
+    <node text="" resource-id="com.x:id/crumbWrap" content-desc="" clickable="true" enabled="true" bounds="[40,520][300,580]">
+      <node text="Download" resource-id="com.x:id/crumbText" content-desc="" clickable="false" enabled="false" bounds="[50,530][290,570]" />
+    </node>
+    <node text="" resource-id="com.x:id/btnRow" content-desc="" clickable="true" enabled="true" bounds="[10,600][80,604]" />
+    <node text="" resource-id="com.x:id/btnRow" content-desc="" clickable="true" enabled="true" bounds="[10,610][110,690]" />
+    <node text="walk_${zws}b01.png" resource-id="com.x:id/tvFileName" content-desc="" clickable="false" enabled="true" bounds="[120,610][500,690]" />
+    <node text="" resource-id="com.x:id/btnRow" content-desc="" clickable="true" enabled="true" bounds="[10,800][110,880]" />
+    <node text="walk_b02.png" resource-id="com.x:id/tvFileName" content-desc="" clickable="false" enabled="true" bounds="[120,800][500,880]" />
+    <node text="v2.61" resource-id="com.x:id/tvVersion" content-desc="" clickable="false" enabled="true" bounds="[20,2320][200,2380]" />
+    <node text="Clipped" resource-id="com.x:id/btnEdge" content-desc="" clickable="true" enabled="true" bounds="[1074,700][1080,780]" />
+  </node>
+</hierarchy>
+"@
+$s5321File = Join-Path ([System.IO.Path]::GetTempPath()) ('walk-s5321-' + [guid]::NewGuid().ToString('N') + '.xml')
+[System.IO.File]::WriteAllText($s5321File, $s5321Xml, [System.Text.UTF8Encoding]::new($false))
+try {
+    $sNodes = @(Read-TreeNodes $s5321File)
+    $sDigest = Format-Digest -Nodes $sNodes -Density 420 -Header 'STEP 01 s5321'
+    $sText = ($sDigest.Lines -join "`n")
+    Assert-True ($sText -match 'toggles:') 'unlabelled checkable switch emits toggles section'
+    Assert-True ($sText -match '\[checked\]\s+<switchWidget>') 'unlabelled switch reports [checked]'
+    Assert-True ($sText -match "focused:\s*`n\s+<cardTile>\s+'Focused Resource'") 'unlabelled focused card reports focused section with inner title'
+    Assert-True ($sText -match [regex]::Escape($longText)) '80-char label is not truncated at 60 chars'
+    Assert-True ($sText -notmatch 'Download.*\[disabled\]') 'non-clickable text inside clickable enabled breadcrumb omits [disabled]'
+    Assert-True ($sText -match "btnRow -Index 1\s+near 'walk_b01\.png'") 'sliver skipped in index and zero-width space stripped so visible btnRow is -Index 1 near walk_b01.png'
+    Assert-True ($sText -notmatch "near 'v2\.61'") 'version footer v2.61 does not hijack near label'
+    Assert-True (@($sDigest.Flags | Where-Object { $_ -like 'clipped-edge:*btnEdge*6x80px*' }).Count -eq 1) '6 px edge node is flagged as clipped-edge'
+}
+finally {
+    Remove-Item -LiteralPath $s5321File -Force -ErrorAction SilentlyContinue
+}
+
+# ---- S5475: own labels, breadcrumbs, scrolled-off text, noise, -ShotAt ----
+$s5475Xml = @"
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<hierarchy rotation="0">
+  <node text="" resource-id="" content-desc="" clickable="false" enabled="true" bounds="[0,0][1080,2400]">
+    <node text="" resource-id="com.x:id/cell" content-desc="All Images, browse" clickable="true" enabled="true" bounds="[11,1184][275,1448]" />
+    <node text="" resource-id="com.x:id/cell" content-desc="Add resource" clickable="true" enabled="true" bounds="[11,1448][275,1712]" />
+    <node text="sdk_phone" resource-id="com.google.android.documentsui:id/breadcrumb_text" content-desc="" clickable="false" enabled="false" bounds="[0,257][157,383]" />
+    <node text="" resource-id="com.x:id/list" content-desc="" clickable="false" enabled="true" scrollable="true" bounds="[0,2000][1080,2400]">
+      <node text="half_title.png" resource-id="com.x:id/tvName" content-desc="" clickable="false" enabled="true" bounds="[20,2392][500,2400]" />
+    </node>
+  </node>
+</hierarchy>
+"@
+$s5475File = Join-Path ([System.IO.Path]::GetTempPath()) ('walk-s5475-' + [guid]::NewGuid().ToString('N') + '.xml')
+[System.IO.File]::WriteAllText($s5475File, $s5475Xml, [System.Text.UTF8Encoding]::new($false))
+try {
+    $d = Format-Digest -Nodes @(Read-TreeNodes $s5475File) -Density 420 -Header 'STEP 01 s5475'
+    $dText = ($d.Lines -join "`n")
+    Assert-True ($dText -match "cell -Index 2  near 'Add resource'") 'a repeated id with its own distinct label is named by it'
+    Assert-True ($dText -notmatch 'sdk_phone.*\[disabled\]') 'a DocumentsUI breadcrumb is not marked disabled'
+    Assert-True (@($d.Flags | Where-Object { $_ -like 'clipped-edge:*half_title*' }).Count -eq 0) 'text half scrolled out of a list is not flagged clipped-edge'
+}
+finally {
+    Remove-Item -LiteralPath $s5475File -Force -ErrorAction SilentlyContinue
+}
+Assert-True (Test-WalkLogNoiseLine '12-10 10:39:19.332  1506  4582 E Backup  : java.lang.SecurityException: GoogleCertificatesRslt: not allowed') 'filters the Backup certificate refusal'
+Assert-True (Test-WalkLogNoiseLine '12-10 10:39:19.332  4000  4000 E EGL_emulation: eglQueryContext 32c0  EGL_BAD_ATTRIBUTE') 'filters emulator EGL noise'
+Assert-Equal 1 (Invoke-Walk @('step', '-Name', 'x', '-ShotAt', 'soon')).Exit '-ShotAt with a non-number exits 1 before any device call'
+
+# Large grid (>20 items) lists indexed slice instead of collapsing to bare xN
+$gridNodes = New-Object System.Collections.Generic.List[string]
+$gridNodes.Add('<node text="" resource-id="" content-desc="" clickable="false" enabled="true" bounds="[0,0][1080,2400]">')
+for ($gi = 1; $gi -le 25; $gi++) {
+    $gy = 100 + ($gi * 80)
+    $gridNodes.Add("  <node text=`"item_$gi.jpg`" resource-id=`"com.x:id/tvName`" content-desc=`"`" clickable=`"false`" enabled=`"true`" bounds=`"[100,$gy][500,$($gy+60)]`" />")
+    $gridNodes.Add("  <node text=`"`" resource-id=`"com.x:id/ivThumb`" content-desc=`"`" clickable=`"true`" enabled=`"true`" bounds=`"[20,$gy][90,$($gy+60)]`" />")
+}
+$gridNodes.Add('</node>')
+$gridXml = "<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>`n<hierarchy rotation=`"0`">`n" + ($gridNodes -join "`n") + "`n</hierarchy>"
+$gridFile = Join-Path ([System.IO.Path]::GetTempPath()) ('walk-grid-' + [guid]::NewGuid().ToString('N') + '.xml')
+[System.IO.File]::WriteAllText($gridFile, $gridXml, [System.Text.UTF8Encoding]::new($false))
+try {
+    $gDigest = Format-Digest -Nodes @(Read-TreeNodes $gridFile) -Density 420 -Header 'STEP 02 grid'
+    $gText = ($gDigest.Lines -join "`n")
+    Assert-True ($gText -match 'ivThumb -Index 1\s+near') 'large grid lists indexed items instead of collapsing to bare x25'
+    Assert-True ($gText -match 'ivThumb -Index 20\s+near') 'large grid lists up to 20 indexed items'
+    Assert-True ($gText -match '\.\. \+5 more ivThumb \(total 25') 'large grid reports remaining count and -Near hint'
+}
+finally {
+    Remove-Item -LiteralPath $gridFile -Force -ErrorAction SilentlyContinue
+}
 
 # ---------------------------------------------------------------------------------------------------
 # scenario shape (scripts/devtest/walks/README.md)

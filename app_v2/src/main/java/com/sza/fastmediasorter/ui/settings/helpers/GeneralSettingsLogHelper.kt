@@ -22,6 +22,7 @@ import com.sza.fastmediasorter.ui.common.support.SupportIntentFactory
 import com.sza.fastmediasorter.ui.diagnostics.LogReviewActivity
 import com.sza.fastmediasorter.ui.dialog.DestinationPickerDialog
 import com.sza.fastmediasorter.ui.dialog.ScrollableTextDialog
+import com.sza.fastmediasorter.ui.main.helpers.VersionOverlayManager
 import com.sza.fastmediasorter.ui.systeminfo.SystemInfoActivity
 import com.sza.fastmediasorter.util.showBoundTo
 import kotlinx.coroutines.Dispatchers
@@ -41,7 +42,7 @@ class GeneralSettingsLogHelper(
     private val saveTextFileToResourceUseCase: SaveTextFileToResourceUseCase,
 ) {
     fun setupVersionInfo() {
-        val versionName = com.sza.fastmediasorter.BuildConfig.VERSION_NAME
+        val versionName = VersionOverlayManager.resolveDisplayVersionName(fragment.requireContext())
         val versionCode = com.sza.fastmediasorter.BuildConfig.VERSION_CODE
         val versionInfo = "$versionName | Build $versionCode | ${SupportIntentFactory.SUPPORT_EMAIL}"
         // Keep a compact hardware line under the version so screenshot-only bug reports still identify the device.

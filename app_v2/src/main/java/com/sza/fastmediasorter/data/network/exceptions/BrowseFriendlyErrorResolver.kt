@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.data.remote.sftp.SftpFailureCategory
 import com.sza.fastmediasorter.data.remote.sftp.SftpOperationFailure
+import com.sza.fastmediasorter.domain.model.FolderUnavailableException
 import java.net.ConnectException
 
 /**
@@ -71,6 +72,7 @@ object BrowseFriendlyErrorResolver {
             // status is locale-independent unlike the server's text (Windows OpenSSH sends "cannot
             // find the file specified", which no message rule below matches).
             throwable is WifiRequiredException -> R.string.error_wifi_required_smb
+            throwable is FolderUnavailableException -> R.string.error_folder_unavailable
             throwable is ScanTimeoutException -> R.string.error_scan_timeout
             sftpCategory == SftpFailureCategory.NOT_FOUND -> R.string.friendly_copy_error_not_found
             sftpCategory == SftpFailureCategory.PERMISSION_DENIED -> R.string.friendly_copy_error_access_denied

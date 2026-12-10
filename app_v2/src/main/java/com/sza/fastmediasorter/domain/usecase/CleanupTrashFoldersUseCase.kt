@@ -1,7 +1,9 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.transfer.trash.SafTrashManager
 import com.sza.fastmediasorter.data.transfer.trash.TrashFolderContract
+import com.sza.fastmediasorter.utils.SafHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -18,12 +20,25 @@ import javax.inject.Inject
  *
  * Default behaviour deletes snapshots older than [DEFAULT_AGE_MS] (5 minutes).
  * Pass `maxAgeMs = 0L` to delete every recognised snapshot regardless of age.
+ *
+ * A folder added through the system picker has a `content://` path and no `File`; its trash lives in
+ * the same layout inside the document tree and is cleaned through [SafTrashManager] (S5317).
  */
-class CleanupTrashFoldersUseCase @Inject constructor() {
+class CleanupTrashFoldersUseCase @Inject constructor(
+    private val safTrashManager: SafTrashManager,
+) {
 
     companion object {
         const val DEFAULT_AGE_MS = 5 * 60 * 1000L // 5 minutes
     }
+
+    /** Cleans the trash of a resource by its stored path, local folder or document tree alike. */
+    suspend fun cleanup(rootPath: String, maxAgeMs: Long = DEFAULT_AGE_MS): Int =
+        if (SafHelper.isContentUri(rootPath)) {
+            safTrashManager.cleanup(rootPath, maxAgeMs)
+        } else {
+            cleanup(File(rootPath), maxAgeMs)
+        }
 
     /**
      * Clean up trash folders under [rootDirectory] (recursive).

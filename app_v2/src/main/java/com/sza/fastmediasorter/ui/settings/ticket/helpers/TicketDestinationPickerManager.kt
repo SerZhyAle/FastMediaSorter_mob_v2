@@ -19,6 +19,7 @@ import android.R as AndroidR
 class TicketDestinationPickerManager(
     private val row: View,
     private val spinner: Spinner,
+    private val addHint: View,
     private val onChoose: (TicketDestination) -> Unit
 ) {
 
@@ -70,6 +71,7 @@ class TicketDestinationPickerManager(
                     setDropDownViewResource(AndroidR.layout.simple_spinner_dropdown_item)
                 }
         }
+        addHint.isVisible = choice.folders.isEmpty() && !choice.directAvailable
         val effective = if (selected in destinations) selected else TicketDestination.Drive
         if (effective != selected) {
             // The chosen destination is gone, so the selector falls back to Drive instead of targeting a ghost.

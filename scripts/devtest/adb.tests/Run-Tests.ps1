@@ -138,6 +138,7 @@ $stubDefaults = @{
     FMS_STUB_AVD_NAMES = 'emulator-5554=Pixel_9'
     FMS_STUB_SERIALNO  = ''
     FMS_STUB_IDLE      = ''
+    FMS_STUB_TREE_PROBED = ''
 }
 
 # Run one verb through the real adb.ps1 and bring back the process exit code plus the parsed object.
@@ -341,6 +342,12 @@ if (Assert-Envelope $r 'tap-label' $true 0) {
     Assert-Equal 'Music' $r.json.data.label 'tap-label -Json: data.label is the node that was tapped'
     Assert-Equal 'text'  $r.json.data.source 'tap-label -Json: data.source says which attribute matched'
     Assert-Equal 1 $r.json.data.matches 'tap-label -Json: data.matches counts the hits'
+    Assert-Equal $false $r.json.data.longPress 'tap-label -Json: data.longPress defaults to false'
+}
+
+$r = Invoke-Verb @('tap-label', '-Label', 'Music', '-LongPress')
+if (Assert-Envelope $r 'tap-label' $true 0) {
+    Assert-Equal $true $r.json.data.longPress 'tap-label -LongPress -Json: data.longPress is true'
 }
 
 $r = Invoke-Verb @('tap-id', '-ResourceId', 'content')
@@ -349,12 +356,22 @@ if (Assert-Envelope $r 'tap-id' $true 0) {
     # The full package-qualified value, not the short name the call passed: a caller that pins the
     # short form still learns which node was actually hit.
     Assert-Equal 'android:id/content' $r.json.data.resourceId 'tap-id -Json: data.resourceId is the full value'
+    Assert-Equal $false $r.json.data.longPress 'tap-id -Json: data.longPress defaults to false'
+}
+
+$r = Invoke-Verb @('tap-id', '-ResourceId', 'content', '-LongPress')
+if (Assert-Envelope $r 'tap-id' $true 0) {
+    Assert-Equal $true $r.json.data.longPress 'tap-id -LongPress -Json: data.longPress is true'
 }
 
 # S3512: the stub tree is fixed, so the readback matches only when -Text equals what the node already
 # shows - that is the success case; any other value is the mismatch case among the failures.
 $treeIds = Join-Path $repoRoot 'scripts/devtest/adb-tap-id.tests/fixtures/phone_settings_ids.xml'
-$r = Invoke-Verb @('set-text', '-ResourceId', 'rowExport', '-Exact', '-Text', 'Export') -Stub @{ FMS_STUB_TREE = $treeIds }
+$treeProbed = Join-Path ([System.IO.Path]::GetTempPath()) ('adb-probed-' + [guid]::NewGuid().ToString('N') + '.xml')
+$probedXml = [xml](Get-Content -LiteralPath $treeIds -Raw -Encoding UTF8)
+foreach ($node in $probedXml.SelectNodes("//node[contains(@resource-id,'rowExport')]")) { $node.SetAttribute('text', $node.GetAttribute('text') + '0') }
+$probedXml.Save($treeProbed)
+$r = Invoke-Verb @('set-text', '-ResourceId', 'rowExport', '-Exact', '-Text', 'Export') -Stub @{ FMS_STUB_TREE = $treeIds; FMS_STUB_TREE_PROBED = $treeProbed }
 if (Assert-Envelope $r 'set-text' $true 0) {
     Assert-DataFields $r 'set-text' @('id', 'resourceId', 'text', 'readBack', 'erased', 'x', 'y', 'matches', 'file')
     Assert-Equal 'Export' $r.json.data.readBack 'set-text -Json: data.readBack is the value the re-read tree shows'
@@ -473,6 +490,19 @@ try {
     $r = Invoke-Verb @('state-begin')
     if (Assert-Envelope $r 'state-begin' $true 0) {
         Assert-Equal 'wm.density' (@($r.json.data.restoredLeftovers)[0].key) 'state-begin puts back what a run without a journal left'
+    }
+    Invoke-Verb @('state-check') | Out-Null
+
+    # S5321: state-begin -KeepRotation preserves pre-existing rotation keys in the journal while restoring wm.density.
+    Invoke-Verb @('shell', '-Cmd', 'wm density 380') | Out-Null
+    Invoke-Verb @('shell', '-Cmd', 'settings put system accelerometer_rotation 0') | Out-Null
+    $r = Invoke-Verb @('state-begin', '-KeepRotation')
+    if (Assert-Envelope $r 'state-begin' $true 0) {
+        $restoredKeys = @($r.json.data.restoredLeftovers | ForEach-Object { $_.key })
+        Assert-True ($restoredKeys -contains 'wm.density') 'state-begin -KeepRotation still restores wm.density'
+        Assert-True ($restoredKeys -notcontains 'settings.system.accelerometer_rotation') 'state-begin -KeepRotation does not restore accelerometer_rotation'
+        $newJ = Get-Content -LiteralPath "$($r.json.data.journal)" -Raw | ConvertFrom-Json -AsHashtable
+        Assert-True ($newJ.entries.ContainsKey('settings.system.accelerometer_rotation')) 'state-begin -KeepRotation carries rotation original forward'
     }
     Invoke-Verb @('state-check') | Out-Null
 
@@ -716,7 +746,9 @@ if ($null -ne $r.json) {
 Assert-Failure (Invoke-Verb @('tap-id', '-ResourceId', 'nothingMatchesThis', '-Exact')) 'tap-id' 8 'tap-id with no matching node'
 Assert-Failure (Invoke-Verb @('tap-label', '-Label', 'nothingMatchesThis', '-Exact')) 'tap-label' 8 'tap-label with no matching node'
 Assert-Failure (Invoke-Verb @('set-text', '-ResourceId', 'nothingMatchesThis', '-Exact', '-Text', 'x')) 'set-text' 8 'set-text with no matching node'
-Assert-Failure (Invoke-Verb @('set-text', '-ResourceId', 'rowExport', '-Exact', '-Text', 'Other value') -Stub @{ FMS_STUB_TREE = $treeIds }) 'set-text' 14 'set-text whose field reads back another value'
+Assert-Failure (Invoke-Verb @('set-text', '-ResourceId', 'rowExport', '-Exact', '-Text', 'Other value') -Stub @{ FMS_STUB_TREE = $treeIds; FMS_STUB_TREE_PROBED = $treeProbed }) 'set-text' 14 'set-text whose field reads back another value'
+# No probed tree: the field reads the same after the marker, as a hint on a field that rejects it would.
+Assert-Failure (Invoke-Verb @('set-text', '-ResourceId', 'rowExport', '-Exact', '-Text', 'Export') -Stub @{ FMS_STUB_TREE = $treeIds }) 'set-text' 14 'set-text whose field does not take the probe erases nothing'
 Assert-Failure (Invoke-Verb @('set-text', '-ResourceId', 'rowExport', '-Text', "$([char]0x042F)")) 'set-text' 1 'set-text with a non-ASCII value'
 
 # ---- launch refuses an EXPLICIT -Module that conflicts with the device (S2992) ----

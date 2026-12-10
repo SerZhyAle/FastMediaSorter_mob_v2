@@ -55,7 +55,10 @@
                     android:clickable="true"
                     android:contentDescription="@string/calculator_action_memory_toggle"
                     android:focusable="true"
-                    android:minWidth="48dp"
+                    android:insetTop="12dp"
+                    android:insetBottom="12dp"
+                    android:minWidth="@dimen/touch_target_min_height"
+                    android:minHeight="@dimen/touch_target_min_height"
                     android:text="M" />
             </LinearLayout>
 
@@ -87,9 +90,11 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="bottom|start"
+                        android:hint="@string/calculator_history_long_press_hint"
                         android:text=""
                         android:textAlignment="viewStart"
                         android:textColor="@color/text_color_secondary"
+                        android:textColorHint="@color/text_color_secondary"
                         android:textSize="@dimen/calculator_history_text_size" />
                 </ScrollView>
 

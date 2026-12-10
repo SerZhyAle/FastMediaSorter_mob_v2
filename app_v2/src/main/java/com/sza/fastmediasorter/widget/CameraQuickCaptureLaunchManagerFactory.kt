@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.core.save.SaveFallbackNotifier
 import com.sza.fastmediasorter.data.capture.CameraCaptureSaver
 import com.sza.fastmediasorter.data.transfer.UnifiedFileOperationHandler
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.usecase.RefreshResourceFileCountsUseCase
 import kotlinx.coroutines.CoroutineScope
 import javax.inject.Inject
 
@@ -21,6 +22,7 @@ class CameraQuickCaptureLaunchManagerFactory @Inject constructor(
     private val cameraCaptureSaver: CameraCaptureSaver,
     private val saveFallbackNotifier: SaveFallbackNotifier,
     private val fileOperationHandler: UnifiedFileOperationHandler,
+    private val refreshResourceFileCounts: dagger.Lazy<RefreshResourceFileCountsUseCase>,
 ) {
 
     @Suppress("LongParameterList") // Mirrors the manager's host-supplied surface one-to-one.
@@ -38,6 +40,7 @@ class CameraQuickCaptureLaunchManagerFactory @Inject constructor(
         cameraCaptureSaver = cameraCaptureSaver,
         saveFallbackNotifier = saveFallbackNotifier,
         fileOperationHandler = fileOperationHandler,
+        refreshResourceFileCounts = refreshResourceFileCounts,
         coroutineScope = coroutineScope,
         requestPermission = requestPermission,
         launchCapture = launchCapture,

@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
 import android.app.Activity
+import android.app.Dialog
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -67,6 +68,7 @@ import com.sza.fastmediasorter.ui.common.widget.DimHeadingProvider
 import com.sza.fastmediasorter.ui.common.widget.dimclock.di.DimClockEntryPoint
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
 import com.sza.fastmediasorter.ui.dialog.FileOperationDestinationDialog
+import com.sza.fastmediasorter.ui.dialog.ScrollableTextDialog
 import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
 import com.sza.fastmediasorter.ui.player.PlaybackControlPreferences
 import com.sza.fastmediasorter.ui.player.PlayerActivity
@@ -152,6 +154,7 @@ class BrowseManagerInitializer(
 
     lateinit var mediaFileAdapter: MediaFileAdapter
     lateinit var dialogHelper: BrowseDialogHelper
+    private lateinit var operationDialogRestoreManager: BrowseOperationDialogRestoreManager
     lateinit var mediaStoreObserver: BrowseMediaStoreObserver
     lateinit var recyclerViewManager: BrowseRecyclerViewManager
     lateinit var keyboardNavigationManager: KeyboardNavigationManager
@@ -199,6 +202,9 @@ class BrowseManagerInitializer(
             ),
             mediaCapabilities = mediaCapabilities
         )
+        operationDialogRestoreManager = BrowseOperationDialogRestoreManager(activity.savedStateRegistry)
+        // A rename dialog saved before process death can only reopen once the reloaded list holds its files.
+        activity.collectOnLifecycle(viewModel.state) { dialogHelper.restoreRenameDialog(it.mediaFiles) }
 
         // S3382: the only backstop after a power loss - a decrypted copy left in the private cache
         // by a killed process is swept before this screen can make another one.
@@ -213,8 +219,6 @@ class BrowseManagerInitializer(
                 override fun onMediaStoreChanged() {
                     if (!viewModel.isIgnoringFileChanges() && !viewModel.backgroundTransferActive.value) {
                         viewModel.reloadFiles(syncMediaStore = false)
-                    } else if (viewModel.backgroundTransferActive.value) {
-                        Timber.d("S5258: media store change skipped while background transfer is active")
                     }
                 }
             }
@@ -417,11 +421,24 @@ class BrowseManagerInitializer(
                     "google_drive" -> cloudAuthManager.launchGoogleSignIn()
                     else -> cloudAuthManager.launchOneDriveSignIn()
                 }
-                override fun onPermissionRequired(pendingIntent: android.app.PendingIntent) {
+                override fun onPermissionRequired(
+                    pendingIntent: android.app.PendingIntent,
+                    operationType: FileOperationType,
+                    grantOnly: Boolean,
+                ) {
+                    viewModel.onConsentRequested(operationType, grantOnly)
                     try { launcherManager.permissionRequestLauncher.launch(IntentSenderRequest.Builder(pendingIntent).build()) }
                     catch (e: Exception) { Toast.makeText(activity, R.string.failed_to_request_permission, Toast.LENGTH_SHORT).show() }
                 }
                 override fun onShowMessage(message: String) { Toast.makeText(activity, message, Toast.LENGTH_SHORT).show() }
+                override fun onDestinationDialogShown(
+                    dialog: Dialog,
+                    operationType: FileOperationType,
+                    paths: List<String>
+                ) = operationDialogRestoreManager.attach(dialog, operationType, paths)
+                override fun onShowReadableError(title: String, message: String, technicalDetails: String) {
+                    ScrollableTextDialog.show(activity, title, message, technicalDetails)
+                }
                 override fun onShowError(message: String, details: String?) {
                     if (details != null) {
                         val errorDialog = MaterialAlertDialogBuilder(activity)
@@ -594,13 +611,17 @@ class BrowseManagerInitializer(
             adapter = mediaFileAdapter,
             scrollButtonManager = scrollButtonManager
         )
+        eventHandler.onBeforeLaunchPlayer = { buttonSetupHelper.dismissSearchKeyboard() }
 
         updateSortButton(viewModel.state.value.sortMode)
         binding.btnSort.setOnClickListener { UserActionLogger.logButtonClick("SortButton", "BrowseActivity"); sortMenuManager.showSortPopupMenu(binding.btnSort) }
 
         buttonCallbacks = object : BrowseButtonSetupHelper.ButtonCallbacks {
-            override fun onFilterClicked() =
-                dialogHelper.showFilterDialog(viewModel.state.value.filter, allowedFilterTypes())
+            override fun onFilterClicked() = dialogHelper.showFilterDialog(
+                viewModel.state.value.filter,
+                allowedFilterTypes(),
+                viewModel.state.value.filteredOutCount
+            )
 
             // S2171 §5.2: live in-memory narrowing on the value already used by the extended
             // filter dialog - one input, no second re-read of the resource (BrowseSortFilterManager
@@ -692,6 +713,10 @@ class BrowseManagerInitializer(
         viewModel.setOpenDrawingCallback { createdPath ->
             viewModel.openDrawingInEditor(createdPath)
         }
+
+        // Last on purpose: setupViews() runs after RESUMED, so this collector fires at once and the
+        // reopened dialog needs the managers built above.
+        activity.collectOnLifecycle(viewModel.state) { restoreOperationDialog(it.mediaFiles) }
     }
 
     /**
@@ -1001,7 +1026,7 @@ class BrowseManagerInitializer(
      *   selection. Used by the per-file overflow menu to target a single file without
      *   mutating the shared multiselect state.
      */
-    private fun showDeleteConfirmation(overridePaths: Set<String>? = null) {
+    private fun showDeleteConfirmation(overridePaths: Set<String>? = null, restoring: Boolean = false) {
         val state = viewModel.state.value
         val resource = state.resource
         if (resource?.isReadOnly == true) return Toast.makeText(activity, R.string.error_read_only, Toast.LENGTH_SHORT).show()
@@ -1010,7 +1035,24 @@ class BrowseManagerInitializer(
         // Forward overridePaths so the dialog callback can target exactly these files
         // without touching the global multiselect (per-file overflow menu use case).
         lifecycleScope.launch {
-            dialogHelper.showDeleteConfirmation(sel, resource, viewModel.getSettings(), overridePaths)
+            val saved = viewModel.getSettings()
+            // A restored dialog must come back as a question: the no-confirmation path would delete without a tap.
+            val settings = if (restoring) saved.copy(enableSafeMode = true, confirmDelete = true) else saved
+            dialogHelper.showDeleteConfirmation(sel, resource, settings, overridePaths)
+                ?.let { operationDialogRestoreManager.attach(it, FileOperationType.DELETE, selectedPaths) }
+        }
+    }
+
+    private fun restoreOperationDialog(listedFiles: List<MediaFile>) {
+        val draft = operationDialogRestoreManager.takeRestorable(listedFiles) ?: return
+        val paths = draft.paths.toSet()
+        when (draft.operation) {
+            FileOperationType.COPY -> showCopyDialog(paths)
+            FileOperationType.MOVE -> showMoveDialog(paths)
+            // A null override means "the current selection", which the confirmed delete then also clears.
+            FileOperationType.DELETE ->
+                showDeleteConfirmation(paths.takeIf { it != viewModel.currentSelectedPaths() }, restoring = true)
+            else -> Timber.w("restoreOperationDialog: no dialog to restore for %s", draft.operation)
         }
     }
 
@@ -1109,16 +1151,33 @@ class BrowseManagerInitializer(
         // via createPanelIntent. The doc branch stays so non-doc media can still pick up the
         // slideshow_mode extra; both branches share the same target activity.
         val intent = if (isDoc) {
-            PlayerActivity.createPanelIntent(activity, resource?.id ?: 0L, actualIndex, isSkipAvailabilityCheck)
+            PlayerActivity.createPanelIntent(
+                context = activity,
+                resourceId = resource?.id ?: 0L,
+                initialIndex = actualIndex,
+                skipAvailabilityCheck = isSkipAvailabilityCheck,
+            ).apply { PlayerActivity.putFileFilterExtras(this, state.filter) }
         } else {
-            PlayerActivity.createPanelIntent(activity, resource?.id ?: 0L, actualIndex, isSkipAvailabilityCheck)
-                .apply { putExtra("slideshow_mode", true) }
+            PlayerActivity.createPanelIntent(
+                context = activity,
+                resourceId = resource?.id ?: 0L,
+                initialIndex = actualIndex,
+                skipAvailabilityCheck = isSkipAvailabilityCheck,
+            ).apply {
+                putExtra("slideshow_mode", true)
+                PlayerActivity.putFileFilterExtras(this, state.filter)
+            }
         }
+        buttonSetupHelper.dismissSearchKeyboard()
         activity.startActivity(intent)
     }
 
     private fun startRandomPlay() {
-        if (viewModel.state.value.mediaFiles.isEmpty()) return Toast.makeText(activity, R.string.toast_no_files_to_play, Toast.LENGTH_SHORT).show()
+        val state = viewModel.state.value
+        if (state.mediaFiles.isEmpty()) {
+            Toast.makeText(activity, R.string.toast_no_files_to_play, Toast.LENGTH_SHORT).show()
+            return
+        }
         viewModel.reshuffleRandom()
         val resource = viewModel.state.value.resource
         val intent = PlayerActivity.createPanelIntent(
@@ -1127,10 +1186,14 @@ class BrowseManagerInitializer(
             initialIndex = 0,
             skipAvailabilityCheck = isSkipAvailabilityCheck,
             shuffleOnStart = true,
-        ).putExtra(
-            PlaybackControlPreferences.EXTRA_PLAYBACK_ORDER_OVERRIDE,
-            PlaybackOrderMode.SHUFFLE.toPrefsString()
-        )
+        ).apply {
+            putExtra(
+                PlaybackControlPreferences.EXTRA_PLAYBACK_ORDER_OVERRIDE,
+                PlaybackOrderMode.SHUFFLE.toPrefsString()
+            )
+            PlayerActivity.putFileFilterExtras(this, state.filter)
+        }
+        buttonSetupHelper.dismissSearchKeyboard()
         activity.startActivity(intent)
     }
 
@@ -1175,8 +1238,16 @@ class BrowseManagerInitializer(
         val state = viewModel.state.value
         val resource = state.resource ?: return
         val index = state.mediaFiles.indexOfFirst { it.path == file.path }.coerceAtLeast(0)
-        val intent = PlayerActivity.createPanelIntent(activity, resource.id, index, isSkipAvailabilityCheck)
-            .putExtra(PlayerActivity.EXTRA_ACTIVATE_DRAW_MODE, true)
+        val intent = PlayerActivity.createPanelIntent(
+            context = activity,
+            resourceId = resource.id,
+            initialIndex = index,
+            skipAvailabilityCheck = isSkipAvailabilityCheck,
+        ).apply {
+            putExtra(PlayerActivity.EXTRA_ACTIVATE_DRAW_MODE, true)
+            PlayerActivity.putFileFilterExtras(this, state.filter)
+        }
+        buttonSetupHelper.dismissSearchKeyboard()
         activity.startActivity(intent)
     }
 

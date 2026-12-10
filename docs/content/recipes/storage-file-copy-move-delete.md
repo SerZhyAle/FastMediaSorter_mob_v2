@@ -92,11 +92,11 @@ steps:
     text: |
       Select what should go and tap **Delete**. What happens next depends on where the files are and on your settings:
 
-      - **On the phone or memory card with the trash on** - the files move into a hidden `.trash` folder next to them, where Undo can bring them back. Turn this on or off with **Use trash folder (.trash)** in **Settings**, **Management**, **File deletion and trash**.
+      - **On the phone or memory card with the trash on** - the files move into a hidden `.trash` folder next to them, where Undo can bring them back. This includes folders added through the system folder picker. Turn this on or off with **Use trash folder (.trash)** in **Settings**, **Management**, **File deletion and trash**.
       - **Without the trash** - the files are deleted for good. On Android 11 and newer, Android itself may show its own window asking you to allow the deletion of media files; tap **Allow**.
       - **On a network folder or in the cloud** - these places have no trash, so the app shows a list of what will go and a **Delete permanently** button, once per resource. Tick **Don't show again for this resource** if you do not need the reminder.
 
-      With **Enable Safe Mode** and **Confirm before delete** on, the app first asks "Delete Files?" - or, for a whole folder, "Delete folder .. and all its contents?". If the trash cannot be used for some files, the app says so: "Trash is unavailable for some files - they were deleted permanently."
+      With **Enable Safe Mode** and **Confirm before delete** on, the app first asks "Delete Files?" - or, for a whole folder, "Delete folder .. and all its contents?". When a single file is selected, the question names it. If the trash cannot be used for some files - for example, the storage behind a picker-added folder cannot move files - they are deleted permanently and the app says so: "Trash is unavailable for some files - they were deleted permanently."
     image_bookmark:
       shot_id: storage.network-delete-confirm
       device_profile: phone
@@ -167,6 +167,6 @@ next_recipes:
     description: Find duplicates and big files, pack files into ZIP archives.
 ---
 
-<sub class="doc-stamp">26.10.07 03:43</sub>
+<sub class="doc-stamp">26.12.09 21:30</sub>
 
 Select files and whole folders in the file browser, copy or move them between the phone, network folders and the cloud, delete them with or without the trash, and take the last step back with Undo.

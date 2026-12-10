@@ -29,6 +29,8 @@ class ResourceSpeedSectionFragment : Fragment() {
 
     private var meteredDialog: AlertDialog? = null
 
+    private var trafficDialog: AlertDialog? = null
+
     private var pickerResources: List<MediaResource> = emptyList()
     private var pickerLabels: List<String>? = null
 
@@ -53,6 +55,7 @@ class ResourceSpeedSectionFragment : Fragment() {
         // fragment, which outlives the view: a recreated view would see a stale non-null dialog and never
         // rebuild one while the question is still open.
         meteredDialog = null
+        trafficDialog = null
         pickerResources = emptyList()
         pickerLabels = null
         _binding = null
@@ -60,7 +63,7 @@ class ResourceSpeedSectionFragment : Fragment() {
 
     private fun bindActions() {
         binding.btnSpeedStartTest.setOnClickListener {
-            viewModel.startSpeedTest(getNetworkLabel())
+            viewModel.startSpeedTest()
         }
 
         binding.btnSpeedCancel.setOnClickListener {
@@ -93,6 +96,30 @@ class ResourceSpeedSectionFragment : Fragment() {
         binding.speedResultStatus.isVisible = resultRes != null
 
         renderMeteredWarning(state.isMeteredWarning)
+        renderTrafficWarning(state.isTrafficWarning)
+    }
+
+    /**
+     * S5470: the first-time question before an Internet-mode test, which sends about 20 MB through the operator.
+     * Held in its own field so an open metered question is not torn down by this one, and the other way round.
+     */
+    private fun renderTrafficWarning(isWarning: Boolean) {
+        if (!isWarning) {
+            trafficDialog?.dismiss()
+            trafficDialog = null
+            return
+        }
+        if (trafficDialog != null) return
+
+        trafficDialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.network_monitor_warn_speed_test_title)
+            .setMessage(R.string.network_monitor_warn_speed_test_message)
+            .setPositiveButton(R.string.network_monitor_action_continue) { _, _ ->
+                viewModel.confirmTrafficWarning()
+            }
+            .setNegativeButton(R.string.cancel) { _, _ -> viewModel.dismissTrafficWarning() }
+            .setOnCancelListener { viewModel.dismissTrafficWarning() }
+            .showBoundTo(this)
     }
 
     /**
@@ -113,7 +140,7 @@ class ResourceSpeedSectionFragment : Fragment() {
             .setTitle(R.string.network_monitor_warn_metered_title)
             .setMessage(R.string.network_monitor_warn_metered_message)
             .setPositiveButton(R.string.network_monitor_action_continue) { _, _ ->
-                viewModel.startSpeedTest(getNetworkLabel(), allowMetered = true)
+                viewModel.startSpeedTest(allowMetered = true)
             }
             .setNegativeButton(R.string.cancel) { _, _ -> viewModel.dismissMeteredWarning() }
             .setOnCancelListener { viewModel.dismissMeteredWarning() }
@@ -152,8 +179,6 @@ class ResourceSpeedSectionFragment : Fragment() {
             }
         }
     }
-
-    private fun getNetworkLabel(): String = getString(R.string.network_monitor_section_resource_speed)
 
     private companion object {
         // A typographic placeholder, not a phrase - it reads the same in every locale.

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.lifecycle.LifecycleOwner
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.game.GameMode
+import com.sza.fastmediasorter.ui.common.dialog.DialogWindowSizer
 import com.sza.fastmediasorter.ui.dialog.ListSelectionAdapter
 import com.sza.fastmediasorter.ui.dialog.ListSelectionConfig
 import com.sza.fastmediasorter.ui.dialog.ListSelectionDialog
@@ -22,7 +23,7 @@ class GameModeMenuManager(
             lifecycleOwner = lifecycleOwner,
             loader = { GameMode.entries.toList() },
             formatter = object : ListSelectionAdapter.ItemFormatter<GameMode> {
-                override fun getDisplayName(item: GameMode): String = context.getString(labelRes(item))
+                override fun getDisplayName(item: GameMode): String = describe(context, item)
             },
             hasSelection = true,
             isSelected = { it == current },
@@ -31,7 +32,13 @@ class GameModeMenuManager(
             errorMessageRes = R.string.game_mode_picker_unavailable,
             onSelected = { selected -> selected?.let(onSelected) }
         )
-        ListSelectionDialog(context, config).show()
+        val dialog = ListSelectionDialog(context, config)
+        dialog.show()
+        // The shared list dialog takes a fraction of the screen, which stretches three short rows across a tablet.
+        val resources = context.resources
+        if (resources.displayMetrics.widthPixels > DialogWindowSizer.resolveWidthPx(resources, wide = true)) {
+            DialogWindowSizer.applyTo(dialog, wide = true)
+        }
     }
 
     companion object {
@@ -39,6 +46,16 @@ class GameModeMenuManager(
             GameMode.CLASSIC -> R.string.game_mode_classic
             GameMode.KRYVAVITSA -> R.string.game_mode_kryvavitsa
             GameMode.CONTRAST -> R.string.game_mode_contrast
+        }
+
+        /** "Name - what it changes", shared by the picker rows and the How to play screen. */
+        fun describe(context: Context, mode: GameMode): String =
+            "${context.getString(labelRes(mode))} - ${context.getString(hintRes(mode))}"
+
+        private fun hintRes(mode: GameMode): Int = when (mode) {
+            GameMode.CLASSIC -> R.string.game_mode_classic_hint
+            GameMode.KRYVAVITSA -> R.string.game_mode_kryvavitsa_hint
+            GameMode.CONTRAST -> R.string.game_mode_contrast_hint
         }
     }
 }

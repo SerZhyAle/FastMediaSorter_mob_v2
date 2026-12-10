@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.04 01:45</sub>
+<sub class="doc-stamp">26.12.08 21:02</sub>
 
 # scripts/release - Operator Handbook
 
@@ -189,7 +189,7 @@ Apply the SZA canon's `CHANNEL_MATRIX` and `store-publish` Google Play reference
 
 ### Current local clients
 
-Both publishers carry `ERROR_IF_IN_REVIEW` in the automatic and held requests. The release publisher stages all authorized tracks and optional listing changes for one application in one edit. The standalone listing publisher validates or commits a listing-only batch. The live API publication hold stays in force until an owner-authorized release demonstrates the guarded client and is read back in Play. Use `-WhatIf` for local checks during the hold (S4811).
+Both publishers carry `ERROR_IF_IN_REVIEW` in the automatic and held requests. The release publisher stages all authorized tracks and optional listing changes for one application in one edit. The standalone listing publisher validates or commits a listing-only batch. The S4809 live API publication hold is lifted (S4811): the guarded client committed owner-authorized release 49 (`2.61.1250.223`, 2026-11-25, `PUBLISHED` and publicly served) and release 50 (`2.61.2040.130`, 2026-12-04, single-edit `production` + `wear:production` + 13-locale listing commit `17334446944018064226` and watch-face commit `17674965407186459075`), independently read back via `read-play-tracks.ps1`, `applications.tracks.releases.list` and `read-play-public-serve.ps1` on 2026-12-08. Use `-WhatIf` for no-write local checks.
 
 Use the batch form when the owner authorizes several tracks as one submission. Keep the watch face in its own batch. In the JSON below, paths are relative to the plan file. Each bundle needs its own version code and name. `notesFile` uses Play Console note blocks, and `notesVersionCode` is an optional fastlane fallback for the default application.
 

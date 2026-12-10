@@ -120,11 +120,9 @@
     <dimen name="icon_tier_32">32dp</dimen>
     <dimen name="icon_tier_40">40dp</dimen>
     <dimen name="icon_tier_48">48dp</dimen>
-    <dimen name="icon_size_tiny">@dimen/icon_tier_16</dimen>
     <!-- S1401: edge of a cached app-icon raster. The nominal launcher cell is the largest surface that
          ever draws one, so a bigger bitmap could not show more detail and would only cost cache space. -->
     <dimen name="installed_app_icon_cache_size">96dp</dimen>
-    <dimen name="toolbar_height">56dp</dimen>
     <dimen name="toolbar_title_icon_gap">8dp</dimen>
     <dimen name="card_corner_radius">8dp</dimen>
     <dimen name="card_elevation">2dp</dimen>
@@ -217,18 +215,12 @@
          edge used to be sliced through the glyphs and read as a rendering fault. Same 24dp the rest of
          the app fades with; declared here rather than borrowed from the main-panel dimens. -->
     <dimen name="welcome_body_fading_edge">24dp</dimen>
-    <!-- Wider cap for the landscape two-column functionality page (S0400) so both toggle columns breathe -->
-    <dimen name="welcome_functionality_max_width_land">920dp</dimen>
+    <!-- S5419: the profile grid keeps this height when the primary-window block wants the whole page. -->
+    <dimen name="welcome_profiles_grid_min_height">96dp</dimen>
     <!-- Gutter between the two toggle columns on the landscape functionality page -->
     <dimen name="welcome_func_column_gap">16dp</dimen>
 
     <!-- Resource list items -->
-    <dimen name="resource_item_padding">12dp</dimen>
-    <dimen name="resource_item_margin">2dp</dimen>
-    <dimen name="resource_name_text_size">16sp</dimen>
-    <dimen name="resource_path_text_size">12sp</dimen>
-    <dimen name="resource_badge_size">24dp</dimen>
-    <dimen name="resource_indicator_text_size">14sp</dimen>
     <!-- Main Activity -->
     <dimen name="main_recycler_margin">8dp</dimen>
     <dimen name="control_bar_padding">4dp</dimen>
@@ -257,7 +249,11 @@
     <dimen name="button_margin_top_normal">16dp</dimen>
 
     <!-- Browse Activity -->
-    <dimen name="browse_scroll_button_size">40dp</dimen>
+    <dimen name="browse_scroll_button_size">48dp</dimen>
+    <dimen name="browse_grid_favorite_button_size">48dp</dimen>
+    <dimen name="browse_grid_overflow_button_size">48dp</dimen>
+    <dimen name="browse_list_action_button_size">48dp</dimen>
+    <dimen name="browse_empty_state_icon_size">@dimen/icon_tier_48</dimen>
     <dimen name="browse_scroll_button_margin">40dp</dimen>
     <!-- Browse strips sit in a gutter the list reserves at its end (BrowseScrollButtonManager sets the list's end padding while a strip is visible), so they need no clearance from the row buttons. -->
     <dimen name="browse_scroll_strip_margin_end">4dp</dimen>
@@ -324,8 +320,8 @@
     <dimen name="player_pdf_controls_padding_vertical">8dp</dimen>
     <dimen name="player_pdf_controls_padding_horizontal">2dp</dimen>
     <dimen name="player_text_viewer_padding">16dp</dimen>
-    <!-- Preserve visible note space in landscape beside the Copy and Move panels. -->
-    <dimen name="player_media_content_area_min_height_land">140dp</dimen>
+    <dimen name="player_text_viewer_padding_horizontal">16dp</dimen>
+    <dimen name="player_text_viewer_content_max_width">9999dp</dimen>
     <dimen name="player_text_file_name_plate_inset">28dp</dimen>
     <dimen name="player_text_edit_padding">8dp</dimen>
     <dimen name="player_lyrics_margin_top">56dp</dimen>
@@ -398,8 +394,12 @@
     <dimen name="player_medium_button_size">48dp</dimen>
     <dimen name="player_large_button_size">56dp</dimen>
     <dimen name="player_button_margin_start">4dp</dimen>
-    <dimen name="player_play_button_margin_horizontal">4dp</dimen>
-    <dimen name="player_group_separator_margin">20dp</dimen>
+    <!-- S5413: the transport row has fixed-size children, so these three shrink on narrow screens
+         (values-w360dp, values-w420dp) to keep the outer buttons on screen. This tier fits 320dp.
+         Do not define them in an sw- folder: it would outrank the width tiers. -->
+    <dimen name="player_play_button_margin_horizontal">2dp</dimen>
+    <dimen name="player_group_separator_margin">0dp</dimen>
+    <dimen name="player_next_button_width">48dp</dimen>
 
     <!-- Settings Activity -->
     <dimen name="tab_indicator_height">0dp</dimen>
@@ -469,6 +469,7 @@
     <dimen name="dialog_max_width">300dp</dimen>
     <!-- S4846: ceiling for a chip-grid dialog (DialogWindowSizer wide = true); larger of this and dialog_max_width wins. -->
     <dimen name="dialog_wide_max_width">560dp</dimen>
+    <dimen name="dialog_filter_max_width">520dp</dimen>
     <!-- S4835: Material's short-screen side inset, used in every orientation (themes.xml MaterialAlertDialog.FastMediaSorter). -->
     <dimen name="dialog_background_inset_horizontal">10dp</dimen>
     <dimen name="dialog_field_spacing">2dp</dimen>
@@ -550,6 +551,10 @@
     <!-- Settings Fragments -->
     <dimen name="settings_padding">8dp</dimen>
     <dimen name="settings_margin_standard">8dp</dimen>
+    <!-- Caption to value gap in a settings value row; one value for every window size (S5359). -->
+    <dimen name="settings_value_gap">12dp</dimen>
+    <!-- Wide enough for the whole floating label of the icon size field in landscape (S5359). -->
+    <dimen name="settings_grid_cell_field_width">240dp</dimen>
     <dimen name="settings_margin_large">12dp</dimen>
     <dimen name="settings_padding_vertical_small">8dp</dimen>
     <dimen name="settings_padding_horizontal_large">16dp</dimen>
@@ -574,12 +579,14 @@
     <!-- S4916: only the floor of the caption column; SystemInfoWindowManager widens it to the longest measured
          title word, because the non-linear text scale does not move an sp width in step with the caption. -->
     <dimen name="system_info_group_caption_min_width">56sp</dimen>
+    <dimen name="system_info_field_padding_horizontal">8dp</dimen>
     <dimen name="settings_divider_height">1dp</dimen>
     <dimen name="padding_none">0dp</dimen>
 
     <!-- S1433: Network Monitor summary. Tile height is a floor rather than a fixed size so the two-line
          availability phrases can grow without the grid rows going ragged. -->
     <dimen name="network_monitor_tile_min_height">88dp</dimen>
+    <dimen name="network_monitor_tile_padding">8dp</dimen>
     <!-- S1433: the compact band strategic 3.1.2 asks for - always visible, never collapsible, and short
          enough that the numbers under it stay on screen with the chart in landscape. -->
     <dimen name="network_monitor_chart_height">96dp</dimen>
@@ -903,6 +910,7 @@
          S0924's rotated camera settings dialog (its physical width fills the full long screen axis). -->
     <dimen name="dialog_landscape_max_height">320dp</dimen>
     <dimen name="dialog_landscape_list_max_height">240dp</dimen>
+    <dimen name="dialog_text_max_width">640dp</dimen>
 
     <!-- Now Playing mini bar (III.13) -->
     <dimen name="mini_now_playing_height">56dp</dimen>
@@ -994,6 +1002,11 @@
          visible with colored borders. No sw320dp override: 64dp fits on every screen. -->
     <dimen name="mirror_control_button_size">64dp</dimen>
 
+    <!-- S5328: gap between a corner control group and the screen edge. The groups' own padding belongs to
+         the system-bar insets, which are zero on a landscape tablet, so without this the buttons touch
+         the edge. -->
+    <dimen name="mirror_corner_margin">@dimen/margin_medium</dimen>
+
     <!-- S2847: zoom presets are four in a row, so they use a smaller size than the corner buttons
          to fit on narrow screens. 72dp is 1.5x the original 48dp. -->
     <dimen name="mirror_zoom_preset_size">72dp</dimen>
@@ -1005,8 +1018,18 @@
     <dimen name="stopwatch_reading_text_size_max">96sp</dimen>
     <dimen name="stopwatch_reading_text_size_step">2sp</dimen>
 
+    <!-- S5326: both region buttons share one shape and size; the sw600dp file raises them so a tablet
+         region is not left with phone-sized controls under a 96sp reading. -->
+    <dimen name="stopwatch_region_button_min_width">88dp</dimen>
+    <dimen name="stopwatch_region_button_min_height">@dimen/touch_target_min_height</dimen>
+    <dimen name="stopwatch_region_button_text_size">@dimen/text_size_normal</dimen>
+    <dimen name="stopwatch_region_button_corner_radius">24dp</dimen>
+    <dimen name="stopwatch_lap_text_size">@dimen/text_size_small</dimen>
+
     <dimen name="broadcast_share_qr_size">280dp</dimen>
     <dimen name="broadcast_control_qr_size">160dp</dimen>
+    <!-- S5358: the floating Help button's 48dp target plus its 8dp margin on both sides. -->
+    <dimen name="broadcast_control_help_reserve">64dp</dimen>
 
     <!-- S3275: the broadcast preview pane keeps a fixed height in portrait only - the land twin
          stretches the same pane by weight, so this value exists in exactly one place. -->
@@ -1066,9 +1089,11 @@
     <dimen name="tourist_primary_text_size_land">64sp</dimen>
     <dimen name="tourist_coords_text_size">36sp</dimen>
     <dimen name="tourist_coords_text_size_land">32sp</dimen>
-    <!-- S4184: the tally counter is tapped blind, so +1 is a thumb-sized target and -1 a smaller one. -->
+    <!-- S4184/S5346: the tally counter is tapped blind, so +1 fills the column beside a 96dp -1 and wide tablets cap the columns. -->
     <dimen name="tourist_counter_plus_height">120dp</dimen>
     <dimen name="tourist_counter_minus_width">96dp</dimen>
+    <dimen name="tourist_counter_portrait_max_width">600dp</dimen>
+    <dimen name="tourist_counter_land_max_width">960dp</dimen>
 
     <!-- S3256: Dim screen clock and status overlay dimensions -->
     <dimen name="launcher_cell_outline_width">1dp</dimen>
@@ -1094,6 +1119,7 @@
     <dimen name="resource_table_icon_column_width">40dp</dimen>
     <dimen name="resource_table_icon_size">24dp</dimen>
     <dimen name="resource_table_row_min_height">48dp</dimen>
+    <dimen name="resource_table_row_padding_vertical">4dp</dimen>
     <dimen name="resource_table_divider_width">1dp</dimen>
     <dimen name="resource_table_chip_padding_horizontal">6dp</dimen>
     <dimen name="resource_table_chip_padding_vertical">2dp</dimen>
@@ -1109,4 +1135,14 @@
     <dimen name="notes_list_fab_clearance_bottom">96dp</dimen>
     <dimen name="notes_list_fab_clearance_end_land">200dp</dimen>
     <dimen name="notes_row_min_height">64dp</dimen>
+    <dimen name="editor_toolbar_button_size">36dp</dimen>
+    <!-- S5296: Android TV 5% overscan safe-area inset (48dp horizontal = 96px, 27dp vertical = 54px at 1080p@320dpi). -->
+    <dimen name="tv_overscan_horizontal">48dp</dimen>
+    <dimen name="tv_overscan_vertical">27dp</dimen>
+
+    <!-- Edit-panel tile height; taller on tablets so the three rows use the screen. -->
+    <dimen name="app_launch_panel_edit_tile_min_height">88dp</dimen>
+    <!-- Image edit dialog preview: portrait sits above the controls, landscape beside them. -->
+    <dimen name="image_edit_preview_height">200dp</dimen>
+    <dimen name="image_edit_preview_height_land">220dp</dimen>
 </resources>

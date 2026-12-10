@@ -165,7 +165,7 @@ class WelcomeEnableAllManager @Inject constructor(
         val hostAlive = act != null && !act.isDestroyed && !act.isChangingConfigurations
         if (!grantAllPending || pm == null || !hostAlive) return
         grantAllPending = false
-        pm.runGrantAll { beginDefaultPlayerStage() }
+        pm.runGrantAll(includeAllTools = true) { beginDefaultPlayerStage() }
     }
 
     private fun beginDefaultPlayerStage() {

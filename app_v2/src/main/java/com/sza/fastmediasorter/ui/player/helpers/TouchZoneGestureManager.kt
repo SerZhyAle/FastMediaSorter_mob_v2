@@ -114,6 +114,8 @@ class TouchZoneGestureManager(
         // Mode switching
         fun onSwitchToCommandPanel()
         fun onToggleSlideshow()
+        fun onStopSlideshow()
+        fun onSlideshowCenterTap()
         // Playback
         fun onPauseResume()
         fun onSeekToStart()
@@ -209,9 +211,9 @@ class TouchZoneGestureManager(
                                 callback.setPhotoViewZoom(1.0f)
                                 return true
                             } else {
-                                // Not zoomed → Do nothing (use double tap to zoom)
-                                Timber.d("SingleTap: Not zoomed -> No action")
-                                return false
+                                Timber.d("SingleTap: Not zoomed -> toggle command chrome")
+                                viewModel.toggleCommandChrome()
+                                return true
                             }
                         }
                         else -> {
@@ -343,7 +345,8 @@ class TouchZoneGestureManager(
      */
     fun handleImageSingleTap(e: MotionEvent): Boolean {
         val currentFile = viewModel.state.value.currentFile
-        val isInFullscreenMode = !viewModel.state.value.showCommandPanel
+        // The command panel is hidden during a photo show, so its 3-zone map must not apply either.
+        val isInFullscreenMode = !viewModel.state.value.showCommandPanel || viewModel.state.value.isPhotoSlideshowActive
         val isImage = currentFile?.type == MediaType.IMAGE || currentFile?.type == MediaType.GIF
 
         Timber.d("handleImageSingleTap: pos=(${e.x.toInt()},${e.y.toInt()}), image=$isImage, fullscreen=$isInFullscreenMode")
@@ -374,8 +377,9 @@ class TouchZoneGestureManager(
                         callback.setPhotoViewZoom(1.0f)
                         return true
                     }
-                    // Not zoomed: no action (double-tap or pinch to zoom)
-                    return false
+                    // Unzoomed centre tap shows or hides the command chrome; zoom stays on double-tap and pinch.
+                    viewModel.toggleCommandChrome()
+                    return true
                 }
                 HorizontalZone.RIGHT -> {
                     Timber.d("handleImageSingleTap: Right zone -> NEXT")
@@ -433,6 +437,9 @@ class TouchZoneGestureManager(
      * Only fires when not zoomed (scale <= 1.0) and single-touch.
      */
     fun handleImageFling(e1: MotionEvent?, @Suppress("UNUSED_PARAMETER") e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+        if (getCurrentPhotoViewScale() > ZOOMED_SCALE_THRESHOLD) {
+            return false
+        }
         val currentFile = viewModel.state.value.currentFile
         val isFullscreen = !viewModel.state.value.showCommandPanel
         // S0620: grid-off fullscreen resolves to REG-3100/REG-375, so a vertical swipe stays
@@ -593,14 +600,20 @@ class TouchZoneGestureManager(
         val actionDesc = TouchZoneConfig.getActionDescription(action)
         Timber.d("9-zone: $actionDesc, pos=($x,$y)")
         
-        // Stop slideshow on any touch zone except NEXT and NONE
-        if (action != TouchZoneAction.NEXT && action != TouchZoneAction.NONE) {
-            if (viewModel.state.value.isSlideShowActive) {
-                viewModel.toggleSlideShow()
-                callback.updateSlideShow()
-            }
+        // During a photo show the centre pauses instead of opening Move, and the side zones keep the
+        // show running (MEDIA-VIEWER 1 rule 5); the slideshow zone is the toggle itself, so it must not
+        // be stopped first - stopping and then toggling restarted the flag without its timer.
+        val photoShow = viewModel.state.value.isPhotoSlideshowActive
+        if (photoShow && (action == TouchZoneAction.MOVE || action == TouchZoneAction.PHOTOVIEW_GESTURE)) {
+            callback.onSlideshowCenterTap()
+            return
         }
-        
+        val keepsShow = action == TouchZoneAction.NEXT || action == TouchZoneAction.PREVIOUS ||
+            action == TouchZoneAction.SLIDESHOW || action == TouchZoneAction.NONE
+        if (!keepsShow && viewModel.state.value.isSlideShowActive) {
+            callback.onStopSlideshow()
+        }
+
         when (action) {
             TouchZoneAction.BACK -> callback.onBack()
             TouchZoneAction.COPY -> callback.onCopy()
@@ -689,5 +702,9 @@ class TouchZoneGestureManager(
                 Timber.d("handleCommandPanelTouchZones: Action $action not handled")
             }
         }
+    }
+
+    private companion object {
+        private const val ZOOMED_SCALE_THRESHOLD = 1.05f
     }
 }

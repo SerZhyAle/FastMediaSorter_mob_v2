@@ -1098,14 +1098,37 @@ function Invoke-DaClipCheckVerb {
     return ($r.Lines -join "`n")
 }
 
+. (Join-Path $PSScriptRoot '..\..\lib\rotation-lock.ps1')
+
 function Read-DaAccessTree {
     <#
     .SYNOPSIS
         Dumps the current UI tree through the injected runner (the same exec-out path as adb.ps1 uidump) and parses it.
+    .DESCRIPTION
+        S5355: the dump rewrites the device rotation lock, so the lock is read before and written back after.
     .PARAMETER Adb
         Injectable adb runner.
     .PARAMETER Attempts
         Dump attempts; an idle refusal is retried once only, as adb.ps1 does.
+    .PARAMETER RetryMs
+        Pause between attempts.
+    #>
+    param([Parameter(Mandatory)][scriptblock]$Adb, [int]$Attempts = 3, [int]$RetryMs = 500)
+    # Not `$Adb` inside the blocks: the helper's own -Adb parameter would shadow it.
+    $device = $Adb
+    $treeArgs = @{ Adb = $device; Attempts = $Attempts; RetryMs = $RetryMs }
+    $runShell = { param([string[]]$a) (Invoke-DaAccessAdb -Adb $device -Arguments $a).Lines -join "`n" }
+    Invoke-WithRotationLockKept -Adb $runShell -Body { Read-DaAccessTreeAttempts @treeArgs }
+}
+
+function Read-DaAccessTreeAttempts {
+    <#
+    .SYNOPSIS
+        The dump-and-retry loop of Read-DaAccessTree.
+    .PARAMETER Adb
+        Injectable adb runner.
+    .PARAMETER Attempts
+        Dump attempts.
     .PARAMETER RetryMs
         Pause between attempts.
     #>

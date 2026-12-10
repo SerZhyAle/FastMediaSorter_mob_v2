@@ -23,6 +23,8 @@ import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
 import com.sza.fastmediasorter.core.ui.DialogAccessibilityHelper
+import com.sza.fastmediasorter.data.transfer.fillInsertedRow
+import com.sza.fastmediasorter.data.transfer.writeSynced
 import com.sza.fastmediasorter.ui.diagnostics.LogReviewActivity
 import com.sza.fastmediasorter.util.applicationScope
 import com.sza.fastmediasorter.util.queryIntentActivitiesCompat
@@ -32,6 +34,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -251,8 +254,12 @@ object ScrollableTextDialog {
 
         return try {
             dialog.showBoundToHost(context)
-            // Resize to 90% of screen width (parity with the former DialogUtils path).
-            val width = (context.resources.displayMetrics.widthPixels * 0.9).toInt()
+            // 90% of the screen on a phone (parity with the former DialogUtils path), capped so a
+            // tablet does not stretch a short text across its whole width.
+            val width = minOf(
+                (context.resources.displayMetrics.widthPixels * 0.9).toInt(),
+                context.resources.getDimensionPixelSize(R.dimen.dialog_text_max_width),
+            )
             dialog.window?.setLayout(width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
             DialogAccessibilityHelper.applyInitialFocus(dialog)
             val initialTarget = listOf(btnPrimaryCta, btnInlineAction, btnPrimary, btnCopy, btnClose)
@@ -291,27 +298,7 @@ object ScrollableTextDialog {
                 val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
                 val fileName = "fms_text_$timestamp.txt"
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val values = ContentValues().apply {
-                        put(MediaStore.Downloads.DISPLAY_NAME, fileName)
-                        put(MediaStore.Downloads.MIME_TYPE, "text/plain")
-                        put(MediaStore.Downloads.IS_PENDING, 1)
-                    }
-                    val resolver = appContext.contentResolver
-                    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                    if (uri != null) {
-                        resolver.openOutputStream(uri)?.use { stream ->
-                            stream.write(text.toByteArray(Charsets.UTF_8))
-                        }
-                        values.clear()
-                        values.put(MediaStore.Downloads.IS_PENDING, 0)
-                        resolver.update(uri, values, null, null)
-                    }
-                } else {
-                    val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-                    downloadsDir.mkdirs()
-                    File(downloadsDir, fileName).writeText(text, Charsets.UTF_8)
-                }
+                withContext(Dispatchers.IO) { writeTextToDownloads(appContext, fileName, text) }
 
                 withContext(Dispatchers.Main) {
                     Toast.makeText(appContext, R.string.error_saved_to_downloads, Toast.LENGTH_SHORT).show()
@@ -322,6 +309,28 @@ object ScrollableTextDialog {
                     Toast.makeText(appContext, R.string.error_log_save_failed, Toast.LENGTH_SHORT).show()
                 }
             }
+        }
+    }
+
+    private fun writeTextToDownloads(context: Context, fileName: String, text: String) {
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                put(MediaStore.Downloads.IS_PENDING, 1)
+            }
+            val resolver = context.contentResolver
+            val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                ?: throw IOException("Failed to create $fileName in Downloads")
+            resolver.fillInsertedRow(uri) { it.write(bytes) }
+            values.clear()
+            values.put(MediaStore.Downloads.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+        } else {
+            val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+            downloadsDir.mkdirs()
+            File(downloadsDir, fileName).writeSynced { it.write(bytes) }
         }
     }
 }

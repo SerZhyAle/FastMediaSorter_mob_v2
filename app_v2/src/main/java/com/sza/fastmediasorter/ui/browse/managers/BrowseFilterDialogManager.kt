@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.browse.managers
 import android.app.DatePickerDialog
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.widget.CheckBox
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -14,6 +15,7 @@ import com.sza.fastmediasorter.domain.model.FileFilter
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.Quantity
 import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
+import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.util.showBoundToHost
 import dagger.hilt.android.EntryPointAccessors
 import java.util.Calendar
@@ -30,7 +32,11 @@ internal class BrowseFilterDialogManager(
         EntryPointAccessors.fromApplication(activity.applicationContext, UnitSystemEntryPoint::class.java)
     }
 
-    fun showFilterDialog(currentFilter: FileFilter?, allowedMediaTypes: Set<MediaType>? = null) {
+    fun showFilterDialog(
+        currentFilter: FileFilter?,
+        allowedMediaTypes: Set<MediaType>? = null,
+        hiddenBySizeLimitCount: Int = 0
+    ) {
         val dialogBinding = DialogFilterBinding.inflate(LayoutInflater.from(activity))
 
         val allowed = allowedMediaTypes ?: MediaType.entries.toSet()
@@ -90,6 +96,49 @@ internal class BrowseFilterDialogManager(
             .setView(dialogBinding.root)
             .create()
 
+        bindGlobalSizeLimitsHint(dialogBinding, dialog, hiddenBySizeLimitCount)
+        bindFilterDialogButtons(dialogBinding, dialog, typeOptions, allowed, currentFilter?.nameContains) {
+            minDate to maxDate
+        }
+
+        dialog.showBoundToHost(activity)?.let { shown ->
+            val res = activity.resources
+            val minW = res.getDimensionPixelSize(R.dimen.dialog_min_width)
+            val maxW = res.getDimensionPixelSize(R.dimen.dialog_filter_max_width)
+            val screenW = res.displayMetrics.widthPixels
+            shown.window?.setLayout(
+                screenW.coerceIn(minOf(minW, screenW), maxW),
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            DialogHelpEntryManager.attach(shown, "dialog_filter")
+        }
+        com.sza.fastmediasorter.core.ui.DialogAccessibilityHelper.applyInitialFocus(dialog)
+    }
+
+    private fun bindGlobalSizeLimitsHint(
+        dialogBinding: DialogFilterBinding,
+        dialog: androidx.appcompat.app.AlertDialog,
+        hiddenBySizeLimitCount: Int
+    ) {
+        dialogBinding.tvGlobalSizeLimitsNote.text = if (hiddenBySizeLimitCount > 0) {
+            activity.getString(R.string.filter_global_size_limits_hidden_note, hiddenBySizeLimitCount)
+        } else {
+            activity.getString(R.string.filter_global_size_limits_note)
+        }
+        dialogBinding.btnOpenSizeLimitsSettings.setOnClickListener {
+            dialog.dismiss()
+            activity.startActivity(SettingsActivity.openMediaSectionIntent(activity))
+        }
+    }
+
+    private fun bindFilterDialogButtons(
+        dialogBinding: DialogFilterBinding,
+        dialog: androidx.appcompat.app.AlertDialog,
+        typeOptions: List<MediaTypeOption>,
+        allowed: Set<MediaType>,
+        nameContains: String?,
+        datesProvider: () -> Pair<Long?, Long?>
+    ) {
         dialogBinding.btnClearFilter.setOnClickListener {
             callbacks.onFilterApplied(null)
             dialog.dismiss()
@@ -105,6 +154,7 @@ internal class BrowseFilterDialogManager(
             dialog.dismiss()
         }
         dialogBinding.btnApplyFilter.setOnClickListener {
+            val (minDate, maxDate) = datesProvider()
             val minSizeText = dialogBinding.etMinSize.text?.toString()?.trim()
             val maxSizeText = dialogBinding.etMaxSize.text?.toString()?.trim()
             val selectedTypes = typeOptions
@@ -112,7 +162,7 @@ internal class BrowseFilterDialogManager(
                 .mapTo(mutableSetOf()) { it.type }
             val allAllowedSelected = selectedTypes == allowed
             val filter = FileFilter(
-                nameContains = currentFilter?.nameContains,
+                nameContains = nameContains,
                 minDate = minDate,
                 maxDate = maxDate,
                 minSizeMb = minSizeText?.toFloatOrNull(),
@@ -122,9 +172,6 @@ internal class BrowseFilterDialogManager(
             callbacks.onFilterApplied(if (filter.isEmpty()) null else filter)
             dialog.dismiss()
         }
-
-        dialog.showBoundToHost(activity)?.let { DialogHelpEntryManager.attach(it, "dialog_filter") }
-        com.sza.fastmediasorter.core.ui.DialogAccessibilityHelper.applyInitialFocus(dialog)
     }
 
     fun formatDate(timestamp: Long): String =

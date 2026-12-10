@@ -137,7 +137,12 @@ class ImageDrawOverlayManager(
 
     // ── State machine ──────────────────────────────────────────────────────
 
+    /** Grows with every entry into the editor; what is cached for one session is stale in the next. */
+    var sessionId = 0
+        private set
+
     fun enterDrawMode() {
+        sessionId++
         if (isDrawModeActive) return
         isDrawModeActive = true
         // S0192 Phase 02 - restore last used color from persistent prefs

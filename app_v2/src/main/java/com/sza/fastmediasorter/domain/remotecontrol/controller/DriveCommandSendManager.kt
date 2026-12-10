@@ -70,7 +70,6 @@ class DriveCommandSendManager internal constructor(
     ) : this(repository, snapshots, trustStore, keyStore, identity, E2eRandom.secure)
 
     suspend fun exchange(outbound: DriveCommandOutbound): RemoteSendOutcome {
-        Timber.d("S5240: Drive command exchange started by the controller")
         if (!DrivePacketNames.isSafePacketId(outbound.requestId)) return RemoteSendOutcome.NotSent
         val self = identity.current()
         val selfKey = keyStore.keyFor(self.deviceId)

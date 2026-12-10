@@ -14,7 +14,6 @@ import com.sza.fastmediasorter.domain.model.WatchBatteryReport
 import com.sza.fastmediasorter.domain.model.devicestatus.BatteryRuntimeSnapshot
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import timber.log.Timber
 
 /**
  * S5265: modal ViewBinding dialog displaying battery drain, rate, health, and remaining/charge
@@ -39,7 +38,6 @@ class BatteryRuntimeDialogFragment : DialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        Timber.d("S5265: phone battery dialog opened")
         binding.btnClose.setOnClickListener { dismissAllowingStateLoss() }
         binding.btnRefresh.setOnClickListener { viewModel.refresh() }
         collectOnLifecycle(viewModel.uiState, block = ::render)
@@ -47,10 +45,14 @@ class BatteryRuntimeDialogFragment : DialogFragment() {
 
     override fun onStart() {
         super.onStart()
-        dialog?.window?.setLayout(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )
+        // Full width only while the window is narrow; on a tablet two short cards would float in empty space.
+        val maxWidth = resources.getDimensionPixelSize(R.dimen.dialog_wide_max_width)
+        val width = if (resources.displayMetrics.widthPixels > maxWidth) {
+            maxWidth
+        } else {
+            ViewGroup.LayoutParams.MATCH_PARENT
+        }
+        dialog?.window?.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 
     override fun onDestroyView() {
@@ -185,10 +187,8 @@ class BatteryRuntimeDialogFragment : DialogFragment() {
             if (isCharging) chargeTimeMillis else remainingMillis
         )
         val value = when (duration) {
-            is FormattedDuration.HoursMinutes ->
-                getString(R.string.battery_runtime_duration_hm, duration.hours.toInt(), duration.minutes.toInt())
-            is FormattedDuration.Minutes ->
-                getString(R.string.battery_runtime_duration_m, duration.minutes.toInt())
+            is FormattedDuration.HoursMinutes -> estimatedDuration(duration.hours, duration.minutes)
+            is FormattedDuration.Minutes -> estimatedDuration(hours = 0L, minutes = duration.minutes)
             FormattedDuration.UnderOneMinute -> getString(R.string.battery_runtime_duration_lt_min)
             FormattedDuration.Unavailable -> if (isCharging && percent == MAX_PERCENT) {
                 getString(R.string.battery_runtime_status_full)
@@ -198,6 +198,10 @@ class BatteryRuntimeDialogFragment : DialogFragment() {
         }
         return "$label: $value"
     }
+
+    /** Same shape as the System information battery rows, which open this dialog. */
+    private fun estimatedDuration(hours: Long, minutes: Long): String =
+        "~${getString(R.string.sysinfo_battery_duration, hours, minutes)}"
 
     private fun buildDrainLine(
         percentPerHour: Double?,

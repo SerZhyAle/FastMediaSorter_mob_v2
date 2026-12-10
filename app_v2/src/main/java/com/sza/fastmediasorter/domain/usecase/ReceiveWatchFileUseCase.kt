@@ -7,6 +7,7 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.sza.fastmediasorter.data.local.staging.StagedKind
 import com.sza.fastmediasorter.data.local.staging.StagingDirectoryProvider
+import com.sza.fastmediasorter.data.transfer.SyncedFileOutputStream
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
 import com.sza.fastmediasorter.data.transfer.local.LocalSink
@@ -29,7 +30,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
-import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import javax.inject.Inject
@@ -144,7 +144,8 @@ class ReceiveWatchFileUseCase @Inject constructor(
         }
 
         return try {
-            val written = FileOutputStream(targetFile).use { output ->
+            // The watch deletes its copy once this transfer is accepted, so the staged bytes must be on storage.
+            val written = SyncedFileOutputStream(targetFile).use { output ->
                 pump(source, output, limitBytes)
             }
             if (written == null) {

@@ -11,6 +11,9 @@ class GameScalingManager {
     private var panningEnabled = false
     private var lastScale = GameBoardScale.EMPTY
 
+    /** Space kept free on each side of the cells, so the board frame never covers the outer ones. */
+    var framePx = 0f
+
     fun reset() {
         zoom = 1f
         panX = 0f
@@ -31,11 +34,13 @@ class GameScalingManager {
         panningEnabled = largeBoard
         if (!largeBoard) reset()
 
-        val fitCellSize = min(viewWidth / boardWidth.toFloat(), viewHeight / boardHeight.toFloat())
+        val cellsAreaWidth = max(0f, viewWidth - framePx * 2)
+        val cellsAreaHeight = max(0f, viewHeight - framePx * 2)
+        val fitCellSize = min(cellsAreaWidth / boardWidth, cellsAreaHeight / boardHeight)
         val cellSize = fitCellSize * if (largeBoard) zoom else 1f
         val boardPixelWidth = cellSize * boardWidth
         val boardPixelHeight = cellSize * boardHeight
-        clampPan(viewWidth.toFloat(), viewHeight.toFloat(), boardPixelWidth, boardPixelHeight)
+        clampPan(cellsAreaWidth, cellsAreaHeight, boardPixelWidth, boardPixelHeight)
 
         val offsetX = (viewWidth - boardPixelWidth) / 2f + panX
         val offsetY = (viewHeight - boardPixelHeight) / 2f + panY

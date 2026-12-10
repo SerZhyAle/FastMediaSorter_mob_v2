@@ -4,11 +4,11 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        // Pinned: AGP 9.2.0 - requires Gradle 9.x; see dev/TECH_REQUIREMENTS.md §11
-        classpath("com.android.tools.build:gradle:9.2.1")
-        // Pinned: Kotlin 2.2.10 - aligned with KSP 2.3.8 and Compose plugin 2.2.10
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.10")
-        classpath("com.google.dagger:hilt-android-gradle-plugin:2.59")
+        // Pinned: AGP 9.5.3 - requires Gradle 9.6+; see dev/TECH_REQUIREMENTS.md §11
+        classpath("com.android.tools.build:gradle:9.5.3")
+        // Pinned: Kotlin 2.4.21 - aligned with KSP 2.3.15 and Compose plugin 2.4.21
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
+        classpath("com.google.dagger:hilt-android-gradle-plugin:2.61")
     }
     
     // Check for compatible JDK version (Gradle 9.4+ supports up to Java 25)
@@ -20,18 +20,18 @@ buildscript {
 }
 
 plugins {
-    id("com.android.application") version "9.2.1" apply false
-    id("com.android.test") version "9.2.1" apply false
-    id("com.android.legacy-kapt") version "9.2.1" apply false
-    id("com.google.devtools.ksp") version "2.3.8" apply false
-    id("com.google.dagger.hilt.android") version "2.59" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.2.10" apply false
+    id("com.android.application") version "9.5.3" apply false
+    id("com.android.test") version "9.5.3" apply false
+    id("com.android.legacy-kapt") version "9.5.3" apply false
+    id("com.google.devtools.ksp") version "2.3.15" apply false
+    id("com.google.dagger.hilt.android") version "2.61" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
     // 1.6.0-alpha03: first line whose benchmark libraries pull wire-runtime 7.x (6.4.0 has an open advisory);
     // keep in lockstep with the benchmark-* dependencies in benchmark/build.gradle.kts.
     id("androidx.baselineprofile") version "1.6.0-alpha03" apply false
     // S0174: Chaquopy Python runtime - applied only in app_v2 (noLegal flavor).
-    // 17.0.0: first version supporting AGP 9.x / Gradle 9.x (removes VersionNumber dependency).
-    id("com.chaquo.python") version "17.0.0" apply false
+    // 17.2.0: supports AGP 9.5.x / Gradle 9.x (17.0.0+ removed VersionNumber dependency).
+    id("com.chaquo.python") version "17.2.0" apply false
     // S0720: detekt static analysis - resolved from gradlePluginPortal, applied per-subproject below.
     id("io.gitlab.arturbosch.detekt") version "1.23.8" apply false
 }

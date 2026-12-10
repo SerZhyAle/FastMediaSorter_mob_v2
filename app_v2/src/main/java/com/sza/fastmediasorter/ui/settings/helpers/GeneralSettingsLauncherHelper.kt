@@ -53,16 +53,24 @@ class GeneralSettingsLauncherHelper(
     // Visible order of the row; HOME_SCREEN is absent where the role cannot be offered (Googlebook).
     private var choices: List<LauncherPrimaryWindow> = LauncherPrimaryWindow.choicesFor(homeRoleOfferable = true)
 
+    // S5319: set once the user picks Desktop or Resource list in this visit; a choice read back on resume
+    // was made earlier, so repeating "applies at the next start" for it would be noise.
+    private var nextStartNoteVisible = false
+
     fun setup() {
         if (!launcherModeContract.isAvailableInBuild) {
             binding.rowLauncherPrimaryWindow.isVisible = false
             binding.rowLauncherSettings.isVisible = false
+            binding.textLauncherPrimaryHint.isVisible = false
             return
         }
         val showSystemLauncher = !XrDeviceProbe.isXrDevice(fragment.requireContext())
         binding.rowLauncherPrimaryWindow.isVisible = showSystemLauncher
         binding.rowLauncherSettings.isVisible = showSystemLauncher
-        if (!showSystemLauncher) return
+        if (!showSystemLauncher) {
+            binding.textLauncherPrimaryHint.isVisible = false
+            return
+        }
 
         choices = launcherPrimaryWindowManager.availableChoices()
         val labels = fragment.resources.getStringArray(R.array.launcher_primary_window_options)
@@ -76,6 +84,10 @@ class GeneralSettingsLauncherHelper(
                 }
                 if (choice == LauncherPrimaryWindow.HOME_SCREEN) {
                     val roleIntent = withContext(ioDispatcher) {
+                        // applyChoice left the onboarding request pending with zero attempts, and this row issues
+                        // the request itself. Without the recorded attempt the flag outlives a role later handed
+                        // back to another launcher, and the next visit to Settings asks for the role again.
+                        launcherRoleManager.recordRoleRequestAttempt()
                         launcherRoleManager.enableModeForRequest()
                     }
                     if (roleIntent != null) {
@@ -84,7 +96,8 @@ class GeneralSettingsLauncherHelper(
                         launcherRoleManager.openHomeChooser(host)
                     }
                 }
-                updateOpenRowEnabled(choice != LauncherPrimaryWindow.RESOURCE_MANAGER)
+                nextStartNoteVisible = choice != LauncherPrimaryWindow.HOME_SCREEN
+                renderLauncherRows(choice)
             }
         }
         binding.rowLauncherSettings.setOnClickListener {
@@ -110,13 +123,21 @@ class GeneralSettingsLauncherHelper(
                 launcherPrimaryWindowManager.getCurrentChoice()
             }
             binding.rowLauncherPrimaryWindow.setSelection(choices.indexOf(choice).coerceAtLeast(0))
-            updateOpenRowEnabled(choice != LauncherPrimaryWindow.RESOURCE_MANAGER)
+            renderLauncherRows(choice)
         }
     }
 
-    // The launcher-settings button only makes sense once desktop is active - keep it inert otherwise.
-    private fun updateOpenRowEnabled(enabled: Boolean) {
-        binding.rowLauncherSettings.isEnabled = enabled
+    // The launcher-settings button only makes sense once desktop is active - keep it inert otherwise, and
+    // say so: a disabled button cannot explain itself (S5319).
+    private fun renderLauncherRows(choice: LauncherPrimaryWindow) {
+        val launcherSettingsAvailable = choice != LauncherPrimaryWindow.RESOURCE_MANAGER
+        binding.rowLauncherSettings.isEnabled = launcherSettingsAvailable
+        val lines = buildList {
+            if (nextStartNoteVisible) add(fragment.getString(R.string.launcher_primary_window_applies_next_start))
+            if (!launcherSettingsAvailable) add(fragment.getString(R.string.launcher_settings_needs_desktop_hint))
+        }
+        binding.textLauncherPrimaryHint.text = lines.joinToString("\n")
+        binding.textLauncherPrimaryHint.isVisible = lines.isNotEmpty()
     }
 
     /**

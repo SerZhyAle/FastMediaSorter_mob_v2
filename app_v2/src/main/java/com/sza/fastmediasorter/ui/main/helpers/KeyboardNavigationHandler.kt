@@ -18,7 +18,7 @@ import com.sza.fastmediasorter.util.KeyboardShortcutHandler
 /**
  * Handles all keyboard navigation for MainActivity RecyclerView.
  * Supports arrow keys, page navigation, function keys, and grid/list layouts.
- * 
+ *
  * Dependencies:
  * - RecyclerView (for scrolling and item selection)
  * - MainViewModel (for state and actions)
@@ -38,6 +38,10 @@ class KeyboardNavigationHandler(
 
     /** S4041: while the wide-window table shows, its selection is the resource the shortcuts act on. */
     var currentResourceOverride: () -> MediaResource? = { null }
+
+    /** Moves focus out of the top/bottom row of the resource list to the adjacent visible screen band. */
+    var onExitUp: () -> Boolean = { false }
+    var onExitDown: () -> Boolean = { false }
 
     private val focusManager = FocusManager(
         recyclerView = recyclerView,
@@ -61,10 +65,10 @@ class KeyboardNavigationHandler(
         surface = UiSurface.MAIN,
         dispatcher = KeyboardShortcutHandler.ActionDispatcher { action -> dispatchSharedAction(action) }
     )
-    
+
     /**
      * Main keyboard event handler. Returns true if event was consumed.
-     * 
+     *
      * Supported keys:
      * - Shared semantic navigation via [KeyboardShortcutHandler]
      * - Insert / + remains a narrow local fallback for opening add-resource
@@ -86,9 +90,18 @@ class KeyboardNavigationHandler(
     private fun dispatchSharedAction(action: InputAction): Boolean {
         val pos = getCurrentFocusPosition()
         return when (action) {
-            InputAction.ShowHelp -> { onShowHelp(); true }
-            InputAction.ExitSurface -> { onExit(); true }
-            InputAction.SearchRequested -> { onFilterClick(); true }
+            InputAction.ShowHelp -> {
+                onShowHelp()
+                true
+            }
+            InputAction.ExitSurface -> {
+                onExit()
+                true
+            }
+            InputAction.SearchRequested -> {
+                onFilterClick()
+                true
+            }
             // color keys and Ctrl+ duplicates for resource list
             InputAction.CopySelection -> {
                 getCurrentResource(pos)?.let { viewModel.copySelectedResource(it) }
@@ -114,31 +127,56 @@ class KeyboardNavigationHandler(
             // Do not swallow unsupported undo/redo on main: a consumed no-op looks like success.
             InputAction.UndoRequested,
             InputAction.RedoRequested -> false
-            is InputAction.MoveFocus -> {
-                if (action.direction == FocusDirection.NEXT || action.direction == FocusDirection.PREVIOUS) {
-                    false
-                } else if (action.direction == FocusDirection.UP && getCurrentFocusPosition() == 0) {
-                    // S0289: at the top of the list, propagate UP to the layout's nextFocusUp
-                    // target (TabLayout / control bar) instead of swallowing the event.
+            is InputAction.MoveFocus -> handleMoveFocus(action)
+            is InputAction.PageJump,
+            InputAction.OpenCurrent -> {
+                if (!recyclerView.hasFocus()) {
                     false
                 } else {
+                    syncFocusedChildPosition()
                     focusManager.applyAction(action)
                 }
             }
-            is InputAction.PageJump,
-            InputAction.OpenCurrent -> focusManager.applyAction(action)
             else -> false
         }
     }
 
+    private fun handleMoveFocus(action: InputAction.MoveFocus): Boolean {
+        val isTabLike = action.direction == FocusDirection.NEXT || action.direction == FocusDirection.PREVIOUS
+        // Only handle directional list/grid focus while RecyclerView actually owns focus;
+        // otherwise toolbar, panels, tabs, and first-run hints must receive D-pad moves.
+        return if (isTabLike || !recyclerView.hasFocus()) {
+            false
+        } else {
+            val focusedPos = syncFocusedChildPosition()
+            when {
+                action.direction == FocusDirection.UP && focusManager.isTopRow(focusedPos) -> onExitUp()
+                action.direction == FocusDirection.DOWN && focusManager.isBottomRow(focusedPos) -> onExitDown()
+                else -> focusManager.applyAction(action)
+            }
+        }
+    }
+
+    private fun syncFocusedChildPosition(): Int {
+        val focusedChild = recyclerView.focusedChild
+        if (focusedChild != null) {
+            val adapterPos = recyclerView.getChildAdapterPosition(focusedChild)
+            if (adapterPos != RecyclerView.NO_POSITION) {
+                focusManager.syncPosition(adapterPos)
+                return adapterPos
+            }
+        }
+        return getCurrentFocusPosition()
+    }
+
     internal fun dispatchCommandId(commandId: String): Boolean = when (commandId) {
-        "sorting.delete"            -> dispatchSharedAction(InputAction.DeleteSelection)
-        "sorting.copy"              -> dispatchSharedAction(InputAction.CopySelection)
-        "sorting.rename"            -> dispatchSharedAction(InputAction.RenameSelection)
-        "navigation.next_file"      -> dispatchSharedAction(InputAction.MoveFocus(FocusDirection.DOWN))
-        "navigation.previous_file"  -> dispatchSharedAction(InputAction.MoveFocus(FocusDirection.UP))
-        CONTEXT_MENU_COMMAND_ID     -> showFocusedResourceMenu()
-        else                        -> false
+        "sorting.delete" -> dispatchSharedAction(InputAction.DeleteSelection)
+        "sorting.copy" -> dispatchSharedAction(InputAction.CopySelection)
+        "sorting.rename" -> dispatchSharedAction(InputAction.RenameSelection)
+        "navigation.next_file" -> dispatchSharedAction(InputAction.MoveFocus(FocusDirection.DOWN))
+        "navigation.previous_file" -> dispatchSharedAction(InputAction.MoveFocus(FocusDirection.UP))
+        CONTEXT_MENU_COMMAND_ID -> showFocusedResourceMenu()
+        else -> false
     }
 
     /**
@@ -163,8 +201,12 @@ class KeyboardNavigationHandler(
         focusManager.reset()
     }
 
+    fun syncFocusedPosition(position: Int) {
+        focusManager.syncPosition(position)
+    }
+
     // ========== Navigation Helpers ==========
-    
+
     /**
      * Get currently focused item position in RecyclerView.
      */
@@ -175,7 +217,7 @@ class KeyboardNavigationHandler(
         val layoutManager = recyclerView.layoutManager as? LinearLayoutManager
         return layoutManager?.findFirstVisibleItemPosition() ?: 0
     }
-    
+
     /**
      * Get MediaResource at specified position.
      */
@@ -184,7 +226,7 @@ class KeyboardNavigationHandler(
         val resources = viewModel.state.value.resources
         return if (position in 0 until resources.size) resources[position] else null
     }
-    
+
     /**
      * Select resource at position in ViewModel.
      */

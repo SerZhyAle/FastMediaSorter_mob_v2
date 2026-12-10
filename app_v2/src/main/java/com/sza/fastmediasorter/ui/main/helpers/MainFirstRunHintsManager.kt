@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
+import com.sza.fastmediasorter.core.orientation.isShortLandscape
 import com.sza.fastmediasorter.core.util.UriPathResolver
 import com.sza.fastmediasorter.databinding.ViewMainFirstRunHintsBinding
 import com.sza.fastmediasorter.domain.model.MediaResource
@@ -33,6 +34,7 @@ class MainFirstRunHintsManager(
     private val onAddResource: () -> Unit,
     private val showMediaTypeLegend: (List<MediaResource>) -> Unit,
     private val ioDispatcher: CoroutineDispatcher,
+    private val onFirstStepHintShown: (() -> Unit)? = null,
 ) {
 
     // Read on the IO dispatcher only: opening the preferences and resolving the Downloads path touch the disk.
@@ -42,6 +44,10 @@ class MainFirstRunHintsManager(
     }
 
     private var retirementAnswer: Job? = null
+    private var firstStepFocusNotified = false
+
+    // What the hints were last drawn for, so a rotation can redraw them without asking the disk again.
+    private var shownFor: List<MediaResource> = emptyList()
 
     fun setup() {
         hints.btnFirstStepAdd.setOnClickListenerDebounced { onAddResource() }
@@ -61,10 +67,22 @@ class MainFirstRunHintsManager(
         }
     }
 
+    /** S5331: the legends depend on the window height, which a rotation just changed. */
+    fun onConfigurationChanged() = showHintsFor(shownFor)
+
     private fun showHintsFor(resources: List<MediaResource>) {
-        hints.cardFirstStepHint.isVisible = MainFirstRunHintsPolicy.hasAnyResource(resources)
-        hints.tvDestinationLegend.isVisible = MainFirstRunHintsPolicy.showDestinationLegend(resources)
-        showMediaTypeLegend(resources)
+        shownFor = resources
+        val showFirstStep = MainFirstRunHintsPolicy.hasAnyResource(resources)
+        hints.cardFirstStepHint.isVisible = showFirstStep
+        if (showFirstStep && !firstStepFocusNotified) {
+            firstStepFocusNotified = true
+            onFirstStepHintShown?.invoke()
+        }
+        // S5331: in a short landscape both legends are dropped so two rows of the list stay visible; the
+        // first-step card stays because it carries the Add action.
+        val legendsFit = !activity.resources.configuration.isShortLandscape()
+        hints.tvDestinationLegend.isVisible = legendsFit && MainFirstRunHintsPolicy.showDestinationLegend(resources)
+        showMediaTypeLegend(if (legendsFit) resources else emptyList())
     }
 
     private fun areHintsRetired(resources: List<MediaResource>): Boolean {

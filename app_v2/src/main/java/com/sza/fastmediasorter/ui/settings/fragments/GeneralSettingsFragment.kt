@@ -559,6 +559,7 @@ class GeneralSettingsFragment : BaseSettingsFragment() {
         register(binding.headerAuthorization, binding.containerAuthorization, "general__authorization")
         register(binding.headerAppData, binding.containerAppData, "general__app_data")
         register(binding.headerSystem, binding.containerSystem, "general__system")
+        register(binding.headerStatisticsLogs, binding.containerStatisticsLogs, "general__statistics_logs")
         if (BuildConfig.DEBUG) {
             register(binding.headerDebugSettings, binding.containerDebugSettings, "general__debug")
         }

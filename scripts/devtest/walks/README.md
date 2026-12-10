@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.23 15:16</sub>
+<sub class="doc-stamp">26.12.10 12:57</sub>
 
 # Agent walks
 
@@ -22,6 +22,24 @@ Walk them in this order; each one's `requires` is the one before it.
 - `delete-and-undo` - delete with undo, let the undo window expire, delete until a folder is empty.
 - `remove-resource` - remove a resource and prove its files stayed.
 
+Standalone, emulator only:
+
+- `process-death` - kill the process on every screen with state, return through Recents; chain after `add-resources`.
+- `hostile-media` - broken, unusual and extreme media files; chain after `add-resources`, `begin -Hostile`.
+- `hostile-names` - hostile file names: show, open, copy, rename, search; chain after `hostile-media`.
+- `huge-folder` - ten thousand files; chain after `add-resources`, `begin -BulkCount 10000`.
+- `hostile-storage` - full disk, vanished folder, revoked permission, removed SD card.
+- `rtl-long-locales` - the main screens in `ar`, `ur`, `de`, `bn` and `hi`: mirroring, direction, truncation.
+- `playback-interruptions` - call, audio focus, screen off, system media controls, Home/PiP, bad network.
+- `background-restrictions` - a scheduled operation under Doze, standby buckets, battery saver, denied
+  notifications, clock, time zone and daylight-saving changes.
+- `large-font-display-size` - the main screens, dialogs and the first-run wizard at font scale 2.0 and the
+  largest display size.
+- `window-reshape-desktop-input` - resize, split, fold, cutout, navigation mode and dark theme under an open
+  screen, then mouse and keyboard; chain after `add-resources`.
+- `network-failures` - SFTP, FTP and SMB with a bad password, a cut or slow link, a stopped or read-only
+  server; its servers are `scripts/devtest/net-fault-servers.py`.
+
 ## What a scenario file holds
 
 ```text
@@ -31,14 +49,14 @@ Walk them in this order; each one's `requires` is the one before it.
 
 ## Intent        one paragraph, in the user's words
 ## Walk          numbered checkpoints
-### N. <slug> - <what happens>
+### N. <prefix>.<slug> - <what happens>
 - Do:         the command that performs it and captures the frame (paste it)
 - Expect:     what a person sees if the app is right
 - Defect if:  concrete signs that it is not
 - Truth:      a walk.ps1 fs call, when the device filesystem can say what the screen cannot
 ```
 
-A checkpoint name is `<scenario>.<slug>`; it becomes the frame's file name, so frames from a chained
+A checkpoint name is `<prefix>.<slug>`; the prefix is the scenario's short lowercase name with no hyphen (`add`, `copy`, `loc`), and the name becomes the frame's file name, so frames from a chained
 run sort in walking order and name their scenario.
 
 ## Fixture
@@ -54,6 +72,9 @@ missing and there is no clip: subtract one from every count in the scenarios), a
   crops the file shows it in the squares; a copy that landed as another file shows the wrong name.
 - `fs` compares every file on the device to the fixture by md5, so "copied" means "the same bytes".
 
+`begin -Hostile` adds `<root>/hostile` with `broken`, `video`, `images`, `docs` and `names` (generator:
+`scripts/devtest/walk_hostile_fixtures.py`). `begin -BulkCount N` adds `<root>/bulk` with N images.
+
 ## Common moves
 
 The scenarios say "select" and "open" where the controls are the same everywhere; read the digest for the exact ids.
@@ -61,7 +82,12 @@ The scenarios say "select" and "open" where the controls are the same everywhere
 - go to the main screen: `walk.ps1 act -Key BACK` until the toolbar with the add button is up;
 - open a resource from the main screen: `walk.ps1 step -Name <slug> -TapLabel <resource name> -Exact -Settle 2500`;
 - select a file in a folder: its checkbox, `walk.ps1 act -Tap cbSelect -Index <N>`, where the digest's "tap by id" list gives N next to the file's name; a long press on the row also starts selection;
-- open a file: its thumbnail, `walk.ps1 step -Name <slug> -Tap ivThumbnail -Index <N>`; a tap on the name strip selects instead;
+- open a file: its thumbnail, `walk.ps1 step -Name <slug> -Tap ivThumbnail -Near <file name>` (or `-Index <N>`); a tap on the name strip selects instead;
+- re-launch the app on the current run's device without wasting a frame: `walk.ps1 launch [-Stop]`;
+- repeat a key or scroll action: `-Repeat N` on `act` or `step`;
+- read a playing/animating screen without waiting 10 s for idle: `-NoIdle` on `act` or `step`;
+- force orientation at run start (restored on `end`): `-Orientation landscape|portrait` on `begin`;
+- variable-height sheets (such as the Start menu sheet, which shifts ~60 px between opens): always tap by id or label, never by coordinates from an earlier frame;
 - catch a transient message (a toast, an undo bar): `-Quick` on the step that causes it - the frame first, the tree after;
 - act on one file from its row: the row's own buttons (`btnCopyItem`, `btnMoveItem`, `btnRenameItem`, `btnDeleteItem`), each listed with its `-Index`.
 ## Judging a frame

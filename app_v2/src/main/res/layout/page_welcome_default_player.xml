@@ -8,6 +8,7 @@
     android:layout_height="match_parent"
     android:fadingEdgeLength="@dimen/margin_large"
     android:fillViewport="true"
+    android:focusable="false"
     android:requiresFadingEdge="vertical">
 
     <androidx.constraintlayout.widget.ConstraintLayout

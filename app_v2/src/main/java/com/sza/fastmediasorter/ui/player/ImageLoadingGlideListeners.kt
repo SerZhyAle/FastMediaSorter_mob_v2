@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.player
 
+import android.graphics.Bitmap
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
@@ -100,6 +101,9 @@ internal class ImageLoadingGlideListeners(
             loadingIndicatorCoordinator.reset(LoadingSource.IMAGE_GLIDE)
             setPhotoViewImageLoaded(true)
             if (!callback.isDestroyed()) {
+                // LETTERBOX-BARS applies only to still images and displayImage keeps prior bars
+                // across transitions, so GIFs must clear stale bars from a preceding static photo.
+                getDynamicBackgroundProcessor()?.clear()
                 applyScaleType(resource.intrinsicWidth, resource.intrinsicHeight)
                 reapplyRotation()
                 logMemoryStats("AFTER onResourceReady")
@@ -139,9 +143,13 @@ internal class ImageLoadingGlideListeners(
             callback.setAnimatedBadgeVisible(false)
             // S0704: GIF load failed - drop IMAGE_GLIDE and cancel its pending show + safety.
             loadingIndicatorCoordinator.reset(LoadingSource.IMAGE_GLIDE)
+            getDynamicBackgroundProcessor()?.clear()
             if (!callback.isDestroyed()) {
                 if (ImageLoadingDiagnostics.isNonCriticalNetworkImageError(e)) return false
-                callback.showError(binding.root.context.getString(R.string.error_gif_load_failed), e)
+                val causes = e?.rootCauses.orEmpty() + listOfNotNull(e)
+                if (!callback.onNetworkMediaLoadFailed(causes)) {
+                    callback.showError(binding.root.context.getString(R.string.error_gif_load_failed), e)
+                }
             }
             return false
         }
@@ -170,13 +178,31 @@ internal class ImageLoadingGlideListeners(
             loadingIndicatorCoordinator.reset(LoadingSource.IMAGE_GLIDE)
             setPhotoViewImageLoaded(true)
             if (!callback.isDestroyed()) {
+                // LETTERBOX-BARS 0.3 (animated images): displayImage keeps prior bars across transitions,
+                // so the clear runs first; the GIF's bars are built once from its first frame, never per frame.
+                getDynamicBackgroundProcessor()?.clear()
                 applyScaleType(resource.intrinsicWidth, resource.intrinsicHeight)
                 reapplyRotation()
                 logMemoryStats("AFTER GIF onResourceReady")
+                processGifFirstFrameBackground(resource)
                 callback.onImageContentLoaded()
             }
             return false
         }
+    }
+
+    // The copy detaches the frame from the GifDrawable: Glide pools frame bitmaps and may hand this one
+    // to another image while the bars are still being built off the main thread.
+    private fun processGifFirstFrameBackground(gif: GifDrawable) {
+        // S0107: dynamic-background guard - drop late callbacks that arrive after the user moved to video.
+        if (!getIsDynamicBackgroundEnabled() || !getIsInImageDisplayMode()) return
+        val frame = gif.firstFrame?.takeUnless { it.isRecycled }
+            ?.copy(Bitmap.Config.ARGB_8888, false)
+            ?: return
+        val tv = getCurrentTargetView()
+        val viewW = tv?.width?.takeIf { it > 0 } ?: getCurrentDeviceWidth()
+        val viewH = tv?.height?.takeIf { it > 0 } ?: getCurrentDeviceHeight()
+        getDynamicBackgroundProcessor()?.processFromBitmap(frame, viewW, viewH)
     }
 
     private fun applyScaleType(imageWidth: Int, imageHeight: Int) {

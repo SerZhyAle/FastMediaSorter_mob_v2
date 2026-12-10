@@ -6,7 +6,7 @@ Sortieren ist der Zweck der App:
 • Entscheiden und weiter - kopieren, verschieben, umbenennen oder löschen, dann direkt zur nächsten Datei.
 • Alle Dateitypen, nicht nur Medien - Fotos, Videos, Musik, PDF, EPUB, Text und Archive.
 • Stapelverarbeitung über Ordner und Protokolle hinweg, auch von Cloud zu Cloud, mit Fortschritt und Restzeit.
-• Geplante Vorgänge - eine Übertragung zwischen zwei Ordnern einmal einrichten, danach läuft sie von selbst.
+• Geplante Vorgänge - eine Übertragung zwischen zwei Ordnern einrichten, danach läuft sie von selbst.
 • Papierkorb mit 5 Minuten Wiederherstellung, Miniaturen, Sortierung und Filter, Mehrfachauswahl und Umsortieren per Ziehen.
 • Netzwerkordner als QR-Code teilen: ein anderes Gerät tritt durch Scannen bei.
 
@@ -27,7 +27,7 @@ Weil man eine Datei sehen muss, bevor man über sie entscheidet, sind Betrachter
 • Texteditor - automatische Zeichensatzerkennung, Markdown-Darstellung, Syntaxhervorhebung.
 • Diashow - Hintergrundmusik, Intervall pro Objekt, Video bis zum Ende, einstellbare Übergänge.
 • Eingebaute Kamera - Objektive, Zoom und Fotogrößen passend zum Gerät, direkt in den gewählten Ordner.
-• Radio- und TV-Streams - ein Katalog frei empfangbarer öffentlicher Sender, dazu eigene Stream-Links, mit Suche, Themenfiltern, angehefteten Favoriten, Senderbildern und Titelanzeige.
+• Radio- und TV-Streams - ein Katalog frei empfangbarer Sender, dazu eigene Stream-Links, mit Suche, Themenfiltern, angehefteten Favoriten, Senderbildern und Titelanzeige.
 
 Für jeden Bildschirm und jede Eingabe:
 
@@ -37,10 +37,10 @@ Für jeden Bildschirm und jede Eingabe:
 
 Auf Ihrer Uhr:
 
-• Apps - Taschenrechner, Stoppuhr und Minispiel.
-• Kachel „Programme“ - fügen Sie sie Ihrem Kachelkarussell hinzu, um jede dieser Apps mit einem Tipp zu öffnen.
+• Kacheln: Programme (Taschenrechner, Stoppuhr, Minispiel), Ressource und Stream (jeweils zugewiesen), Favoriten und Bereiche (Startbereich-Verknüpfungen).
+• Komplikationen: Zuletzt verwendet (öffnet sie), Favoriten (Anzahl), Aktuelle Wiedergabe, Uhrstil des Telefons, Hintergrundfoto, Bildschirm aus und sechs Zifferblatt-Tasten mit frei wählbarer Quelle.
 
-Frei, offen und privat - der Quellcode erscheint unter der Apache License 2.0, und lokales, SMB-, FTP- und SFTP-Browsen sowie die Betrachter für Bild, Video, Audio, PDF und EPUB funktionieren vollständig offline, ganz ohne Konto.
+Frei, offen und privat - der Quellcode steht unter der Apache License 2.0, und lokales, SMB-, FTP- und SFTP-Browsen sowie die Betrachter für Bild, Video, Audio, PDF und EPUB funktionieren offline, ohne Konto.
 
 Source and issues: https://github.com/SerZhyAle/FastMediaSorter_mob_v2
 User guide: https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/

@@ -1,0 +1,107 @@
+package com.sza.fastmediasorter.ui.main.helpers
+
+import android.graphics.Color
+import com.sza.fastmediasorter.domain.model.ResourceProfile
+import com.sza.fastmediasorter.domain.model.ResourceType
+import com.sza.fastmediasorter.testing.createMediaResource
+import com.sza.fastmediasorter.ui.main.ResourceAdapter
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Test
+
+class ResourceReadOnlyInfoDialogTest {
+
+    @Test
+    fun `local resource without required all-files access classifies as GRANT_ALL_FILES_ACCESS`() {
+        val resource = createMediaResource(
+            type = ResourceType.LOCAL,
+            path = "/storage/emulated/0",
+            allFiles = true,
+            profile = ResourceProfile.ALL_FILES,
+            isWritable = false,
+        )
+
+        val reason = ResourceReadOnlyInfoDialog.classifyReason(
+            resource = resource,
+            requiresAllFilesAccess = true,
+            isAllFilesAccessHeld = false,
+            isDirectFileAccessUnobtainable = false,
+            isReconnectCandidate = false,
+        )
+
+        assertEquals(ReadOnlyReason.GRANT_ALL_FILES_ACCESS, reason)
+    }
+
+    @Test
+    fun `predefined All Files resource with unobtainable direct access classifies as ALL_FILES_SCOPED_ROOT`() {
+        val resource = createMediaResource(
+            type = ResourceType.LOCAL,
+            path = "/storage/emulated/0",
+            allFiles = true,
+            profile = ResourceProfile.ALL_FILES,
+            isWritable = false,
+        )
+
+        val reason = ResourceReadOnlyInfoDialog.classifyReason(
+            resource = resource,
+            requiresAllFilesAccess = false,
+            isAllFilesAccessHeld = false,
+            isDirectFileAccessUnobtainable = true,
+            isReconnectCandidate = true,
+        )
+
+        assertEquals(ReadOnlyReason.ALL_FILES_SCOPED_ROOT, reason)
+    }
+
+    @Test
+    fun `direct local folder eligible for reconnect classifies as RECONNECT_FOLDER`() {
+        val resource = createMediaResource(
+            type = ResourceType.LOCAL,
+            path = "/storage/emulated/0/Documents",
+            allFiles = false,
+            isWritable = false,
+        )
+
+        val reason = ResourceReadOnlyInfoDialog.classifyReason(
+            resource = resource,
+            requiresAllFilesAccess = false,
+            isAllFilesAccessHeld = false,
+            isDirectFileAccessUnobtainable = true,
+            isReconnectCandidate = true,
+        )
+
+        assertEquals(ReadOnlyReason.RECONNECT_FOLDER, reason)
+    }
+
+    @Test
+    fun `network read-only resource classifies as GENERIC_READ_ONLY`() {
+        val resource = createMediaResource(
+            type = ResourceType.SMB,
+            path = "smb://192.168.1.10/media",
+            isWritable = false,
+        )
+
+        val reason = ResourceReadOnlyInfoDialog.classifyReason(
+            resource = resource,
+            requiresAllFilesAccess = true,
+            isAllFilesAccessHeld = false,
+            isDirectFileAccessUnobtainable = false,
+            isReconnectCandidate = false,
+        )
+
+        assertEquals(ReadOnlyReason.GENERIC_READ_ONLY, reason)
+    }
+
+    @Test
+    fun `destinationBadgeTextColor picks dark text for yellow and white for dark colors`() {
+        val yellow = 0xFFFFEB3B.toInt()
+        val pink = 0xFFE91E63.toInt()
+        val deepPurple = 0xFF673AB7.toInt()
+        val zeroAlphaYellow = 0x00FFEB3B
+
+        assertNotEquals(Color.WHITE, ResourceAdapter.destinationBadgeTextColor(yellow))
+        assertEquals(Color.WHITE, ResourceAdapter.destinationBadgeTextColor(pink))
+        assertEquals(Color.WHITE, ResourceAdapter.destinationBadgeTextColor(deepPurple))
+        assertNotEquals(Color.WHITE, ResourceAdapter.destinationBadgeTextColor(zeroAlphaYellow))
+    }
+}

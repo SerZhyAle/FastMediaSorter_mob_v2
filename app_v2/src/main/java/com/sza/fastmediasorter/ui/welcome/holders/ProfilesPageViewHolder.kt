@@ -101,8 +101,9 @@ class ProfilesPageViewHolder(
         renderedPrimaryWindowRecommended = rec
 
         if (primaryWindowAdapter == null) {
+            val choices = LauncherPrimaryWindow.choicesFor(homeOfferable)
             val adapter = WelcomePrimaryWindowChoiceAdapter(
-                choices = LauncherPrimaryWindow.choicesFor(homeOfferable),
+                choices = choices,
                 selectedChoice = sel,
                 recommendedChoice = rec,
                 onChoiceSelected = { choice ->
@@ -111,7 +112,11 @@ class ProfilesPageViewHolder(
                 }
             )
             primaryWindowAdapter = adapter
-            binding.rvPrimaryWindowChoices.layoutManager = LinearLayoutManager(binding.root.context)
+            binding.rvPrimaryWindowChoices.layoutManager = if (isWideTabletLandscape()) {
+                GridLayoutManager(binding.root.context, choices.size.coerceAtLeast(1))
+            } else {
+                LinearLayoutManager(binding.root.context)
+            }
             binding.rvPrimaryWindowChoices.adapter = adapter
         } else {
             primaryWindowAdapter?.updateSelection(sel, rec)
@@ -152,43 +157,63 @@ class ProfilesPageViewHolder(
             ?: DeviceProfileType.PERSONAL_SMARTPHONE
         renderedSelected = initialSelected
 
+        val tabletLandscape = isWideTabletLandscape()
         val adapter = DeviceProfileTileAdapter(
             profiles = orderedProfiles,
             recommended = recommended,
             selected = initialSelected,
             onClick = { type -> onProfileSelected?.invoke(type) },
             onReselect = { type -> onProfileConfirmed?.invoke(type) },
+            showFullDescriptions = tabletLandscape,
         )
         tileAdapter = adapter
 
         if (binding.rvProfiles.layoutManager == null) {
-            val config = context.resources.configuration
-            val swDp = config.smallestScreenWidthDp
-            val columns = when {
-                swDp >= 720 -> 3
-                swDp >= 480 -> 2
-                else -> 1
-            }
-            // S4025: the landscape layout gives the grid only the start column beside the
-            // primary-window block, so the full-width column count truncated every tile title.
-            val sharesRow = showPrimaryWindowChoice &&
-                config.orientation == Configuration.ORIENTATION_LANDSCAPE
-            val effectiveColumns = if (sharesRow) (columns - 1).coerceAtLeast(1) else columns
-            binding.rvProfiles.layoutManager = GridLayoutManager(context, effectiveColumns)
+            binding.rvProfiles.layoutManager =
+                GridLayoutManager(context, resolveProfileGridColumns(context, tabletLandscape))
         }
         binding.rvProfiles.adapter = adapter
+        maybeScrollInitialProfile(recommended, selected)
+    }
 
-        if (!autoScrolled) {
-            val target = recommended ?: selected
-            val targetIndex = target?.let { orderedProfiles.indexOf(it) } ?: -1
-            if (targetIndex > 0) {
-                binding.rvProfiles.post {
-                    (binding.rvProfiles.layoutManager as? GridLayoutManager)
-                        ?.scrollToPositionWithOffset(targetIndex, 0)
-                }
-                autoScrolled = true
+    private fun resolveProfileGridColumns(context: android.content.Context, tabletLandscape: Boolean): Int {
+        if (tabletLandscape) return TABLET_LANDSCAPE_PROFILE_COLUMNS
+        val config = context.resources.configuration
+        val swDp = config.smallestScreenWidthDp
+        val columns = when {
+            swDp >= WIDE_GRID_MIN_SW_DP -> WIDE_GRID_COLUMNS
+            swDp >= MEDIUM_GRID_MIN_SW_DP -> MEDIUM_GRID_COLUMNS
+            else -> NARROW_GRID_COLUMNS
+        }
+        // S4025: on compact landscape (< 600dp sw) the grid shares a row beside the primary-window
+        // block; drop one column so tile titles do not truncate.
+        val sharesRow = showPrimaryWindowChoice &&
+            config.orientation == Configuration.ORIENTATION_LANDSCAPE
+        return if (sharesRow) (columns - 1).coerceAtLeast(1) else columns
+    }
+
+    private fun maybeScrollInitialProfile(recommended: DeviceProfileType?, selected: DeviceProfileType?) {
+        if (autoScrolled) return
+        val target = recommended ?: selected
+        val targetIndex = target?.let { orderedProfiles.indexOf(it) } ?: -1
+        if (targetIndex <= 0) return
+        binding.rvProfiles.post {
+            val lm = binding.rvProfiles.layoutManager as? GridLayoutManager ?: return@post
+            val firstVisible = lm.findFirstCompletelyVisibleItemPosition()
+            val lastVisible = lm.findLastCompletelyVisibleItemPosition()
+            val alreadyVisible = firstVisible != RecyclerView.NO_POSITION &&
+                targetIndex in firstVisible..lastVisible
+            if (!alreadyVisible) {
+                lm.scrollToPosition(targetIndex)
             }
         }
+        autoScrolled = true
+    }
+
+    private fun isWideTabletLandscape(): Boolean {
+        val config = binding.root.context.resources.configuration
+        return config.smallestScreenWidthDp >= TABLET_LANDSCAPE_MIN_SW_DP &&
+            config.orientation == Configuration.ORIENTATION_LANDSCAPE
     }
 
     private fun orderSmallScreenFirst(profiles: List<DeviceProfileType>): List<DeviceProfileType> {
@@ -199,6 +224,14 @@ class ProfilesPageViewHolder(
     }
 
     private companion object {
+        const val TABLET_LANDSCAPE_MIN_SW_DP = 600
+        const val WIDE_GRID_MIN_SW_DP = 720
+        const val MEDIUM_GRID_MIN_SW_DP = 480
+        const val WIDE_GRID_COLUMNS = 3
+        const val MEDIUM_GRID_COLUMNS = 2
+        const val NARROW_GRID_COLUMNS = 1
+        const val TABLET_LANDSCAPE_PROFILE_COLUMNS = 3
+
         val smallScreenFirstOrder = listOf(
             DeviceProfileType.PERSONAL_SMARTPHONE,
             DeviceProfileType.PHOTO_FRAME,

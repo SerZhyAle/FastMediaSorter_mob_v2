@@ -8,6 +8,9 @@ import timber.log.Timber
  */
 object EpubStyleManager {
 
+    /** About 75 characters per line; in em so the column grows with the reader font size. */
+    private const val LANDSCAPE_COLUMN_WIDTH = "34em"
+
     /**
      * Available reader themes with color schemes.
      */
@@ -60,6 +63,11 @@ object EpubStyleManager {
             append("margin: 0;")
             append("word-wrap: break-word;")
             append("overflow-wrap: break-word;")
+            append("}")
+
+            // At full landscape width justified lines get too long to follow; portrait keeps it all.
+            append("@media (orientation: landscape) {")
+            append("body { max-width: $LANDSCAPE_COLUMN_WIDTH; margin: 0 auto; }")
             append("}")
 
             // Link colors

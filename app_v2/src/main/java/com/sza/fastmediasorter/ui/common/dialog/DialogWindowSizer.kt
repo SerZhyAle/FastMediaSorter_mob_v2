@@ -1,8 +1,13 @@
 package com.sza.fastmediasorter.ui.common.dialog
 
+import android.app.Activity
 import android.app.Dialog
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.res.Resources
 import android.view.ViewGroup
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.sza.fastmediasorter.R
 
 /**
@@ -33,6 +38,27 @@ object DialogWindowSizer {
         }
         val screenWidth = resources.displayMetrics.widthPixels
         return screenWidth.coerceIn(minWidth, maxWidth)
+    }
+
+    /**
+     * [fraction] of the screen height, never taller than what the host window leaves between its system
+     * bars and cutout: on a sideways phone the fraction alone put a dialog's pinned buttons under the
+     * navigation handle (S5341).
+     */
+    fun resolveBoundedHeightPx(context: Context, fraction: Double): Int {
+        val screenHeight = context.resources.displayMetrics.heightPixels
+        val bars = findActivity(context)?.window?.decorView
+            ?.let(ViewCompat::getRootWindowInsets)
+            ?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+        val usableHeight = screenHeight - (bars?.top ?: 0) - (bars?.bottom ?: 0)
+        return minOf((screenHeight * fraction).toInt(), usableHeight)
+    }
+
+    // A Dialog's context is a theme wrapper around the host, so the activity sits somewhere down the chain.
+    private tailrec fun findActivity(context: Context): Activity? = when (context) {
+        is Activity -> context
+        is ContextWrapper -> findActivity(context.baseContext)
+        else -> null
     }
 
     /** Applies the shared width; callers may supply a height already bounded by system insets. */

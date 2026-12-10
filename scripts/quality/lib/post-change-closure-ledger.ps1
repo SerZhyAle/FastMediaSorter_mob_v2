@@ -16,6 +16,9 @@
 # code - every read and write swallows its own failure, so a broken ledger can never fail a
 # closure or change one.
 
+$script:ClosureLedgerRepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
+. (Join-Path $script:ClosureLedgerRepoRoot 'scripts/utils/ticket-id-grammar.ps1')
+
 $script:ClosureLedgerMaxRecords = 500
 # Long enough to cover a ticket's fragmented edits (the measured pair was 69 s apart, and a stage
 # of a spec run is minutes), short enough that a record cannot outlive the working session that
@@ -145,7 +148,8 @@ function Find-ReusableClosure {
     if (Test-ClosureLedgerDisabled) { return $null }
     if (-not $Fingerprint) { return $null }
     # Condition 1: a closure with no ticket has no "one ticket" boundary for reuse to live inside.
-    if ($Target -notmatch '^S\d{4}$') { return $null }
+    $grammarRoot = if ($env:SZA_PROJECT_ROOT) { $env:SZA_PROJECT_ROOT } else { $script:ClosureLedgerRepoRoot }
+    if (-not (Test-TicketId -Id $Target -RepoRoot $grammarRoot)) { return $null }
 
     $cutoff = (Get-Date).ToUniversalTime().AddMinutes(-1 * (Get-ClosureLedgerWindowMinutes))
     $best = $null
@@ -194,7 +198,8 @@ function Add-ClosureLedgerRecord {
 
     if (Test-ClosureLedgerDisabled) { return }
     if (-not $Fingerprint) { return }
-    if ($Target -notmatch '^S\d{4}$') { return }
+    $grammarRoot = if ($env:SZA_PROJECT_ROOT) { $env:SZA_PROJECT_ROOT } else { $script:ClosureLedgerRepoRoot }
+    if (-not (Test-TicketId -Id $Target -RepoRoot $grammarRoot)) { return }
 
     try {
         $path = Get-ClosureLedgerPath

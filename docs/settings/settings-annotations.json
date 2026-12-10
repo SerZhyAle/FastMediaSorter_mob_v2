@@ -54,6 +54,11 @@
     "ru": "Очищает зелёные и красные отметки воспроизведения на всех каналах. Сами каналы остаются.",
     "uk": "Очищає зелені та червоні позначки відтворення на всіх каналах. Самі канали залишаються."
   },
+  "btnClearStreamsDatabase": {
+    "en": "Deletes all stored stream channels (catalog, imported, and manually added), pins, play marks, learned quality memory, curated collections, and catalog session stamps.",
+    "ru": "Удаляет все сохранённые каналы трансляций (из каталога, импортированные и добавленные вручную), закрепления, отметки воспроизведения, память качества, подборки и состояние каталога.",
+    "uk": "Видаляє всі збережені канали трансляцій (з каталогу, імпортовані та додані вручну), закріплення, позначки відтворення, пам’ять якості, добірки та стан каталогу."
+  },
   "btnClearStreamingCache": {
     "en": "Deletes temporary files buffered during streaming playback.",
     "ru": "Удаляет временные файлы, накопленные при потоковом воспроизведении.",
@@ -439,10 +444,30 @@
     "ru": "Пропускает этап перевода и показывает распознанный текст как есть.",
     "uk": "Пропускає етап перекладу і показує розпізнаний текст як є."
   },
+  "etAudioSizeMax": {
+    "en": "Sets the maximum audio file size in MB included when scanning and listing resources.",
+    "ru": "Задаёт максимальный размер аудиофайла в МБ при сканировании и отображении ресурсов.",
+    "uk": "Задає максимальний розмір аудіофайлу в МБ під час сканування та відображення ресурсів."
+  },
+  "etAudioSizeMin": {
+    "en": "Sets the minimum audio file size in MB required when scanning and listing resources.",
+    "ru": "Задаёт минимальный размер аудиофайла в МБ при сканировании и отображении ресурсов.",
+    "uk": "Задає мінімальний розмір аудіофайлу в МБ під час сканування та відображення ресурсів."
+  },
   "etIconSize": {
     "en": "Sets the thumbnail icon size in pixels for grid view.",
     "ru": "Задаёт размер иконок-миниатюр в пикселях для режима отображения сеткой.",
     "uk": "Задає розмір іконок-мініатюр у пікселях для режиму відображення сіткою."
+  },
+  "etImageSizeMax": {
+    "en": "Sets the maximum image file size in KB included when scanning and listing resources.",
+    "ru": "Задаёт максимальный размер файла изображения в КБ при сканировании и отображении ресурсов.",
+    "uk": "Задає максимальний розмір файлу зображення в КБ під час сканування та відображення ресурсів."
+  },
+  "etImageSizeMin": {
+    "en": "Sets the minimum image file size in KB required when scanning and listing resources.",
+    "ru": "Задаёт минимальный размер файла изображения в КБ при сканировании и отображении ресурсов.",
+    "uk": "Задає мінімальний розмір файлу зображення в КБ під час сканування та відображення ресурсів."
   },
   "etMaxRecipients": {
     "en": "Sets the maximum number of recipients (1-30) when sharing files.",
@@ -453,6 +478,16 @@
     "en": "Sets the default number of seconds each slide is shown during a slideshow.",
     "ru": "Задаёт количество секунд по умолчанию, в течение которых показывается каждый слайд в слайдшоу.",
     "uk": "Задає кількість секунд за замовчуванням, протягом яких показується кожен слайд у слайдшоу."
+  },
+  "etVideoSizeMax": {
+    "en": "Sets the maximum video file size in KB included when scanning and listing resources.",
+    "ru": "Задаёт максимальный размер видеофайла в КБ при сканировании и отображении ресурсов.",
+    "uk": "Задає максимальний розмір відеофайлу в КБ під час сканування та відображення ресурсів."
+  },
+  "etVideoSizeMin": {
+    "en": "Sets the minimum video file size in KB required when scanning and listing resources.",
+    "ru": "Задаёт минимальный размер видеофайла в КБ при сканировании и отображении ресурсов.",
+    "uk": "Задає мінімальний розмір відеофайлу в КБ під час сканування та відображення ресурсів."
   },
   "headerAdditionalPrograms": {
     "en": "Settings for supplementary programs and scenarios: camera text translation, the calculator, and the mini-game.",
@@ -609,6 +644,11 @@
     "ru": "Настройки порядка сортировки файлов, поведения слайдшоу и последовательности воспроизведения.",
     "uk": "Налаштування порядку сортування файлів, поведінки слайдшоу й послідовності відтворення."
   },
+  "headerStatisticsLogs": {
+    "en": "Usage statistics kept on the device, and sharing or saving the debug logs.",
+    "ru": "Статистика использования, которая хранится на устройстве, а также отправка и сохранение логов отладки.",
+    "uk": "Статистика використання, що зберігається на пристрої, а також надсилання й збереження логів налагодження."
+  },
   "headerSystem": {
     "en": "Settings for background sync, network connection limits, and local cache management.",
     "ru": "Настройки фоновой синхронизации, сетевых подключений и управления локальным кэшем.",
@@ -705,9 +745,9 @@
     "uk": "Задає дію при свайпі праворуч по файлу у файловому браузері."
   },
   "rowCameraAskFilename": {
-    "en": "Prompts you to enter a name for each photo immediately after it is captured.",
-    "ru": "Предлагает ввести имя для каждого снятого фото сразу после съёмки.",
-    "uk": "Пропонує ввести ім'я для кожного знятого фото одразу після зйомки."
+    "en": "Prompts you to enter a name for a photo taken from the file browser or the camera widget. The camera on the main screen names photos automatically.",
+    "ru": "Предлагает ввести имя для фото, снятого из обозревателя файлов или виджета камеры. Камера главного экрана называет фото сама.",
+    "uk": "Пропонує ввести ім'я для фото, знятого з оглядача файлів або віджета камери. Камера головного екрана називає фото сама."
   },
   "rowCameraAspect": {
     "en": "Chooses the photo frame shape - 4:3, 16:9 (default) or full screen. The choice drives the live viewfinder and the saved file, not an overlay frame drawn over a 4:3 stream.",
@@ -1465,9 +1505,9 @@
     "uk": "Завантажує зображення в оригінальному розрізненні без зменшення для відображення."
   },
   "rowMicRecordingAskFilename": {
-    "en": "Prompts you to enter a filename before each microphone recording starts.",
-    "ru": "Предлагает ввести имя файла перед началом каждой записи с микрофона.",
-    "uk": "Пропонує ввести ім'я файлу перед початком кожного запису з мікрофона."
+    "en": "Prompts you to enter a filename before saving a recording made in the file browser. Quick recording and the widget name files automatically.",
+    "ru": "Предлагает ввести имя файла перед сохранением записи из обозревателя файлов. Быстрая запись и виджет называют файлы сами.",
+    "uk": "Пропонує ввести ім'я файлу перед збереженням запису з оглядача файлів. Швидкий запис і віджет називають файли самі."
   },
   "rowMicRecordingEnabled": {
     "en": "Enables the built-in microphone recording feature.",
@@ -1795,9 +1835,9 @@
     "uk": "Обмежує попереднє завантаження мініатюр з'єднанням по Wi-Fi, щоб не витрачати мобільний трафік."
   },
   "rowTicketInbox": {
-    "en": "Sends a task with a voice note, screenshots and logs to the SZA ticket inbox on your Google Drive.",
-    "ru": "Отправляет задачу с голосовой заметкой, скриншотами и логами во входящие тикеты SZA на вашем Google Диске.",
-    "uk": "Надсилає задачу з голосовою заміткою, скриншотами й логами до вхідних тікетів SZA на вашому Google Диску."
+    "en": "Sends yourself a task with a voice note, screenshots and logs; it reaches your computer through your Google Drive.",
+    "ru": "Отправляет вам же задачу с голосовой заметкой, скриншотами и логами; она приходит на ваш компьютер через ваш Google Диск.",
+    "uk": "Надсилає вам же задачу з голосовою заміткою, скриншотами й логами; вона приходить на ваш комп'ютер через ваш Google Диск."
   },
   "rowWatchCameraStandby": {
     "en": "Arms the phone camera for the paired watch: turning it on starts a camera session while the app is on screen, so a request from the watch meets a stream that already exists and needs no tap on the phone. Available in the sideload build only, which is the one allowed to keep the camera on air after the app leaves the screen.",

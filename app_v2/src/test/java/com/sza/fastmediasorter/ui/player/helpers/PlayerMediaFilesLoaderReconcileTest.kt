@@ -43,6 +43,56 @@ class PlayerMediaFilesLoaderReconcileTest {
         assertEquals(listOf(broken.path), failedPaths)
     }
 
+    @Test
+    fun `resolveInitialShowCommandPanel honors explicit fullscreen launch over default`() {
+        assertFalse(
+            resolveInitialShowCommandPanel(
+                resourceShowCommandPanel = null,
+                defaultShowCommandPanel = true,
+                enterFullscreenOnLaunch = true,
+            )
+        )
+    }
+
+    @Test
+    fun `resolveInitialShowCommandPanel hides command panel for video when openVideoInFullscreen is on`() {
+        assertFalse(
+            resolveInitialShowCommandPanel(
+                resourceShowCommandPanel = null,
+                defaultShowCommandPanel = true,
+                enterFullscreenOnLaunch = false,
+                openVideoInFullscreen = true,
+                initialMediaType = MediaType.VIDEO,
+            )
+        )
+    }
+
+    @Test
+    fun `resolveInitialShowCommandPanel keeps explicit resource override over openVideoInFullscreen`() {
+        assertTrue(
+            resolveInitialShowCommandPanel(
+                resourceShowCommandPanel = true,
+                defaultShowCommandPanel = true,
+                enterFullscreenOnLaunch = false,
+                openVideoInFullscreen = true,
+                initialMediaType = MediaType.VIDEO,
+            )
+        )
+    }
+
+    @Test
+    fun `resolveInitialShowCommandPanel keeps default for non-video media`() {
+        assertTrue(
+            resolveInitialShowCommandPanel(
+                resourceShowCommandPanel = null,
+                defaultShowCommandPanel = true,
+                enterFullscreenOnLaunch = false,
+                openVideoInFullscreen = true,
+                initialMediaType = MediaType.IMAGE,
+            )
+        )
+    }
+
     private fun mediaFile(path: String): MediaFile = MediaFile(
         name = path.substringAfterLast('/'),
         path = path,

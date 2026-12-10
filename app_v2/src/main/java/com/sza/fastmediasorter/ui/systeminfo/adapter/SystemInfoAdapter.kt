@@ -26,6 +26,7 @@ class SystemInfoAdapter(
     private val onToggleSection: (String) -> Unit,
     private val onCopySection: (String) -> Unit,
     private val onCopyField: (String, String) -> Unit,
+    private val onOpenBatteryRuntime: () -> Unit,
 ) : ListAdapter<SystemInfoListItem, RecyclerView.ViewHolder>(DIFF) {
 
     override fun getItemViewType(position: Int): Int = when (getItem(position)) {
@@ -53,6 +54,7 @@ class SystemInfoAdapter(
             TYPE_FIELD -> FieldViewHolder(
                 binding = ItemSystemInfoFieldBinding.inflate(inflater, parent, false),
                 onCopyField = onCopyField,
+                onOpenBatteryRuntime = onOpenBatteryRuntime,
             )
             else -> EmptyViewHolder(
                 binding = ItemSystemInfoEmptyBinding.inflate(inflater, parent, false),
@@ -139,6 +141,7 @@ class SystemInfoAdapter(
     private class FieldViewHolder(
         private val binding: ItemSystemInfoFieldBinding,
         private val onCopyField: (String, String) -> Unit,
+        private val onOpenBatteryRuntime: () -> Unit,
     ) : RecyclerView.ViewHolder(binding.root) {
 
         fun bind(item: SystemInfoListItem.Field) {
@@ -147,8 +150,20 @@ class SystemInfoAdapter(
             binding.tvFieldValue.text = item.value
             binding.viewRowShade.isVisible = item.isShaded
 
+            val chevron = if (item.opensBatteryRuntime) R.drawable.ic_chevron_right else 0
+            binding.tvFieldValue.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, chevron, 0)
             binding.root.setOnClickListener {
-                onCopyField(item.label, item.value)
+                if (item.opensBatteryRuntime) onOpenBatteryRuntime() else onCopyField(item.label, item.value)
+            }
+            if (item.opensBatteryRuntime) {
+                binding.root.setOnLongClickListener {
+                    onCopyField(item.label, item.value)
+                    true
+                }
+            } else {
+                // A recycled holder would otherwise keep the long press of the battery row it showed before.
+                binding.root.setOnLongClickListener(null)
+                binding.root.isLongClickable = false
             }
         }
     }

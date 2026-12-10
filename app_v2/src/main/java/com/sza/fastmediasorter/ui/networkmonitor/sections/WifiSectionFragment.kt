@@ -128,13 +128,23 @@ class WifiSectionFragment : Fragment() {
         binding.wifiHotspotRow.isVisible = visible
         if (!visible) return
 
-        val text = when (hotspot) {
-            HotspotState.ENABLED -> getString(R.string.widget_network_monitor_indicator_hotspot_enabled)
-            HotspotState.DISABLED -> getString(R.string.widget_network_monitor_indicator_hotspot_disabled)
-            HotspotState.UNKNOWN -> getString(R.string.widget_network_monitor_indicator_hotspot_unknown)
-        }
-        binding.wifiHotspotValue.text = text
-        binding.wifiHotspotRow.contentDescription = text
+        // The row already has a "Hotspot" label, so the value is the bare state; a screen reader gets the
+        // whole phrase because the row is announced as one node.
+        val enabled = hotspot == HotspotState.ENABLED
+        binding.wifiHotspotValue.setText(
+            if (enabled) {
+                R.string.network_monitor_hotspot_value_on
+            } else {
+                R.string.network_monitor_hotspot_value_off
+            },
+        )
+        binding.wifiHotspotRow.contentDescription = getString(
+            if (enabled) {
+                R.string.widget_network_monitor_indicator_hotspot_enabled
+            } else {
+                R.string.widget_network_monitor_indicator_hotspot_disabled
+            },
+        )
     }
 
     /**

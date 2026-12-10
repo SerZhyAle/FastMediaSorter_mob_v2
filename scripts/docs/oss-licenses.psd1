@@ -1,4 +1,4 @@
-# S1495 - licence manifest for the OSS notice generator.
+﻿# S1495 - licence manifest for the OSS notice generator.
 #
 # Keyed by "group:artifact" - never by version, because a version bump must not require a
 # manifest edit while a new dependency must.
@@ -156,7 +156,7 @@
     'org.bouncycastle:bcprov-jdk18on'           = @{ Name = 'Bouncy Castle Provider'; Spdx = 'MIT'; LicenseUrl = 'https://www.bouncycastle.org/licence.html'; SourceUrl = 'https://github.com/bcgit/bc-java'; Transitive = $true; Via = 'com.hierynomus:smbj'; Note = 'Published as the "Bouncy Castle Licence"; the text is verbatim MIT with their copyright, so scanners report NOASSERTION and the identifier is set by hand.' }
 
     # ── Bundled binary, carries no Maven coordinate ───────────────────────────────────────
-    'local:fms-av1'                             = @{ Name = 'dav1d (custom Media3 AV1 decoder build)'; Spdx = 'BSD-2-Clause'; LicenseUrl = 'https://code.videolan.org/videolan/dav1d/-/blob/master/COPYING'; SourceUrl = 'https://code.videolan.org/videolan/dav1d'; Bundled = $true; ShippedInOverride = @('standard', 'noLegal', 'legacy', 'vr'); Note = 'Built from Media3 1.11.0 decoder_av1 sources (Apache-2.0) with dav1d 1.5.1 (BSD-2-Clause) and cpu_features (Apache-2.0) by scripts/builders/build-dav1d-av1.sh.' }
+    'local:fms-av1'                             = @{ Name = 'dav1d (custom Media3 AV1 decoder build)'; Spdx = 'BSD-2-Clause'; LicenseUrl = 'https://code.videolan.org/videolan/dav1d/-/blob/master/COPYING'; SourceUrl = 'https://code.videolan.org/videolan/dav1d'; Bundled = $true; ShippedInOverride = @('standard', 'noLegal', 'legacy', 'vr'); Note = 'Built from Media3 1.11.1 decoder_av1 sources (Apache-2.0) with dav1d 1.5.1 (BSD-2-Clause) and cpu_features (Apache-2.0) by scripts/builders/build-dav1d-av1.sh.' }
     'local:fms-ffmpeg-dts'                      = @{ Name = 'FFmpeg (custom Media3 decoder build)'; Spdx = 'LGPL-2.1-or-later'; LicenseUrl = 'https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html'; SourceUrl = 'https://github.com/androidx/media/tree/release/libraries/decoder_ffmpeg'; Bundled = $true; ShippedInOverride = @('standard', 'noLegal', 'legacy', 'vr'); Note = 'Built from FFmpeg sources by scripts/builders/build-ffmpeg-dts.sh and shipped as app_v2/libs/fms-ffmpeg-dts.aar. Its configure invocation passes neither --enable-gpl nor --enable-nonfree and disables postproc, the GPL component, so the produced binary is LGPL-2.1-or-later.' }
 
     # ── Vendor terms, not open source ─────────────────────────────────────────────────────

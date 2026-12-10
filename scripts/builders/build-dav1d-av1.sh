@@ -15,15 +15,15 @@
 #
 # Environment overrides:
 #   ANDROID_NDK   - default $HOME/android-ndk-r25c
-#   MEDIA3_TAG    - default 1.11.0, must equal the app's media3 pin
+#   MEDIA3_TAG    - default 1.11.1, must equal the app's media3 pin
 #   MEDIA3_DIR    - default $HOME/media3-$MEDIA3_TAG
 #   WORK_DIR      - default $HOME/av1-build
 #
 # Version pins - all load-bearing:
-#   media3 1.11.0 : DefaultRenderersFactory reflects androidx.media3.decoder.av1.
+#   media3 1.11.1 : DefaultRenderersFactory reflects androidx.media3.decoder.av1.
 #                   Libdav1dVideoRenderer by name. Media3 1.2.1 shipped a libgav1
-#                   renderer under another class name, which 1.11.0 never loads.
-#   dav1d 1.5.1, cpu_features v0.9.0 : fetched by tag and verified.
+#                   renderer under another class name, which 1.11.1 never loads.
+#   dav1d 1.5.5, cpu_features v0.9.0 : fetched by tag and verified.
 #   meson/ninja/nasm : dav1d's build tools, bootstrapped per user under
 #                   $WORK_DIR/tools because the WSL guest has no root access.
 #
@@ -47,12 +47,12 @@ if [[ -z "$PROJECT_MOUNT" || ! -d "$PROJECT_MOUNT" ]]; then
 fi
 
 : "${ANDROID_NDK:=$HOME/android-ndk-r25c}"
-: "${MEDIA3_TAG:=1.11.0}"
+: "${MEDIA3_TAG:=1.11.1}"
 : "${MEDIA3_DIR:=$HOME/media3-$MEDIA3_TAG}"
 : "${WORK_DIR:=$HOME/av1-build}"
 : "${AV1_STAGE_IN:=$WORK_DIR/stage-in}"
 : "${CPU_FEATURES_TAG:=v0.9.0}"
-: "${DAV1D_TAG:=1.5.1}"
+: "${DAV1D_TAG:=1.5.5}"
 MESON_VERSION=1.5.2
 NINJA_VERSION=1.12.1
 NASM_VERSION=2.16.03
@@ -68,7 +68,7 @@ JNI_SOURCE="$WORK_DIR/decoder_av1_jni"
 BUILD_ROOT="$WORK_DIR/out"
 TOOLS="$WORK_DIR/tools"
 OUT_AAR="$PROJECT_MOUNT/app_v2/libs/fms-av1.aar"
-EVIDENCE_DIR="$PROJECT_MOUNT/temp/S1059"
+: "${EVIDENCE_DIR:=$PROJECT_MOUNT/temp/S5247}"
 ABIS=("arm64-v8a" "armeabi-v7a" "x86" "x86_64")
 
 declare -A NDK_TARGET=(

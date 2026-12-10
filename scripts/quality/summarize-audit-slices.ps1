@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
     S3556: report the state of a whole-tree audit campaign - coverage, slice statuses, severity totals, spawned tickets.
@@ -85,12 +85,15 @@ trap {
 
 function Write-Refusal([string] $Text) { Write-Host "summarize-audit-slices: $Text" -ForegroundColor Red }
 
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts/utils/ticket-id-grammar.ps1')
+$script:SummaryTicketRx = Get-TicketIdTokenRegex -RepoRoot $RepoRoot
+
 $closedStatuses = @('Verified', 'Archived')
 $modules = @('app_v2', 'wear')
 
 # --- inputs ------------------------------------------------------------------------------------
 
-if ($Parent -notmatch '^S\d{4}$') { Write-Refusal "-Parent '$Parent' is not a ticket id (S####)."; exit 2 }
+if (-not (Test-TicketId -Id $Parent -RepoRoot $RepoRoot)) { Write-Refusal ("-Parent '$Parent' is not a ticket id ({0})." -f (Get-TicketIdDisplay -RepoRoot $RepoRoot)); exit 2 }
 if (-not (Test-Path -LiteralPath $RepoRoot -PathType Container)) { Write-Refusal "repo root '$RepoRoot' does not exist."; exit 2 }
 # A comma-joined value arrives as one string when the script is run through -File.
 $manifestPaths = @($Manifest | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -193,7 +196,7 @@ foreach ($slice in $slices) {
                 }
                 if ($line -match '^\*\*Spawned:\*\*\s*(.*)$') {
                     # The umbrella itself is named on some slices' line as a reference, never spawned by them.
-                    $spawned = @([regex]::Matches($Matches[1], 'S\d{4}') | ForEach-Object { $_.Value } | Where-Object { $_ -cne $Parent } | Select-Object -Unique)
+                    $spawned = @($script:SummaryTicketRx.Matches($Matches[1]) | ForEach-Object { $_.Groups['id'].Value } | Where-Object { $_ -cne $Parent } | Select-Object -Unique)
                     continue
                 }
                 if ($inFindings) {
@@ -202,7 +205,7 @@ foreach ($slice in $slices) {
                     $sev = [int]$f.Groups[1].Value
                     $action = $f.Groups[7].Value.Trim()
                     if ($action -ceq 'inline') { $inline++ }
-                    $actionIsTicket = $action -match '^S\d{4}$' -and $byId.ContainsKey($action)
+                    $actionIsTicket = (Test-TicketId -Id $action -RepoRoot $RepoRoot) -and $byId.ContainsKey($action)
                     if ($sev -le 1 -and $action -cne 'inline' -and -not $actionIsTicket) {
                         $noAction.Add("$id $($f.Groups[2].Value):$($f.Groups[3].Value) P$sev action: $action")
                     }

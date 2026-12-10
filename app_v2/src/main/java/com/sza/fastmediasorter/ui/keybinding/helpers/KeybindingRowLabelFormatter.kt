@@ -6,6 +6,7 @@ import android.view.MotionEvent
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.domain.input.InputTrigger
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.Locale
 import javax.inject.Inject
 
 /**
@@ -115,12 +116,17 @@ class KeybindingRowLabelFormatter @Inject constructor(
         return if (modParts.isEmpty()) keyLabel else modParts.joinToString("+") + "+$keyLabel"
     }
 
-    private fun keyLabel(keyCode: Int): String {
+    private fun keyLabel(keyCode: Int): String =
+        KEY_SYMBOLS[keyCode]
+            ?: KEY_NAMES[keyCode]?.let { context.getString(it) }
+            ?: platformKeyLabel(keyCode)
+
+    // Keys without an entry of their own keep the platform name, as words instead of the constant's capitals.
+    private fun platformKeyLabel(keyCode: Int): String {
         val raw = KeyEvent.keyCodeToString(keyCode)
-        return if (raw.startsWith("KEYCODE_")) {
-            raw.removePrefix("KEYCODE_").replace("_", " ")
-        } else {
-            context.getString(R.string.keycode_unknown_label, keyCode)
+        if (!raw.startsWith(KEYCODE_PREFIX)) return context.getString(R.string.keycode_unknown_label, keyCode)
+        return raw.removePrefix(KEYCODE_PREFIX).split('_').joinToString(" ") { word ->
+            word.lowercase(Locale.ROOT).replaceFirstChar { it.titlecase(Locale.ROOT) }
         }
     }
 
@@ -197,5 +203,53 @@ class KeybindingRowLabelFormatter @Inject constructor(
         const val VR_EVENT_SWIPE_UP = 21
         const val VR_EVENT_SWIPE_DOWN = 22
         const val VR_EVENT_DOUBLE_PINCH = 23
+
+        const val KEYCODE_PREFIX = "KEYCODE_"
+
+        // Language-neutral key caps: the same glyph in every locale.
+        val KEY_SYMBOLS: Map<Int, String> = mapOf(
+            KeyEvent.KEYCODE_DPAD_UP to "↑",
+            KeyEvent.KEYCODE_DPAD_DOWN to "↓",
+            KeyEvent.KEYCODE_DPAD_LEFT to "←",
+            KeyEvent.KEYCODE_DPAD_RIGHT to "→",
+            KeyEvent.KEYCODE_DPAD_CENTER to "OK",
+            KeyEvent.KEYCODE_COMMA to ",",
+            KeyEvent.KEYCODE_PERIOD to ".",
+            KeyEvent.KEYCODE_MINUS to "-",
+            KeyEvent.KEYCODE_EQUALS to "=",
+            KeyEvent.KEYCODE_PLUS to "+",
+            KeyEvent.KEYCODE_LEFT_BRACKET to "[",
+            KeyEvent.KEYCODE_RIGHT_BRACKET to "]",
+        )
+
+        val KEY_NAMES: Map<Int, Int> = mapOf(
+            KeyEvent.KEYCODE_MOVE_HOME to R.string.keycode_move_home,
+            KeyEvent.KEYCODE_MOVE_END to R.string.keycode_move_end,
+            KeyEvent.KEYCODE_PAGE_UP to R.string.keycode_page_up,
+            KeyEvent.KEYCODE_PAGE_DOWN to R.string.keycode_page_down,
+            KeyEvent.KEYCODE_ESCAPE to R.string.keycode_escape,
+            KeyEvent.KEYCODE_DEL to R.string.keycode_backspace,
+            KeyEvent.KEYCODE_FORWARD_DEL to R.string.keycode_delete,
+            KeyEvent.KEYCODE_ENTER to R.string.keycode_enter,
+            KeyEvent.KEYCODE_TAB to R.string.keycode_tab,
+            KeyEvent.KEYCODE_SPACE to R.string.keycode_space,
+            KeyEvent.KEYCODE_MENU to R.string.keycode_menu,
+            KeyEvent.KEYCODE_INFO to R.string.keycode_info,
+            KeyEvent.KEYCODE_BOOKMARK to R.string.keycode_bookmark,
+            KeyEvent.KEYCODE_CHANNEL_UP to R.string.keycode_channel_up,
+            KeyEvent.KEYCODE_CHANNEL_DOWN to R.string.keycode_channel_down,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE to R.string.keycode_media_play_pause,
+            KeyEvent.KEYCODE_MEDIA_PLAY to R.string.keycode_media_play,
+            KeyEvent.KEYCODE_MEDIA_PAUSE to R.string.keycode_media_pause,
+            KeyEvent.KEYCODE_MEDIA_STOP to R.string.keycode_media_stop,
+            KeyEvent.KEYCODE_MEDIA_NEXT to R.string.keycode_media_next,
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS to R.string.keycode_media_previous,
+            KeyEvent.KEYCODE_MEDIA_REWIND to R.string.keycode_media_rewind,
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD to R.string.keycode_media_fast_forward,
+            KeyEvent.KEYCODE_PROG_RED to R.string.keycode_prog_red,
+            KeyEvent.KEYCODE_PROG_GREEN to R.string.keycode_prog_green,
+            KeyEvent.KEYCODE_PROG_YELLOW to R.string.keycode_prog_yellow,
+            KeyEvent.KEYCODE_PROG_BLUE to R.string.keycode_prog_blue,
+        )
     }
 }

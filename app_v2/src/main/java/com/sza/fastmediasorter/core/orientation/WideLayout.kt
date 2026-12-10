@@ -18,3 +18,15 @@ fun isWideLayout(orientation: Int, screenWidthDp: Int): Boolean =
 fun Configuration.isWideLayout(): Boolean = isWideLayout(orientation, screenWidthDp)
 
 fun Context.isWideLayout(): Boolean = resources.configuration.isWideLayout()
+
+/**
+ * S5331: a landscape window shorter than this cannot afford the full header chrome and still show two rows of
+ * the resource list. It is a height rule, not a width one: a phone held sideways is wide and short, a tablet is
+ * wide and tall, and only the short one runs out of room.
+ */
+const val SHORT_LANDSCAPE_MAX_HEIGHT_DP = 480
+
+fun isShortLandscape(orientation: Int, screenHeightDp: Int): Boolean =
+    orientation == Configuration.ORIENTATION_LANDSCAPE && screenHeightDp < SHORT_LANDSCAPE_MAX_HEIGHT_DP
+
+fun Configuration.isShortLandscape(): Boolean = isShortLandscape(orientation, screenHeightDp)

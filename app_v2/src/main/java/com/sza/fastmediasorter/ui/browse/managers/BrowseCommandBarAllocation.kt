@@ -41,10 +41,11 @@ data class CommandBarAllocation(
 fun allocateCommandBar(
     slots: List<CommandSlot>,
     availableWidthPx: Int,
-    reservedWidthPx: Int
+    reservedWidthPx: Int,
+    maxVisibleSlots: Int = Int.MAX_VALUE
 ): CommandBarAllocation {
-    if (slots.isEmpty()) {
-        return CommandBarAllocation(emptyList(), emptyList())
+    if (slots.isEmpty() || maxVisibleSlots <= 0) {
+        return CommandBarAllocation(emptyList(), slots.map { it.viewId })
     }
 
     val visibleIds = mutableSetOf<Int>()
@@ -53,10 +54,10 @@ fun allocateCommandBar(
     if (availableWidthPx > reservedWidthPx) {
         val budget = availableWidthPx - reservedWidthPx
         var running = 0
-        // Stable sort by priority; the first slot that does not fit ends the visible prefix.
+        // Stable sort by priority; the first slot that does not fit or hits the cap ends the visible prefix.
         for (slot in slots.sortedBy { it.priority }) {
             val next = running + slot.measuredWidthPx
-            if (next <= budget) {
+            if (visibleIds.size < maxVisibleSlots && next <= budget) {
                 running = next
                 visibleIds.add(slot.viewId)
             } else {

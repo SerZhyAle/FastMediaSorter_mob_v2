@@ -110,13 +110,16 @@ class ScheduledOperationsScreenManager(
             binding.btnTogglePauseScheduled.setIconResource(
                 if (paused) R.drawable.ic_play else R.drawable.ic_pause,
             )
-            binding.btnTogglePauseScheduled.contentDescription = activity.getString(
+            val label = activity.getString(
                 if (paused) {
                     R.string.scheduled_ops_action_resume_all
                 } else {
                     R.string.scheduled_ops_action_pause_all
                 },
             )
+            binding.btnTogglePauseScheduled.contentDescription = label
+            // Only the landscape layout labels this button; the portrait one is icon-only and must stay so.
+            if (binding.btnTogglePauseScheduled.text.isNotEmpty()) binding.btnTogglePauseScheduled.text = label
         }
     }
 

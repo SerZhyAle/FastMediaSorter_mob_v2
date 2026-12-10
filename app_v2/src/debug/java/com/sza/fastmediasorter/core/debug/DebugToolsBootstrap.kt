@@ -35,6 +35,9 @@ object DebugToolsBootstrap {
 
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             if (crashing.compareAndSet(false, true)) {
+                // The file log below cannot be written on a full disk, and this handler never reaches the
+                // system one, so logcat is the only place such a crash leaves a trace.
+                Timber.e(throwable, "Uncaught exception on thread %s", thread.name)
                 runCatching {
                     // Persist before showing the debug UI because this handler intentionally
                     // bypasses the system crash chain to keep the in-app crash dialog alive.

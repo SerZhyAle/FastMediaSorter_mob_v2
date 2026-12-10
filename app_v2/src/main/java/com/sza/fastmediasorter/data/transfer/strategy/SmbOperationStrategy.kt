@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.data.transfer.FileExistsException
 import com.sza.fastmediasorter.data.transfer.FileOperationStrategy
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
+import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
 import com.sza.fastmediasorter.utils.SmbPathUtils
@@ -337,7 +338,7 @@ class SmbOperationStrategy @Inject constructor(
         if (destUri.scheme == "content") {
             val outputStream = try {
                 // "wt": plain "w" leaves the tail of a longer previous document behind on some providers.
-                context.contentResolver.openOutputStream(destUri, "wt")
+                context.contentResolver.openSyncedOutputStream(destUri, "wt")
                     ?: return Result.failure(Exception("Failed to open output stream for content URI: $localPath"))
             } catch (e: Exception) {
                 e.rethrowIfCancellation()

@@ -213,6 +213,23 @@ data class FileFilter(
         }
         return count
     }
+
+    /** Returns true when [file] satisfies all active criteria in this filter. */
+    fun matches(file: MediaFile): Boolean {
+        val matchesName = nameContains.isNullOrBlank() ||
+            file.name.contains(nameContains, ignoreCase = true)
+        val matchesMinDate = minDate == null || file.createdDate >= minDate
+        val matchesMaxDate = maxDate == null || file.createdDate <= maxDate
+        val fileSizeMb = file.size / BYTES_PER_MB
+        val matchesMinSize = minSizeMb == null || fileSizeMb >= minSizeMb
+        val matchesMaxSize = maxSizeMb == null || fileSizeMb <= maxSizeMb
+        val matchesType = mediaTypes == null || mediaTypes.contains(file.type)
+        return matchesName && matchesMinDate && matchesMaxDate && matchesMinSize && matchesMaxSize && matchesType
+    }
+
+    companion object {
+        private const val BYTES_PER_MB = 1024f * 1024f
+    }
 }
 
 /**
@@ -289,6 +306,12 @@ data class MediaResource(
 
     /** Protected, but the PIN to compare with is gone: nothing may open it. */
     val isPinMissing: Boolean get() = pinRequired && accessPin.isNullOrBlank()
+
+    /**
+     * Whether this resource came from a companion PC config or an exchange attach, so companion wording
+     * describes it. A hand-added share carries none of the three fields; the type alone cannot tell them apart.
+     */
+    val isCompanionOrigin: Boolean get() = accessNote != null || altAccessPaths.isNotEmpty() || exchangeAccount != null
 
     /**
      * This imported copy with the PIN state it may impose on [existing] (SOURCE-PIN 0.1 rule 2): a

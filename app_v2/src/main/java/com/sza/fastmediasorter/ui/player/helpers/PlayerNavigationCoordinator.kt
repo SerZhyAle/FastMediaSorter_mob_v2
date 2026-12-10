@@ -241,9 +241,15 @@ class PlayerNavigationCoordinator(
                 }
             }
             PlaybackOrderMode.REPEAT_ONE -> {
-                updateState { it.copy(currentIndex = currentState.currentIndex) }
-                saveResumeState()
-                return
+                // Repeat One holds automatic advance (playback end, slideshow timer), while
+                // explicit user Next/Previous still moves to the adjacent item.
+                if (!manual) {
+                    updateState { it.copy(currentIndex = currentState.currentIndex) }
+                    saveResumeState()
+                    return
+                }
+                if (currentState.currentIndex >= currentState.files.size - 1) 0
+                else currentState.currentIndex + 1
             }
         }
 
@@ -268,6 +274,13 @@ class PlayerNavigationCoordinator(
                 Timber.d("nextFile: All files are documents, staying on current")
                 return
             }
+        }
+
+        // Skipping trailing documents wraps the index, which must not restart an unattended Play through.
+        val isOnePass = !manual && currentState.playbackOrderMode == PlaybackOrderMode.PLAY_THROUGH
+        if (isOnePass && nextIndex <= currentState.currentIndex) {
+            sendEvent(PlayerViewModel.PlayerEvent.StopPlayback)
+            return
         }
 
         Timber.d("nextFile: index ${currentState.currentIndex} → $nextIndex / ${currentState.files.size}")
@@ -313,9 +326,13 @@ class PlayerNavigationCoordinator(
                 else shuffleIndices[pos - 1]
             }
             PlaybackOrderMode.REPEAT_ONE -> {
-                updateState { it.copy(currentIndex = currentState.currentIndex) }
-                saveResumeState()
-                return
+                if (!manual) {
+                    updateState { it.copy(currentIndex = currentState.currentIndex) }
+                    saveResumeState()
+                    return
+                }
+                if (currentState.currentIndex <= 0) currentState.files.size - 1
+                else currentState.currentIndex - 1
             }
         }
 

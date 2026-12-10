@@ -2001,6 +2001,16 @@
       "titleUk": "Доступ з телефону"
     },
     {
+      "key": "headerStatisticsLogs",
+      "sectionId": "general",
+      "destination": "GENERAL",
+      "layout": "fragment_settings_general",
+      "kind": "SECTION_HEADER",
+      "titleEn": "Statistics and debug logs",
+      "titleRu": "Статистика и логи",
+      "titleUk": "Статистика та логи"
+    },
+    {
       "key": "headerSystem",
       "sectionId": "general",
       "destination": "GENERAL",
@@ -2416,9 +2426,9 @@
       "destination": "GENERAL",
       "layout": "fragment_settings_general",
       "kind": "TOGGLE_ROW",
-      "titleEn": "In cloud resources",
-      "titleRu": "В облачных ресурсах",
-      "titleUk": "У хмарних ресурсах"
+      "titleEn": "Cloud storage",
+      "titleRu": "Облачные хранилища",
+      "titleUk": "Хмарні сховища"
     },
     {
       "key": "rowSourceFtp",
@@ -2436,9 +2446,9 @@
       "destination": "GENERAL",
       "layout": "fragment_settings_general",
       "kind": "TOGGLE_ROW",
-      "titleEn": "Local network (Ethernet) SMB",
-      "titleRu": "Локальная сеть (Ethernet) SMB",
-      "titleUk": "Локальна мережа (Ethernet) SMB"
+      "titleEn": "Local network (SMB)",
+      "titleRu": "Локальная сеть (SMB)",
+      "titleUk": "Локальна мережа (SMB)"
     },
     {
       "key": "rowThumbnailPreloadWifiOnly",
@@ -2932,9 +2942,9 @@
     },
     {
       "key": "rowMusicSource",
-      "sectionId": "images",
-      "destination": "MEDIA",
-      "layout": "fragment_settings_images",
+      "sectionId": "playback",
+      "destination": "PLAYBACK",
+      "layout": "fragment_settings_playback",
       "kind": "SELECTION_ROW",
       "titleEn": "Background music resource",
       "titleRu": "Ресурс бэкграунд музыки",
@@ -2942,9 +2952,9 @@
     },
     {
       "key": "rowSlideshowBackgroundMusic",
-      "sectionId": "images",
-      "destination": "MEDIA",
-      "layout": "fragment_settings_images",
+      "sectionId": "playback",
+      "destination": "PLAYBACK",
+      "layout": "fragment_settings_playback",
       "kind": "TOGGLE_ROW",
       "titleEn": "Play music during slideshow",
       "titleRu": "Музыка во время слайд-шоу",
@@ -3566,9 +3576,9 @@
       "destination": "MEDIA",
       "layout": "fragment_settings_other",
       "kind": "SELECTION_ROW",
-      "titleEn": "OCR & translation downloads",
-      "titleRu": "Загрузки OCR и перевода",
-      "titleUk": "Завантаження OCR та перекладу"
+      "titleEn": "Downloadable Extensions",
+      "titleRu": "Загружаемые расширения",
+      "titleUk": "Додаткові модулі"
     },
     {
       "key": "rowEnableOcr",
@@ -3596,9 +3606,9 @@
       "destination": "MEDIA",
       "layout": "fragment_settings_other",
       "kind": "SELECTION_ROW",
-      "titleEn": "OCR Font Family",
-      "titleRu": "Шрифт для OCR",
-      "titleUk": "Шрифт для OCR"
+      "titleEn": "Text and subtitle font",
+      "titleRu": "Шрифт текста и субтитров",
+      "titleUk": "Шрифт тексту та субтитрів"
     },
     {
       "key": "rowOcrFontSize",
@@ -3606,9 +3616,9 @@
       "destination": "MEDIA",
       "layout": "fragment_settings_other",
       "kind": "SELECTION_ROW",
-      "titleEn": "OCR Font Size",
-      "titleRu": "Размер шрифта для OCR",
-      "titleUk": "Розмір шрифту для OCR"
+      "titleEn": "Text and subtitle font size",
+      "titleRu": "Размер шрифта текста и субтитров",
+      "titleUk": "Розмір шрифту тексту та субтитрів"
     },
     {
       "key": "rowTranslationLensStyle",

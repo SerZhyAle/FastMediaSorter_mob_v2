@@ -4,22 +4,16 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
-import androidx.lifecycle.lifecycleScope
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.letterbox.LetterboxFillMath
 import com.sza.fastmediasorter.databinding.FragmentSettingsImagesBinding
-import com.sza.fastmediasorter.di.MediaCapabilitiesEntryPoint
 import com.sza.fastmediasorter.domain.model.LetterboxHaloSettings
 import com.sza.fastmediasorter.ui.settings.SettingsOptionLabels
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
 import com.sza.fastmediasorter.ui.settings.exitAllFilesForManualSupportToggle
 import com.sza.fastmediasorter.ui.settings.helpers.DefaultPlayerHelper
 import com.sza.fastmediasorter.utils.collectOnLifecycle
-import dagger.hilt.android.EntryPointAccessors
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 
 @android.annotation.SuppressLint("SetTextI18n")
 class ImagesSettingsFragment : BaseSettingsFragment() {
@@ -27,18 +21,7 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
     private var _binding: FragmentSettingsImagesBinding? = null
     private val binding get() = _binding!!
 
-    // One lookup at a time: an older one finishing late would overwrite the label with a stale name.
-    private var musicSourceLabelJob: Job? = null
-
     private val viewModel: SettingsViewModel by activityViewModels()
-
-    // BaseSettingsFragment is not @AndroidEntryPoint; resolve capabilities via Hilt entry point (Rule 14).
-    private val supportsAudio: Boolean by lazy {
-        EntryPointAccessors.fromApplication(
-            requireContext().applicationContext,
-            MediaCapabilitiesEntryPoint::class.java
-        ).mediaCapabilities().supportsAudio
-    }
 
     companion object {
         private const val KB_TO_BYTES = 1024L
@@ -139,29 +122,6 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
             }
         })
 
-        // Slideshow background music toggle - help payload folded into the row
-        binding.rowSlideshowBackgroundMusic.isVisible = supportsAudio
-        bindSwitch(binding.rowSlideshowBackgroundMusic) { isChecked ->
-            viewModel.updateSettings { it.copy(enableSlideshowBackgroundMusic = isChecked) }
-            binding.rowMusicSource.isVisible = isChecked
-        }
-
-        binding.rowMusicSource.setOnRowClickListener {
-            com.sza.fastmediasorter.ui.dialog.ResourcePickerDialog(
-                context = requireContext(),
-                lifecycleOwner = viewLifecycleOwner,
-                getResourcesUseCase = viewModel.getResourcesUseCase,
-                currentSelection = viewModel.settings.value.slideshowMusicResourceId,
-                title = getString(com.sza.fastmediasorter.R.string.select_music_source),
-                allowClear = true,
-                onResourceSelected = { resource ->
-                    viewModel.updateSettings { current ->
-                        current.copy(slideshowMusicResourceId = resource?.id)
-                    }
-                }
-            ).show()
-        }
-
         setupDefaultPlayerButton()
     }
 
@@ -215,22 +175,6 @@ class ImagesSettingsFragment : BaseSettingsFragment() {
                     binding.etImageSizeMax.setText(
                         getString(com.sza.fastmediasorter.R.string.string_format, maxKb.toString())
                     )
-                }
-
-                // Slideshow background music
-                setSwitchChecked(binding.rowSlideshowBackgroundMusic, settings.enableSlideshowBackgroundMusic)
-                binding.rowMusicSource.isVisible = supportsAudio && settings.enableSlideshowBackgroundMusic
-
-                musicSourceLabelJob?.cancel()
-                if (settings.slideshowMusicResourceId != null) {
-                    musicSourceLabelJob = viewLifecycleOwner.lifecycleScope.launch {
-                        val resource = viewModel.resourceRepository.getResourceById(settings.slideshowMusicResourceId)
-                        binding.rowMusicSource.setValue(
-                            resource?.name ?: getString(com.sza.fastmediasorter.R.string.resource_not_found)
-                        )
-                    }
-                } else {
-                    binding.rowMusicSource.setValue(getString(R.string.no_music_source_selected))
                 }
             }
         }

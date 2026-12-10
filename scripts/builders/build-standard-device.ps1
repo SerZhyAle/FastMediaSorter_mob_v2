@@ -220,7 +220,7 @@ if (-not $hiltCrashSurvived) {
 # S4679: record the build in the release ledger; the wrapper reports and never fails the build.
 & "$PSScriptRoot\..\utils\log-release-ledger-build.ps1" -Package phone -Flavor standard -Kind debug -Version $(if (Get-Variable -Name versionName -ErrorAction SilentlyContinue) { $versionName }) -Artifact "$downloadsDir\$destName"
 
-    & "$PSScriptRoot\..\utils\publish-artifact.ps1" -Path "$downloadsDir\$destName" -Name $destName
+    & "$PSScriptRoot\..\utils\publish-artifact.ps1" -Path "$downloadsDir\$destName" -Name $destName -VersionStamp $(if ($AutoVersion) { $versionName })
 }
 
 # Initializing log saving

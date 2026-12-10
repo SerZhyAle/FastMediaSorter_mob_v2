@@ -9,6 +9,29 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.File
+
+/**
+ * Whether [uri] can be opened for reading. Only `content`, `file` and scheme-less addresses are
+ * probed; any other scheme (a network stream) is left to the viewer's own loader.
+ *
+ * Runs on [ioDispatcher] for the same reason as [queryDisplayName].
+ */
+suspend fun ContentResolver.canOpenForRead(
+    uri: Uri,
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+): Boolean = withContext(ioDispatcher) {
+    runCatching {
+        when (uri.scheme) {
+            null -> File(uri.toString()).canRead()
+            ContentResolver.SCHEME_CONTENT, ContentResolver.SCHEME_FILE ->
+                openInputStream(uri)?.use { true } == true
+            else -> true
+        }
+    }.onFailure { error ->
+        Timber.w(error, "Incoming URI cannot be opened")
+    }.getOrDefault(false)
+}
 
 /**
  * The [OpenableColumns.DISPLAY_NAME] of [uri], or null when the provider has none or refuses.

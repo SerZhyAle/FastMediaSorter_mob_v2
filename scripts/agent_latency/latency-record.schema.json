@@ -39,7 +39,7 @@
     "ticket": {
       "description": "Ticket the run was performed under, when it had one.",
       "type": "string",
-      "pattern": "^S[0-9]{4}$"
+      "pattern": "^(FMSAND-[0-9]{4}|S[0-9]{4})$"
     },
     "taskClass": {
       "description": "Owner-named class of work. The three classes are the control set: mechanical or script work, code search and research, Kotlin development and build.",

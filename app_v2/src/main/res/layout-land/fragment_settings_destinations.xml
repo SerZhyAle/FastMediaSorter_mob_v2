@@ -385,8 +385,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:descendantFocusability="afterDescendants"
-                            android:layout_marginBottom="@dimen/settings_padding_vertical"
-                            android:minHeight="@dimen/settings_height_container_min" />
+                            android:layout_marginBottom="@dimen/settings_padding_vertical" />
 
                     </LinearLayout>
                 </LinearLayout>
@@ -970,29 +969,37 @@
                             app:str_helpTitle="@string/tooltip_calculator_title"
                             app:str_helpMessage="@string/tooltip_calculator_message" />
 
-                        <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
-                            android:id="@+id/rowEnableStopwatch"
+                        <!-- S5359: one cell, so the settings row stays under its switch in the two-column flow. -->
+                        <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginBottom="@dimen/margin_small"
-                            app:str_icon="@drawable/ic_stopwatch"
-                            app:str_title="@string/stopwatch_title"
-                            app:str_subtitle="@string/setting_stopwatch_desc"
-                            app:str_showHelp="true"
-                            app:str_helpTitle="@string/tooltip_stopwatch_title"
-                            app:str_helpMessage="@string/tooltip_stopwatch_message" />
+                            android:orientation="vertical">
 
-                        <!-- S1411 ADR-5: the tool's own options are reachable from here as well as
-                             from its gear button, which is what its doc-scope host key records. -->
-                        <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
-                            android:id="@+id/rowOpenStopwatchSettings"
-                            app:ssr_icon="@drawable/ic_settings"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginBottom="@dimen/margin_small"
-                            app:ssr_showChevron="true"
-                            app:ssr_subtitle="@string/setting_stopwatch_settings_desc"
-                            app:ssr_title="@string/stopwatch_settings_title" />
+                            <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
+                                android:id="@+id/rowEnableStopwatch"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="@dimen/margin_small"
+                                app:str_icon="@drawable/ic_stopwatch"
+                                app:str_title="@string/stopwatch_title"
+                                app:str_subtitle="@string/setting_stopwatch_desc"
+                                app:str_showHelp="true"
+                                app:str_helpTitle="@string/tooltip_stopwatch_title"
+                                app:str_helpMessage="@string/tooltip_stopwatch_message" />
+
+                            <!-- S1411 ADR-5: the tool's own options are reachable from here as well as
+                                 from its gear button, which is what its doc-scope host key records. -->
+                            <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
+                                android:id="@+id/rowOpenStopwatchSettings"
+                                app:ssr_icon="@drawable/ic_settings"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="@dimen/margin_small"
+                                app:ssr_showChevron="true"
+                                app:ssr_subtitle="@string/setting_stopwatch_settings_desc"
+                                app:ssr_title="@string/stopwatch_settings_title" />
+
+                        </LinearLayout>
 
                         <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
                             android:id="@+id/rowEnableNetworkMonitor"

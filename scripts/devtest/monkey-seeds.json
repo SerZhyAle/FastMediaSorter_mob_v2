@@ -1,0 +1,15 @@
+{
+  "package": "com.sza.fastmediasorter.debug",
+  "namespace": "com.sza.fastmediasorter",
+  "events": 1500,
+  "throttleMs": 80,
+  "mediaRoot": "/sdcard",
+  "sections": [
+    { "name": "main", "activity": ".ui.main.MainActivity", "seeds": [538401, 538402] },
+    { "name": "settings", "activity": ".ui.settings.SettingsActivity", "seeds": [538411, 538412] },
+    { "name": "streams", "activity": ".ui.streams.StreamsActivity", "seeds": [538421, 538422] },
+    { "name": "image", "activity": ".StandaloneImagePlayer", "mime": "image/*", "file": "Pictures/Demo", "seeds": [538431] },
+    { "name": "video", "activity": ".StandaloneVideoPlayer", "mime": "video/*", "file": "Movies/Demo", "seeds": [538441] },
+    { "name": "audio", "activity": ".StandaloneAudioPlayer", "mime": "audio/*", "file": "Music/Demo", "seeds": [538451] }
+  ]
+}

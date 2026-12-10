@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
 import android.content.Context
+import androidx.lifecycle.SavedStateHandle
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
 import com.sza.fastmediasorter.core.util.LocalFileProbe
@@ -11,6 +12,7 @@ import com.sza.fastmediasorter.data.cloud.GoogleDriveRestClient
 import com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry
 import com.sza.fastmediasorter.data.network.ConnectionThrottleManager
 import com.sza.fastmediasorter.data.repository.CachedFileListRepository
+import com.sza.fastmediasorter.domain.model.FileFilter
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -33,8 +35,11 @@ import com.sza.fastmediasorter.util.VirtualPathUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -84,15 +89,81 @@ internal fun resolvePlayerFolderScope(
     return parentDirectoryOf(initialFilePath) ?: parentDirectoryOf(currentFilePath)
 }
 
-private fun parentDirectoryOf(path: String?): String? {
-    val lastSlash = path?.lastIndexOf('/') ?: return null
-    return if (lastSlash > 0) path.substring(0, lastSlash) else null
+private fun parentDirectoryOf(path: String?): String? = when {
+    path == null -> null
+    path.startsWith(CONTENT_URI_PREFIX) -> safSubFolderOf(path)
+    else -> path.lastIndexOf('/')
+        .takeIf { it > 0 }
+        ?.let { path.substring(0, it) }
+        ?.takeUnless(::namesCloudProviderOnly)
+}
+
+/**
+ * A SAF document URI is not a file path: cutting it at the last '/' names no folder, and listing that
+ * returns nothing, so after process death the player closed with "no media files". The parent exists
+ * only inside the percent-encoded document id. Null lists the whole resource: the file sits in the tree
+ * root, or the provider's id is opaque.
+ */
+private fun safSubFolderOf(documentUri: String): String? {
+    val treeId = documentUri.substringAfter(SAF_TREE_SEGMENT, "").substringBefore(SAF_DOCUMENT_SEGMENT)
+    val documentId = documentUri.substringAfter(SAF_DOCUMENT_SEGMENT, "")
+    val parentId = documentId.substringBeforeLast(ENCODED_SLASH, "")
+    val isBelowRoot = treeId.isNotEmpty() && parentId != treeId && parentId.startsWith(treeId)
+    return if (isBelowRoot) documentUri.removeSuffix(documentId) + parentId else null
+}
+
+// "cloud://<provider>/<fileId>" carries no folder: what is left after the cut names the provider only.
+private fun namesCloudProviderOnly(folder: String): Boolean =
+    folder.startsWith(CLOUD_PREFIX) && '/' !in folder.removePrefix(CLOUD_PREFIX)
+
+private const val CONTENT_URI_PREFIX = "content://"
+private const val CLOUD_PREFIX = "cloud://"
+private const val SAF_TREE_SEGMENT = "/tree/"
+private const val SAF_DOCUMENT_SEGMENT = "/document/"
+private const val ENCODED_SLASH = "%2F"
+
+/**
+ * The launch extras name the tapped file. Process death restores [savedStateHandle], so it has to follow
+ * the file on screen; a repeated launch shuffle would then move the player off that file.
+ */
+internal fun followCurrentFileInSavedState(
+    scope: CoroutineScope,
+    state: Flow<PlayerViewModel.PlayerState>,
+    savedStateHandle: SavedStateHandle,
+) {
+    scope.launch {
+        state.mapNotNull { it.currentFile?.path }
+            .distinctUntilChanged()
+            .collect { path ->
+                savedStateHandle["initialFilePath"] = path
+                savedStateHandle["shuffleOnStart"] = false
+            }
+    }
 }
 
 internal fun describeMediaFileForLog(file: MediaFile): String =
     runCatching { file.path }.getOrNull()
         ?: runCatching { file.name }.getOrNull()
         ?: "<unknown>"
+
+/**
+ * Resolves the initial `showCommandPanel` state for a fresh player session.
+ * Honors an explicit fullscreen launch (`EXTRA_ENTER_FULLSCREEN`) and the global
+ * `openVideoInFullscreen` setting when a video opens on a resource with no per-resource override.
+ */
+internal fun resolveInitialShowCommandPanel(
+    resourceShowCommandPanel: Boolean?,
+    defaultShowCommandPanel: Boolean,
+    enterFullscreenOnLaunch: Boolean,
+    openVideoInFullscreen: Boolean = false,
+    initialMediaType: MediaType? = null,
+): Boolean = when {
+    enterFullscreenOnLaunch -> false
+    resourceShowCommandPanel == null && openVideoInFullscreen && initialMediaType == MediaType.VIDEO -> false
+    resourceShowCommandPanel == null -> defaultShowCommandPanel
+    resourceShowCommandPanel == false && defaultShowCommandPanel -> defaultShowCommandPanel
+    else -> resourceShowCommandPanel
+}
 
 // The ViewModel keeps ownership of state and launch arguments; each one arrives as its own parameter
 // so this loader never reaches back into the ViewModel.
@@ -105,9 +176,11 @@ class PlayerMediaFilesLoader(
     private val awaitSourceAccess: suspend (MediaResource) -> Unit,
     private val initialFilePath: String?,
     private val initialIndex: Int,
+    private val activeFileFilter: FileFilter? = null,
     private val skipAvailabilityCheck: Boolean,
     private val resumeIsPlaying: Boolean?,
     private val shuffleOnStart: Boolean,
+    private val enterFullscreenOnLaunch: Boolean = false,
     private val getResourcesUseCase: GetResourcesUseCase,
     private val getMediaFilesUseCase: GetMediaFilesUseCase,
     private val settingsRepository: SettingsRepository,
@@ -115,6 +188,7 @@ class PlayerMediaFilesLoader(
     private val googleDriveClient: GoogleDriveRestClient,
     private val cachedFileListRepository: CachedFileListRepository,
     private val textNoteStagingRegistry: LocalStagingRegistry,
+    private val activeNoteDraftStore: com.sza.fastmediasorter.domain.notes.ActiveNoteDraftStore? = null,
     private val stateFlow: StateFlow<PlayerViewModel.PlayerState>,
     private val updateState: ((PlayerViewModel.PlayerState) -> PlayerViewModel.PlayerState) -> Unit,
     private val sendEvent: (PlayerViewModel.PlayerEvent) -> Unit,
@@ -134,6 +208,9 @@ class PlayerMediaFilesLoader(
     private var initialFilePathIsStale = false
 
     fun loadSettings() {
+        if (enterFullscreenOnLaunch && stateFlow.value.files.isEmpty()) {
+            updateState { it.copy(showCommandPanel = false) }
+        }
         scope.launch {
             try {
                 settingsRepository.getSettings().collect { settings ->
@@ -148,11 +225,14 @@ class PlayerMediaFilesLoader(
                     // toggleCommandPanel() changes are never overridden by subsequent settings emissions.
                     // On initial load (files empty) we apply the same special logic as loadMediaFiles():
                     // resource explicit false is NOT honoured when global default is true.
-                    val showCommandPanel = when {
-                        stateFlow.value.files.isNotEmpty() -> stateFlow.value.showCommandPanel
-                        resource?.showCommandPanel == null -> settings.defaultShowCommandPanel
-                        resource.showCommandPanel == false && settings.defaultShowCommandPanel -> settings.defaultShowCommandPanel
-                        else -> resource.showCommandPanel
+                    val showCommandPanel = if (stateFlow.value.files.isNotEmpty()) {
+                        stateFlow.value.showCommandPanel
+                    } else {
+                        resolveInitialShowCommandPanel(
+                            resourceShowCommandPanel = resource?.showCommandPanel,
+                            defaultShowCommandPanel = settings.defaultShowCommandPanel,
+                            enterFullscreenOnLaunch = enterFullscreenOnLaunch,
+                        )
                     }
 
                     Timber.d(
@@ -258,12 +338,7 @@ class PlayerMediaFilesLoader(
                 // and the activity would then exit with "No media files found". Build a single-file
                 // entry directly from the staged file so the editor opens with one writable item.
                 val stagedNote = initialFilePath?.let { path ->
-                    try {
-                        textNoteStagingRegistry.lookup(java.io.File(path))
-                    } catch (e: Exception) {
-                        e.rethrowIfCancellation()
-                        null
-                    }
+                    recoverStagedNote(path, resource.id)
                 }
                 if (stagedNote != null) {
                     val stagedStat = LocalFileProbe.stat(stagedNote.localFile)
@@ -287,11 +362,13 @@ class PlayerMediaFilesLoader(
                         resourceId = resource.id,
                     )
                     val currentSettings = settingsRepository.getSettings().first()
-                    val showCommandPanel = when {
-                        resource.showCommandPanel == null -> currentSettings.defaultShowCommandPanel
-                        resource.showCommandPanel == false && currentSettings.defaultShowCommandPanel -> currentSettings.defaultShowCommandPanel
-                        else -> resource.showCommandPanel
-                    }
+                    val showCommandPanel = resolveInitialShowCommandPanel(
+                        resourceShowCommandPanel = resource.showCommandPanel,
+                        defaultShowCommandPanel = currentSettings.defaultShowCommandPanel,
+                        enterFullscreenOnLaunch = enterFullscreenOnLaunch,
+                        openVideoInFullscreen = currentSettings.openVideoInFullscreen,
+                        initialMediaType = stagedType,
+                    )
                     updateState {
                         it.copy(
                             files = listOf(stagedFile),
@@ -511,7 +588,7 @@ class PlayerMediaFilesLoader(
 
                 // Match Browse behavior: resource-level allFiles overrides supportedMediaTypes filtering.
                 // Player must not re-apply type filter when resource is configured to show all files.
-                val files = if (resource.allFiles) {
+                val typeFilteredFiles = if (resource.allFiles) {
                     val filtered = allFiles.filter { isPlayerBrowsableFile(it) }
                     Timber.d("PlayerViewModel: resource.allFiles=true, keeping all player-supported types: ${allFiles.size} → ${filtered.size}")
                     filtered
@@ -526,6 +603,16 @@ class PlayerMediaFilesLoader(
                     Timber.d("All types supported (${resource.supportedMediaTypes.size}), filtered non-playable entries: ${allFiles.size} → ${filtered.size}")
                     filtered
                 }
+
+                // S5314: preserve Browse's active search/session filter scope inside Player without
+                // mutating the shared unfiltered MediaFilesCacheManager list.
+                val files = activeFileFilter?.takeUnless { it.isEmpty() }?.let { filter ->
+                    val narrowed = typeFilteredFiles.filter(filter::matches)
+                    Timber.d(
+                        "PlayerViewModel: applied browse filter $filter: ${typeFilteredFiles.size} -> ${narrowed.size}"
+                    )
+                    narrowed
+                } ?: typeFilteredFiles
 
                 val initialFileExistsInUnfiltered = normalizedInitialPath?.let { normalizedTarget ->
                     allFiles.any { file -> !file.isDirectory && normalizePath(file.path) == normalizedTarget }
@@ -602,21 +689,11 @@ class PlayerMediaFilesLoader(
                             currentIndexBeforeReload.coerceIn(0, filesWithFavorites.size - 1)
                         }
                     } else {
-                        initialIndex.coerceIn(0, files.size - 1)
+                        initialIndex.coerceIn(0, filesWithFavorites.size - 1)
                     }
 
                     // Always use resource-specific slideshow interval (takes precedence over global settings).
                     val intervalToUse = resource.slideshowInterval * 1000L
-
-                    // CRITICAL: Recalculate showCommandPanel when resource is loaded, because loadSettings()
-                    // may complete before the resource is available in state.
-                    val currentSettings = settingsRepository.getSettings().first()
-                    val showCommandPanel = when {
-                        resource.showCommandPanel == null -> currentSettings.defaultShowCommandPanel
-                        resource.showCommandPanel == false && currentSettings.defaultShowCommandPanel -> currentSettings.defaultShowCommandPanel
-                        else -> resource.showCommandPanel
-                    }
-                    Timber.d("PlayerViewModel.loadMediaFiles: Determined showCommandPanel=$showCommandPanel (resource.showCommandPanel=${resource.showCommandPanel}, default=${currentSettings.defaultShowCommandPanel})")
 
                     // Auto-activate slideshow for audio/video library resources.
                     val autoSlideshow = resource.profile == ResourceProfile.AUDIO_LIBRARY ||
@@ -645,6 +722,27 @@ class PlayerMediaFilesLoader(
                         safeIndex
                     }
 
+                    // Recalculate showCommandPanel on initial load while preserving runtime toggles on reload.
+                    val currentSettings = settingsRepository.getSettings().first()
+                    val showCommandPanel = if (!isFreshSession) {
+                        stateFlow.value.showCommandPanel
+                    } else {
+                        resolveInitialShowCommandPanel(
+                            resourceShowCommandPanel = resource.showCommandPanel,
+                            defaultShowCommandPanel = currentSettings.defaultShowCommandPanel,
+                            enterFullscreenOnLaunch = enterFullscreenOnLaunch,
+                            openVideoInFullscreen = currentSettings.openVideoInFullscreen,
+                            initialMediaType = finalFiles.getOrNull(finalIndex)?.type,
+                        )
+                    }
+                    Timber.d(
+                        "PlayerViewModel.loadMediaFiles: showCommandPanel=%s (resource=%s, default=%s, launchFs=%s)",
+                        showCommandPanel,
+                        resource.showCommandPanel,
+                        currentSettings.defaultShowCommandPanel,
+                        enterFullscreenOnLaunch,
+                    )
+
                     // Preserve isPaused on reload (user may have manually paused before background);
                     // only use resumeIsPlaying on first load (files list still empty).
                     val effectiveIsPaused = if (stateFlow.value.files.isNotEmpty()) {
@@ -659,7 +757,9 @@ class PlayerMediaFilesLoader(
                             resource = resource,
                             slideShowInterval = intervalToUse,
                             showCommandPanel = showCommandPanel,
-                            isSlideShowActive = autoSlideshow,
+                            // A reload on return to the screen must not end a running slideshow:
+                            // its timer keeps going while the chrome would come back over it.
+                            isSlideShowActive = if (isFreshSession) autoSlideshow else it.isSlideShowActive,
                             isPaused = effectiveIsPaused
                         )
                     }
@@ -700,6 +800,30 @@ class PlayerMediaFilesLoader(
     // A MediaFile whose path field holds null (see the copier note on the class) is skipped, not thrown on.
     private fun pathsOf(files: List<MediaFile>): List<String> =
         files.mapNotNull { file -> runCatching { file.path }.getOrNull() }
+
+    private suspend fun recoverStagedNote(
+        path: String,
+        targetResourceId: Long,
+    ): LocalStagingRegistry.StagedEntry? {
+        val file = java.io.File(path)
+        val existing = runCatching { textNoteStagingRegistry.lookup(file) }.getOrNull()
+        if (existing != null) return existing
+        // Process death wipes the in-memory LocalStagingRegistry; restore deferred note registration
+        // from ActiveNoteDraftStore so a recreated PlayerActivity reopens the unsaved note cleanly.
+        val draft = activeNoteDraftStore?.read()
+            ?.takeIf { it.filePath == path && it.isDeferredNewNote && !file.exists() }
+        if (draft != null) {
+            textNoteStagingRegistry.register(
+                file = file,
+                targetResourceId = targetResourceId,
+                targetParentPath = draft.targetParentPath,
+                intendedName = draft.intendedName,
+                kind = com.sza.fastmediasorter.data.local.staging.StagedKind.TEXT_NOTE,
+                location = LocalStagingRegistry.Location.LOCAL_DEFERRED,
+            )
+        }
+        return draft?.let { textNoteStagingRegistry.lookup(file) }
+    }
 
     private suspend fun canonicalizeInto(target: MutableMap<String, String>, paths: List<String>) {
         val missing = paths.filterNot { it in target }

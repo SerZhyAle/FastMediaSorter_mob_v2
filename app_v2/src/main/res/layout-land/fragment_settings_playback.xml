@@ -23,20 +23,21 @@
 
                     <!-- S0647: Sort Mode + Slideshow Interval share one horizontal row. The numeric field
                          uses a FIXED width (not wrap_content): SettingsInputRow is internally match_parent,
-                         so wrap_content makes it greedily fill the row and starve the weighted dropdown to 0px. -->
+                         so wrap_content makes it greedily fill the row. S5359: the dropdown wraps its content,
+                         so the field sits beside the sort value instead of at the far edge. -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/margin_small"
                         android:layout_marginBottom="@dimen/margin_small"
                         android:baselineAligned="false"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <com.sza.fastmediasorter.ui.common.widget.SettingsDropdownRow
                             android:id="@+id/spinnerSortMode"
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
                             app:sdr_valueAsText="true"
                             app:sdr_title="@string/default_sort_mode" />
 
@@ -44,7 +45,7 @@
                             android:id="@+id/etSlideshowInterval"
                             android:layout_width="@dimen/settings_input_numeric_max_width"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/margin_small"
+                            android:layout_marginStart="@dimen/margin_large"
                             app:sir_title="@string/slideshow_interval_inline"
                             app:sir_inputType="2"
                             app:sir_fieldMaxWidth="@dimen/settings_input_numeric_max_width"
@@ -61,6 +62,30 @@
                         android:layout_marginBottom="@dimen/margin_small"
                         app:str_title="@string/play_video_to_end"
                         app:str_subtitle="@string/setting_play_to_end_desc" />
+
+                    <!-- Slideshow background music, grouped with the interval (S5338) -->
+                    <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
+                        android:id="@+id/rowSlideshowBackgroundMusic"
+                        app:str_icon="@drawable/ic_audio"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/margin_small"
+                        app:str_title="@string/enable_slideshow_background_music"
+                        app:str_subtitle="@string/setting_slideshow_background_music_desc"
+                        app:str_showHelp="true"
+                        app:str_helpTitle="@string/tooltip_slideshow_music_title"
+                        app:str_helpMessage="@string/tooltip_slideshow_music_message" />
+
+                    <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
+                        android:id="@+id/rowMusicSource"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/settings_nested_margin_start"
+                        android:layout_marginBottom="@dimen/margin_small"
+                        android:visibility="gone"
+                        app:ssr_icon="@drawable/ic_resource"
+                        app:ssr_title="@string/music_resource_label"
+                        app:ssr_value="@string/no_music_source_selected" />
 
                 </LinearLayout>
             </LinearLayout>

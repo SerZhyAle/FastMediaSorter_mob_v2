@@ -49,7 +49,10 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:maxHeight="@dimen/dialog_scroll_max_height"
-        android:scrollbars="vertical">
+        android:scrollbars="vertical"
+        android:fadeScrollbars="false"
+        android:scrollbarStyle="insideInset"
+        android:requiresFadingEdge="vertical">
 
         <!-- Horizontal split for landscape content -->
         <LinearLayout

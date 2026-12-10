@@ -154,7 +154,7 @@ These sections are intentionally more varied than the core reference blocks belo
 **Quick Path**
 
 1. Add one image source and one music source.
-2. In **Settings → Media → Images**, enable **Play music during slideshow**.
+2. In **Settings → Player → Sorting, slideshow and playback order**, enable **Play music during slideshow**.
 3. Pick the music resource.
 4. Open a photo folder and press **Play**.
 
@@ -796,7 +796,7 @@ Then use **command panel buttons** instead.
 
 **Setup:**
 
-1. **Settings** → **Media** tab → **Images**
+1. **Settings** → **Player** tab → **Sorting, slideshow and playback order**
 2. Enable **"Play music during slideshow"**
 3. Tap **"Select Music Source"** button
 4. Choose a resource that contains your music files
@@ -1250,7 +1250,7 @@ Fast Media Sorter & Organizer runs on any Android TV box or set-top box (Xiaomi 
 4. After adding the resource, navigate into it with D-pad + OK to browse files.
 5. Open any video, image, or audio file - the player works fully via remote.
 6. To start a slideshow, open an image folder and navigate to the **Slideshow** button in the command bar.
-7. To add background music to the slideshow, go to **Settings → Media → Images**, enable **Play music during slideshow**, and select your music resource.
+7. To add background music to the slideshow, go to **Settings → Player → Sorting, slideshow and playback order**, enable **Play music during slideshow**, and select your music resource.
 
 **Tips:**
 

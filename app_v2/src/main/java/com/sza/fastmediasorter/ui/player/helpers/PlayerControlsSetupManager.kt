@@ -156,29 +156,30 @@ class PlayerControlsSetupManager(
     private fun setupSlideshowControls() {
         binding.btnSlideShow.setOnClickListener {
             UserActionLogger.logButtonClick("SlideShow", "PlayerActivity")
-            val wasActive = viewModel.state.value.isSlideShowActive
-            viewModel.toggleSlideShow()
-
-            // Show popup when enabling slideshow
-            if (!wasActive && viewModel.state.value.isSlideShowActive) {
-                val intervalSeconds = (viewModel.state.value.slideShowInterval / 1000).toInt()
-                slideshowController.startSlideshow(intervalSeconds)
-                activity.showSlideshowEnabledMessage()
-            } else if (wasActive && !viewModel.state.value.isSlideShowActive) {
-                slideshowController.stopSlideshow()
-            }
-
-            activity.dialogAndUiStateManager.updateSlideShowButton()
+            activity.photoSlideshowControlManager.toggle()
             activity.scheduleHideControls()
         }
 
         binding.btnSlideShow.setOnLongClickListener {
             UserActionLogger.logButtonClick("SlideShowLong", "PlayerActivity")
-            val dialog = SlideshowSettingsDialogFragment()
-            dialog.show(activity.supportFragmentManager, "SlideshowSettingsDialogFragment")
+            showSlideshowSettingsDialog()
             activity.scheduleHideControls()
             true
         }
+
+        // The command-panel button is the only slideshow control a photo viewer always shows, so its
+        // long press is the settings opener before a show starts.
+        binding.btnSlideshowCmd.setOnLongClickListener {
+            UserActionLogger.logButtonClick("SlideShowCmdLong", "PlayerActivity")
+            showSlideshowSettingsDialog()
+            true
+        }
+    }
+
+    fun showSlideshowSettingsDialog() {
+        val fm = activity.supportFragmentManager
+        if (fm.findFragmentByTag(SLIDESHOW_SETTINGS_TAG) != null || fm.isStateSaved) return
+        SlideshowSettingsDialogFragment().show(fm, SLIDESHOW_SETTINGS_TAG)
     }
 
     /**
@@ -245,6 +246,12 @@ class PlayerControlsSetupManager(
             activity.scheduleHideControls()
         }
 
+        binding.btnPdfEnd?.setOnClickListener {
+            UserActionLogger.logButtonClick("PdfEnd", "PlayerActivity")
+            pdfViewerManagerProvider().showLastPage()
+            activity.scheduleHideControls()
+        }
+
         binding.btnPdfNextPage.setOnClickListener {
             UserActionLogger.logButtonClick("PdfNextPage", "PlayerActivity")
             pdfViewerManagerProvider().showNextPage()
@@ -281,6 +288,11 @@ class PlayerControlsSetupManager(
     private fun zoomPhotoViewByButton(zoomIn: Boolean) {
         val photoView = binding.photoView
         val isPdfPage = viewModel.state.value.currentFile?.type == com.sza.fastmediasorter.domain.model.MediaType.PDF
+        if (isPdfPage && pdfViewerManagerProvider().isInScrollMode()) {
+            // The PhotoView is hidden in PDF scroll mode; the page list owns the zoom there.
+            pdfViewerManagerProvider().stepPdfZoom(zoomIn)
+            return
+        }
         val newScale = when {
             isPdfPage && zoomIn -> (photoView.scale + 0.5f).coerceAtMost(photoView.maximumScale)
             isPdfPage -> (photoView.scale - 0.5f).coerceAtLeast(photoView.minimumScale)
@@ -322,13 +334,13 @@ class PlayerControlsSetupManager(
 
         binding.btnEpubFontSizeDecrease.setOnClickListener {
             UserActionLogger.logButtonClick("EpubFontSizeDecrease", "PlayerActivity")
-            epubViewerManagerProvider().decreaseFontSize()
+            epubViewerManagerProvider().decreaseFontSizeStep()
             activity.scheduleHideControls()
         }
 
         binding.btnEpubFontSizeIncrease.setOnClickListener {
             UserActionLogger.logButtonClick("EpubFontSizeIncrease", "PlayerActivity")
-            epubViewerManagerProvider().increaseFontSize()
+            epubViewerManagerProvider().increaseFontSizeStep()
             activity.scheduleHideControls()
         }
     }
@@ -623,5 +635,9 @@ class PlayerControlsSetupManager(
                 insets
             }
         }
+    }
+
+    private companion object {
+        const val SLIDESHOW_SETTINGS_TAG = "SlideshowSettingsDialogFragment"
     }
 }

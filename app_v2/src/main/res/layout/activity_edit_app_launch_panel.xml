@@ -44,14 +44,15 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/resetButton"
-            style="@style/Widget.FastMediaSorter.SettingsButton.Destructive"
+            style="@style/Widget.FastMediaSorter.SettingsButton.Text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:clickable="true"
             android:focusable="true"
             android:nextFocusLeft="@id/backButton"
-            android:text="@string/app_launch_panel_reset" />
+            android:text="@string/app_launch_panel_reset"
+            android:textColor="?attr/colorError" />
 
         <!-- S4328: the "?" at the row's end; CONTEXT-HELP rule 2. -->
         <com.google.android.material.button.MaterialButton
@@ -66,6 +67,17 @@
             app:iconTint="?attr/colorControlNormal" />
 
     </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvEditHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="14dp"
+        android:paddingTop="@dimen/token_spacing_12"
+        android:paddingEnd="14dp"
+        android:text="@string/app_launch_panel_edit_hint"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="14sp" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/recyclerView"

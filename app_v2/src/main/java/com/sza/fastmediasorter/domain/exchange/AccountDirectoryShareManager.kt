@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
-import timber.log.Timber
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -71,7 +70,6 @@ class AccountDirectoryShareManager @Inject constructor(
         .map { it?.identity == entry.identity }
         .distinctUntilChanged()
         .flatMapLatest { held ->
-            Timber.d("S5232: directory source tunnel=$held")
             if (held) fromTunnel(entry) else fromWatcher(entry)
         }
         .onStart { emit(SharedAccountDirectory.Checking(entry)) }

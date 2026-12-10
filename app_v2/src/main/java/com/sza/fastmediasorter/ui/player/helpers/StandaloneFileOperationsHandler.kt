@@ -82,7 +82,7 @@ class StandaloneFileOperationsHandler(
     // list; onPickCustomFolderForCopy launches the host's SAF tree picker for the «..» entry. Hosts
     // that do not wire both leave the pinned «Select resource..» entry hidden.
     private val getDestinationsUseCase: GetDestinationsUseCase? = null,
-    private val onPickCustomFolderForCopy: () -> Unit = {},
+    private val onPickCustomFolderForCopy: (MediaFile) -> Unit = {},
     private val browseTransferCoordinator: BrowseFileTransferCoordinator? = null,
 ) {
 
@@ -331,7 +331,7 @@ class StandaloneFileOperationsHandler(
             // file-operation and destination use-cases (the unified copy-to-resource path).
             val onPickResource: (() -> Unit)? =
                 if (fileOperationUseCase != null && getDestinationsUseCase != null) {
-                    { showCopyDialog() }
+                    { showCopyDialog(file) }
                 } else {
                     null
                 }
@@ -340,12 +340,13 @@ class StandaloneFileOperationsHandler(
     }
 
     /**
-     * S0681: open the recipient picker (copy-to-resource) for the current standalone file - the same
+     * S0681: open the recipient picker (copy-to-resource) for [file] - the same
      * dialog the file browser's «Copy to» uses. Standalone has no resource context, so the source
      * resource id is -1 (full recipient list); the «..» entry routes to the host's SAF tree picker.
+     * [file] is the file the «Send to..» menu was opened for, passed in rather than re-read from the
+     * viewer: a running slideshow advances the current file under an open menu.
      */
-    fun showCopyDialog() {
-        val file = getCurrentMediaFile() ?: return
+    fun showCopyDialog(file: MediaFile) {
         val useCase = fileOperationUseCase ?: return
         val destinationsUseCase = getDestinationsUseCase ?: return
         activity.lifecycleScope.launch {
@@ -366,7 +367,8 @@ class StandaloneFileOperationsHandler(
                 showDetailedErrors = settings.showDetailedErrors,
                 // Copy keeps the standalone viewer open - no navigation side effect.
                 onComplete = { },
-                onSelectFolderClicked = { _, _, _ -> onPickCustomFolderForCopy() },
+                // The dialog's own file: a slideshow keeps advancing the viewer underneath it.
+                onSelectFolderClicked = { _, _, _ -> onPickCustomFolderForCopy(file) },
             ).show()
         }
     }
@@ -451,16 +453,17 @@ class StandaloneFileOperationsHandler(
     fun moveCurrentFileTo(destination: MediaResource) =
         transferCurrentFile(destination.path, destination.name, isMove = true)
 
-    /** Custom-path («..») copy to a SAF tree the user just picked. */
-    fun copyCurrentFileToPath(destinationPath: String, label: String) =
-        transferCurrentFile(destinationPath, label, isMove = false)
-
-    /** Custom-path («..») move to a SAF tree the user just picked. */
-    fun moveCurrentFileToPath(destinationPath: String, label: String) =
-        transferCurrentFile(destinationPath, label, isMove = true)
-
     private fun transferCurrentFile(destinationPath: String, label: String, isMove: Boolean) {
         val file = getCurrentMediaFile() ?: return
+        val source = BrowseFileTransferSource(file.path, file.name, file.size, file.isDirectory)
+        transferToPath(source, destinationPath, label, isMove)
+    }
+
+    /**
+     * Copy or move [source] to [destinationPath]. The custom-path («..») route passes the file bound
+     * before its tree picker opened, which need not be the one on screen when the tree arrives.
+     */
+    fun transferToPath(source: BrowseFileTransferSource, destinationPath: String, label: String, isMove: Boolean) {
         activity.lifecycleScope.launch {
             val settings = getCurrentSettings()
             val startedRes = if (isMove) R.string.msg_move_started else R.string.msg_copy_started
@@ -478,14 +481,7 @@ class StandaloneFileOperationsHandler(
                     destinationName = label,
                     destinationResourceId = null,
                     overwriteFiles = if (isMove) settings.overwriteOnMove else settings.overwriteOnCopy,
-                    sources = listOf(
-                        BrowseFileTransferSource(
-                            path = file.path,
-                            displayName = file.name,
-                            size = file.size,
-                            isDirectory = file.isDirectory,
-                        ),
-                    ),
+                    sources = listOf(source),
                 )
                 coordinator.enqueue(request)
                 if (isMove) activity.finish()
@@ -496,7 +492,7 @@ class StandaloneFileOperationsHandler(
                 }
                 val failedRes = if (isMove) R.string.error_move_failed else R.string.error_copy_failed
                 try {
-                    val sources = listOf(createNetworkAwareFile(file.path, file.name))
+                    val sources = listOf(createNetworkAwareFile(source.path, source.displayName))
                     val dest = createNetworkAwareFile(destinationPath, null)
                     val operation = if (isMove) {
                         FileOperation.Move(sources, dest, overwrite = settings.overwriteOnMove)

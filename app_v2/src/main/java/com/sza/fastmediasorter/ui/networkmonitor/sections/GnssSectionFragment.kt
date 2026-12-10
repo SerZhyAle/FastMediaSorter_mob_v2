@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -17,6 +18,7 @@ import com.sza.fastmediasorter.domain.model.Quantity
 import com.sza.fastmediasorter.domain.model.networkmonitor.GnssConstellation
 import com.sza.fastmediasorter.domain.model.networkmonitor.GnssSatellite
 import com.sza.fastmediasorter.domain.model.networkmonitor.GnssTrackState
+import com.sza.fastmediasorter.domain.model.networkmonitor.SectionAvailability
 import com.sza.fastmediasorter.domain.unit.UnitSystemProvider
 import com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
 import com.sza.fastmediasorter.ui.networkmonitor.helpers.ChartValueUnit
@@ -106,7 +108,7 @@ class GnssSectionFragment : Fragment() {
         binding.gnssDetailsGroup.isVisible = snapshot != null
         binding.gnssAvailability.isVisible = snapshot == null
         if (!permissionManager.bind(binding.gnssAvailability, state.gnss.availability)) {
-            binding.gnssAvailability.setText(state.gnss.availability.toReasonRes())
+            binding.gnssAvailability.setText(state.gnss.availability.toGnssReasonRes())
         }
         binding.gnssVisibleValue.text = snapshot?.visibleCount?.toString() ?: unknown()
         binding.gnssUsedValue.text = snapshot?.usedInFixCount?.toString() ?: unknown()
@@ -145,7 +147,7 @@ class GnssSectionFragment : Fragment() {
         binding.gnssPositionAvailability.isVisible = coordinate == null
         val availability = snapshot?.coordinateAvailability ?: state.gnss.availability
         if (!permissionManager.bind(binding.gnssPositionAvailability, availability)) {
-            binding.gnssPositionAvailability.setText(availability.toReasonRes())
+            binding.gnssPositionAvailability.setText(availability.toGnssReasonRes())
         }
         binding.gnssLatitudeValue.text = coordinate?.let { degrees(it.latitudeDegrees) } ?: unknown()
         binding.gnssLongitudeValue.text = coordinate?.let { degrees(it.longitudeDegrees) } ?: unknown()
@@ -219,3 +221,8 @@ class GnssSectionFragment : Fragment() {
         const val TRACK_MIME_TYPE = "text/csv"
     }
 }
+
+/** The receiver reports "no fix yet" as NoNetwork, whose shared wording speaks of connections. */
+@StringRes
+private fun SectionAvailability.toGnssReasonRes(): Int =
+    if (this == SectionAvailability.NoNetwork) R.string.network_monitor_gnss_waiting_fix else toReasonRes()

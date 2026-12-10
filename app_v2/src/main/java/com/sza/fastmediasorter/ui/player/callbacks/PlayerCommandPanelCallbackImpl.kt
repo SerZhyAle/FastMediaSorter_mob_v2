@@ -34,6 +34,7 @@ class PlayerCommandPanelCallbackImpl(
     private val stereoDetector = StereoDetector()
 
     override fun onBackClicked() {
+        if (activity._textViewerManager != null) activity.textViewerManager.flushUnsavedDraft()
         activity.exitPlayerWithAudioCheck()
     }
 
@@ -116,6 +117,11 @@ class PlayerCommandPanelCallbackImpl(
             displayName = file.name,
             mediaFile = file,
             sourcePath = if (isRemote) file.path else null,
+            noteIsChecklist = if (file.type == MediaType.TEXT) {
+                activity._textViewerManager?.isShareableChecklist()
+            } else {
+                null
+            },
         )
     }
 
@@ -173,12 +179,11 @@ class PlayerCommandPanelCallbackImpl(
             activity.backgroundMusicManager.isAudioSlideshowPhotoMode = true
         }
 
-        activity.navigationManager.toggleSlideshow()
+        activity.photoSlideshowControlManager.toggle()
 
         val isNowActive = viewModel.state.value.isSlideShowActive
 
         if (!wasActive && isNowActive) {
-            activity.showSlideshowEnabledMessage()
             if (isAudioWithPhotos) {
                 activity.audioSlideshowPhotoModeManager.enter()
             }

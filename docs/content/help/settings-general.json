@@ -30,6 +30,7 @@
     { "id": "import-settings", "viewId": "btnImportSettings", "labelKey": "import_settings" },
     { "id": "backup", "viewId": "btnBackup", "labelKey": "backup_to_google_drive" },
     { "id": "restore", "viewId": "btnRestore", "labelKey": "restore_from_google_drive" },
+    { "id": "file-ticket", "viewId": "rowTicketInbox", "labelKey": "ticket_inbox_row_title" },
     { "id": "reset-settings", "viewId": "btnResetSettings", "labelKey": "reset_settings_to_defaults" },
     { "id": "parallelism", "viewId": "actvNetworkParallelism", "labelKey": "network_parallelism_title" },
     { "id": "prefetch", "viewId": "actvPrefetchCache", "labelKey": "pref_prefetch_cache_title" },
@@ -84,8 +85,9 @@
         { "title": "Share from phone", "elements": ["sftp-server"] },
         { "title": "Access from anywhere", "elements": ["drive-access", "exchange-server"] },
         { "title": "Authorization and accounts", "elements": ["saved-auth", "secure-screens"] },
-        { "title": "Backups, restore and settings export", "elements": ["export-settings", "import-settings", "backup", "restore", "reset-settings"] },
-        { "title": "Background sync, network and cache", "elements": ["parallelism", "prefetch", "background-sync", "thumb-preload", "cache-limit", "clear-cache", "statistics"] },
+        { "title": "Backups, restore and settings export", "elements": ["export-settings", "import-settings", "backup", "restore", "file-ticket", "reset-settings"] },
+        { "title": "Background sync, network and cache", "elements": ["parallelism", "prefetch", "background-sync", "thumb-preload", "cache-limit", "clear-cache"] },
+        { "title": "Statistics and debug logs", "elements": ["statistics"] },
         { "title": "Reset General section", "elements": ["reset-general"] },
         { "title": "All about this application", "elements": ["extensions", "permissions", "system-info", "user-guide", "welcome"] },
         { "title": "External control", "elements": ["external-control", "external-control-this-device", "external-control-waiting", "external-control-devices", "external-control-commands", "external-control-log", "external-control-targets", "external-control-target-commands", "external-control-sent"] }
@@ -201,6 +203,10 @@
           "summary": "Brings settings back from your Google Drive backup.",
           "details": "Use it on a new device or after a reset. Cloud sign-ins are not part of a backup, so sign in to Google Drive, OneDrive or Dropbox again afterwards."
         },
+        "file-ticket": {
+          "summary": "Sends yourself a task that reaches your computer.",
+          "details": "Write what needs doing, add a voice note, files or the app logs, and press Send. The ticket goes to your own Google Drive, where a program on your computer picks it up; if you added a network folder of that computer, you can send it there instead. The form names the Google account it uses, and the list below it shows what happened to each ticket. To tell someone else about a problem, use Send feedback."
+        },
         "reset-settings": {
           "summary": "Returns all settings to their defaults.",
           "details": "Your resources and destinations stay in place. The app asks you to confirm before it resets anything.",
@@ -311,8 +317,9 @@
         { "title": "Доступ к этому телефону", "elements": ["sftp-server"] },
         { "title": "Доступ отовсюду", "elements": ["drive-access", "exchange-server"] },
         { "title": "Авторизация и аккаунты", "elements": ["saved-auth", "secure-screens"] },
-        { "title": "Резервные копии, восстановление и экспорт", "elements": ["export-settings", "import-settings", "backup", "restore", "reset-settings"] },
-        { "title": "Фоновая синхронизация, сеть и кэш", "elements": ["parallelism", "prefetch", "background-sync", "thumb-preload", "cache-limit", "clear-cache", "statistics"] },
+        { "title": "Резервные копии, восстановление и экспорт", "elements": ["export-settings", "import-settings", "backup", "restore", "file-ticket", "reset-settings"] },
+        { "title": "Фоновая синхронизация, сеть и кэш", "elements": ["parallelism", "prefetch", "background-sync", "thumb-preload", "cache-limit", "clear-cache"] },
+        { "title": "Статистика и логи", "elements": ["statistics"] },
         { "title": "Сброс раздела «Общие»", "elements": ["reset-general"] },
         { "title": "Всё об этом приложении", "elements": ["extensions", "permissions", "system-info", "user-guide", "welcome"] },
         { "title": "Внешнее управление", "elements": ["external-control", "external-control-this-device", "external-control-waiting", "external-control-devices", "external-control-commands", "external-control-log", "external-control-targets", "external-control-target-commands", "external-control-sent"] }
@@ -428,6 +435,10 @@
           "summary": "Возвращает настройки из резервной копии в Google Drive.",
           "details": "Пригодится на новом устройстве или после сброса. Входы в облака в копию не входят, поэтому потом войдите в Google Drive, OneDrive или Dropbox заново."
         },
+        "file-ticket": {
+          "summary": "Отправляет вам же задачу, которая придёт на ваш компьютер.",
+          "details": "Напишите, что нужно сделать, приложите голосовую заметку, файлы или логи приложения и нажмите «Отправить». Тикет попадает на ваш Google Диск, откуда его забирает программа на компьютере; если вы добавили сетевую папку этого компьютера, можно отправить его туда. Форма показывает, какой аккаунт Google используется, а список под ней - что стало с каждым тикетом. Чтобы сообщить о проблеме кому-то другому, используйте «Отправить отзыв»."
+        },
         "reset-settings": {
           "summary": "Возвращает все настройки к значениям по умолчанию.",
           "details": "Ресурсы и назначения остаются на месте. Перед сбросом приложение просит подтвердить действие.",
@@ -538,8 +549,9 @@
         { "title": "Доступ з телефону", "elements": ["sftp-server"] },
         { "title": "Доступ звідусіль", "elements": ["drive-access", "exchange-server"] },
         { "title": "Авторизація й акаунти", "elements": ["saved-auth", "secure-screens"] },
-        { "title": "Резервні копії, відновлення й експорт", "elements": ["export-settings", "import-settings", "backup", "restore", "reset-settings"] },
-        { "title": "Фонова синхронізація, мережа й кеш", "elements": ["parallelism", "prefetch", "background-sync", "thumb-preload", "cache-limit", "clear-cache", "statistics"] },
+        { "title": "Резервні копії, відновлення й експорт", "elements": ["export-settings", "import-settings", "backup", "restore", "file-ticket", "reset-settings"] },
+        { "title": "Фонова синхронізація, мережа й кеш", "elements": ["parallelism", "prefetch", "background-sync", "thumb-preload", "cache-limit", "clear-cache"] },
+        { "title": "Статистика та логи", "elements": ["statistics"] },
         { "title": "Скидання розділу «Загальні»", "elements": ["reset-general"] },
         { "title": "Усе про цей застосунок", "elements": ["extensions", "permissions", "system-info", "user-guide", "welcome"] },
         { "title": "Зовнішнє керування", "elements": ["external-control", "external-control-this-device", "external-control-waiting", "external-control-devices", "external-control-commands", "external-control-log", "external-control-targets", "external-control-target-commands", "external-control-sent"] }
@@ -654,6 +666,10 @@
         "restore": {
           "summary": "Повертає налаштування з резервної копії в Google Drive.",
           "details": "Стане в пригоді на новому пристрої або після скидання. Входи в хмари до копії не входять, тож потім увійдіть у Google Drive, OneDrive або Dropbox знову."
+        },
+        "file-ticket": {
+          "summary": "Надсилає вам же завдання, яке прийде на ваш комп’ютер.",
+          "details": "Напишіть, що треба зробити, додайте голосову нотатку, файли або журнали застосунку й натисніть «Надіслати». Тікет потрапляє на ваш Google Диск, звідки його забирає програма на комп’ютері; якщо ви додали мережеву папку цього комп’ютера, можна надіслати його туди. Форма показує, який обліковий запис Google використовується, а список під нею - що сталося з кожним тікетом. Щоб повідомити про проблему комусь іншому, скористайтеся «Надіслати відгук»."
         },
         "reset-settings": {
           "summary": "Повертає всі налаштування до значень за замовчуванням.",

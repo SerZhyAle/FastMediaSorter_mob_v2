@@ -151,6 +151,8 @@ $script:fakeAdb = {
         if ($f.TreeBroken) { return (& $res @('ERROR: could not get idle state.')) }
         return (& $res @((New-FakeScreenXml -Fake $f) -split "`n"))
     }
+    # Auto-rotate on: the tree read (S5321/S5355) then has no rotation lock to write back.
+    if ($line -eq 'shell settings get system accelerometer_rotation') { return (& $res @('1')) }
     if ($line -eq 'shell input keyevent KEYCODE_DPAD_DOWN') {
         if ($f.Focus -lt 3) { $f.Focus++ }
         return (& $res @())
@@ -494,6 +496,7 @@ try {
     # 11. the probe end to end against the fake device
     $allowed = @(
         '^exec-out uiautomator dump /dev/tty$',
+        '^shell settings get system accelerometer_rotation$',
         '^shell input keyevent KEYCODE_DPAD_DOWN$',
         '^shell settings get system font_scale$',
         '^shell settings put system font_scale [0-9.]+$',

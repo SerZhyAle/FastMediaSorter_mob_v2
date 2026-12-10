@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.os.bundleOf
+import androidx.core.view.doOnLayout
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.setFragmentResult
 import androidx.recyclerview.widget.GridLayoutManager
@@ -84,6 +85,7 @@ class ColorPickerDialog : DialogFragment() {
             layoutManager = GridLayoutManager(requireContext(), columnCount.coerceAtLeast(4))  // Min 4 columns for color palette
             adapter = colorAdapter
         }
+        scrollSelectedSwatchIntoView()
 
         binding.btnCancel.setOnClickListener {
             dismiss()
@@ -91,6 +93,21 @@ class ColorPickerDialog : DialogFragment() {
 
         binding.btnOk.setOnClickListener {
             confirmSelection()
+        }
+    }
+
+    /**
+     * The landscape layout caps the grid's height and scrolls it, so a selection in a late row (Black,
+     * White) would open out of sight. The portrait layout has no scroll container of its own - the id is
+     * absent there - and needs nothing.
+     */
+    private fun scrollSelectedSwatchIntoView() {
+        val scroll = binding.colorScroll ?: return
+        val index = ColorPalette.EXTENDED_PALETTE.indexOf(selectedColor)
+        if (index < 0) return
+        scroll.doOnLayout {
+            val swatch = binding.rvColorPalette.layoutManager?.findViewByPosition(index) ?: return@doOnLayout
+            scroll.scrollTo(0, binding.rvColorPalette.top + swatch.top)
         }
     }
 
@@ -184,6 +201,8 @@ class ColorPickerDialog : DialogFragment() {
 
             fun bind(color: Int) {
                 binding.colorView.setBackgroundColor(color)
+                // A bare swatch has no text of its own, so a screen reader would announce nothing at all.
+                binding.root.contentDescription = ColorPalette.getColorName(color)
                 binding.ivSelected.visibility = if (color == selectedColor) {
                     View.VISIBLE
                 } else {

@@ -1,12 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Landscape: maxHeight added to ScrollView; btnClose is first item so always visible -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Landscape: the preview sits beside the controls, so the dialog never hides the picture behind a scroll. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:maxHeight="@dimen/dialog_landscape_max_height">
-
-<LinearLayout
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -40,307 +35,359 @@
 
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/tvImagePath"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textSize="@dimen/resource_card_desc_text_size"
-        android:ellipsize="middle"
-        android:singleLine="true"
-        android:layout_marginBottom="@dimen/margin_small" />
-
-    <TextView
-        android:id="@+id/tvSaveBlock"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:accessibilityLiveRegion="polite"
-        android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body"
-        android:textColor="?android:attr/textColorSecondary"
-        android:textStyle="bold"
-        android:visibility="gone"
-        android:layout_marginBottom="@dimen/margin_small" />
-
-    <!-- Rotation Section -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/image_edit_rotation"
-        android:textSize="@dimen/resource_card_title_text_size"
-        android:textStyle="bold"
-        android:layout_marginBottom="@dimen/margin_tiny" />
-
-    <!-- Flow chip group: text-sized buttons wrap to a new line instead of being clipped in long locales. -->
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/margin_tiny">
-
-        <androidx.constraintlayout.helper.widget.Flow
-            android:id="@+id/flowRotation"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            app:constraint_referenced_ids="btnRotateLeft,btnRotate180,btnRotateRight"
-            app:flow_horizontalBias="1"
-            app:flow_horizontalGap="@dimen/margin_small"
-            app:flow_horizontalStyle="packed"
-            app:flow_verticalBias="0"
-            app:flow_verticalGap="@dimen/margin_tiny"
-            app:flow_wrapMode="chain"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRotateLeft"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/image_edit_rotate_left" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRotate180"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/image_edit_rotate_180" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRotateRight"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/image_edit_rotate_right" />
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <!-- Flip Section -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/image_edit_flip"
-        android:textSize="@dimen/resource_card_title_text_size"
-        android:textStyle="bold"
-        android:layout_marginTop="@dimen/margin_small"
-        android:layout_marginBottom="@dimen/margin_tiny" />
-
-    <!-- Flow chip group: the Ukrainian flip labels are the longest of the three locales and overflow a fixed row. -->
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-
-        <androidx.constraintlayout.helper.widget.Flow
-            android:id="@+id/flowFlip"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            app:constraint_referenced_ids="btnFlipHorizontal,btnFlipVertical"
-            app:flow_horizontalBias="1"
-            app:flow_horizontalGap="@dimen/margin_small"
-            app:flow_horizontalStyle="packed"
-            app:flow_verticalBias="0"
-            app:flow_verticalGap="@dimen/margin_tiny"
-            app:flow_wrapMode="chain"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFlipHorizontal"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/image_edit_flip_horizontal" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFlipVertical"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/image_edit_flip_vertical" />
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <!-- Filters Section -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/image_edit_filters"
-        android:textSize="@dimen/resource_card_title_text_size"
-        android:textStyle="bold"
-        android:layout_marginTop="@dimen/margin_small"
-        android:layout_marginBottom="@dimen/margin_tiny" />
-
-    <!-- Flow chip group: the Russian and Ukrainian grayscale labels push this three-button row past a phone width. -->
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content">
-
-        <androidx.constraintlayout.helper.widget.Flow
-            android:id="@+id/flowFilters"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            app:constraint_referenced_ids="btnGrayscale,btnSepia,btnNegative"
-            app:flow_horizontalBias="1"
-            app:flow_horizontalGap="@dimen/margin_small"
-            app:flow_horizontalStyle="packed"
-            app:flow_verticalBias="0"
-            app:flow_verticalGap="@dimen/margin_tiny"
-            app:flow_wrapMode="chain"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnGrayscale"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/image_edit_grayscale" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSepia"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/image_edit_sepia" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnNegative"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/image_edit_negative" />
-    </androidx.constraintlayout.widget.ConstraintLayout>
-
-    <!-- Adjustments Section -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/image_edit_adjustments"
-        android:textSize="@dimen/resource_card_title_text_size"
-        android:textStyle="bold"
-        android:layout_marginTop="@dimen/margin_small"
-        android:layout_marginBottom="@dimen/margin_tiny" />
-
-    <!-- Brightness -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/image_edit_brightness"
-        android:textSize="@dimen/resource_card_desc_text_size"
-        android:layout_marginBottom="0dp" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:layout_marginBottom="@dimen/margin_tiny">
+        android:baselineAligned="false"
+        android:orientation="horizontal">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/activity_edit_resource_tvRecThreads_text"
-            android:textSize="@dimen/text_size_large"
-            android:layout_marginEnd="@dimen/dialog_field_spacing" />
+        <ImageView
+            android:id="@+id/ivPreview"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/image_edit_preview_height_land"
+            android:layout_marginEnd="@dimen/margin_small"
+            android:layout_weight="2"
+            android:contentDescription="@string/image_edit_preview_description"
+            android:scaleType="fitCenter" />
 
-        <SeekBar
-            android:id="@+id/seekBrightness"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:max="@integer/seekbar_max_extended"
-            android:progress="@integer/seekbar_default_center" />
+            android:layout_weight="3"
+            android:orientation="vertical">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/activity_player_unified_btnVolumeUp_text"
-            android:textSize="@dimen/text_size_large"
-            android:layout_marginStart="@dimen/dialog_field_spacing" />
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/image_edit_preview_height_land">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvImagePath"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textSize="@dimen/resource_card_desc_text_size"
+                        android:ellipsize="middle"
+                        android:singleLine="true"
+                        android:layout_marginBottom="@dimen/margin_small" />
+
+                    <TextView
+                        android:id="@+id/tvSaveBlock"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityLiveRegion="polite"
+                        android:textAppearance="@style/TextAppearance.FastMediaSorter.Dialog.Body"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        android:layout_marginBottom="@dimen/margin_small" />
+
+                    <!-- Rotation Section -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/image_edit_rotation"
+                        android:textSize="@dimen/resource_card_title_text_size"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="@dimen/margin_tiny" />
+
+                    <!-- Flow chip group: text-sized buttons wrap to a new line instead of being clipped in long locales. -->
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/margin_tiny">
+
+                        <androidx.constraintlayout.helper.widget.Flow
+                            android:id="@+id/flowRotation"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            app:constraint_referenced_ids="btnRotateLeft,btnRotate180,btnRotateRight"
+                            app:flow_horizontalBias="1"
+                            app:flow_horizontalGap="@dimen/margin_small"
+                            app:flow_horizontalStyle="packed"
+                            app:flow_verticalBias="0"
+                            app:flow_verticalGap="@dimen/margin_tiny"
+                            app:flow_wrapMode="chain"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintTop_toTopOf="parent" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnRotateLeft"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/image_edit_rotate_left" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnRotate180"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/image_edit_rotate_180" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnRotateRight"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/image_edit_rotate_right" />
+                    </androidx.constraintlayout.widget.ConstraintLayout>
+
+                    <!-- Flip Section -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/image_edit_flip"
+                        android:textSize="@dimen/resource_card_title_text_size"
+                        android:textStyle="bold"
+                        android:layout_marginTop="@dimen/margin_small"
+                        android:layout_marginBottom="@dimen/margin_tiny" />
+
+                    <!-- Flow chip group: the Ukrainian flip labels are the longest of the three locales and overflow a fixed row. -->
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <androidx.constraintlayout.helper.widget.Flow
+                            android:id="@+id/flowFlip"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            app:constraint_referenced_ids="btnFlipHorizontal,btnFlipVertical"
+                            app:flow_horizontalBias="1"
+                            app:flow_horizontalGap="@dimen/margin_small"
+                            app:flow_horizontalStyle="packed"
+                            app:flow_verticalBias="0"
+                            app:flow_verticalGap="@dimen/margin_tiny"
+                            app:flow_wrapMode="chain"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintTop_toTopOf="parent" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFlipHorizontal"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:checkable="true"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/image_edit_flip_horizontal" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFlipVertical"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:checkable="true"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/image_edit_flip_vertical" />
+                    </androidx.constraintlayout.widget.ConstraintLayout>
+
+                    <!-- Filters Section -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/image_edit_filters"
+                        android:textSize="@dimen/resource_card_title_text_size"
+                        android:textStyle="bold"
+                        android:layout_marginTop="@dimen/margin_small"
+                        android:layout_marginBottom="@dimen/margin_tiny" />
+
+                    <!-- Flow chip group: the Russian and Ukrainian grayscale labels push this three-button row past a phone width. -->
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <androidx.constraintlayout.helper.widget.Flow
+                            android:id="@+id/flowFilters"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            app:constraint_referenced_ids="btnGrayscale,btnSepia,btnNegative"
+                            app:flow_horizontalBias="1"
+                            app:flow_horizontalGap="@dimen/margin_small"
+                            app:flow_horizontalStyle="packed"
+                            app:flow_verticalBias="0"
+                            app:flow_verticalGap="@dimen/margin_tiny"
+                            app:flow_wrapMode="chain"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintTop_toTopOf="parent" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnGrayscale"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:checkable="true"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/image_edit_grayscale" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSepia"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:checkable="true"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/image_edit_sepia" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnNegative"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:checkable="true"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/image_edit_negative" />
+                    </androidx.constraintlayout.widget.ConstraintLayout>
+
+                    <!-- Adjustments Section -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/image_edit_adjustments"
+                        android:textSize="@dimen/resource_card_title_text_size"
+                        android:textStyle="bold"
+                        android:layout_marginTop="@dimen/margin_small"
+                        android:layout_marginBottom="@dimen/margin_tiny" />
+
+                    <!-- Brightness -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/image_edit_brightness"
+                        android:textSize="@dimen/resource_card_desc_text_size"
+                        android:layout_marginBottom="0dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="@dimen/margin_tiny">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/activity_edit_resource_tvRecThreads_text"
+                            android:textSize="@dimen/text_size_large"
+                            android:layout_marginEnd="@dimen/dialog_field_spacing" />
+
+                        <SeekBar
+                            android:id="@+id/seekBrightness"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:max="@integer/seekbar_max_extended"
+                            android:progress="@integer/seekbar_default_center" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/activity_player_unified_btnVolumeUp_text"
+                            android:textSize="@dimen/text_size_large"
+                            android:layout_marginStart="@dimen/dialog_field_spacing" />
+                    </LinearLayout>
+
+                    <!-- Contrast -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/image_edit_contrast"
+                        android:textSize="@dimen/resource_card_desc_text_size"
+                        android:layout_marginBottom="0dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="@dimen/margin_tiny">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/activity_edit_resource_tvRecThreads_text"
+                            android:textSize="@dimen/text_size_large"
+                            android:layout_marginEnd="@dimen/dialog_field_spacing" />
+
+                        <SeekBar
+                            android:id="@+id/seekContrast"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:max="@integer/seekbar_max_extended"
+                            android:progress="@integer/seekbar_default_center" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/activity_player_unified_btnVolumeUp_text"
+                            android:textSize="@dimen/text_size_large"
+                            android:layout_marginStart="@dimen/dialog_field_spacing" />
+                    </LinearLayout>
+
+                    <!-- Saturation -->
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/image_edit_saturation"
+                        android:textSize="@dimen/resource_card_desc_text_size"
+                        android:layout_marginBottom="0dp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="@dimen/margin_small">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/default_zero"
+                            android:textSize="@dimen/text_size_large"
+                            android:layout_marginEnd="@dimen/dialog_field_spacing" />
+
+                        <SeekBar
+                            android:id="@+id/seekSaturation"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:max="@integer/seekbar_max_extended"
+                            android:progress="@integer/seekbar_default_center" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/dialog_image_edit_seekSaturation_text"
+                            android:textSize="@dimen/text_size_large"
+                            android:layout_marginStart="@dimen/dialog_field_spacing" />
+                    </LinearLayout>
+                </LinearLayout>
+            </ScrollView>
+
+            <!-- Reset clears the pending edits; Apply writes them all in one pass. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:gravity="end|center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnReset"
+                    style="@style/Widget.FastMediaSorter.Button.DialogCancel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/margin_small"
+                    android:text="@string/image_edit_reset" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnApply"
+                    style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/image_edit_apply" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
-
-    <!-- Contrast -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/image_edit_contrast"
-        android:textSize="@dimen/resource_card_desc_text_size"
-        android:layout_marginBottom="0dp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:layout_marginBottom="@dimen/margin_tiny">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/activity_edit_resource_tvRecThreads_text"
-            android:textSize="@dimen/text_size_large"
-            android:layout_marginEnd="@dimen/dialog_field_spacing" />
-
-        <SeekBar
-            android:id="@+id/seekContrast"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:max="@integer/seekbar_max_extended"
-            android:progress="@integer/seekbar_default_center" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/activity_player_unified_btnVolumeUp_text"
-            android:textSize="@dimen/text_size_large"
-            android:layout_marginStart="@dimen/dialog_field_spacing" />
-    </LinearLayout>
-
-    <!-- Saturation -->
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="@string/image_edit_saturation"
-        android:textSize="@dimen/resource_card_desc_text_size"
-        android:layout_marginBottom="0dp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:layout_marginBottom="@dimen/margin_small">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/default_zero"
-            android:textSize="@dimen/text_size_large"
-            android:layout_marginEnd="@dimen/dialog_field_spacing" />
-
-        <SeekBar
-            android:id="@+id/seekSaturation"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:max="@integer/seekbar_max_extended"
-            android:progress="@integer/seekbar_default_center" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/dialog_image_edit_seekSaturation_text"
-            android:textSize="@dimen/text_size_large"
-            android:layout_marginStart="@dimen/dialog_field_spacing" />
-    </LinearLayout>
-
-    <!-- Apply Adjustments Button -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnApplyAdjustments"
-        style="@style/Widget.Material3.Button"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:text="@string/image_edit_apply_adjustments" />
-
 </LinearLayout>
-</ScrollView>

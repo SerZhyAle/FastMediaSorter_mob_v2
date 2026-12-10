@@ -343,7 +343,7 @@
         },
         {
           "resourceId": "headerRemoteSources",
-          "expect": "Local network (Ethernet) SMB",
+          "expect": "Local network (SMB)",
           "expectRes": "settings_remote_source_smb_title"
         },
         {
@@ -353,13 +353,18 @@
         },
         {
           "resourceId": "headerAppData",
-          "expect": "Share Debug Logs",
-          "expectRes": "share_debug_logs"
+          "expect": "Export All Settings to File",
+          "expectRes": "export_settings"
         },
         {
           "resourceId": "headerSystem",
           "expect": "Video pre-cache size",
           "expectRes": "pref_prefetch_cache_title"
+        },
+        {
+          "resourceId": "headerStatisticsLogs",
+          "expect": "Share Debug Logs",
+          "expectRes": "share_debug_logs"
         },
         {
           "resourceId": "headerDebugSettings",
@@ -680,7 +685,7 @@
       "id": "statistics",
       "name": "Statistics",
       "resourceId": "rowOpenStatistics",
-      "section": "headerSystem",
+      "section": "headerStatisticsLogs",
       "from": "settings-general",
       "expect": "Statistics",
       "expectRes": "statistics_title",
@@ -775,7 +780,7 @@
       "label": "@string/water_flashlight_title",
       "from": "main",
       "via": "btnMainDropdownMenu",
-      "expect": "Locked. Use the buttons",
+      "expect": "Locked. To exit, hold a volume key",
       "expectRes": "water_flashlight_locked_hint",
       "backAfter": 1,
       "note": "The screen is deliberately deaf to touch, so BACK is the only exit and the walker must not try to tap its way out."

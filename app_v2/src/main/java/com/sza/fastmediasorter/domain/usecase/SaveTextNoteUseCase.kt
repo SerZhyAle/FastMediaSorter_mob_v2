@@ -2,6 +2,8 @@ package com.sza.fastmediasorter.domain.usecase
 
 import com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry
 import com.sza.fastmediasorter.domain.files.FileNameConflictResolver
+import com.sza.fastmediasorter.domain.files.FreeNameCopy
+import com.sza.fastmediasorter.domain.files.copyUnderFreeName
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.stats.EditKind
 import com.sza.fastmediasorter.domain.stats.StatsEvent
@@ -18,6 +20,7 @@ import javax.inject.Inject
  * - NETWORK-STAGED note (found in staging registry): rewrite the local staging file, then
  *   issue a [FileOperation.Copy] to upload it via the [FileOperationUseCase] pipeline.
  *   On remote failure, the local staging file is preserved so the user can retry.
+ *   The registry entry survives the upload; only the file this session uploaded is overwritten.
  */
 class SaveTextNoteUseCase @Inject constructor(
     private val fileOperationUseCase: FileOperationUseCase,
@@ -32,7 +35,9 @@ class SaveTextNoteUseCase @Inject constructor(
         val renamedDueToConflict: Boolean,
         val isLocalSaveOnly: Boolean,
         val remoteFailureMessage: String? = null,
-        val finalPath: String
+        val finalPath: String,
+        // Network note only: the staging path the editor stays bound to, so the next Save uploads again.
+        val editableLocalPath: String? = null,
     )
 
     suspend operator fun invoke(
@@ -102,63 +107,79 @@ class SaveTextNoteUseCase @Inject constructor(
                 Result.success(outcome)
 
             } else {
-                // Network-staged save: rewrite local staging file, then upload via Copy.
-                // The staging file may not exist yet (deferred creation) - writeText below
-                // creates it before the upload step.
-                val stagingDir = currentLocalFile.parentFile
-                    ?: return Result.failure(IllegalStateException("Staging dir is null"))
-
-                // Conflict check is omitted for network destination (see spec §6.2 note)
-                val finalName = intendedName
-                val renamedDueToConflict = false
-
-                // Rewrite staging file (rename if needed)
-                val finalStagingFile = if (currentLocalFile.name != finalName) {
-                    val renamed = File(stagingDir, finalName)
-                    currentLocalFile.renameTo(renamed)
-                    renamed
-                } else {
-                    currentLocalFile
-                }
-                finalStagingFile.writeText(content, Charsets.UTF_8)
-
-                val credentialsId = resourceRepository.getResourceById(stagedNote.targetResourceId)?.credentialsId
-
-                val copyOp = FileOperation.Copy(
-                    sources = listOf(finalStagingFile),
-                    destination = File(stagedNote.targetParentPath),
-                    overwrite = false,
-                    sourceCredentialsId = credentialsId
-                )
-
-                val result = fileOperationUseCase.execute(copyOp)
-                val isSuccess = result is FileOperationResult.Success
-
-                if (isSuccess) {
-                    finalStagingFile.delete()
-                    stagingRegistry.unregister(currentLocalFile)
-                    val outcome = SaveOutcome(
-                        finalName = finalName,
-                        renamedDueToConflict = renamedDueToConflict,
-                        isLocalSaveOnly = false,
-                        finalPath = "${stagedNote.targetParentPath}/$finalName"
-                    )
-                    Result.success(outcome)
-                } else {
-                    val errMsg = result.toString()
-                    val outcome = SaveOutcome(
-                        finalName = finalName,
-                        renamedDueToConflict = renamedDueToConflict,
-                        isLocalSaveOnly = true,
-                        remoteFailureMessage = errMsg,
-                        finalPath = finalStagingFile.absolutePath
-                    )
-                    Result.success(outcome)
-                }
+                Result.success(saveNetworkStagedNote(currentLocalFile, intendedName, content, stagedNote))
             }
         } catch (e: Exception) {
             Timber.e(e, "SaveTextNoteUseCase failed")
             Result.failure(e)
         }
+    }
+
+    private suspend fun saveNetworkStagedNote(
+        currentLocalFile: File,
+        intendedName: String,
+        content: String,
+        stagedNote: LocalStagingRegistry.StagedEntry,
+    ): SaveOutcome {
+        val stagingDir = checkNotNull(currentLocalFile.parentFile) { "Staging dir is null" }
+        // The staging file may be absent: creation is deferred and a successful upload deletes it.
+        // writeText below creates it before the upload step.
+        val stagingFile = if (currentLocalFile.name != intendedName) {
+            File(stagingDir, intendedName).also { currentLocalFile.renameTo(it) }
+        } else {
+            currentLocalFile
+        }
+        stagingFile.writeText(content, Charsets.UTF_8)
+
+        val upload = upload(stagingFile, intendedName, stagedNote)
+        val writtenFile = upload.file
+        val writtenName = writtenFile.name
+        if (upload.isCopied) writtenFile.delete()
+
+        // The entry follows the file under both results: without it the next Save of this session
+        // reads as a plain local file and never reaches the server.
+        stagingRegistry.unregister(currentLocalFile)
+        stagingRegistry.register(
+            file = writtenFile,
+            targetResourceId = stagedNote.targetResourceId,
+            targetParentPath = stagedNote.targetParentPath,
+            intendedName = if (upload.isCopied) writtenName else intendedName,
+            kind = stagedNote.kind,
+            location = stagedNote.location,
+            uploadedName = if (upload.isCopied) writtenName else stagedNote.uploadedName,
+        )
+
+        return SaveOutcome(
+            finalName = writtenName,
+            renamedDueToConflict = upload.isCopied && writtenName != intendedName,
+            isLocalSaveOnly = !upload.isCopied,
+            remoteFailureMessage = if (upload.isCopied) null else upload.result.toString(),
+            finalPath = if (upload.isCopied) {
+                "${stagedNote.targetParentPath}/$writtenName"
+            } else {
+                writtenFile.absolutePath
+            },
+            editableLocalPath = writtenFile.absolutePath,
+        )
+    }
+
+    // Only the file this session uploaded itself may be replaced; any other one keeps its name.
+    private suspend fun upload(
+        stagingFile: File,
+        name: String,
+        stagedNote: LocalStagingRegistry.StagedEntry,
+    ): FreeNameCopy {
+        val credentialsId = resourceRepository.getResourceById(stagedNote.targetResourceId)?.credentialsId
+        val destination = File(stagedNote.targetParentPath)
+        if (stagedNote.uploadedName != name) {
+            return fileOperationUseCase.copyUnderFreeName(stagingFile, destination, name, credentialsId)
+        }
+        val replaceOp = FileOperation.Copy(
+            sources = listOf(stagingFile),
+            destination = destination,
+            overwrite = true,
+            sourceCredentialsId = credentialsId,
+        )
+        return FreeNameCopy(stagingFile, fileOperationUseCase.execute(replaceOp))
     }
 }

@@ -65,11 +65,6 @@ class FileOperationProgressDialog(
         } else if (!isShowing) {
             try {
                 super.show()
-                android.widget.Toast.makeText(
-                    context,
-                    context.getString(R.string.please_wait),
-                    android.widget.Toast.LENGTH_SHORT
-                ).show()
             } catch (e: Exception) {
                 Timber.e(e, "Error showing progress dialog")
             }
@@ -78,7 +73,6 @@ class FileOperationProgressDialog(
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Timber.d("S5256: landscape copy progress dialog onCreate")
         val dialogRoot = android.widget.FrameLayout(context)
         val view = LayoutInflater.from(context).inflate(
             R.layout.dialog_file_operation_progress,

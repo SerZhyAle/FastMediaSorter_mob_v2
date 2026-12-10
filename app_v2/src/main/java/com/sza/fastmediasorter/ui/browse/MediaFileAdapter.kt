@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.text.format.DateFormat
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -29,6 +30,7 @@ import com.bumptech.glide.signature.ObjectKey
 import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
+import com.sza.fastmediasorter.core.format.BidiText
 import com.sza.fastmediasorter.core.util.AudioMetadataLoader
 import com.sza.fastmediasorter.core.util.HeifSupportUtils
 import com.sza.fastmediasorter.core.util.MemoryTier
@@ -329,9 +331,13 @@ class MediaFileAdapter(
         private const val AUDIO_ONLY_THUMBNAIL_DP = 48
         private const val ACTION_GLYPH_ORDINARY_DP = 28
         private const val ACTION_GLYPH_COMPACT_DP = 20
+        private const val WIDE_TABLET_WIDTH_DP = 840
+        private const val WIDE_TABLET_MIN_THUMB_DP = 152
 
         private const val COMPACT_CAPTION_SP = 11f
         private const val NORMAL_CAPTION_SP = 13f
+        private const val COMPACT_META_SP = 10f
+        private const val NORMAL_META_SP = 11f
 
         // S2177: TextView's default line spacing, used to answer "how many lines does this tile hold".
         private const val CAPTION_LINE_SPACING = 1.25f
@@ -824,6 +830,9 @@ class MediaFileAdapter(
                 btnFavorite.isVisible = showFavoriteButton &&
                     BrowseItemOperationPolicy.supports(BrowseItemOperation.FAVORITE, file) &&
                     !this@MediaFileAdapter.disableThumbnails
+                btnFavorite.contentDescription = root.context.getString(
+                    if (file.isFavorite) R.string.cd_remove_from_favorites else R.string.cd_add_to_favorites
+                )
                 btnFavorite.setImageResource(
                     if (file.isFavorite) R.drawable.ic_star_filled
                     else R.drawable.ic_star_outline
@@ -928,6 +937,8 @@ class MediaFileAdapter(
             }
             binding.cbSelect.layoutParams = cbLp
             anchor.layoutParams = anchorLp
+            val boxGravity = if (leftOfIcon || centerInRow) Gravity.CENTER_VERTICAL else Gravity.BOTTOM
+            RowTouchTarget.growCheckBox(binding.cbSelect, useCompactElements, boxGravity)
         }
 
     }
@@ -1045,6 +1056,7 @@ class MediaFileAdapter(
 
                 // Checkbox visibility/state + selection row state (shared with PAYLOAD_SELECTION partial rebind)
                 applySelectionVisual(file, selectedPaths)
+                RowTouchTarget.growCheckBox(cbSelect, useCompactElements, Gravity.BOTTOM)
 
                 // Set dynamic thumbnail size (height only - width is match_parent)
                 val sizeInPx = if (this@MediaFileAdapter.disableThumbnails) {
@@ -1053,7 +1065,14 @@ class MediaFileAdapter(
                     (effectiveDisableSize * root.context.resources.displayMetrics.density).toInt()
                 } else {
                     val sizeDp = if (isAudioOnlyMode) AUDIO_ONLY_THUMBNAIL_DP else thumbnailSize
-                    val effectiveSizeDp = if (useCompactElements) sizeDp / 2 else sizeDp
+                    val baseEffectiveDp = if (useCompactElements) sizeDp / 2 else sizeDp
+                    val isWideTablet = !useCompactElements && !isAudioOnlyMode &&
+                        root.resources.configuration.screenWidthDp >= WIDE_TABLET_WIDTH_DP
+                    val effectiveSizeDp = if (isWideTablet) {
+                        maxOf(baseEffectiveDp, WIDE_TABLET_MIN_THUMB_DP)
+                    } else {
+                        baseEffectiveDp
+                    }
                     (effectiveSizeDp * root.context.resources.displayMetrics.density).toInt() // User preference
                 }
 
@@ -1072,9 +1091,17 @@ class MediaFileAdapter(
                 }
 
                 val captionSp = if (useCompactElements) COMPACT_CAPTION_SP else NORMAL_CAPTION_SP
-                tvFileName.text = file.name
+                tvFileName.text = AdapterFileInfoFormatter.buildWrappableFileName(file.name)
+                tvFileName.contentDescription = file.name
                 tvFileName.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, captionSp)
                 placeCaption(file, sizeInPx, captionSp)
+                val metaText = AdapterFileInfoFormatter.buildGridMetaLine(root.context, file)
+                tvFileMeta.text = metaText
+                tvFileMeta.isVisible = metaText.isNotBlank()
+                tvFileMeta.setTextSize(
+                    android.util.TypedValue.COMPLEX_UNIT_SP,
+                    if (useCompactElements) COMPACT_META_SP else NORMAL_META_SP
+                )
 
                 // Load thumbnail or folder icon
                 if (isFolder) {
@@ -1094,6 +1121,9 @@ class MediaFileAdapter(
                 // Favorite button (folders are navigation items, not favorite targets)
                 btnFavorite.isVisible = showFavoriteButton &&
                     BrowseItemOperationPolicy.supports(BrowseItemOperation.FAVORITE, file)
+                btnFavorite.contentDescription = root.context.getString(
+                    if (file.isFavorite) R.string.cd_remove_from_favorites else R.string.cd_add_to_favorites
+                )
                 btnFavorite.setImageResource(
                     if (file.isFavorite) R.drawable.ic_star_filled
                     else R.drawable.ic_star_outline
@@ -1145,7 +1175,8 @@ class MediaFileAdapter(
                 .coerceIn(1, MAX_OVERLAY_CAPTION_LINES)
             val showOverlay = AdapterThumbnailLoader.rendersGroupIcon(file) &&
                 lines > BELOW_TILE_CAPTION_LINES
-            binding.tvFileName.isVisible = !showOverlay
+            // INVISIBLE, not GONE: the hidden caption keeps its lines, so the cell stays as tall as its neighbours.
+            binding.tvFileName.visibility = if (showOverlay) View.INVISIBLE else View.VISIBLE
             binding.tvNameOverlay.isVisible = showOverlay
             if (!showOverlay) return
 
@@ -1153,7 +1184,8 @@ class MediaFileAdapter(
             // the reserved band is exactly the offset that re-centres the plate in the strip left below it.
             applyCaptionTopMargin(topBandPx / 2)
             binding.tvNameOverlay.apply {
-                text = file.name
+                text = AdapterFileInfoFormatter.buildWrappableFileName(file.name)
+                contentDescription = file.name
                 setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, captionSp)
                 maxLines = lines
             }
@@ -1317,7 +1349,7 @@ class MediaFileAdapter(
                     }
                 }
 
-                tvFileName.text = file.name
+                tvFileName.text = BidiText.isolateFileName(file.name)
                 tvFileName.setTextSize(
                     android.util.TypedValue.COMPLEX_UNIT_SP,
                     if (useCompactElements) 11f else 13f

@@ -32,6 +32,17 @@ import java.net.InetSocketAddress
 import java.net.Socket
 
 /**
+ * The identity of the file an operation acts on. Captured when the user starts the action, because the
+ * player may advance while a picker or a confirmation is open.
+ */
+fun MediaFile.toTransferSource() = BrowseFileTransferSource(
+    path = path,
+    displayName = name,
+    size = size,
+    isDirectory = isDirectory,
+)
+
+/**
  * Handles file operations (copy, move, delete, share) in PlayerActivity.
  * Manages network path handling, UseCase execution, and result callbacks.
  */
@@ -79,8 +90,8 @@ class FileOperationsHandler(
      * MEDIA-VIEWER rule 4: a transfer aimed at the folder the file already lives in is refused
      * before enqueue; nothing moves and no callback fires. Returns true when the toast was shown.
      */
-    private fun sameFolderRefused(currentFile: MediaFile, destinationPath: String): Boolean {
-        if (!SameFolderTransferPolicy.isSameFolder(currentFile.path, destinationPath)) return false
+    private fun sameFolderRefused(sourcePath: String, destinationPath: String): Boolean {
+        if (!SameFolderTransferPolicy.isSameFolder(sourcePath, destinationPath)) return false
         Toast.makeText(
             appCtx,
             appCtx.getString(com.sza.fastmediasorter.R.string.msg_transfer_same_folder_refused),
@@ -103,9 +114,8 @@ class FileOperationsHandler(
     /**
      * Perform copy operation to destination resource.
      */
-    fun performCopy(destination: MediaResource) {
-        val currentFile = callback.getCurrentFile() ?: return
-        if (sameFolderRefused(currentFile, destination.path)) return
+    fun performCopy(destination: MediaResource, source: BrowseFileTransferSource) {
+        if (sameFolderRefused(source.path, destination.path)) return
 
         appScope.launch {
             val destinationReachabilityError = checkSmbDestinationReachability(destination)
@@ -129,14 +139,7 @@ class FileOperationsHandler(
                 destinationName = destination.name,
                 destinationResourceId = destination.id,
                 overwriteFiles = settings.overwriteOnCopy,
-                sources = listOf(
-                    BrowseFileTransferSource(
-                        path = currentFile.path,
-                        displayName = currentFile.name,
-                        size = currentFile.size,
-                        isDirectory = currentFile.isDirectory,
-                    ),
-                ),
+                sources = listOf(source),
             )
 
             browseTransferCoordinator.enqueue(request)
@@ -148,7 +151,7 @@ class FileOperationsHandler(
                         appCtx.getString(com.sza.fastmediasorter.R.string.msg_copy_started, destination.name),
                         Toast.LENGTH_LONG,
                     ).show()
-                    if (settings.goToNextAfterCopy) {
+                    if (settings.goToNextAfterCopy && callback.getCurrentFile()?.path == source.path) {
                         callback.onCopySuccess(destination, true)
                     }
                 }
@@ -159,10 +162,9 @@ class FileOperationsHandler(
     /**
      * Perform move operation to destination resource.
      */
-    fun performMove(destination: MediaResource) {
-        val currentFile = callback.getCurrentFile() ?: return
-        if (sameFolderRefused(currentFile, destination.path)) return
-        callback.onBeforeMove(currentFile.path)
+    fun performMove(destination: MediaResource, source: BrowseFileTransferSource) {
+        if (sameFolderRefused(source.path, destination.path)) return
+        callback.onBeforeMove(source.path)
 
         appScope.launch {
             val destinationReachabilityError = checkSmbDestinationReachability(destination)
@@ -186,14 +188,7 @@ class FileOperationsHandler(
                 destinationName = destination.name,
                 destinationResourceId = destination.id,
                 overwriteFiles = settings.overwriteOnMove,
-                sources = listOf(
-                    BrowseFileTransferSource(
-                        path = currentFile.path,
-                        displayName = currentFile.name,
-                        size = currentFile.size,
-                        isDirectory = currentFile.isDirectory,
-                    ),
-                ),
+                sources = listOf(source),
             )
 
             browseTransferCoordinator.enqueue(request)
@@ -210,9 +205,8 @@ class FileOperationsHandler(
         }
     }
 
-    fun performCopyToPath(destinationPath: String) {
-        val currentFile = callback.getCurrentFile() ?: return
-        if (sameFolderRefused(currentFile, destinationPath)) return
+    fun performCopyToPath(destinationPath: String, source: BrowseFileTransferSource) {
+        if (sameFolderRefused(source.path, destinationPath)) return
         appScope.launch {
             val settings = settingsRepository.getSettings().first()
             val folderName = destinationLabel(destinationPath)
@@ -226,14 +220,7 @@ class FileOperationsHandler(
                 destinationName = folderName,
                 destinationResourceId = null,
                 overwriteFiles = settings.overwriteOnCopy,
-                sources = listOf(
-                    BrowseFileTransferSource(
-                        path = currentFile.path,
-                        displayName = currentFile.name,
-                        size = currentFile.size,
-                        isDirectory = currentFile.isDirectory,
-                    ),
-                ),
+                sources = listOf(source),
             )
 
             browseTransferCoordinator.enqueue(request)
@@ -245,7 +232,7 @@ class FileOperationsHandler(
                         appCtx.getString(com.sza.fastmediasorter.R.string.msg_copy_started, folderName),
                         Toast.LENGTH_LONG,
                     ).show()
-                    if (settings.goToNextAfterCopy) {
+                    if (settings.goToNextAfterCopy && callback.getCurrentFile()?.path == source.path) {
                         callback.onCopyToPathSuccess(destinationPath, true)
                     }
                 }
@@ -253,10 +240,9 @@ class FileOperationsHandler(
         }
     }
 
-    fun performMoveToPath(destinationPath: String) {
-        val currentFile = callback.getCurrentFile() ?: return
-        if (sameFolderRefused(currentFile, destinationPath)) return
-        callback.onBeforeMove(currentFile.path)
+    fun performMoveToPath(destinationPath: String, source: BrowseFileTransferSource) {
+        if (sameFolderRefused(source.path, destinationPath)) return
+        callback.onBeforeMove(source.path)
 
         appScope.launch {
             val settings = settingsRepository.getSettings().first()
@@ -271,14 +257,7 @@ class FileOperationsHandler(
                 destinationName = folderName,
                 destinationResourceId = null,
                 overwriteFiles = settings.overwriteOnMove,
-                sources = listOf(
-                    BrowseFileTransferSource(
-                        path = currentFile.path,
-                        displayName = currentFile.name,
-                        size = currentFile.size,
-                        isDirectory = currentFile.isDirectory,
-                    ),
-                ),
+                sources = listOf(source),
             )
 
             browseTransferCoordinator.enqueue(request)
@@ -296,21 +275,21 @@ class FileOperationsHandler(
     }
 
     /**
-     * Delete current file with confirmation.
+     * Enqueue the delete of [target]. A caller that showed the file's name passes that file; the
+     * default is only for callers with no earlier moment to capture it.
      */
-    fun performDelete() {
-        val currentFile = callback.getCurrentFile()
-        if (currentFile == null) {
+    fun performDelete(target: MediaFile? = callback.getCurrentFile()) {
+        if (target == null) {
             Timber.e("FileOperationsHandler.performDelete: Current file is null!")
             callback.onOperationError(context.getString(com.sza.fastmediasorter.R.string.error_delete_unexpected))
             return
         }
         val operation = PlayerFileOperation.delete(
-            currentFile = currentFile,
+            currentFile = target,
             currentResource = callback.getCurrentResource(),
         )
-        callback.onBeforeDelete(currentFile.path)
-        Timber.d("FileOperationsHandler.performDelete: Enqueuing delete for ${currentFile.path}")
+        callback.onBeforeDelete(target.path)
+        Timber.d("FileOperationsHandler.performDelete: Enqueuing delete for ${target.path}")
         playerFileOperationQueue.enqueue(operation)
     }
 
@@ -372,12 +351,12 @@ class FileOperationsHandler(
                 val toTrash = deleteGoesToTrash(settings.useTrash, listOf(currentFile.path))
                 MaterialAlertDialogBuilder(context, com.sza.fastmediasorter.R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive)
                     .setTitle(com.sza.fastmediasorter.R.string.confirm_delete_title)
-                    .setMessage(context.resources.deleteFilesConfirmText(1, toTrash))
-                    .setPositiveButton(com.sza.fastmediasorter.R.string.delete) { _, _ -> performDelete() }
+                    .setMessage(context.resources.deleteFilesConfirmText(1, toTrash, currentFile.name))
+                    .setPositiveButton(com.sza.fastmediasorter.R.string.delete) { _, _ -> performDelete(currentFile) }
                     .setNegativeButton(com.sza.fastmediasorter.R.string.cancel, null)
                     .showBoundToHost(context)
             } else {
-                performDelete()
+                performDelete(currentFile)
             }
         }
     }

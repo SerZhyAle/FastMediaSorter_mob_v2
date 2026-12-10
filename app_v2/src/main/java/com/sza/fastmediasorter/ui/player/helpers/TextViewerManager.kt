@@ -15,6 +15,7 @@ import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.domain.text.BinaryContentDetector
 import com.sza.fastmediasorter.domain.text.LineNumberedText
 import com.sza.fastmediasorter.domain.text.TextSearchOptions
+import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.utils.CharsetDetector
 import com.sza.fastmediasorter.utils.SyntaxHighlighter
 import com.sza.fastmediasorter.utils.UserActionLogger
@@ -67,6 +68,7 @@ class TextViewerManager(
     private val loadingIndicatorCoordinator: PlayerLoadingIndicatorCoordinator? = null,
     // The one IO seam of the viewer and its editor: a host holding the @IoDispatcher binding or a test passes its own.
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val activeNoteDraftStore: com.sza.fastmediasorter.domain.notes.ActiveNoteDraftStore? = null,
 ) {
 
     companion object {
@@ -74,6 +76,8 @@ class TextViewerManager(
         private const val MIN_FONT_SIZE_SP = 6f
         private const val MAX_FONT_SIZE_SP = 72f
         private const val DEFAULT_TEXT_FONT_SIZE_SP = 14f
+        private const val TABLET_DEFAULT_TEXT_FONT_SIZE_SP = 18f
+        private const val TABLET_MIN_SW_DP = 600
         private const val DEFAULT_TRANSLATION_FONT_SIZE_SP = 14f
 
         // Swipe threshold as percentage of screen dimension
@@ -133,8 +137,15 @@ class TextViewerManager(
     private var autoSaveManager: TextEditorAutoSaveManager? = null
 
     // Dynamic font sizes (session-scoped, persist until user exits player)
-    private var textFontSizeSp: Float = DEFAULT_TEXT_FONT_SIZE_SP
+    private var textFontSizeSp: Float = defaultTextFontSizeSp()
     private var translationFontSizeSp: Float = DEFAULT_TRANSLATION_FONT_SIZE_SP
+
+    private fun defaultTextFontSizeSp(): Float =
+        if (context.resources.configuration.smallestScreenWidthDp >= TABLET_MIN_SW_DP) {
+            TABLET_DEFAULT_TEXT_FONT_SIZE_SP
+        } else {
+            DEFAULT_TEXT_FONT_SIZE_SP
+        }
 
     // Current font family (loaded from settings, applied to all text views)
     private var currentTypeface: android.graphics.Typeface = android.graphics.Typeface.SANS_SERIF
@@ -149,6 +160,9 @@ class TextViewerManager(
     // S0189: when true, enterEditMode() is called automatically after text content loads
     private var autoOpenEditMode = false
 
+    // S5468: a restored editor may open only on the file it was open on; null means whichever loads
+    private var autoOpenEditPath: String? = null
+
     // S0189 Phase 09: action panel + dirty-state tracker built on the shared modules.
     // [editContentFlow] mirrors the EditText content; [dirtyTextWatcher] feeds it on every change.
     private val editContentFlow = kotlinx.coroutines.flow.MutableStateFlow("")
@@ -160,7 +174,9 @@ class TextViewerManager(
         override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
         override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
         override fun afterTextChanged(s: android.text.Editable?) {
-            editContentFlow.value = s?.toString().orEmpty()
+            val text = s?.toString().orEmpty()
+            editContentFlow.value = text
+            if (isEditorOpen()) editorModeController.onEditorTextChanged(text)
         }
     }
     private val calculatorEnabledFlow = MutableStateFlow(false)
@@ -225,7 +241,7 @@ class TextViewerManager(
      * re-inflate travels with the buffer, one inserted after it lands in the restored editor.
      */
     fun rebindLayoutRoot(newRoot: View) {
-        val snapshot = rebindStateManager.capture(safeViews)
+        val snapshot = rebindStateManager.capture(safeViews, checklistManager.isChecklistMode)
         pendingRebindSnapshot = snapshot
         if (snapshot.editorText != null) editorModeController.detachFromViews()
         editorControlsJob.cancelChildren()
@@ -234,10 +250,17 @@ class TextViewerManager(
     }
 
     // Delegated helpers
-    private val findReplaceManager = TextEditorFindReplaceManager(
+    private val findReplaceManager: TextEditorFindReplaceManager = TextEditorFindReplaceManager(
         context = context,
         safeViews = safeViews,
-        undoRedoProvider = { undoRedoManager }
+        undoRedoProvider = { undoRedoManager },
+        isCursorPositionSuppressed = { checklistManager.isChecklistMode },
+    )
+    private val checklistManager: TextEditorChecklistManager = TextEditorChecklistManager(
+        context = context,
+        safeViews = safeViews,
+        closeFindPanel = { findReplaceManager.closeFindPanel() },
+        refreshTextCursorPos = { findReplaceManager.updateCursorPosition() },
     )
 
     private val translationOverlayManager = TextTranslationOverlayManager(
@@ -394,6 +417,9 @@ class TextViewerManager(
                     },
                     sendTo = ::openSendToMenuForText,
                     finishActivity = callback::finishActivity,
+                    beforeCaptureText = checklistManager::commitPendingInlineEdit,
+                    onDraftCommitted = ::handleNoteCommitted,
+                    onDraftDiscarded = editorModeController::onEditorDiscarded,
                 ),
                 openCalculator = callback::launchEditorCalculator,
                 exitEditMode = ::exitEditMode,
@@ -402,6 +428,8 @@ class TextViewerManager(
 
         // Editor toolbar buttons - delegated
         findReplaceManager.setupEditorToolbar()
+        checklistManager.setupControls()
+        checklistManager.applyTextAppearance(textFontSizeSp, currentTypeface)
 
         safeViews.btnTranslateTextCmd.setOnClickListener {
             if (!contentNotices.refuseAction()) {
@@ -499,7 +527,7 @@ class TextViewerManager(
 
     /** Apply font settings from session configuration. Called when user changes font settings in translation settings dialog. */
     fun applyFontSettings(settings: com.sza.fastmediasorter.domain.models.TranslationSessionSettings) {
-        val baseTextSize = DEFAULT_TEXT_FONT_SIZE_SP
+        val baseTextSize = defaultTextFontSizeSp()
         val baseTranslationSize = DEFAULT_TRANSLATION_FONT_SIZE_SP
 
         if (settings.fontSize != com.sza.fastmediasorter.domain.models.TranslationFontSize.AUTO) {
@@ -511,8 +539,8 @@ class TextViewerManager(
             applyTranslationFontSize()
         } else {
             // AUTO mode - reset to defaults
-            textFontSizeSp = DEFAULT_TEXT_FONT_SIZE_SP
-            translationFontSizeSp = DEFAULT_TRANSLATION_FONT_SIZE_SP
+            textFontSizeSp = baseTextSize
+            translationFontSizeSp = baseTranslationSize
             applyTextFontSize()
             applyTranslationFontSize()
         }
@@ -527,6 +555,7 @@ class TextViewerManager(
         }
         safeViews.tvTextContent.typeface = currentTypeface
         safeViews.tvTranslatedText.typeface = currentTypeface
+        checklistManager.applyTextAppearance(textFontSizeSp, currentTypeface)
     }
 
     private fun increaseTextFontSize() {
@@ -580,6 +609,7 @@ class TextViewerManager(
     private fun applyTextFontSize() {
         safeViews.tvTextContent.setTextSize(TypedValue.COMPLEX_UNIT_SP, textFontSizeSp)
         safeViews.etTextContent.setTextSize(TypedValue.COMPLEX_UNIT_SP, textFontSizeSp)
+        checklistManager.applyTextAppearance(textFontSizeSp, currentTypeface)
     }
 
     private fun increaseTranslationFontSize() {
@@ -632,8 +662,13 @@ class TextViewerManager(
             resolveTheme = ::resolveStoredTheme,
             renderPageContent = ::renderPageContent,
             updatePageIndicator = ::updatePageIndicator,
-            isAutoOpenEditMode = { autoOpenEditMode },
-            clearAutoOpenEditMode = { autoOpenEditMode = false },
+            isAutoOpenEditMode = {
+                autoOpenEditMode && (autoOpenEditPath == null || autoOpenEditPath == currentFile?.path)
+            },
+            clearAutoOpenEditMode = {
+                autoOpenEditMode = false
+                autoOpenEditPath = null
+            },
             enterEditMode = { autoOpen -> enterEditMode(autoOpen) },
             loadingIndicatorCoordinator = loadingIndicatorCoordinator,
             onTextCopyClicked = ::copyShownText,
@@ -652,6 +687,7 @@ class TextViewerManager(
     fun displayText(mediaFile: MediaFile, isWritable: Boolean) {
         // Stop in-flight read-aloud before swapping the source (TTS reads originalTextWithoutNumbers).
         ttsManager?.stop()
+        forgetUploadedNote()
         currentFile = mediaFile
         canWriteCurrentDocument = isWritable
         // A file never resized keeps the session size, so paging between files behaves as before.
@@ -670,6 +706,7 @@ class TextViewerManager(
                 }
             }
         }
+        applyTextFontSize()
         viewerLoader.load(mediaFile, isWritable)
     }
 
@@ -847,9 +884,11 @@ class TextViewerManager(
 
     /** Release all resources. Call from Activity onDestroy. */
     fun release() {
+        flushUnsavedDraft()
         fontScaleLoadJob?.cancel()
         fontScaleLoadJob = null
         editorControlsJob.cancel()
+        forgetUploadedNote()
         closePager()
         ttsManager?.release()
         ttsManager = null
@@ -859,12 +898,19 @@ class TextViewerManager(
         autoSaveManager = null
     }
 
+    /** Persist any unsaved editor text immediately before leaving or pausing the host. */
+    fun flushUnsavedDraft() {
+        if (isEditorOpen()) editorModeController.flushUnsavedDraft()
+    }
+
     /** Close text viewer triggered by back button press. Performs complete cleanup for text file viewer (NOT for OCR results). This ensures single back-press exits, not double. Called from PlayerLifecycleManager.setupBackPressHandler() when back is pressed while text viewer is active. */
     fun closeTextViewerFromBackPress() {
+        flushUnsavedDraft()
         if (currentFile != null) {
             fontScaleLoadJob?.cancel()
             fontScaleLoadJob = null
             ttsManager?.stop()
+            forgetUploadedNote()
             closePager()
             safeViews.textViewerContainer.isVisible = false
             safeViews.textScrollView.isVisible = false
@@ -1037,18 +1083,24 @@ class TextViewerManager(
         }
         val editorText = snapshot?.takeIf { it.isViewerVisible }?.editorText ?: return
         beforeEditorReattach()
-        editorModeController.reattachEditor(editorText, snapshot.selectionStart, snapshot.selectionEnd)
+        editorModeController.reattachEditor(
+            text = editorText,
+            selectionStart = snapshot.selectionStart,
+            selectionEnd = snapshot.selectionEnd,
+            isChecklistMode = snapshot.isChecklistMode,
+        )
     }
 
     // ===== H.3: Editor enter/exit/save =====
 
     /** S0189: signal that edit mode should be activated automatically once text content loads. Called by [PlayerActivity] when launched with [PlayerActivity.EXTRA_TEXT_EDIT_MODE_ON_OPEN]. */
-    fun setAutoOpenEditMode(enabled: Boolean) {
+    fun setAutoOpenEditMode(enabled: Boolean, onlyForPath: String? = null) {
         autoOpenEditMode = enabled
+        autoOpenEditPath = onlyForPath
     }
 
     /** Enter text edit mode. [autoOpen] distinguishes automatic (S0189 create flow) from manual entry. */
-    private val editorModeController by lazy {
+    private val editorModeController: TextEditorModeController by lazy {
         TextEditorModeController(
             context = context,
             safeViews = safeViews,
@@ -1057,10 +1109,11 @@ class TextViewerManager(
             networkFileManager = networkFileManager,
             actionPanelManager = currentActionPanel,
             findReplaceManager = findReplaceManager,
+            checklistManager = checklistManager,
             dirtyTracker = dirtyTracker,
             editContentFlow = editContentFlow,
             dirtyTextWatcher = dirtyTextWatcher,
-            defaultTextFontSizeSp = DEFAULT_TEXT_FONT_SIZE_SP,
+            defaultTextFontSizeSp = defaultTextFontSizeSp(),
             getCurrentFile = { currentFile },
             getOriginalTextWithoutNumbers = { originalTextWithoutNumbers },
             setOriginalTextWithoutNumbers = { originalTextWithoutNumbers = it },
@@ -1076,6 +1129,17 @@ class TextViewerManager(
             showError = callback::showError,
             ioDispatcher = ioDispatcher,
             loadingIndicatorCoordinator = loadingIndicatorCoordinator,
+            activeNoteDraftStore = activeNoteDraftStore,
+            isDeferredNote = { path ->
+                val entry = path.takeIf { it.isNotBlank() }?.let { textNoteStagingRegistry?.lookup(java.io.File(it)) }
+                entry != null && entry.uploadedName == null
+            },
+            deferredNoteInfo = { path ->
+                path.takeIf { it.isNotBlank() }?.let { nonBlank ->
+                    textNoteStagingRegistry?.lookup(java.io.File(nonBlank))
+                        ?.let { entry -> entry.targetParentPath to entry.intendedName }
+                }
+            },
         ).also {
             it.onEditorVisibilityChanged = {
                 updateCloseButtonVisibility(showHostCommandPanel)
@@ -1109,16 +1173,22 @@ class TextViewerManager(
     /** S0189: after a successful Save of a new note, append the resulting file directly to [com.sza.fastmediasorter.core.cache.MediaFilesCacheManager] for its resource. Browse's `onResume` Reconciler (S0242 Phase 03) sees no pending journal entry for the new note, so the cache append is the canonical signal - the new entry appears in the Browse list on next resume without triggering a full network rescan. Skipped for non-staged edits (the file already exists in the resource list). */
     private fun cacheNewlySavedNote(
         outcome: com.sza.fastmediasorter.domain.usecase.SaveTextNoteUseCase.SaveOutcome,
-        content: String
+        content: String,
+        stagedBeforeSave: com.sza.fastmediasorter.data.local.staging.LocalStagingRegistry.StagedEntry?,
     ) {
         val fromPath = currentFile?.path.orEmpty()
         coroutineScope.launch { TextFontScalePrefs.move(context, fromPath, outcome.finalPath, ioDispatcher) }
         val resourceId = currentFile?.resourceId
-        val previousLocalFile = currentLocalFile
         // Only act for a deferred-staged note. For arbitrary text-file edits the cache list
         // already contains this file - adding again would create a duplicate.
-        val staged = previousLocalFile?.let { textNoteStagingRegistry?.lookup(it) }
-        if (resourceId == null || staged == null) return
+        // An uploaded entry means a repeated Save, and addFile does not deduplicate.
+        if (resourceId == null || stagedBeforeSave == null || stagedBeforeSave.uploadedName != null) return
+        // A failed upload leaves the entry unuploaded, so a repeated Save reaches this point again with the
+        // same path; addFile does not deduplicate, so the path is checked against the cache first.
+        val alreadyCached = com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
+            .getCachedList(resourceId)
+            ?.any { it.path == outcome.finalPath } == true
+        if (alreadyCached) return
         val newFile = com.sza.fastmediasorter.domain.model.MediaFile(
             name = outcome.finalName,
             path = outcome.finalPath,
@@ -1131,10 +1201,39 @@ class TextViewerManager(
         com.sza.fastmediasorter.core.cache.MediaFilesCacheManager.addFile(resourceId, newFile)
     }
 
+    private fun handleNoteCommitted(
+        oldPath: String,
+        outcome: com.sza.fastmediasorter.domain.usecase.SaveTextNoteUseCase.SaveOutcome,
+        content: String,
+    ) {
+        val localPath = outcome.editableLocalPath ?: outcome.finalPath.takeIf { outcome.isLocalSaveOnly }
+        if (localPath != null) {
+            currentLocalFile = java.io.File(localPath)
+            currentFile = currentFile?.copy(name = outcome.finalName, path = localPath)
+        }
+        editorModeController.onNoteSaved(oldPath, localPath ?: outcome.finalPath, content)
+    }
+
+    // The registry is process-wide: left behind, an uploaded entry would send a later local file saved at
+    // the same staging path to the server.
+    private fun forgetUploadedNote() {
+        val file = currentLocalFile ?: return
+        if (textNoteStagingRegistry?.lookup(file)?.uploadedName != null) textNoteStagingRegistry.unregister(file)
+    }
+
     /** S0189: pre-fill name for the save-with-rename dialog. Network staging files are stored on disk as `<resourceId>_<intendedName>` to keep entries unique inside the shared `Downloads/FastMediaSorter/notes/` directory; without this lookup the resource-id prefix leaks into the SMB/FTP/SFTP/Cloud upload as the final filename. Falls back to the on-disk name for non-registered (already-saved or arbitrary) text files. */
     private fun saveDialogDefaultName(localFile: java.io.File): String {
         val stagedNote = textNoteStagingRegistry?.lookup(localFile)
-        return stagedNote?.intendedName ?: localFile.name
+        val baseName = stagedNote?.intendedName ?: localFile.name
+        return if (checklistManager.isChecklistMode) {
+            CaptureFileNamer.replaceAutoPrefix(
+                fileName = baseName,
+                from = CaptureFileNamer.CaptureKind.TEXT,
+                to = CaptureFileNamer.CaptureKind.LIST,
+            )
+        } else {
+            baseName
+        }
     }
 
     private fun exitEditMode() = editorModeController.exitEditMode()
@@ -1248,6 +1347,7 @@ class TextViewerManager(
         // The snapshot is taken at the tap; the disk checks below run later, off Main.
         val openFile = currentLocalFile
         val openMedia = currentFile
+        val exportChecklist = isShareableChecklist()
         coroutineScope.launch {
             // A text-only payload hides every file receiver (Print, Email, messengers); carrying the saved
             // file as well gives this menu the same receivers as the player's top-bar «Send to..».
@@ -1262,6 +1362,7 @@ class TextViewerManager(
                 text = text,
                 displayName = localFile?.name ?: openMedia?.name,
                 mediaFile = localFile?.takeIf { localUri != null }?.let { openMedia?.copy(path = it.absolutePath) },
+                noteIsChecklist = exportChecklist,
             )
             val settings = settingsRepository.getSettings().first()
             sendToMenuManager.show(activity, content, settings, onPickResource = callback.sendToPickResource())
@@ -1289,6 +1390,7 @@ class TextViewerManager(
      * takes the file out from under the editor, hence [closeEditor].
      */
     fun commitEditorBeforeTransfer(closeEditor: Boolean, proceed: () -> Unit) {
+        if (isEditorOpen()) checklistManager.commitPendingInlineEdit()
         when {
             !isEditorOpen() -> proceed()
             dirtyTracker.isDirty.value -> saveEditedText(proceed)
@@ -1302,11 +1404,22 @@ class TextViewerManager(
     /** Text a «Send to..» payload carries for text receivers: the editor buffer while editing, else the shown text. */
     fun shareableText(): String? {
         val text = if (isEditorOpen()) {
+            checklistManager.commitPendingInlineEdit()
             safeViews.etTextContent.text.toString()
         } else {
             originalTextForTranslation()
         }
         return text.ifBlank { null }
+    }
+
+    /** Whether the current text payload should export as a checklist to Google Keep (S5285). */
+    fun isShareableChecklist(): Boolean {
+        if (isEditorOpen()) {
+            return checklistManager.isChecklistMode
+        }
+        val text = originalTextForTranslation()
+        return text.isNotBlank() &&
+            com.sza.fastmediasorter.domain.notes.NoteChecklistCodec.isChecklistDocument(text)
     }
 
     /** Returns the text to translate: original page text without line numbers, or displayed text. */

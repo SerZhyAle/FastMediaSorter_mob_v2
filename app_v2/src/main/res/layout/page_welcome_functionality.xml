@@ -20,6 +20,8 @@
         android:id="@+id/layoutContent"
         android:layout_width="0dp"
         android:layout_height="match_parent"
+        android:paddingHorizontal="@dimen/margin_large"
+        android:paddingBottom="@dimen/margin_normal"
         app:layout_constraintWidth_max="@dimen/welcome_content_max_width"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -75,8 +77,12 @@
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_marginTop="@dimen/welcome_description_margin_top"
+            android:paddingBottom="@dimen/margin_small"
             android:clipToPadding="false"
             android:fillViewport="true"
+            android:scrollbars="vertical"
+            android:requiresFadingEdge="vertical"
+            android:fadingEdgeLength="@dimen/welcome_body_fading_edge"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -274,7 +280,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="24dp"
+                    android:layout_marginTop="@dimen/margin_medium"
                     android:text="@string/welcome_func_elements_button" />
 
             </LinearLayout>

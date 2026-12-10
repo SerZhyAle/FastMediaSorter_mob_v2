@@ -84,13 +84,11 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
 
     // S0612: custom-path («..») destination for Copy/Move. The manager keeps the pending operation in
     // saved state, so a tree picked after process death is still copied or moved into.
-    private val customPathPicker = StandaloneCustomPathPickManager(this, { viewModel.state }) { op, treeUri, label ->
-        if (op == com.sza.fastmediasorter.domain.model.FileOperationType.MOVE) {
-            fileOperations.moveCurrentFileToPath(treeUri, label)
-        } else {
-            fileOperations.copyCurrentFileToPath(treeUri, label)
+    private val customPathPicker =
+        StandaloneCustomPathPickManager(this, { viewModel.state }) { op, source, treeUri, label ->
+            val isMove = op == com.sza.fastmediasorter.domain.model.FileOperationType.MOVE
+            fileOperations.transferToPath(source, treeUri, label, isMove)
         }
-    }
 
     // S1329: the domain types this host used to field-inject - the six repositories and use cases plus
     // the network collaborators it only forwarded - now live behind the factory, which builds each
@@ -159,8 +157,8 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
                 updateAudioMediaItem = { /* no audio in document activity */ },
                 batchDeleteLauncher = batchDeleteLauncher,
                 recoverableDeleteLauncher = recoverableDeleteLauncher,
-                onPickCustomFolderForCopy = {
-                    customPathPicker.launch(com.sza.fastmediasorter.domain.model.FileOperationType.COPY)
+                onPickCustomFolderForCopy = { file ->
+                    customPathPicker.launch(com.sza.fastmediasorter.domain.model.FileOperationType.COPY, file)
                 },
             ),
         )
@@ -179,7 +177,7 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
                 override fun onCustomPathPickerRequested(
                     operationType: com.sza.fastmediasorter.domain.model.FileOperationType
                 ) {
-                    customPathPicker.launch(operationType)
+                    customPathPicker.launch(operationType, viewModel.state.value.mediaFile)
                 }
                 override fun getCurrentResourceId(): Long = -1L
                 override fun getCurrentFilePath(): String? = viewModel.state.value.mediaFile?.path
@@ -394,6 +392,7 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
             onPdfNextPage = { pdfViewerManager.showNextPage() },
             onPdfPreviousPage = { pdfViewerManager.showPreviousPage() },
             onPdfHome = { pdfViewerManager.showFirstPage() },
+            onPdfEnd = { pdfViewerManager.showLastPage() },
             onEpubNextPage = { epubViewerManager.showNextChapter() },
             onEpubPreviousPage = { epubViewerManager.showPreviousChapter() },
             onEpubHome = { epubViewerManager.showFirstChapter() },
@@ -482,7 +481,9 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
         super.onConfigurationChanged(newConfig)
         updateEpubTranslatorVisibility()
         // S0393: reapply window insets after rotation (configChanges -> no recreate), ported from legacy.
-        binding.topCommandPanel.post { binding.topCommandPanel.requestApplyInsets() }
+        // Captured before post: the runnable may run after onDestroy, where reading binding throws.
+        val commandPanel = binding.topCommandPanel
+        commandPanel.post { commandPanel.requestApplyInsets() }
     }
 
     private fun setupWindowAndInsets() {
@@ -513,7 +514,9 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
                 insets
             }
         }
-        binding.topCommandPanel.post { binding.topCommandPanel.requestApplyInsets() }
+        // Captured before post: the runnable may run after onDestroy, where reading binding throws.
+        val commandPanel = binding.topCommandPanel
+        commandPanel.post { commandPanel.requestApplyInsets() }
     }
 
     private fun setupCloseButton() {
@@ -615,6 +618,7 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
         // reach via safeViews. The cmd buttons (translate/search) are direct command-panel children.
         safeViews.btnPdfPrevPage.setOnClickListener { pdfViewerManager.showPreviousPage() }
         safeViews.btnPdfHome.setOnClickListener { pdfViewerManager.showFirstPage() }
+        safeViews.btnPdfEndOrNull?.setOnClickListener { pdfViewerManager.showLastPage() }
         safeViews.btnPdfNextPage.setOnClickListener { pdfViewerManager.showNextPage() }
         // S0949: route buttons through the shared PDF zoom-step contract (0.3x..10x, clamped) so
         // buttons and the horizontal-swipe gesture stay in one range on both hosts.
@@ -679,8 +683,8 @@ class DocumentStandaloneActivity : BaseActivity<ActivityStandaloneDocumentBindin
         safeViews.btnEpubHome.setOnClickListener { epubViewerManager.showFirstChapter() }
         safeViews.btnEpubNextChapter.setOnClickListener { epubViewerManager.showNextChapter() }
         safeViews.btnEpubToc.setOnClickListener { epubViewerManager.showTableOfContents() }
-        safeViews.btnEpubFontSizeDecrease.setOnClickListener { epubViewerManager.decreaseFontSize() }
-        safeViews.btnEpubFontSizeIncrease.setOnClickListener { epubViewerManager.increaseFontSize() }
+        safeViews.btnEpubFontSizeDecrease.setOnClickListener { epubViewerManager.decreaseFontSizeStep() }
+        safeViews.btnEpubFontSizeIncrease.setOnClickListener { epubViewerManager.increaseFontSizeStep() }
         binding.btnEpubTextSettingsCmd.setOnClickListener { epubViewerManager.showReaderSettingsDialog() }
         // S0393 wave-C: EPUB OCR - extract chapter text to clipboard (manager doesn't surface this button).
         binding.btnOcrEpubCmd.setOnClickListener { epubViewerManager.extractTextFromCurrentChapter() }

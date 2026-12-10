@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.domain.model.ticket
 
+import java.util.Locale
+
 /**
  * S4554: the phone-ticket transport packet, INBOX-PACKET format version 1 (canon S0045).
  *
@@ -16,11 +18,30 @@ enum class TicketAttachmentRole(val wire: String) {
     OTHER("other");
 
     companion object {
-        fun fromMimeType(mimeType: String, name: String): TicketAttachmentRole = when {
-            mimeType.startsWith("image/") -> SCREENSHOT
-            mimeType.startsWith("audio/") -> VOICE
-            mimeType.startsWith("text/") || name.endsWith(".log", ignoreCase = true) -> LOG
-            else -> OTHER
+        private val AUDIO_EXTENSIONS = setOf(
+            "m4a",
+            "mp3",
+            "wav",
+            "ogg",
+            "oga",
+            "opus",
+            "aac",
+            "flac",
+            "amr",
+            "3gp",
+            "3gpp",
+            "webm",
+        )
+
+        fun fromMimeType(mimeType: String, name: String): TicketAttachmentRole {
+            val extension = name.substringAfterLast('.', missingDelimiterValue = "").lowercase(Locale.ROOT)
+            return when {
+                mimeType.startsWith("image/") -> SCREENSHOT
+                mimeType.startsWith("audio/") -> VOICE
+                mimeType.startsWith("text/") || name.endsWith(".log", ignoreCase = true) -> LOG
+                !mimeType.startsWith("video/") && extension in AUDIO_EXTENSIONS -> VOICE
+                else -> OTHER
+            }
         }
     }
 }

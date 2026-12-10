@@ -11,15 +11,19 @@ import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.domain.model.MediaFile
+import com.sza.fastmediasorter.domain.notes.ActiveNoteDraft
+import com.sza.fastmediasorter.domain.notes.ActiveNoteDraftStore
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.ui.common.showSoftInputImplicitly
 import com.sza.fastmediasorter.ui.editor.actions.EditorActionPanel
 import com.sza.fastmediasorter.ui.editor.dirty.EditorDirtyStateTracker
+import com.sza.fastmediasorter.util.NotesFolderPolicy
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -36,6 +40,7 @@ internal class TextEditorModeController(
     private val networkFileManager: NetworkFileManager,
     private val actionPanelManager: EditorActionPanel,
     private val findReplaceManager: TextEditorFindReplaceManager,
+    private val checklistManager: TextEditorChecklistManager,
     private val dirtyTracker: EditorDirtyStateTracker<String>,
     private val editContentFlow: MutableStateFlow<String>,
     private val dirtyTextWatcher: TextWatcher,
@@ -56,6 +61,9 @@ internal class TextEditorModeController(
     private val ioDispatcher: CoroutineDispatcher,
     // S0704: non-null only in the unified player; null in standalone (direct progressBar write).
     private val loadingIndicatorCoordinator: PlayerLoadingIndicatorCoordinator? = null,
+    private val activeNoteDraftStore: ActiveNoteDraftStore? = null,
+    private val isDeferredNote: (String) -> Boolean = { false },
+    private val deferredNoteInfo: (String) -> Pair<String, String>? = { null },
 ) {
 
     // A property, not a constructor parameter: the host command panel lays itself out around the
@@ -66,6 +74,7 @@ internal class TextEditorModeController(
     private var pendingEnterJob: Job? = null
     private var pendingFontScaleJob: Job? = null
     private var documentSaveJob: Job? = null
+    private var activeDraftDebounceJob: Job? = null
     private var editorSession = 0
     private val documentSaveManager by lazy { TextDocumentSaveManager(context, ioDispatcher) }
 
@@ -91,43 +100,149 @@ internal class TextEditorModeController(
         pendingEnterJob?.cancel()
         pendingEnterJob = coroutineScope.launch {
             // Resolving filesDir, reading the draft, and loading font-scale prefs are disk access.
-            val (manager, draft, rememberedFontSize) = withContext(ioDispatcher) {
+            val loaded = withContext(ioDispatcher) {
                 val resolved = existingManager ?: TextEditorAutoSaveManager(
                     tempDir = File(context.filesDir.parentFile, "temp"),
                     coroutineScope = coroutineScope,
                     ioDispatcher = ioDispatcher,
                 )
-                Triple(
-                    resolved,
-                    resolved.restoreDraft(filePath),
-                    TextFontScalePrefs.get(context, filePath, ioDispatcher),
+                val activeDraft = activeNoteDraftStore?.read()?.takeIf { it.filePath == filePath }
+                EditorOpenPayload(
+                    manager = resolved,
+                    fileDraft = resolved.restoreDraft(filePath),
+                    activeDraft = activeDraft,
+                    rememberedFontSize = TextFontScalePrefs.get(context, filePath, ioDispatcher),
                 )
             }
-            if (getAutoSaveManager() == null) setAutoSaveManager(manager)
+            if (getAutoSaveManager() == null) setAutoSaveManager(loaded.manager)
             // The user may have paged to another file while the draft was read.
             if (getCurrentFile()?.path.orEmpty() != filePath) return@launch
-            showEditor(originalText, draft, filePath, rememberedFontSize)
+            showEditor(originalText, loaded.fileDraft, loaded.activeDraft, filePath, loaded.rememberedFontSize)
         }
     }
 
     private fun showEditor(
         originalText: String,
         draft: String?,
+        activeDraft: ActiveNoteDraft?,
         filePath: String,
         rememberedFontSize: Float?,
     ) {
         editorSession++
         var textToEdit = originalText
-        if (draft != null && draft != textToEdit) {
-            textToEdit = draft
+        val restoredDraft = activeDraft?.content ?: draft
+        if (restoredDraft != null && restoredDraft != textToEdit) {
+            textToEdit = restoredDraft
             Toast.makeText(context, R.string.draft_restored, Toast.LENGTH_LONG).show()
         }
         safeViews.etTextContent.setText(textToEdit)
         showEditorViews()
-        // S0189 Phase 09: bind dirty-state tracker to EditText and reset panel tint. Text watcher pumps content into [editContentFlow]; tracker compares against baseline we set via rebaseline().
+        // Rebaseline against originalText (disk state) so a restored draft stays marked dirty and
+        // Save & Close commits it instead of treating it as unchanged.
         editContentFlow.value = textToEdit
-        dirtyTracker.rebaseline(if (filePath.startsWith("content://")) originalText else textToEdit)
+        dirtyTracker.rebaseline(originalText)
         attachEditorHelpers(filePath, rememberedFontSize)
+        checklistManager.onEnterEditMode(textToEdit, forceChecklistMode = activeDraft?.isChecklistMode)
+        if (!checklistManager.isChecklistMode && activeDraft != null) {
+            safeViews.etTextContent.setSelection(
+                activeDraft.selectionStart.coerceIn(0, textToEdit.length),
+                activeDraft.selectionEnd.coerceIn(0, textToEdit.length),
+            )
+        }
+    }
+
+    /** Schedule debounced per-file and active-note draft persistence as the user types. */
+    fun onEditorTextChanged(text: String) {
+        if (!safeViews.textEditContainer.isVisible) return
+        getAutoSaveManager()?.onTextChanged(text)
+        val filePath = getCurrentFile()?.path.orEmpty()
+        if (!NotesFolderPolicy.isNotePath(filePath)) return
+        activeDraftDebounceJob?.cancel()
+        activeDraftDebounceJob = coroutineScope.launch {
+            delay(ACTIVE_DRAFT_DEBOUNCE_MS)
+            persistActiveNoteDraftSnapshot(filePath, text)
+        }
+    }
+
+    /**
+     * Flush unsaved text immediately when the host pauses, receives Back, or tears down, so an
+     * accidental exit never drops unsaved edits or orphans a deferred new note.
+     */
+    fun flushUnsavedDraft() {
+        if (!safeViews.textEditContainer.isVisible) return
+        activeDraftDebounceJob?.cancel()
+        activeDraftDebounceJob = null
+        val filePath = getCurrentFile()?.path.orEmpty()
+        if (filePath.isBlank()) return
+        val text = checklistManager.captureCurrentSerializedText()
+            ?: safeViews.etTextContent.text?.toString().orEmpty()
+        val deferred = isDeferredNote(filePath)
+        val hasUnsavedChanges = if (deferred) text.isNotBlank() else text != getOriginalTextWithoutNumbers()
+        if (hasUnsavedChanges) {
+            getAutoSaveManager()?.flushNow(text)
+        }
+        if (NotesFolderPolicy.isNotePath(filePath)) {
+            persistActiveNoteDraftSnapshot(filePath, text)
+        }
+    }
+
+    /** Clear per-file and active-note drafts after a successful Save and re-arm auto-save if still editing. */
+    fun onNoteSaved(oldPath: String, newPath: String, savedContent: String) {
+        activeDraftDebounceJob?.cancel()
+        activeDraftDebounceJob = null
+        setOriginalTextWithoutNumbers(savedContent)
+        activeNoteDraftStore?.clearAsync(oldPath)
+        if (newPath != oldPath) {
+            activeNoteDraftStore?.clearAsync(newPath)
+        }
+        coroutineScope.launch {
+            getAutoSaveManager()?.let { autoSave ->
+                autoSave.deleteDraft(oldPath)
+                if (newPath != oldPath) autoSave.deleteDraft(newPath)
+                if (safeViews.textEditContainer.isVisible && getCurrentFile()?.path == newPath) {
+                    autoSave.startAutoSave(safeViews.etTextContent, newPath)
+                }
+            }
+        }
+    }
+
+    /** Discard both per-file and active-note drafts when the user explicitly taps Cancel. */
+    fun onEditorDiscarded() {
+        activeDraftDebounceJob?.cancel()
+        activeDraftDebounceJob = null
+        val filePath = getCurrentFile()?.path.orEmpty()
+        if (filePath.isBlank()) return
+        activeNoteDraftStore?.clearAsync(filePath)
+        coroutineScope.launch {
+            getAutoSaveManager()?.deleteDraft(filePath)
+        }
+    }
+
+    private fun persistActiveNoteDraftSnapshot(filePath: String, text: String) {
+        val store = activeNoteDraftStore ?: return
+        val deferred = isDeferredNote(filePath)
+        val hasUnsavedChanges = if (deferred) text.isNotBlank() else text != getOriginalTextWithoutNumbers()
+        if (!hasUnsavedChanges) {
+            store.clearAsync(filePath)
+            return
+        }
+        val deferredMeta = deferredNoteInfo(filePath)
+        val file = File(filePath)
+        val targetParentPath = deferredMeta?.first ?: file.parent.orEmpty()
+        val intendedName = deferredMeta?.second ?: file.name
+        store.saveAsync(
+            ActiveNoteDraft(
+                filePath = filePath,
+                intendedName = intendedName,
+                targetParentPath = targetParentPath,
+                content = text,
+                isDeferredNewNote = deferred,
+                isChecklistMode = checklistManager.isChecklistMode,
+                selectionStart = safeViews.etTextContent.selectionStart.coerceAtLeast(0),
+                selectionEnd = safeViews.etTextContent.selectionEnd.coerceAtLeast(0),
+                updatedAtMs = System.currentTimeMillis(),
+            ),
+        )
     }
 
     /**
@@ -144,6 +259,9 @@ internal class TextEditorModeController(
     }
 
     private fun releaseEditorHelpers() {
+        activeDraftDebounceJob?.cancel()
+        activeDraftDebounceJob = null
+        checklistManager.detachFromViews()
         unbindImeInsets()
         getUndoRedoManager()?.detach()
         setUndoRedoManager(null)
@@ -161,13 +279,19 @@ internal class TextEditorModeController(
      * Never reads the file or the draft - that would drop unsaved text - and never rebaselines the
      * dirty tracker, so text that was unsaved before the rotation stays marked unsaved.
      */
-    fun reattachEditor(text: String, selectionStart: Int, selectionEnd: Int) {
+    fun reattachEditor(
+        text: String,
+        selectionStart: Int,
+        selectionEnd: Int,
+        isChecklistMode: Boolean = false,
+    ) {
         safeViews.etTextContent.setText(text)
         showEditorViews()
         editContentFlow.value = text
         val filePath = getCurrentFile()?.path.orEmpty()
         val cachedFontSize = if (TextFontScalePrefs.isLoaded()) TextFontScalePrefs.getCached(filePath) else null
         attachEditorHelpers(filePath, cachedFontSize)
+        checklistManager.onEnterEditMode(text, forceChecklistMode = isChecklistMode)
         if (!TextFontScalePrefs.isLoaded() && filePath.isNotBlank()) {
             pendingFontScaleJob?.cancel()
             pendingFontScaleJob = coroutineScope.launch {
@@ -265,8 +389,10 @@ internal class TextEditorModeController(
         )
         getAutoSaveManager()?.startAutoSave(safeViews.etTextContent, filePath)
         findReplaceManager.setupCursorPositionTracking()
-        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        imm.showSoftInputImplicitly(safeViews.etTextContent)
+        if (!checklistManager.isChecklistMode) {
+            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            imm.showSoftInputImplicitly(safeViews.etTextContent)
+        }
     }
 
     fun exitEditMode() {
@@ -277,6 +403,7 @@ internal class TextEditorModeController(
         pendingFontScaleJob = null
         val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.hideSoftInputFromWindow(safeViews.etTextContent.windowToken, 0)
+        checklistManager.onExitEditMode()
         releaseEditorHelpers()
         actionPanelManager.onExitEditMode()
         findReplaceManager.closeFindPanel()
@@ -302,6 +429,7 @@ internal class TextEditorModeController(
         allowCopy: Boolean,
         onSuccess: () -> Unit,
     ): Job {
+        checklistManager.commitPendingInlineEdit()
         val content = safeViews.etTextContent.text.toString()
         val pager = getTextFilePager()
         val canOverwrite = canWrite && source.attributes?.readOnly != true
@@ -330,6 +458,7 @@ internal class TextEditorModeController(
         setOriginalTextWithoutNumbers(content)
         safeViews.tvTextContent.text = applyLineNumbers(content, showLineNumbers, 1)
         dirtyTracker.rebaseline(content)
+        activeNoteDraftStore?.clearAsync(source.path)
         if (safeViews.etTextContent.text.toString() != content) return
         getAutoSaveManager()?.let { autoSave ->
             autoSave.stopAutoSave()
@@ -339,6 +468,7 @@ internal class TextEditorModeController(
     }
 
     fun saveEditedText(onSuccess: () -> Unit) {
+        checklistManager.commitPendingInlineEdit()
         val newText = safeViews.etTextContent.text.toString()
         val fileToSave = getCurrentFile() ?: run {
             showError(context.getString(R.string.text_file_not_found))
@@ -382,6 +512,7 @@ internal class TextEditorModeController(
                     }
                     setOriginalTextWithoutNumbers(newText)
                     safeViews.tvTextContent.text = applyLineNumbers(newText, settings.showTextLineNumbers, 1)
+                    activeNoteDraftStore?.clearAsync(fileToSave.path)
                     getAutoSaveManager()?.stopAutoSaveAndDeleteDraft()
                     exitEditMode()
                     Toast.makeText(context, R.string.toast_text_saved, Toast.LENGTH_SHORT).show()
@@ -395,5 +526,16 @@ internal class TextEditorModeController(
                 }
             }
         }
+    }
+
+    private data class EditorOpenPayload(
+        val manager: TextEditorAutoSaveManager,
+        val fileDraft: String?,
+        val activeDraft: ActiveNoteDraft?,
+        val rememberedFontSize: Float?,
+    )
+
+    private companion object {
+        const val ACTIVE_DRAFT_DEBOUNCE_MS = 1_000L
     }
 }

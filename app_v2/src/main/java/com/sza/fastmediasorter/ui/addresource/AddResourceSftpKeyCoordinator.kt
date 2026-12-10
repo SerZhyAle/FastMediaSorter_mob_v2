@@ -58,7 +58,7 @@ internal class AddResourceSftpKeyCoordinator(
         } else {
             bridge.emit(
                 AddResourceEvent.ShowTestResult(
-                    context.getString(R.string.addresource_connection_failed),
+                    context.getString(ConnectionTestFailureResolver.resolve(e)),
                     false
                 )
             )

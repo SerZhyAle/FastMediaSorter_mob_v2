@@ -518,7 +518,7 @@ class ExecuteScheduledOperationUseCase @Inject constructor(
         val now = System.currentTimeMillis()
         return when (operation.timeFilter) {
             TimeFilter.ALL -> null
-            TimeFilter.SINCE_LAST -> operation.sinceLastMarkerAt
+            TimeFilter.SINCE_LAST -> operation.sinceLastWindowStart(now)
             TimeFilter.LAST_HOUR -> now - TimeUnit.HOURS.toMillis(1)
             TimeFilter.LAST_DAY -> now - TimeUnit.DAYS.toMillis(1)
         }

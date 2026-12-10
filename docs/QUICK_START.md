@@ -182,7 +182,7 @@ Tap **"+"** → **Cloud Storage**
 ### Slideshow Background Music
 
 - Add a folder with audio files as a resource
-- Go to **Settings** → **Media** → **Images** → **"Play music during slideshow"**
+- Go to **Settings** → **Player** → **Sorting, slideshow and playback order** → **"Play music during slideshow"**
 - Select your music resource from the dropdown
 - Start any slideshow - music plays automatically!
 - **Tip:** Tap the track name during slideshow to skip to a different random track

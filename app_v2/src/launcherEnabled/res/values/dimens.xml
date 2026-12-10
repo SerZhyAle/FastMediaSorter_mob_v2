@@ -77,15 +77,27 @@
     <!-- Letter groups share the app cells' footprint, so the all-apps grid stays visually regular. -->
     <dimen name="launcher_all_apps_group_tile_min_height">72dp</dimen>
     <dimen name="launcher_all_apps_group_tile_letter_text_size">26sp</dimen>
+    <!-- Landscape search bar stays compact vertically and capped horizontally so it does not
+         dominate the short viewport while the back and sort buttons keep their 48dp targets. -->
+    <dimen name="launcher_all_apps_search_max_width_land">360dp</dimen>
+    <dimen name="launcher_all_apps_search_padding_vertical_portrait">8dp</dimen>
+    <dimen name="launcher_all_apps_search_padding_vertical_land">4dp</dimen>
+    <dimen name="launcher_all_apps_header_padding_top_land">2dp</dimen>
 
     <!-- S1173: contour width for a shortcut cell's icon and caption, overriding the shared 2dp default.
          That default is sized for large camera overlay labels; on a 12sp caption it thickens the glyph
          into a blob. -->
     <dimen name="launcher_cell_outline_width">1dp</dimen>
 
+    <!-- S1904/S5320: hairline stroke on resting gadget cards when backdrop alpha is non-zero. -->
+    <dimen name="launcher_cell_rest_stroke_width">1dp</dimen>
+
     <!-- S1173: lift restored on a shortcut cell while the desktop is being edited. Matches the gadget
          card's own elevation, so both kinds read as the same surface while arranging. -->
     <dimen name="launcher_cell_edit_elevation">2dp</dimen>
+
+    <!-- S5320: extra scroll bottom padding in edit mode so bottom-row resize handles clear the taskbar. -->
+    <dimen name="launcher_edit_grid_bottom_padding">32dp</dimen>
 
     <!-- S1209: band at the top and bottom of the scroll viewport inside which a drag auto-scrolls the
          desktop. One finger wide, the platform's minimum touch target, and deliberately under the

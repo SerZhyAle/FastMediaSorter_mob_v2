@@ -129,7 +129,7 @@
     <string name="welcome_func_ocr">Text recognition (OCR)</string>
     <string name="welcome_func_translation">Translation</string>
     <!-- Welcome functionality toggle descriptions -->
-    <string name="welcome_func_file_manager_desc">Permits the All Files mode. You still turn it on per resource.</string>
+    <string name="welcome_func_file_manager_desc">Show non-media files as well - archives, installers, and other types. Turn it on per resource.</string>
     <string name="welcome_func_audio_desc">Play music and audio, sort tracks into folders.</string>
     <string name="welcome_func_video_desc">Play videos and sort clips with the built-in player.</string>
     <string name="welcome_func_documents_desc">Open PDF, text, e-books and office files.</string>
@@ -275,4 +275,7 @@
     <string name="sysinfo_field_bench_cpu_single">CPU single-thread</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU multi-thread</string>
     <string name="welcome_skip">Skip</string>
+    <string name="welcome_default_player_hint_tv">Select one of the buttons - a dialog will appear. Choose Fast Media Sorter &amp; Organizer and press <b>Always</b>.</string>
+    <string name="welcome_language_button_label">Language: %1$s</string>
+    <string name="welcome_enable_all_hint">Turns on all features, permissions and finishes setup</string>
 </resources>

@@ -51,4 +51,5 @@
     <string name="calculator_prank_title">Dangerous system operation</string>
     <string name="calculator_prank_message">A dangerous system operation has completed, which caused all data on this device to be deleted.</string>
     <string name="calculator_prank_details">More details..</string>
+    <string name="calculator_history_long_press_hint">Hold a key for its second action</string>
 </resources>

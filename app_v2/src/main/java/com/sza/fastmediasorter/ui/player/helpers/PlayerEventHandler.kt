@@ -2,7 +2,6 @@ package com.sza.fastmediasorter.ui.player.helpers
 
 import android.view.WindowManager
 import android.widget.Toast
-import androidx.activity.result.IntentSenderRequest
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -126,23 +125,8 @@ class PlayerEventHandler(private val activity: PlayerActivity) {
             return
         }
 
-        // Handle Android 10+ RecoverableSecurityException for delete operations
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q &&
-            throwable is android.app.RecoverableSecurityException
-        ) {
-            try {
-                Timber.i("showError: Launching delete permission request for user")
-                val intentSender = throwable.userAction.actionIntent.intentSender
-                activity.deletePermissionLauncher.launch(
-                    IntentSenderRequest.Builder(intentSender).build()
-                )
-                presentationDone()
-                return
-            } catch (e: Exception) {
-                Timber.e(e, "showError: Failed to launch delete permission request")
-                // Fall through to show error message
-            }
-        }
+        // The dialog shows only [message], so the cause survives in the log alone.
+        throwable?.let { Timber.w(it, "showError: %s", message) }
 
         activity.lifecycleScope.launch {
             val settings = activity.viewModel.getSettings()

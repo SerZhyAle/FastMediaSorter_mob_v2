@@ -65,6 +65,43 @@ class StoragePermissionRuleTest {
     }
 
     @Test
+    fun `a virtual collection is read through the permission of its own media type`() {
+        assertEquals(
+            listOf(Manifest.permission.READ_MEDIA_IMAGES),
+            StoragePermissionRule.mediaReadPermissions("virtual://all_images", 33).toList(),
+        )
+        assertEquals(
+            listOf(Manifest.permission.READ_MEDIA_AUDIO),
+            StoragePermissionRule.mediaReadPermissions("virtual://all_audio", 33).toList(),
+        )
+    }
+
+    @Test
+    fun `a plain folder is readable through any of the media permissions`() {
+        assertEquals(
+            StoragePermissionRule.requiredPermissions(33).toList(),
+            StoragePermissionRule.mediaReadPermissions("/storage/emulated/0/DCIM", 33).toList(),
+        )
+        assertEquals(
+            listOf(Manifest.permission.READ_EXTERNAL_STORAGE),
+            StoragePermissionRule.mediaReadPermissions("virtual://all_images", 32).toList(),
+        )
+    }
+
+    @Test
+    fun `a SAF tree and documents above API 32 depend on no media permission`() {
+        assertEquals(0, StoragePermissionRule.mediaReadPermissions("content://tree/primary", 33).size)
+        assertEquals(0, StoragePermissionRule.mediaReadPermissions("virtual://all_docs", 33).size)
+    }
+
+    @Test
+    fun `only a picker tree counts as a SAF path`() {
+        assertTrue(StoragePermissionRule.isSafPath("content://com.android.externalstorage.documents/tree/primary"))
+        assertFalse(StoragePermissionRule.isSafPath("/storage/emulated/0/Download"))
+        assertFalse(StoragePermissionRule.isSafPath("virtual://all_docs"))
+    }
+
+    @Test
     fun `below the runtime permission model nothing is requested`() {
         assertEquals(0, StoragePermissionRule.requiredPermissions(22).size)
     }

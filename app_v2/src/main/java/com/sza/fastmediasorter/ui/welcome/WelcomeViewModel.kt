@@ -73,7 +73,6 @@ class WelcomeViewModel @Inject constructor(
     override fun getInitialState(): WelcomeState = WelcomeState()
 
     init {
-        Timber.d("S5252: welcome window config %s", context.resources.configuration)
         detectDeviceProfile()
         maybeSeedDefaultGestureBindings()
     }
@@ -121,6 +120,10 @@ class WelcomeViewModel @Inject constructor(
         }
         Timber.i("Device profile manually selected in Welcome: $type")
     }
+
+    /** True when either hardware TV detection or the chosen/recommended profile indicates TV mode. */
+    fun isTvOnboardingMode(isTvDevice: Boolean): Boolean =
+        isTvDevice || (state.value.selectedProfile ?: state.value.recommendedProfile) == DeviceProfileType.TV_MEDIA_BOX
 
     /**
      * First-run only: eagerly apply the selected profile's settings preset so the capability/permission

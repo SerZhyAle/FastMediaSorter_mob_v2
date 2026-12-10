@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.player.helpers
 
 import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.ui.player.PlayerActivity
 import com.sza.fastmediasorter.ui.player.model.TouchZoneHintType
 import timber.log.Timber
@@ -14,6 +15,7 @@ import timber.log.Timber
  *   backward compatibility - actual navigation is handled by TouchZoneGestureManager)
  * - Show context-aware hint overlays (9-zone grid, 3-zone text, media-bottom-reserved)
  * - Dismiss overlays on first tap, or without a tap once a photo slideshow starts
+ * - Hold video playback while the first-run hint covers it
  *
  * The view-based overlays (touchZonesOverlay, touchZones3Overlay) are always hidden.
  * All real touch zone detection uses TouchZoneGestureManager gesture callbacks.
@@ -23,6 +25,9 @@ class PlayerTouchZoneSetupManager(
 ) {
     private val safeViews get() = activity.safeViews
     private val navigationManager get() = activity.navigationManager
+
+    /** True only while the pause is ours, so dismissing a hint never undoes a pause the user made. */
+    private var playbackHeldByHint = false
 
     /**
      * Wire legacy 2-zone and 3-zone click listeners.
@@ -57,14 +62,46 @@ class PlayerTouchZoneSetupManager(
      * waits for a tap. The always-on grid is left alone: [PlayerUiStateCoordinator.syncTouchZonesOverlay]
      * re-derives it on the same pass.
      */
+    fun isHintOverlayVisible(): Boolean =
+        safeViews.firstRunHintOverlay.isVisible || safeViews.audioTouchZonesOverlay.isVisible
+
     fun dismissHintOverlay() {
         safeViews.firstRunHintOverlay.setOnClickListener(null)
         safeViews.firstRunHintOverlay.isVisible = false
         safeViews.audioTouchZonesOverlay.setOnClickListener(null)
         safeViews.audioTouchZonesOverlay.isVisible = false
+        releasePlaybackHold()
+    }
+
+    /**
+     * The hint nobody asked for: a short clip must not play out underneath it. A video slideshow is
+     * left running, because it advances without waiting for a tap.
+     */
+    fun showFirstRunHint(type: TouchZoneHintType) {
+        showHintOverlay(type)
+        val state = activity.viewModel.state.value
+        val playingVideo = state.currentFile?.type == MediaType.VIDEO && !state.isPaused
+        if (!isHintOverlayVisible() || !playingVideo || state.isSlideShowActive) return
+        playbackHeldByHint = true
+        activity.viewModel.setPaused(true)
+        activity.updatePlayPauseButton()
+    }
+
+    /** A network source builds its player after the hint is up, still carrying the earlier play intent. */
+    fun reapplyPlaybackHold() {
+        if (playbackHeldByHint) activity.updatePlayPauseButton()
+    }
+
+    private fun releasePlaybackHold() {
+        if (!playbackHeldByHint) return
+        playbackHeldByHint = false
+        activity.viewModel.setPaused(false)
+        activity.updatePlayPauseButton()
     }
 
     fun showHintOverlay(type: TouchZoneHintType) {
+        // Touch-zone tap hints do not apply to TV remote-only devices.
+        if (activity.isTvExperience()) return
         Timber.d("PlayerTouchZoneSetupManager: showHintOverlay($type)")
         when (type) {
             TouchZoneHintType.FULLSCREEN_9ZONE -> {
@@ -73,26 +110,32 @@ class PlayerTouchZoneSetupManager(
                 safeViews.touchZonesOverlayNew.isVisible = false
                 safeViews.audioTouchZonesOverlay.isVisible = true
                 safeViews.audioTouchZonesOverlay.alpha = 1.0f
+                safeViews.audioTouchZonesOverlay.requestFocus()
                 safeViews.audioTouchZonesOverlay.setOnClickListener {
                     safeViews.audioTouchZonesOverlay.isVisible = false
                     safeViews.touchZonesOverlayNew.isVisible = persistentGridVisible
                     safeViews.audioTouchZonesOverlay.setOnClickListener(null)
+                    releasePlaybackHold()
                 }
             }
             TouchZoneHintType.COMMAND_PANEL_3ZONE -> {
                 safeViews.tvFirstRunHintText.setText(R.string.hint_touch_zone_3zone)
                 safeViews.firstRunHintOverlay.isVisible = true
+                safeViews.firstRunHintOverlay.requestFocus()
                 safeViews.firstRunHintOverlay.setOnClickListener {
                     safeViews.firstRunHintOverlay.isVisible = false
                     safeViews.firstRunHintOverlay.setOnClickListener(null)
+                    releasePlaybackHold()
                 }
             }
             TouchZoneHintType.MEDIA_BOTTOM_RESERVED -> {
                 safeViews.tvFirstRunHintText.setText(R.string.hint_touch_zone_media)
                 safeViews.firstRunHintOverlay.isVisible = true
+                safeViews.firstRunHintOverlay.requestFocus()
                 safeViews.firstRunHintOverlay.setOnClickListener {
                     safeViews.firstRunHintOverlay.isVisible = false
                     safeViews.firstRunHintOverlay.setOnClickListener(null)
+                    releasePlaybackHold()
                 }
             }
         }

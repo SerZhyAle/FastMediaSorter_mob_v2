@@ -18,6 +18,7 @@ import java.io.IOException
 import java.io.OutputStream
 import java.io.RandomAccessFile
 import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
 /**
@@ -30,6 +31,9 @@ object LogExportHelper {
         data object NoLogs : ExportResult()
         data class Error(val message: String) : ExportResult()
     }
+
+    /** Cache folder of the copies cut from an archive when the user left files out of it. */
+    const val SELECTION_DIR = "log_selection"
 
     private const val AUTHORITY_SUFFIX = ".fileprovider"
     private const val MIB = 1024L * 1024L
@@ -91,6 +95,34 @@ object LogExportHelper {
     }
 
     /**
+     * S5390: copies [source] to [target] without the [leftOut] entries. The copy is cut from the built zip
+     * rather than from the source logs, so it holds exactly the redacted bytes the review showed. The
+     * environment summary always stays (DIAGNOSTIC-REPORT rule 1) and gains two count keys, which a reader
+     * that does not know them ignores. Performs disk I/O - call off the main thread.
+     */
+    @Throws(IOException::class)
+    fun writeSelection(source: File, target: File, leftOut: List<LogArchiveEntry>) {
+        val dropped = leftOut.filterNot { it.name == DiagnosticArchive.ENVIRONMENT_ENTRY }
+        val droppedNames = dropped.map { it.name }.toSet()
+        val droppedSummary = "user_excluded_files=${dropped.size}$LINE_END" +
+            "user_excluded_bytes=${dropped.sumOf { it.sourceBytes }}$LINE_END"
+        ZipFile(source).use { zip ->
+            ZipOutputStream(BufferedOutputStream(FileOutputStream(target))).use { zos ->
+                zip.entries().asSequence()
+                    .filterNot { it.name in droppedNames }
+                    .forEach { entry ->
+                        zos.putNextEntry(ZipEntry(entry.name))
+                        zip.getInputStream(entry).use { input -> input.copyTo(zos) }
+                        if (entry.name == DiagnosticArchive.ENVIRONMENT_ENTRY) {
+                            zos.write(droppedSummary.toByteArray(Charsets.UTF_8))
+                        }
+                        zos.closeEntry()
+                    }
+            }
+        }
+    }
+
+    /**
      * Write all log files as a ZIP directly into a URI chosen by the user (SAF).
      */
     suspend fun writeZipToUri(context: Context, destUri: Uri): ExportResult = withContext(Dispatchers.IO) {
@@ -118,6 +150,7 @@ object LogExportHelper {
     private fun deleteStaleArchives(cacheDir: File) {
         File(cacheDir, DiagnosticArchive.LEGACY_FILE_NAME).delete()
         cacheDir.listFiles { file -> DiagnosticArchive.isArchiveName(file.name) }?.forEach { it.delete() }
+        File(cacheDir, SELECTION_DIR).deleteRecursively()
     }
 
     /** The environment summary leads the archive so a reader finds the build facts before any log line. */

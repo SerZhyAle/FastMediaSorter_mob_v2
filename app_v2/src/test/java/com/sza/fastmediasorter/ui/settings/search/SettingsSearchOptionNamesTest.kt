@@ -49,6 +49,22 @@ class SettingsSearchOptionNamesTest {
         assertTrue(normalized(context.getString(R.string.pref_streaming_cleanup_auto_delete)) in entry.keywords)
     }
 
+    @Test
+    fun `media size limit inputs borrow localized titles and enter search`() {
+        val expected = mapOf(
+            R.id.etImageSizeMin to R.string.setting_image_size_min_title,
+            R.id.etImageSizeMax to R.string.setting_image_size_max_title,
+            R.id.etVideoSizeMin to R.string.setting_video_size_min_title,
+            R.id.etVideoSizeMax to R.string.setting_video_size_max_title,
+            R.id.etAudioSizeMin to R.string.setting_audio_size_min_title,
+            R.id.etAudioSizeMax to R.string.setting_audio_size_max_title,
+        )
+        expected.forEach { (viewId, titleRes) ->
+            assertEquals(titleRes, SettingsSearchOptionCatalog.borrowedTitleFor(viewId))
+            assertEquals(context.getString(titleRes), entryFor(viewId).title)
+        }
+    }
+
     private fun entryFor(viewId: Int): SettingsSearchIndex {
         val raw = rawEntries.first { it.viewId == viewId }
         return requireNotNull(collector.enrich(raw, "en"))

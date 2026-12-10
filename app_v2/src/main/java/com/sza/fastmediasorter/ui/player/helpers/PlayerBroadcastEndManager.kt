@@ -109,7 +109,9 @@ class PlayerBroadcastEndManager @Inject constructor(
         val host = activity
         if (session == null || host == null) return false
         pending?.cancel()
-        if (hold.atFailure()) {
+        val removed = hold.atFailure()
+        Timber.d("S4874: player broadcast failure surfaced removed=%s", removed)
+        if (removed) {
             Timber.i("PlayerBroadcastEndManager: broadcast failed after the directory removed it - ended")
             pending = host.lifecycleScope.launch { showEnded(host, session) }
         } else {

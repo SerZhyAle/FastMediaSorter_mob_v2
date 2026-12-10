@@ -16,6 +16,7 @@ import com.sza.fastmediasorter.domain.repository.DuplicateHashRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.usecase.DeleteFilesUseCase
 import com.sza.fastmediasorter.domain.usecase.DetectDuplicatesUseCase
+import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.Channel
@@ -160,14 +161,10 @@ class DuplicatesViewModel @Inject constructor(
                             _state.update { it.copy(scanState = ScanState.Running(emission)) }
                         }
                         is DuplicateDetectionResult -> {
-                            // Auto-select duplicates: preserve the oldest file in each group
-                            val initialSelection = mutableSetOf<String>()
-                            emission.groups.forEach { group ->
-                                val sorted = group.files.sortedBy { it.lastModified }
-                                if (sorted.size > 1) {
-                                    initialSelection.addAll(sorted.drop(1).map { it.path })
-                                }
-                            }
+                            // Only "find and delete" preselects: otherwise one tap on Delete
+                            // would remove files from collapsed groups the user never opened.
+                            val initialSelection =
+                                if (autoDeleteMode) extraCopyPaths(emission.groups) else emptySet()
                             _state.update {
                                 it.copy(
                                     scanState = ScanState.Idle,
@@ -206,6 +203,24 @@ class DuplicatesViewModel @Inject constructor(
         }
     }
 
+    /** Clears any selection; with nothing selected, selects every extra copy. */
+    fun toggleExtraCopiesSelection() {
+        _state.update { current ->
+            val selection = if (current.selectedFilePaths.isEmpty()) {
+                extraCopyPaths(current.result?.groups.orEmpty())
+            } else {
+                emptySet()
+            }
+            current.copy(selectedFilePaths = selection)
+        }
+    }
+
+    /** Every file but the oldest of each group, so one copy of each always survives. */
+    private fun extraCopyPaths(groups: List<DuplicateGroup>): Set<String> =
+        groups.flatMap { group -> group.files.sortedBy { it.lastModified }.drop(1) }
+            .map { it.path }
+            .toSet()
+
     /**
      * S0512: additive range selection for within-group drag-select. Unions [paths] into the
      * current selection in a single state mutation - additive (never deselects) so sweeping back
@@ -229,14 +244,15 @@ class DuplicatesViewModel @Inject constructor(
         
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
-                val ioFiles = filesToDelete.map { File(it.path) }
-                deleteFilesUseCase(ioFiles)
-                filesToDelete.forEach { hashRepository.deleteHashEntry(it) }
-                
+                val outcome = deleteFilesUseCase(filesToDelete.map { it.toDeletableFile() })
+                val confirmed = confirmedDeletedPaths(outcome, filesToDelete)
+                val confirmedFiles = filesToDelete.filter { it.path in confirmed }
+                confirmedFiles.forEach { hashRepository.deleteHashEntry(it) }
+
                 _state.update { current ->
                     val updatedResult = current.result?.let { oldResult ->
                         val updatedGroups = oldResult.groups.mapNotNull { g ->
-                            val remaining = g.files.filter { it.path !in selectedPaths }
+                            val remaining = g.files.filter { it.path !in confirmed }
                             if (remaining.size >= 2) g.copy(files = remaining) else null
                         }
                         oldResult.copy(
@@ -247,10 +263,18 @@ class DuplicatesViewModel @Inject constructor(
                     current.copy(
                         scanState = ScanState.Idle,
                         result = updatedResult,
-                        selectedFilePaths = emptySet()
+                        selectedFilePaths = current.selectedFilePaths - confirmed
                     )
                 }
-                _events.send(DuplicatesEvent.BatchDeletionComplete)
+                if (confirmedFiles.size == filesToDelete.size) {
+                    _events.send(DuplicatesEvent.BatchDeletionComplete)
+                } else {
+                    // BatchDeletionComplete finishes the screen; a partial delete must keep the failed rows visible.
+                    Timber.w(
+                        "DuplicatesViewModel: batch delete confirmed ${confirmedFiles.size} of ${filesToDelete.size}"
+                    )
+                    _events.send(DuplicatesEvent.ShowError(context.getString(R.string.delete_failed)))
+                }
             } catch (e: Exception) {
                 Timber.e(e, "DuplicatesViewModel: deleteSelectedFiles failed")
                 _state.update { it.copy(scanState = ScanState.Idle) }
@@ -259,10 +283,42 @@ class DuplicatesViewModel @Inject constructor(
         }
     }
 
+    // java.io.File collapses the "//" of content://, smb:// and other scheme paths.
+    private fun MediaFile.toDeletableFile(): File {
+        val original = path
+        return object : File(original) {
+            override fun getPath(): String = original
+            override fun getAbsolutePath(): String = original
+        }
+    }
+
+    /**
+     * Paths the delete operation confirmed as gone. A Success covers every requested file, unless the
+     * aggregating handler reports fewer processed than requested (a permission prompt in one batch part),
+     * in which case only its copied paths count. A PartialSuccess names its deleted subset; a Failure,
+     * a re-auth or a permission prompt confirms nothing, so the rows stay listed.
+     */
+    private fun confirmedDeletedPaths(outcome: FileOperationResult, requested: List<MediaFile>): Set<String> =
+        when (outcome) {
+            is FileOperationResult.Success ->
+                if (outcome.processedCount >= requested.size) {
+                    requested.mapTo(mutableSetOf()) { it.path }
+                } else {
+                    outcome.copiedFilePaths.toSet()
+                }
+            is FileOperationResult.PartialSuccess -> outcome.deletedPaths.toSet()
+            else -> emptySet()
+        }
+
     fun deleteFile(file: MediaFile, group: DuplicateGroup) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
-                deleteFilesUseCase(listOf(File(file.path)))
+                val outcome = deleteFilesUseCase(listOf(file.toDeletableFile()))
+                if (file.path !in confirmedDeletedPaths(outcome, listOf(file))) {
+                    Timber.w("DuplicatesViewModel: deleteFile not confirmed for ${file.path}")
+                    _events.send(DuplicatesEvent.ShowError(context.getString(R.string.delete_failed)))
+                    return@launch
+                }
                 hashRepository.deleteHashEntry(file)
                 // Remove file from result in memory
                 _state.update { current ->

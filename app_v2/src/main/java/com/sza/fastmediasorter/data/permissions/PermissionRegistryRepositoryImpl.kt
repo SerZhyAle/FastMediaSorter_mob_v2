@@ -391,6 +391,7 @@ class PermissionRegistryRepositoryImpl @Inject constructor(
             optional = true,
             buildGates = setOf("SUPPORT_LAUNCHER"),
             grantKind = PermissionGrantKind.SYSTEM_SCREEN,
+            rationaleRes = R.string.perm_rationale_notification_listener,
         ),
         // S1433: Network Monitor rows. Declared by src/networkMonitor, which only standard and
         // noLegal mount, so the build gate is what keeps the row out of the flavors whose merged

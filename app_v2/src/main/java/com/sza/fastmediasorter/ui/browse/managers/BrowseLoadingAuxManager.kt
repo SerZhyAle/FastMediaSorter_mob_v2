@@ -12,6 +12,7 @@ import com.sza.fastmediasorter.data.network.exceptions.LocalNetworkPermissionDen
 import com.sza.fastmediasorter.data.repository.CachedFileListRepository
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.CompanionRecoveryChannel
+import com.sza.fastmediasorter.domain.model.FolderUnavailableException
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -129,17 +130,17 @@ class BrowseLoadingAuxManager(
             return
         }
 
-        // Mark resource unavailable on connection errors
+        // Mark resource unavailable when the source itself cannot be reached
+        val sourceUnreachable = isSourceUnreachable(resource, e)
+        if (sourceUnreachable) {
+            // Screen state too: a later full-entity write built from it would restore the old flag.
+            updateState { st -> st.copy(resource = st.resource?.copy(isAvailable = false)) }
+        }
         scope.launch(ioDispatcher) {
             try {
-                val isConnErr = e.message?.contains("Connection", ignoreCase = true) == true ||
-                    e.message?.contains("Network", ignoreCase = true) == true ||
-                    e.message?.contains("Authentication", ignoreCase = true) == true ||
-                    e.message?.contains("timed out", ignoreCase = true) == true ||
-                    e.message?.contains("unreachable", ignoreCase = true) == true
-                if (isConnErr && resource.isAvailable) {
+                if (sourceUnreachable && resource.isAvailable) {
                     updateResourceUseCase(resource.copy(isAvailable = false))
-                    Timber.d("BrowseLoadingAuxManager: marked resource unavailable due to connection error")
+                    Timber.d("BrowseLoadingAuxManager: marked resource unavailable")
                 }
             } catch (ex: Exception) {
                 ex.errorUnlessCancellation("BrowseLoadingAuxManager: failed to update resource availability")
@@ -169,6 +170,14 @@ class BrowseLoadingAuxManager(
         onHandleError(e)
     }
 
+    /** A lost sub-folder is an ordinary deleted folder; only a lost root takes the whole resource down. */
+    private fun isSourceUnreachable(resource: MediaResource, e: Throwable): Boolean {
+        if (e is FolderUnavailableException) return e.path.trimEnd('/') == resource.path.trimEnd('/')
+        val message = e.message.orEmpty()
+        return listOf("Connection", "Network", "Authentication", "timed out", "unreachable")
+            .any { message.contains(it, ignoreCase = true) }
+    }
+
     /**
      * S1014: actionable access guidance for a browse-scan connectivity failure of a companion-style
      * (SFTP/FTP) resource - the localized unreachable guidance, then one sentence per dead recovery
@@ -192,7 +201,8 @@ class BrowseLoadingAuxManager(
     private fun companionShareMissing(resource: MediaResource, e: Throwable): String? {
         val browsedPath = stateFlow.value.currentPath
         val atRoot = browsedPath == null || browsedPath.trimEnd('/') == resource.path.trimEnd('/')
-        val missing = resource.type == ResourceType.SFTP && atRoot && BrowseFriendlyErrorResolver.isServerNotFound(e)
+        val missing = resource.type == ResourceType.SFTP && resource.isCompanionOrigin && atRoot &&
+            BrowseFriendlyErrorResolver.isServerNotFound(e)
         if (!missing) return null
         Timber.i("BrowseLoadingAuxManager: server answered, shared folder missing for resource %d", resource.id)
         return context.getString(R.string.error_companion_share_missing)
@@ -206,7 +216,8 @@ class BrowseLoadingAuxManager(
      */
     private fun companionUnreachableGuidance(resource: MediaResource, e: Throwable): String? {
         val isConnectivity = BrowseFriendlyErrorResolver.isConnectivityFailure(e)
-        val companion = resource.type == ResourceType.SFTP || resource.type == ResourceType.FTP
+        val companion = resource.isCompanionOrigin &&
+            (resource.type == ResourceType.SFTP || resource.type == ResourceType.FTP)
         if (!isConnectivity || !companion) return null
         return companionGuidance(resource)
     }

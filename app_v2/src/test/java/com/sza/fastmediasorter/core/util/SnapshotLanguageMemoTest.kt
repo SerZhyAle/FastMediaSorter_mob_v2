@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.core.util
 
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -15,9 +16,11 @@ class SnapshotLanguageMemoTest {
     private var stored = LANGUAGE_RU
     private val memo = SnapshotLanguageMemo(TTL_MS) { nowMs }
 
-    private fun read(snapshot: Any, revision: Int = 0): String = memo.getOrRead(snapshot, revision) {
-        reads++
-        stored
+    private fun read(snapshot: Any, revision: Int = 0): String = runBlocking {
+        memo.getOrRead(snapshot, revision) {
+            reads++
+            stored
+        }
     }
 
     @Test

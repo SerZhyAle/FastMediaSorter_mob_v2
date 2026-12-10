@@ -10,7 +10,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -77,7 +79,7 @@ class BrowseNavigationManagerNavigateToDepthTest {
     fun cloudResource_clickRoot_resetsToResourceRoot() {
         cloudThreeLevelsDeep()
 
-        manager().navigateToDepth(0)
+        assertTrue(manager().navigateToDepth(0))
 
         val s = state.value
         assertEquals(CLOUD_ROOT, s.currentPath)
@@ -123,7 +125,7 @@ class BrowseNavigationManagerNavigateToDepthTest {
     fun depthOutOfRange_isNoOp() {
         cloudThreeLevelsDeep()
 
-        manager().navigateToDepth(5)
+        assertFalse(manager().navigateToDepth(5))
 
         assertEquals("cloud://gdrive/cId", state.value.currentPath)
     }
@@ -132,7 +134,7 @@ class BrowseNavigationManagerNavigateToDepthTest {
     fun clickingCurrentDepth_isNoOp() {
         cloudThreeLevelsDeep()
 
-        manager().navigateToDepth(3) // last index == current level
+        assertFalse(manager().navigateToDepth(3)) // last index == current level
 
         assertEquals("cloud://gdrive/cId", state.value.currentPath)
     }

@@ -25,7 +25,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -138,7 +137,6 @@ class DeviceRingRemoteVerb @Inject constructor(
         context.getString(R.string.remote_command_verb_device_ring)
 
     override suspend fun run(args: JsonObject): RemoteCommandAnswer {
-        Timber.d("S5240: device ring run on the target")
         val stop = args.get(ARG_STOP)?.takeIf { it.isJsonPrimitive }?.asBoolean == true
         val seconds = args.get(ARG_SECONDS)?.takeIf { it.isJsonPrimitive }?.asInt ?: DEFAULT_SECONDS
         if (stop) {

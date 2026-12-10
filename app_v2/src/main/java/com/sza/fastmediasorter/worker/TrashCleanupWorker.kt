@@ -11,7 +11,6 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
-import java.io.File
 
 /**
  * Background worker for cleaning up old .trash folders
@@ -42,12 +41,9 @@ class TrashCleanupWorker @AssistedInject constructor(
             // Clean up trash folders in each local resource directory
             for (resource in localResources) {
                 try {
-                    val directory = File(resource.path)
-                    if (directory.exists() && directory.isDirectory) {
-                        val deleted = cleanupTrashFoldersUseCase.cleanup(directory)
-                        totalDeleted += deleted
-                        Timber.d("Cleaned up $deleted trash folders in ${resource.name}")
-                    }
+                    val deleted = cleanupTrashFoldersUseCase.cleanup(resource.path)
+                    totalDeleted += deleted
+                    Timber.d("Cleaned up $deleted trash folders in ${resource.name}")
                 } catch (e: Exception) {
                     Timber.e(e, "Error cleaning up trash in resource: ${resource.name}")
                 }

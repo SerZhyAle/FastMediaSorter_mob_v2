@@ -32,7 +32,7 @@ class WearTouristCounterStateTest {
 
     @Test
     fun `a reset archives a counted session and returns to the starting number`() {
-        val state = WearTouristCounterState().withStartValue(START).plus(LARGE_STEP, NOW).reset(LATER)
+        val state = WearTouristCounterState().withStartValue(START, NOW).plus(LARGE_STEP, NOW).reset(LATER)
 
         assertEquals(START, state.value)
         assertNull(state.sessionStartedAtMillis)
@@ -55,6 +55,26 @@ class WearTouristCounterStateTest {
 
         assertEquals(WearTouristCounterState.HISTORY_LIMIT, state.history.size)
         assertEquals(WearTouristCounterState.HISTORY_LIMIT.toLong(), state.history.first().endedAtMillis)
+    }
+
+    @Test
+    fun `start value sets the count and archives an open session`() {
+        val state = WearTouristCounterState().plus(LARGE_STEP, NOW).withStartValue(START, LATER)
+
+        assertEquals(START, state.value)
+        assertEquals(START, state.startValue)
+        assertNull(state.sessionStartedAtMillis)
+        assertEquals(listOf(WearTouristCounterRecord(LARGE_STEP, NOW, LATER)), state.history)
+    }
+
+    @Test
+    fun `start value with nothing counted archives nothing`() {
+        val state = WearTouristCounterState().withStartValue(START, NOW)
+
+        assertEquals(START, state.value)
+        assertEquals(START, state.startValue)
+        assertNull(state.sessionStartedAtMillis)
+        assertTrue(state.history.isEmpty())
     }
 
     @Test

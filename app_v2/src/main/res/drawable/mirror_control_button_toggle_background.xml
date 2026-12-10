@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S5328: ripple twin of mirror_control_button_background for a control that shows an on/off state. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?android:attr/colorControlHighlight">
+    <item android:id="@android:id/mask"
+        android:drawable="@drawable/mirror_control_button_toggle_border" />
+    <item android:drawable="@drawable/mirror_control_button_toggle_border" />
+</ripple>

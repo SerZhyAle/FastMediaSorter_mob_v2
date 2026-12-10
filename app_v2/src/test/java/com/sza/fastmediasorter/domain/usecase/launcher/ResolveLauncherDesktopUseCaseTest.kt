@@ -3,14 +3,18 @@ package com.sza.fastmediasorter.domain.usecase.launcher
 import com.sza.fastmediasorter.core.launcher.LauncherSectionCatalog
 import com.sza.fastmediasorter.data.launcher.LiveContactDataSource
 import com.sza.fastmediasorter.domain.model.AppSettings
+import com.sza.fastmediasorter.domain.model.MediaResource
+import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCell
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellKind
 import com.sza.fastmediasorter.domain.model.launcher.LauncherOrientation
+import com.sza.fastmediasorter.domain.model.launcher.LauncherResourceMode
 import com.sza.fastmediasorter.domain.networkmonitor.NetworkMonitorContract
 import com.sza.fastmediasorter.domain.radio.RadioControlContract
 import com.sza.fastmediasorter.domain.radio.RadioKind
 import com.sza.fastmediasorter.domain.repository.LauncherDesktopRepository
+import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import io.mockk.every
 import io.mockk.mockk
@@ -20,6 +24,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,6 +38,10 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class ResolveLauncherDesktopUseCaseTest {
+
+    private companion object {
+        const val LOST_RESOURCE_ID = 7L
+    }
 
     private val app = RuntimeEnvironment.getApplication()
     private val desktopRepository = mockk<LauncherDesktopRepository>()
@@ -52,6 +61,20 @@ class ResolveLauncherDesktopUseCaseTest {
         faviconAtlasStore = mockk(relaxed = true),
     )
 
+    private val resourceRepository = mockk<ResourceRepository> {
+        every { getAllResources() } returns flowOf(
+            listOf(
+                MediaResource(
+                    id = LOST_RESOURCE_ID,
+                    name = "lost",
+                    path = "/lost",
+                    type = ResourceType.LOCAL,
+                    isAvailable = false,
+                ),
+            ),
+        )
+    }
+
     private val useCase = ResolveLauncherDesktopUseCase(
         desktopRepository = desktopRepository,
         resolveVisual = resolveVisual,
@@ -59,7 +82,32 @@ class ResolveLauncherDesktopUseCaseTest {
         liveContactDataSource = liveContactDataSource,
         settingsRepository = settingsRepository,
         networkMonitorContract = networkMonitorContract,
+        resourceRepository = resourceRepository,
     )
+
+    @Test
+    fun `shortcut to an unavailable resource is marked`() = runTest {
+        val resourceCell = LauncherCell(
+            id = 3L,
+            orientation = LauncherOrientation.PORTRAIT,
+            rowIndex = 0,
+            colIndex = 0,
+            spanW = 1,
+            spanH = 1,
+            kind = LauncherCellKind.SHORTCUT,
+            target = LauncherCellCommand.Resource(LOST_RESOURCE_ID, LauncherResourceMode.BROWSE).encode(),
+            labelOverride = null,
+            addedAt = 0L,
+        )
+        every { desktopRepository.observeCells(LauncherOrientation.PORTRAIT) } returns flowOf(listOf(resourceCell))
+        every { radioControl.state(RadioKind.WIFI) } returns flowOf(null)
+        every { radioControl.state(RadioKind.BLUETOOTH) } returns flowOf(null)
+        every { liveContactDataSource.changes() } returns flowOf(Unit)
+        every { settingsRepository.getSettings() } returns flowOf(AppSettings(language = "en"))
+        every { networkMonitorContract.isAvailableInBuild } returns false
+
+        assertTrue(useCase(LauncherOrientation.PORTRAIT).first().single().targetUnavailable)
+    }
 
     @Test
     fun `system section title updates when language changes`() = runTest {

@@ -5,7 +5,6 @@
     <string name="image_and_animation_size_limit">Limites de taille des images et des animations</string>
     <string name="image_color_space_label">Espace colorimétrique : %1$s</string>
     <string name="image_edit_adjustments">Ajustements</string>
-    <string name="image_edit_apply_adjustments">Appliquer les ajustements</string>
     <string name="image_edit_brightness">Luminosité</string>
     <string name="image_edit_contrast">Contraste</string>
     <string name="image_edit_filters">Filtres</string>

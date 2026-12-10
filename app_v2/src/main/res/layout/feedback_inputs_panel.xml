@@ -1,97 +1,143 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- S4573: the input buttons, attachment list, computer folder and Send of the feedback form; shared by both orientations. -->
+<!-- S5361: everything above Send scrolls, so Send stays on screen when the keyboard takes most of a landscape window. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="@dimen/margin_medium">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/feedbackPasteButton"
-            style="@style/Widget.Material3.Button.IconButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/feedback_paste_image"
-            android:focusable="true"
-            android:nextFocusRight="@id/feedbackPickButton"
-            android:nextFocusForward="@id/feedbackPickButton"
-            app:icon="@drawable/ic_paste" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/feedbackPickButton"
-            style="@style/Widget.Material3.Button.IconButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/feedback_pick_image"
-            android:focusable="true"
-            android:nextFocusRight="@id/feedbackPhotoButton"
-            android:nextFocusForward="@id/feedbackPhotoButton"
-            app:icon="@drawable/ic_image" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/feedbackPhotoButton"
-            style="@style/Widget.Material3.Button.IconButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/feedback_take_photo"
-            android:focusable="true"
-            android:nextFocusRight="@id/feedbackVoiceButton"
-            android:nextFocusForward="@id/feedbackVoiceButton"
-            app:icon="@drawable/ic_camera_capture" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/feedbackVoiceButton"
-            style="@style/Widget.Material3.Button.IconButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/feedback_record_voice"
-            android:focusable="true"
-            android:nextFocusRight="@id/feedbackLogsButton"
-            android:nextFocusForward="@id/feedbackLogsButton"
-            app:icon="@drawable/ic_microphone" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/feedbackLogsButton"
-            style="@style/Widget.Material3.Button.IconButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/feedback_attach_logs"
-            android:focusable="true"
-            android:nextFocusForward="@id/feedbackFolderSpinner"
-            app:icon="@drawable/ic_diagnostic_logs" />
-
-        <TextView
-            android:id="@+id/feedbackRecordingText"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/feedback_recording"
-            android:textAppearance="?attr/textAppearanceLabelLarge"
-            android:visibility="gone" />
-    </LinearLayout>
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/feedbackAttachmentList"
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:contentDescription="@string/feedback_attachments_label"
-        android:paddingHorizontal="@dimen/margin_medium" />
+        android:layout_weight="1">
 
-    <include
-        android:id="@+id/feedbackFolderRow"
-        layout="@layout/view_feedback_folder_row"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:visibility="gone" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Flow moves a whole button to the next row before its caption may wrap (BUTTONS section 3). -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="@dimen/margin_medium">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/feedbackPasteButton"
+                    style="@style/Widget.FastMediaSorter.Button.Command"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/feedback_paste_image"
+                    android:focusable="true"
+                    android:nextFocusRight="@+id/feedbackPickButton"
+                    android:nextFocusForward="@+id/feedbackPickButton"
+                    android:text="@string/feedback_paste_caption"
+                    android:tooltipText="@string/feedback_paste_image"
+                    app:icon="@drawable/ic_paste" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/feedbackPickButton"
+                    style="@style/Widget.FastMediaSorter.Button.Command"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/feedback_pick_image"
+                    android:focusable="true"
+                    android:nextFocusRight="@+id/feedbackPhotoButton"
+                    android:nextFocusForward="@+id/feedbackPhotoButton"
+                    android:text="@string/feedback_pick_caption"
+                    android:tooltipText="@string/feedback_pick_image"
+                    app:icon="@drawable/ic_image" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/feedbackPhotoButton"
+                    style="@style/Widget.FastMediaSorter.Button.Command"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/feedback_take_photo"
+                    android:focusable="true"
+                    android:nextFocusRight="@+id/feedbackVoiceButton"
+                    android:nextFocusForward="@+id/feedbackVoiceButton"
+                    android:text="@string/feedback_photo_caption"
+                    android:tooltipText="@string/feedback_take_photo"
+                    app:icon="@drawable/ic_camera_capture" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/feedbackVoiceButton"
+                    style="@style/Widget.FastMediaSorter.Button.Command"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/feedback_record_voice"
+                    android:focusable="true"
+                    android:nextFocusRight="@+id/feedbackLogsButton"
+                    android:nextFocusForward="@+id/feedbackLogsButton"
+                    android:text="@string/ticket_inbox_voice_caption"
+                    android:tooltipText="@string/feedback_record_voice"
+                    app:icon="@drawable/ic_microphone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/feedbackLogsButton"
+                    style="@style/Widget.FastMediaSorter.Button.Command"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/feedback_attach_logs"
+                    android:focusable="true"
+                    android:nextFocusForward="@+id/feedbackFolderSpinner"
+                    android:text="@string/ticket_inbox_logs_caption"
+                    android:tooltipText="@string/feedback_attach_logs"
+                    app:icon="@drawable/ic_diagnostic_logs" />
+
+                <androidx.constraintlayout.helper.widget.Flow
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    app:constraint_referenced_ids="feedbackPasteButton,feedbackPickButton,feedbackPhotoButton,feedbackVoiceButton,feedbackLogsButton"
+                    app:flow_horizontalBias="0"
+                    app:flow_horizontalGap="@dimen/token_spacing_8"
+                    app:flow_horizontalStyle="packed"
+                    app:flow_verticalGap="@dimen/token_spacing_8"
+                    app:flow_wrapMode="chain"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <TextView
+                android:id="@+id/feedbackRecordingText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:paddingHorizontal="@dimen/margin_medium"
+                android:text="@string/feedback_recording"
+                android:textAppearance="?attr/textAppearanceLabelLarge"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/feedbackAttachmentsEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="@dimen/margin_medium"
+                android:paddingVertical="@dimen/margin_small"
+                android:text="@string/feedback_attachments_empty"
+                android:textAppearance="?attr/textAppearanceBodySmall" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/feedbackAttachmentList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipToPadding="false"
+                android:contentDescription="@string/feedback_attachments_label"
+                android:nestedScrollingEnabled="false"
+                android:paddingHorizontal="@dimen/margin_medium" />
+
+            <include
+                android:id="@+id/feedbackFolderRow"
+                layout="@layout/view_feedback_folder_row"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/feedbackSendButton"
@@ -99,7 +145,8 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="end"
-        android:layout_margin="@dimen/margin_medium"
+        android:layout_marginHorizontal="@dimen/margin_medium"
+        android:layout_marginVertical="@dimen/margin_small"
         android:focusable="true"
         android:text="@string/feedback_send" />
 </LinearLayout>

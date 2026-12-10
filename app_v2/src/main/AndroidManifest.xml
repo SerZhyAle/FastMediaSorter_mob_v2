@@ -286,11 +286,11 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
-        <activity android:name=".ui.browse.BrowseActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".ui.browse.BrowseActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="stateAlwaysHidden" />
 
         <activity android:name=".ui.duplicates.DuplicatesActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
 
-        <activity android:name=".ui.streams.StreamsActivity" android:exported="true" android:launchMode="singleTop" android:label="@string/streams_title" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="stateHidden" android:parentActivityName=".ui.main.MainActivity">
+        <activity android:name=".ui.streams.StreamsActivity" android:exported="true" android:launchMode="singleTop" android:label="@string/streams_title" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="stateAlwaysHidden" android:parentActivityName=".ui.main.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -375,6 +375,8 @@
         <!-- S2211: autonomous Black Screen application surface -->
         <activity android:name=".ui.blackscreen.BlackScreenActivity" android:exported="false" android:label="@string/launcher_action_black_screen" android:configChanges="keyboardHidden" android:parentActivityName=".ui.main.MainActivity" />
         <activity android:name=".ui.filler.FillerActivity" android:exported="false" android:label="@string/filler_title" android:parentActivityName=".ui.main.MainActivity" />
+        <!-- Opened by MainActivity while the data partition is full; no parent, there is nothing to go back to. -->
+        <activity android:name=".ui.storage.StorageFullActivity" android:exported="false" android:label="@string/storage_full_title" />
 
         <!-- S1924: the mirror sub-program. Declared with the route in Phase 02 so the registered
              destination resolves; Phase 03 fills the screen behind it. -->
@@ -534,6 +536,11 @@
                 <data android:scheme="msauth" android:host="com.sza.fastmediasorter" android:path="${msalSignaturePathSecondary}" />
             </intent-filter>
         </activity>
+
+        <!-- MSAL's library manifest also exports a current-task redirect receiver. No msal_config.json
+             sets authorization_in_current_task, so no sign-in reaches it, while any installed app
+             could crash the process by starting it with a data URI. -->
+        <activity android:name="com.microsoft.identity.client.CurrentTaskBrowserTabActivity" tools:node="remove" />
 
         <!-- Widget Configuration Activities -->
         <activity android:name=".widget.ResourceLaunchWidgetConfigActivity" android:exported="true" android:theme="@style/Theme.FastMediaSorter">
@@ -830,6 +837,14 @@
         <receiver android:name=".worker.ScheduledOperationsBootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Scheduled file operations: re-queue when the device clock or time zone changes. Only the system sends these. -->
+        <receiver android:name=".worker.ScheduledOperationsClockChangeReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
 

@@ -16,6 +16,7 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.ui.browse.helpers.refusalMessage
+import com.sza.fastmediasorter.ui.dialog.FileOperationDestinationDialog
 import com.sza.fastmediasorter.utils.SafHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
@@ -130,6 +131,11 @@ class BrowseFolderPickerHandler(
         val treeAllowedByPolicy = !SafHelper.isRestrictedTreeUri(normalizedUri) ||
             restrictedTreeTargetPolicy.allowsRestrictedTreeTargets()
         val writableSafTree = treeAllowedByPolicy && SafHelper.getTreeRoot(activity, normalizedUri) != null
+        val treeRootName = if (writableResolvedPath == null && writableSafTree) {
+            SafHelper.getTreeRoot(activity, normalizedUri)?.name
+        } else {
+            null
+        }
         val destinationPath = writableResolvedPath ?: normalizedUri.takeIf { writableSafTree }
 
         if (destinationPath == null) {
@@ -143,6 +149,21 @@ class BrowseFolderPickerHandler(
         pendingFolderPickerOp = null
 
         if (op != null) {
+            val destinationName = writableResolvedPath?.let { File(it).name.ifBlank { it } }
+                ?: treeRootName
+                ?: destinationPath.substringAfterLast('/')
+            dispatchPickedFolderTransfer(op, uri, destinationPath, destinationName, refreshCounts)
+        }
+    }
+
+    private fun dispatchPickedFolderTransfer(
+        op: PendingFolderPickerOp,
+        uri: Uri,
+        destinationPath: String,
+        destinationName: String,
+        refreshCounts: (Uri, String, Long?) -> Unit,
+    ) {
+        val startPickedTransfer: () -> Unit = {
             coroutineScope.launch {
                 try {
                     settingsRepository.updateSettings { it.copy(lastSelectedLocalFolder = uri.toString()) }
@@ -151,6 +172,30 @@ class BrowseFolderPickerHandler(
                 }
             }
             coroutineScope.launch { transferPickedItems(op, uri, destinationPath, refreshCounts) }
+        }
+        if (op.operationType != FileOperationType.MOVE) {
+            startPickedTransfer()
+            return
+        }
+        coroutineScope.launch {
+            val settings = try {
+                settingsRepository.getSettings().first()
+            } catch (e: Exception) {
+                e.rethrowIfCancellation()
+                Timber.w(e, "onFolderPicked: settings unavailable, using defaults")
+                com.sza.fastmediasorter.domain.model.AppSettings()
+            }
+            if (settings.enableSafeMode && settings.confirmMove) {
+                val itemCount = (op.sourceFiles.size + op.dirItems.size).coerceAtLeast(1)
+                FileOperationDestinationDialog.showMoveConfirmationDialog(
+                    context = activity,
+                    itemCount = itemCount,
+                    destinationName = destinationName,
+                    onConfirm = startPickedTransfer,
+                )
+            } else {
+                startPickedTransfer()
+            }
         }
     }
 

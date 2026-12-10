@@ -4,6 +4,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.FragmentActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.ui.common.dialog.keepActionRowWhole
 import com.sza.fastmediasorter.ui.common.permissions.canRequestPermission
 import com.sza.fastmediasorter.ui.common.permissions.markPermissionRequested
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationaleNamed
@@ -23,9 +24,17 @@ import com.sza.fastmediasorter.util.showBoundTo
  *
  * Built in an Activity field initialiser, like `LauncherSensorPermissionManager`: a contract registered
  * after the Activity is STARTED throws. Whether the tray wants a grant stays the tray's decision (Rule 3);
- * this class only decides how the question is put.
+ * this class decides whether this surface may ask unprompted, and how the question is put.
+ *
+ * Only the HOME surface may: the user made the app their launcher there. The app-only start window is on by
+ * default, so asking from it meets a fresh install with two permission dialogs before the app is seen. The
+ * wizard, the Permissions screen and the network monitor remain the ways to grant.
  */
-class LauncherTrayPermissionManager(private val activity: FragmentActivity) {
+class LauncherTrayPermissionManager(
+    private val activity: FragmentActivity,
+    // A function, not a value: the answer is an open property of the Activity still being constructed.
+    private val asksUnprompted: () -> Boolean,
+) {
 
     private val waiting = ArrayDeque<String>()
     private var explaining: String? = null
@@ -40,13 +49,13 @@ class LauncherTrayPermissionManager(private val activity: FragmentActivity) {
 
     /**
      * Queues the explanation for [permission] and, once nothing else is on screen, shows it and then the
-     * platform dialog on consent. Does nothing when the grant is held, was declined for good, or is already
-     * queued - both tray placements ask on the same start.
+     * platform dialog on consent. Does nothing on a surface that may not ask unprompted, or when the grant is
+     * held, was declined for good, or is already queued - both tray placements ask on the same start.
      */
     fun explainThenAsk(permission: String) {
         val duplicate = permission == explaining || permission in waiting
-        val blocked = duplicate || activity.isFinishing || activity.isDestroyed ||
-            !activity.canRequestPermission(permission)
+        val gone = activity.isFinishing || activity.isDestroyed
+        val blocked = !asksUnprompted() || duplicate || gone || !activity.canRequestPermission(permission)
         if (blocked) return
         waiting.addLast(permission)
         showNext()
@@ -71,6 +80,7 @@ class LauncherTrayPermissionManager(private val activity: FragmentActivity) {
                 showNext()
             }
             .showBoundTo(activity)
+            ?.keepActionRowWhole()
     }
 
     // A queued permission can be granted or ruled out between the queueing and its turn, so askability is

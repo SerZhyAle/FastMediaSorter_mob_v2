@@ -97,6 +97,8 @@ private class SpeedGadgetView(
         // gadget teaching the seam a second input unit.
         val quantity = Quantity.Speed(speedKmh * METRES_PER_SECOND_PER_KMH)
         binding.gadgetSpeedValue.text = quantityFormatter.format(quantity, system)
+        binding.gadgetSpeedValue.isVisible = true
+        binding.gadgetSpeedCaption.isVisible = false
         binding.gadgetSpeedMessage.isVisible = false
         contentDescription = context.getString(
             R.string.launcher_gadget_speed_description,
@@ -107,6 +109,9 @@ private class SpeedGadgetView(
     /** Keeps whatever value is already on screen - a momentary loss of fix must not blank a readable tile. */
     private fun showMessage(@StringRes messageRes: Int) {
         val message = context.getString(messageRes)
+        val hasReading = binding.gadgetSpeedValue.text.isNotEmpty()
+        binding.gadgetSpeedValue.isVisible = hasReading
+        binding.gadgetSpeedCaption.isVisible = !hasReading
         binding.gadgetSpeedMessage.text = message
         binding.gadgetSpeedMessage.isVisible = true
         contentDescription = context.getString(

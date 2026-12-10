@@ -2,8 +2,10 @@ package com.sza.fastmediasorter.ui.welcome
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.color.MaterialColors
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ItemWelcomePrimaryWindowChoiceBinding
 import com.sza.fastmediasorter.domain.launcher.LauncherPrimaryWindow
@@ -48,6 +50,8 @@ class WelcomePrimaryWindowChoiceAdapter(
         private val binding: ItemWelcomePrimaryWindowChoiceBinding
     ) : RecyclerView.ViewHolder(binding.root) {
 
+        private val defaultCardBackground = binding.cardChoice.cardBackgroundColor
+
         fun bind(choice: LauncherPrimaryWindow) {
             val context = binding.root.context
             val (titleRes, descRes) = when (choice) {
@@ -68,12 +72,21 @@ class WelcomePrimaryWindowChoiceAdapter(
             binding.rbChoice.isChecked = isSelected
             binding.tvChoiceRecommended.isVisible = isRecommended
 
-            val strokeWidthPx = if (isSelected) {
-                (2 * context.resources.displayMetrics.density).toInt()
+            val density = context.resources.displayMetrics.density
+            if (isSelected) {
+                val primaryColor = MaterialColors.getColor(
+                    binding.cardChoice,
+                    androidx.appcompat.R.attr.colorPrimary,
+                )
+                binding.cardChoice.setCardBackgroundColor(
+                    ColorUtils.blendARGB(defaultCardBackground.defaultColor, primaryColor, SELECTED_FILL_RATIO)
+                )
+                binding.cardChoice.strokeColor = ColorUtils.setAlphaComponent(primaryColor, SELECTED_STROKE_ALPHA)
+                binding.cardChoice.strokeWidth = (SELECTED_STROKE_DP * density).toInt().coerceAtLeast(1)
             } else {
-                0
+                binding.cardChoice.setCardBackgroundColor(defaultCardBackground)
+                binding.cardChoice.strokeWidth = 0
             }
-            binding.cardChoice.strokeWidth = strokeWidthPx
 
             val title = context.getString(titleRes)
             val desc = context.getString(descRes)
@@ -92,5 +105,11 @@ class WelcomePrimaryWindowChoiceAdapter(
                 }
             }
         }
+    }
+
+    private companion object {
+        const val SELECTED_STROKE_DP = 1
+        const val SELECTED_STROKE_ALPHA = 115
+        const val SELECTED_FILL_RATIO = 0.14f
     }
 }

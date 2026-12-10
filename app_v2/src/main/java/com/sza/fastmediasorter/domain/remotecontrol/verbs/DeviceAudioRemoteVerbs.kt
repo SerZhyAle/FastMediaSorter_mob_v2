@@ -13,7 +13,6 @@ import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbArg
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbHandler
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
 import dagger.hilt.android.qualifiers.ApplicationContext
-import timber.log.Timber
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
@@ -91,7 +90,6 @@ class DeviceVolumeSetRemoteVerb @Inject constructor(
         context.getString(R.string.remote_command_verb_device_volume_set)
 
     override suspend fun run(args: JsonObject): RemoteCommandAnswer {
-        Timber.d("S5240: device volume-set run on the target")
         val audio = audioManager()
         val stream = args.get(ARG_STREAM)?.takeIf { it.isJsonPrimitive }?.asString ?: DEFAULT_STREAM
         val streamType = STREAMS[stream] ?: return RemoteCommandAnswer.badArgument()

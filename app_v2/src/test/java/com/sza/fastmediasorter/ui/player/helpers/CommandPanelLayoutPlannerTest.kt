@@ -421,4 +421,64 @@ class CommandPanelLayoutPlannerTest {
             result.contains(CommandPanelLayoutPlanner.PlayerCommand.TEXT_ZOOM_OUT),
         )
     }
+
+    private fun localImageState() = PlayerViewModel.PlayerState(
+        files = listOf(
+            MediaFile(
+                name = "photo.jpg",
+                path = "/storage/emulated/0/photo.jpg",
+                type = MediaType.IMAGE,
+                size = 1_024L,
+                createdDate = 0L,
+            )
+        ),
+        currentIndex = 0,
+        resource = MediaResource(
+            id = 1L,
+            name = "Local",
+            path = "/storage/emulated/0",
+            type = ResourceType.LOCAL,
+            isWritable = true,
+        ),
+    )
+
+    @Test
+    fun `tv mode omits touch image editing commands while keeping viewing controls`() {
+        val state = localImageState()
+        val raw = planner.buildActiveCommands(
+            state = state,
+            canWrite = true,
+            canRead = true,
+            isWifiConnected = false,
+            showFavorite = true,
+        )
+        val result = planner.filterForTvMode(raw, state)
+
+        assertFalse(result.contains(CommandPanelLayoutPlanner.PlayerCommand.CROP))
+        assertFalse(result.contains(CommandPanelLayoutPlanner.PlayerCommand.CROP_TO_FILE))
+        assertFalse(result.contains(CommandPanelLayoutPlanner.PlayerCommand.COMPRESS_COPY))
+        assertFalse(result.contains(CommandPanelLayoutPlanner.PlayerCommand.DRAW_OVERLAY))
+        assertFalse(result.contains(CommandPanelLayoutPlanner.PlayerCommand.EDIT))
+        assertFalse(result.contains(CommandPanelLayoutPlanner.PlayerCommand.IMAGE_TEXT_SETTINGS))
+        assertTrue(result.contains(CommandPanelLayoutPlanner.PlayerCommand.DELETE))
+        assertTrue(result.contains(CommandPanelLayoutPlanner.PlayerCommand.FAVORITE))
+        assertTrue(result.contains(CommandPanelLayoutPlanner.PlayerCommand.FULLSCREEN))
+        assertTrue(result.contains(CommandPanelLayoutPlanner.PlayerCommand.INFO))
+        assertEquals(CommandPanelLayoutPlanner.PlayerCommand.HELP, result.last())
+    }
+
+    @Test
+    fun `tv mode keeps video playback control edit command`() {
+        val state = localVideoState()
+        val raw = planner.buildActiveCommands(
+            state = state,
+            canWrite = true,
+            canRead = true,
+            isWifiConnected = false,
+            showFavorite = true,
+        )
+        val result = planner.filterForTvMode(raw, state)
+
+        assertTrue(result.contains(CommandPanelLayoutPlanner.PlayerCommand.EDIT))
+    }
 }

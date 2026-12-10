@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
 
 /** The verbs of one target as its `commands` answer listed them; [failure] is why the last asking gave none. */
@@ -73,7 +72,6 @@ internal class ExternalControlTargetsViewModel @Inject constructor(
         val id = target.device.deviceId
         session.update { it.copy(pickedId = id) }
         val held = session.value.lists[id]
-        Timber.d("S5232: target picked, list held=${held != null}")
         if (held == null || held.failure != null) askVerbs(target)
     }
 

@@ -13,11 +13,10 @@
     android:paddingStart="@dimen/margin_small"
     android:paddingEnd="@dimen/margin_small">
 
-    <LinearLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/allAppsHeader"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
         android:paddingTop="@dimen/margin_small">
 
         <com.google.android.material.button.MaterialButton
@@ -33,26 +32,40 @@
             android:nextFocusRight="@id/allAppsSearch"
             app:icon="@drawable/ic_arrow_back"
             app:iconGravity="textStart"
-            app:iconPadding="0dp" />
+            app:iconPadding="0dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/allAppsSearchLayout"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:hint="@string/launcher_all_apps_search_hint"
+            android:layout_marginStart="@dimen/margin_small"
+            android:layout_marginEnd="@dimen/margin_small"
             app:boxBackgroundMode="outline"
-            app:endIconMode="clear_text">
+            app:endIconMode="clear_text"
+            app:hintEnabled="false"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toStartOf="@id/allAppsSort"
+            app:layout_constraintHorizontal_bias="0"
+            app:layout_constraintStart_toEndOf="@id/allAppsHome"
+            app:layout_constraintTop_toTopOf="parent">
 
             <com.sza.fastmediasorter.ui.common.widget.SafeSelectionTextInputEditText
                 android:id="@+id/allAppsSearch"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="@string/launcher_all_apps_search_hint"
                 android:imeOptions="actionSearch|flagNoExtractUi"
                 android:inputType="text"
-            android:nextFocusDown="@id/allAppsGrid"
-            android:nextFocusRight="@id/allAppsSort"
-            android:nextFocusLeft="@id/allAppsHome"
+                android:minHeight="0dp"
+                android:nextFocusDown="@id/allAppsGrid"
+                android:nextFocusLeft="@id/allAppsHome"
+                android:nextFocusRight="@id/allAppsSort"
+                android:paddingTop="@dimen/launcher_all_apps_search_padding_vertical_portrait"
+                android:paddingBottom="@dimen/launcher_all_apps_search_padding_vertical_portrait"
                 android:singleLine="true" />
 
         </com.google.android.material.textfield.TextInputLayout>
@@ -63,7 +76,6 @@
             style="@style/Widget.Material3.Button.IconButton"
             android:layout_width="@dimen/button_height"
             android:layout_height="@dimen/button_height"
-            android:layout_marginStart="@dimen/margin_small"
             android:clickable="true"
             android:contentDescription="@string/launcher_all_apps_sort"
             android:focusable="true"
@@ -72,9 +84,12 @@
             android:nextFocusLeft="@id/allAppsSearch"
             app:icon="@drawable/ic_sort"
             app:iconGravity="textStart"
-            app:iconPadding="0dp" />
+            app:iconPadding="0dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
 
-    </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <FrameLayout
         android:layout_width="match_parent"

@@ -5,6 +5,8 @@ import android.net.Uri
 import android.os.Build
 import androidx.documentfile.provider.DocumentFile
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.transfer.SyncedFileOutputStream
+import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
 import com.sza.fastmediasorter.domain.stats.FileOpAction
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsMediaType
@@ -415,7 +417,7 @@ class ExtractArchiveUseCase @Inject constructor(
         ensureInsideTarget(root, outFile)
 
         var written = 0L
-        BufferedOutputStream(outFile.outputStream(), BUFFER_SIZE).use { output ->
+        BufferedOutputStream(SyncedFileOutputStream(outFile), BUFFER_SIZE).use { output ->
             val buffer = ByteArray(BUFFER_SIZE)
             var read: Int
             while (zipInput.read(buffer).also { read = it } != -1) {
@@ -450,7 +452,7 @@ class ExtractArchiveUseCase @Inject constructor(
             ?: throw IOException("Failed to create SAF file: $fileName")
 
         var written = 0L
-        context.contentResolver.openOutputStream(outDoc.uri)?.use { output ->
+        context.contentResolver.openSyncedOutputStream(outDoc.uri, "wt")?.use { output ->
             BufferedOutputStream(output, BUFFER_SIZE).use { buffered ->
                 val buffer = ByteArray(BUFFER_SIZE)
                 var read: Int

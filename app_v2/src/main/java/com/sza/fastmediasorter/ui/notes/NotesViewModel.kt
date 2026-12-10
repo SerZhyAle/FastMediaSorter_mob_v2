@@ -8,12 +8,14 @@ import com.sza.fastmediasorter.domain.exchange.NotesSyncTriggerManager
 import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.domain.model.notes.NoteSummary
 import com.sza.fastmediasorter.domain.model.notes.NotesSyncOutcome
+import com.sza.fastmediasorter.domain.notes.ActiveNoteDraft
 import com.sza.fastmediasorter.domain.usecase.CreateTextNoteUseCase
 import com.sza.fastmediasorter.domain.usecase.GetResourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.GetSettingsSnapshotUseCase
 import com.sza.fastmediasorter.domain.usecase.notes.DeleteNoteUseCase
 import com.sza.fastmediasorter.domain.usecase.notes.EnsureNotesResourceUseCase
 import com.sza.fastmediasorter.domain.usecase.notes.ListNotesUseCase
+import com.sza.fastmediasorter.domain.usecase.notes.ManageNoteDraftUseCase
 import com.sza.fastmediasorter.domain.usecase.notes.SyncNotesThroughExchangeUseCase
 import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.util.CaptureFileNamer.CaptureKind
@@ -42,6 +44,8 @@ data class NotesUiState(
     val tooLarge: Set<String> = emptySet(),
     /** S4865: paths of the selected notes; the selection mode is on exactly while this is not empty. */
     val selected: Set<String> = emptySet(),
+    /** Last unsaved note draft available for one-tap resume or auto-restore on fresh open. */
+    val activeDraft: ActiveNoteDraft? = null,
 )
 
 /** S4572: the notes sync as the Notes screen shows it; [Off] hides "Sync now" and the status line. */
@@ -79,6 +83,7 @@ class NotesViewModel @Inject constructor(
     private val getSettingsSnapshot: GetSettingsSnapshotUseCase,
     private val syncNotes: SyncNotesThroughExchangeUseCase,
     syncTriggers: NotesSyncTriggerManager,
+    private val manageNoteDraft: ManageNoteDraftUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(NotesUiState())
@@ -90,9 +95,18 @@ class NotesViewModel @Inject constructor(
     private var reloadJob: Job? = null
     private var syncJob: Job? = null
 
+    // Guarded per ViewModel instance so fresh Notes open auto-restores the unsaved draft once,
+    // while pressing Back from the editor returns cleanly to the list without a reopen loop.
+    private var autoRestoredOnce = false
+
     init {
         // A sync the connect or a `notes_changed` started may write files while this screen is open.
         viewModelScope.launch { syncTriggers.synced.collect { reload() } }
+        viewModelScope.launch {
+            manageNoteDraft.draft.collect { draft ->
+                _state.update { it.copy(activeDraft = draft) }
+            }
+        }
     }
 
     /**
@@ -102,9 +116,11 @@ class NotesViewModel @Inject constructor(
      * @param resourceName the label a freshly created notes resource carries in the resource list.
      */
     fun start(resourceName: String) {
-        if (_state.value.resourceId != null) {
+        val existingResourceId = _state.value.resourceId
+        if (existingResourceId != null) {
             reload()
             syncNow()
+            viewModelScope.launch { refreshActiveDraft(existingResourceId, autoOpen = false) }
             return
         }
         viewModelScope.launch {
@@ -113,6 +129,7 @@ class NotesViewModel @Inject constructor(
                     _state.update { it.copy(resourceId = outcome.resourceId) }
                     reload()
                     syncNow()
+                    refreshActiveDraft(outcome.resourceId, autoOpen = true)
                 }
                 .onFailure { error ->
                     Timber.e(error, "NotesViewModel: notes resource unavailable")
@@ -165,6 +182,7 @@ class NotesViewModel @Inject constructor(
         if (paths.isEmpty()) return
         viewModelScope.launch {
             val failed = deleteNote.deleteAll(paths)
+            paths.forEach { path -> manageNoteDraft.clearIfMatches(path) }
             _state.update { it.copy(selected = emptySet()) }
             reload()
             // One sync for the whole batch: it reads the folder afresh, so every delete reaches the other devices.
@@ -207,11 +225,30 @@ class NotesViewModel @Inject constructor(
 
     fun open(note: NoteSummary) {
         val resourceId = _state.value.resourceId ?: return
+        autoRestoredOnce = true
         viewModelScope.launch { _events.send(NotesEvent.OpenEditor(note.path, resourceId)) }
+    }
+
+    /** Reopen the active unsaved note draft in the editor, re-staging deferred notes if needed. */
+    fun resumeDraft() {
+        val resourceId = _state.value.resourceId ?: return
+        val draft = _state.value.activeDraft ?: return
+        autoRestoredOnce = true
+        viewModelScope.launch {
+            manageNoteDraft.ensureDeferredStaged(draft, resourceId)
+            _events.send(NotesEvent.OpenEditor(draft.filePath, resourceId))
+        }
+    }
+
+    /** Explicitly discard the active unsaved draft and drop any pending deferred staging entry. */
+    fun discardDraft() {
+        val draft = _state.value.activeDraft ?: return
+        viewModelScope.launch { manageNoteDraft.discard(draft) }
     }
 
     fun createNote() {
         val resourceId = _state.value.resourceId ?: return
+        autoRestoredOnce = true
         viewModelScope.launch {
             val resource = getResources.getById(resourceId)
             val result = if (resource == null) {
@@ -239,6 +276,7 @@ class NotesViewModel @Inject constructor(
         viewModelScope.launch {
             deleteNote(note.path)
                 .onSuccess {
+                    manageNoteDraft.clearIfMatches(note.path)
                     reload()
                     // Item FM: a local delete is a sync moment, and a delete the other devices never hear of
                     // would let their copy come back on the next pull.
@@ -248,6 +286,16 @@ class NotesViewModel @Inject constructor(
                     Timber.e(error, "NotesViewModel: note deletion failed")
                     _events.send(NotesEvent.ShowError(NotesError.DELETE_FAILED))
                 }
+        }
+    }
+
+    private suspend fun refreshActiveDraft(resourceId: Long, autoOpen: Boolean) {
+        val draft = manageNoteDraft.readValidDraft() ?: return
+        _state.update { it.copy(activeDraft = draft) }
+        if (autoOpen && !autoRestoredOnce) {
+            autoRestoredOnce = true
+            manageNoteDraft.ensureDeferredStaged(draft, resourceId)
+            _events.send(NotesEvent.OpenEditor(draft.filePath, resourceId))
         }
     }
 }

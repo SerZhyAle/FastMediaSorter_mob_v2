@@ -65,13 +65,13 @@ $instrumentedCache = Join-Path $HOME '.m2\repository\org\robolectric\android-all
 
 # Build inputs that are gitignored and therefore absent from a fresh worktree, which carries tracked files
 # only. Enumerated 2026-08-25 with `git ls-files --others --ignored --exclude-standard`, after discovering
-# them one build failure at a time: sdk.dir, the two release-plan files GenerateReleasedTicketsTask declares
-# as required inputs, and the prebuilt FFmpeg AAR every flavor links against. The libs entries are globs
-# because that directory is where a future prebuilt would land too.
+# them one build failure at a time: sdk.dir, the two PLAN/ inputs GenerateReleasedTicketsTask reads
+# (PLAN/RELEASE_QUEUE.md and PLAN/spec-catalog.jsonl), and the prebuilt FFmpeg AAR every flavor links against.
+# The libs entries are globs because that directory is where a future prebuilt would land too.
 $seedGlobs = @(
     'local.properties',
     'PLAN\RELEASE_QUEUE.md',
-    'PLAN\RELEASE_READY.md',
+    'PLAN\spec-catalog.jsonl',
     'app_v2\libs\*.aar',
     'wear\libs\*.aar'
 )
@@ -163,9 +163,8 @@ $probeRan = $false
 $countText = 'run=0 skipped=0'
 try {
     # A fresh worktree holds tracked files only, and several build inputs are gitignored: local.properties
-    # carries sdk.dir, and GenerateReleasedTicketsTask declares the two release-plan files as required
-    # inputs. Without them Gradle fails during configuration, long before a single test runs - measured
-    # 2026-08-25, the first run of this script died in 34s with nothing about Robolectric exercised.
+    # carries sdk.dir, and GenerateReleasedTicketsTask reads PLAN/RELEASE_QUEUE.md and PLAN/spec-catalog.jsonl.
+    # Without them Gradle fails during configuration (pre-S3155) or emits an empty listing.
     foreach ($glob in $seedGlobs) {
         foreach ($source in @(Get-ChildItem -Path (Join-Path $repoRoot $glob) -File -ErrorAction SilentlyContinue)) {
             $relative = $source.FullName.Substring($repoRoot.Length).TrimStart('\', '/')

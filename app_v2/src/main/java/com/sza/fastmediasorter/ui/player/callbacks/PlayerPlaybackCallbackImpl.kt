@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.player.callbacks
 
+import android.os.Build
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
@@ -11,6 +12,7 @@ import com.sza.fastmediasorter.core.playback.RadioTrackInfoWatch
 import com.sza.fastmediasorter.core.playback.expectsRadioTrackInfo
 import com.sza.fastmediasorter.databinding.ActivityPlayerUnifiedBinding
 import com.sza.fastmediasorter.domain.model.MediaType
+import com.sza.fastmediasorter.domain.model.PlaybackOrderMode
 import com.sza.fastmediasorter.domain.model.StereoMode
 import com.sza.fastmediasorter.domain.player.BroadcastPlaybackPairs
 import com.sza.fastmediasorter.domain.player.BroadcastStopSignal
@@ -23,6 +25,7 @@ import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import com.sza.fastmediasorter.ui.player.helpers.AudioEmptyStateController
 import com.sza.fastmediasorter.ui.player.helpers.LoadingSource
 import com.sza.fastmediasorter.ui.player.helpers.PlayerSettingsManager
+import com.sza.fastmediasorter.ui.player.helpers.VideoPlaybackErrorReason
 import com.sza.fastmediasorter.util.showBoundTo
 import timber.log.Timber
 
@@ -55,6 +58,7 @@ class PlayerPlaybackCallbackImpl(
         // S0704: playback ready - drop VIDEO_EXOPLAYER and cancel the playVideo pending show so a
         // fast-starting clip never flashes the spinner over the first frame.
         activity.loadingIndicatorCoordinator.reset(LoadingSource.VIDEO_EXOPLAYER)
+        activity.hideVideoErrorOverlay()
         // S0685: playback started - clear any stream wait-phase label (catch-all for the stream->local path).
         binding.streamWaitLabel.isVisible = false
 
@@ -215,7 +219,39 @@ class PlayerPlaybackCallbackImpl(
             if (wasAudio) {
                 activity.advanceAudioBackgroundPhoto()
             }
+        } else {
+            followPlaybackOrder(wasAudio)
         }
+    }
+
+    /** Outside a slideshow the playback order alone decides what follows a finished file. */
+    private fun followPlaybackOrder(wasAudio: Boolean) {
+        val ended = viewModel.state.value
+        val file = ended.currentFile ?: return
+        val isPlayable = file.type == MediaType.VIDEO || file.type == MediaType.AUDIO
+        if (!isPlayable || isStreamUrl(file.path) || mustKeepCurrentFile()) return
+
+        viewModel.nextFile(skipDocuments = true)
+        val moved = viewModel.state.value.currentIndex != ended.currentIndex
+        if (moved && wasAudio) {
+            activity.advanceAudioBackgroundPhoto()
+        } else if (!moved && ended.playbackOrderMode != PlaybackOrderMode.PLAY_THROUGH) {
+            // Repeat one, or nothing else to play in the list: the loop is this same file again.
+            activity._videoPlayerManager?.getPlayer()?.run {
+                seekTo(0L)
+                play()
+            }
+        }
+    }
+
+    private fun mustKeepCurrentFile(): Boolean {
+        // Seeking to the end while paused also reports an end, but the user is still on this file.
+        val isPausedSeek = activity._videoPlayerManager?.getPlayer()?.playWhenReady == false
+        // Delete and move read the current file on confirm, so it must not change under a dialog.
+        // A Picture-in-Picture window never holds focus, yet nothing covers it.
+        val isInPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && activity.isInPictureInPictureMode
+        val isCovered = !isInPip && !activity.hasWindowFocus()
+        return isPausedSeek || isCovered
     }
 
     override fun onBroadcastStreamStopped(path: String, signal: BroadcastStopSignal) {
@@ -240,6 +276,21 @@ class PlayerPlaybackCallbackImpl(
 
     override fun showUnsupportedFormatError(message: String, filePath: String, isLocalFile: Boolean) {
         activity.showUnsupportedFormatError(message, filePath, isLocalFile)
+    }
+
+    override fun onUnplayableMediaError(
+        reason: VideoPlaybackErrorReason,
+        filePath: String,
+        isLocalFile: Boolean,
+    ) {
+        if (activity.isDestroyed || activity.isFinishing) return
+        activity.loadingIndicatorCoordinator.reset(LoadingSource.VIDEO_EXOPLAYER)
+        if (viewModel.state.value.isSlideShowActive) {
+            activity.handleMediaLoadErrorAndSkip()
+            return
+        }
+        binding.playerView.hideController()
+        activity.showVideoErrorOverlay(reason, filePath, isLocalFile)
     }
 
     override fun onBdTsFormatError() {
@@ -273,6 +324,7 @@ class PlayerPlaybackCallbackImpl(
     }
 
     override fun onBeforeVideoLoad(path: String) {
+        activity.hideVideoErrorOverlay()
         // Keep explicit per-file behaviour predictable: every new video starts from a clean
         // detection state, but remembered VR format may still seed the effective renderer mode.
         viewModel.resetStereoModeForNewFile(path)

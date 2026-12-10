@@ -108,4 +108,54 @@ class LinkDownloadWriterTest {
         assertEquals(validPngBytes.size, sinkBuffer.size())
         coVerify(exactly = 0) { destinationWriter.open(any(), overwrite = true) }
     }
+
+    @Test
+    fun saveToDownloads_exhausted_returns_Failed_instead_of_FellBackToDownloads() = runTest {
+        val context: Context = mockk()
+        val cacheDir = folder.newFolder("cache_exhausted")
+        every { context.cacheDir } returns cacheDir
+        val destinationWriter: LocalDestinationWriter = mockk()
+        coEvery {
+            destinationWriter.open(any(), overwrite = false)
+        } returns Result.failure(FileExistsException("photo.heic", "content://downloads/1", isMove = false))
+
+        val writer = LinkDownloadWriter(
+            context = context,
+            fileOperationUseCase = mockk(),
+            getDestinationsUseCase = mockk(),
+            networkStateMonitor = mockk(),
+            destinationWriter = destinationWriter,
+        )
+        val validPngBytes = byteArrayOf(
+            0x89.toByte(),
+            0x50,
+            0x4E,
+            0x47,
+            0x0D,
+            0x0A,
+            0x1A,
+            0x0A,
+            0x00,
+            0x00,
+            0x00,
+            0x0D,
+            0x49,
+            0x48,
+            0x44,
+            0x52,
+        )
+
+        val result = writer.writeFromStream(
+            stream = ByteArrayInputStream(validPngBytes),
+            mime = "image/jpeg",
+            suggestedFileName = "photo.heic",
+            resourceId = null,
+            onBytesCopied = {},
+        )
+
+        assertTrue(
+            "Expected Failed when Downloads sink cannot be opened, got $result",
+            result is LinkDownloadWriter.WriteResult.Failed,
+        )
+    }
 }

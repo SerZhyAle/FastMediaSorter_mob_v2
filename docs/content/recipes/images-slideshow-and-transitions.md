@@ -22,7 +22,7 @@ steps:
     id: start
     title: Start the slideshow
     text: |
-      Open the first photo of the folder in the [image viewer](term:image-viewer) and tap **Slideshow** on the control bar. The button turns red while the slideshow runs. Tap it again to stop.
+      Open the first photo of the folder in the [image viewer](term:image-viewer) and tap **Slideshow** on the control bar. On photos and GIFs the control bar hides for a full-screen slideshow (tap the screen to stop and bring the bar back). When the slideshow reaches a video or audio file in the folder, the control bar stays visible and the **Slideshow** button turns red while the slideshow runs (tap it again to stop).
 
       There is also a shortcut on the [resource list](term:resource-list): some resources show a small **Start slideshow** icon on their card, which opens the folder and starts the slideshow in one tap.
 
@@ -31,10 +31,10 @@ steps:
       shot_id: images.slideshow-button-active
       device_profile: phone
       screen_state: player-slideshow-running
-      alt: The image viewer during a slideshow with the Slideshow button shown in red on the control bar
-      caption: "The Slideshow button turns red while the slideshow runs."
+      alt: The player during a slideshow on a video file with the Slideshow button highlighted in red on the top control bar
+      caption: "On video and audio files the control bar stays visible and the Slideshow button turns red while the slideshow runs."
       title: "Screenshot: Slideshow running"
-      desc: Player showing a photo, control bar visible, Slideshow button active (red).
+      desc: Player showing a video during a slideshow, top control bar visible, Slideshow button active (red).
     callout:
       type: tip
       title: The screen stays on by itself
@@ -128,6 +128,6 @@ next_recipes:
     description: Keep the screen on, choose colors and tune how the app looks.
 ---
 
-<sub class="doc-stamp">26.12.02 19:03</sub>
+<sub class="doc-stamp">26.12.08 10:38</sub>
 
 A [slideshow](term:slideshow) moves from one photo to the next by itself. Choose how long each photo stays, add background music, and let the app keep the screen on - a phone or tablet becomes a photo frame in a minute.

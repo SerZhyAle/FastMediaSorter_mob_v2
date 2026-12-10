@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.03 23:30</sub>
+<sub class="doc-stamp">26.12.10 01:30</sub>
 
 # Play publishing state
 
@@ -36,7 +36,7 @@ version again, the reader reads it with no change and the cell shows it.
 
 | Served version | Store `Updated on` | Updated at (UTC) | Detected by | Measured (UTC) |
 |----------------|--------------------|------------------|-------------|----------------|
-| not on the page | Nov 12, 2026 | `2026-11-12T17:53:51Z` | none - the listing page carries no version | 2026-11-24 |
+| `2.61.1250.223` | Nov 25, 2026 | `2026-11-25T10:45:23Z` | data-callback key 141 | 2026-12-08 |
 
 Reader exit code: 0.
 
@@ -65,13 +65,13 @@ first release was rendered, which dropped the live release of any track that als
 
 | Track | versionName | versionCode | Status | Measured (UTC) |
 |-------|-------------|-------------|--------|----------------|
-| `production` | `2.61.1121.756` | `261112175` | completed | 2026-11-24 |
-| `beta` | - | - | no release | 2026-11-24 |
-| `alpha` | - | - | no release | 2026-11-24 |
-| `internal` | `2.61.1121.756` | `261112175` | draft | 2026-11-24 |
-| `wear:beta` | - | - | no release | 2026-11-24 |
-| `wear:internal` | - | - | no release | 2026-11-24 |
-| `wear:production` | `2.61.1121.733` | `261112178` | completed | 2026-11-24 |
+| `production` | `2.61.2040.130` | `261204013` | completed | 2026-12-08 |
+| `beta` | - | - | no release | 2026-12-08 |
+| `alpha` | - | - | no release | 2026-12-08 |
+| `internal` | `2.61.1121.756` | `261112175` | completed | 2026-12-08 |
+| `wear:beta` | - | - | no release | 2026-12-08 |
+| `wear:internal` | - | - | no release | 2026-12-08 |
+| `wear:production` | `2.61.2040.130` | `261204018` | completed | 2026-12-08 |
 
 Reader exit code: 0.
 
@@ -246,15 +246,31 @@ to internal testers`, with `Pause track` and `Create new release` offered.
 
 <!-- s4030:transcribed:contacts-declaration -->
 
-**State:** filed
-**Date:** 2026-12-03
+**State:** rejected
+**Date:** 2026-12-09
 **Extension requested:** -
 
-Filed 2026-12-03 (S5222): saved in `App content -> Contacts permission`, with the ticked feature and the
-text recorded in the source file. Managed publishing is on, so the declaration is not in review yet. It
-waits in `Publishing overview` under `Changes not yet submitted for review` as "App content: 'Contacts
-permissions' declaration updated", and goes to Google with the next `Send for review`. The console shows the
-compliance deadline as Jan 28, 2027.
+Read in the Console on 2026-12-10 by the agent (S5364), view only:
+
+- `App content -> Need attention -> Contacts permission`: "Dec 9: Issue found - We found an issue with your
+  declaration". Compliance deadline Jan 28, 2027; after it app updates are blocked until the issue is resolved.
+  `Edit declaration` and `Request additional time` are offered; neither was used.
+- `Policy status`: one warning, `Contacts Permission policy: Switch to Contact Picker`, `Fix by Jan 28`,
+  notified Dec 9. `Issue details` and the verdict letter say "Starting March 15, 2027, subsequent updates will
+  require" removing `READ_CONTACTS` from all version codes (production and testing tracks) or updating the
+  declaration. Plan to the earlier date. The target-API-36 row of 2026-11-24 is no longer listed.
+- Affected bundle: `261204013` (`2.61.2040.130`, Production, target SDK 37), the only one listed.
+- `Publishing overview` (managed publishing on): 34 changes under `Changes ready to publish` (the
+  `2.61.2040.130` phone and watch releases and the listing changes), not published; last published
+  2026-12-03, and the store page still serves `2.61.1250.223`. One change is not yet submitted for review:
+  the Health apps declaration.
+
+Action taken: `fms.readContacts=off` in `gradle.properties`, so the next `standard` build carries no
+`READ_CONTACTS`. The `internal` release `261112175` still carries it and has to be replaced by that upload too.
+Resubmitting the declaration or appealing stays the owner's choice.
+
+History: filed 2026-12-03 (S5222) in `App content -> Contacts permission` with the ticked feature and the
+text recorded in the source file.
 
 Allowed states: `not filed`, `filed`, `approved`, `rejected`, `extension requested`. The owner writes
 the state and its date here right after submitting the form and after reading each Play verdict; the
@@ -846,6 +862,8 @@ arrives; the verdict letters themselves stay in block 3.
 | 2026-11-25 | `com.sza.fastmediasorter` | submission 128, source API, sent 10:55; canceled 11:45 by the next commit | 5 | not recorded | `261125022` | not recorded | same |
 | 2026-11-25 | `com.sza.fastmediasorter` | submission 129 (phone, watch app, listing), source API, sent 11:45; `In review` on 2026-11-26 | 6 | not recorded | `261125022`, `261125027` | not recorded | same; `releases.list` reads `IN_REVIEW` for both tracks |
 | 2026-11-25 | `com.sza.fastmediasorter.watchface` | submission 17, source API, sent 11:26; `Ready to publish` since 2026-11-26 17:20, not published at the read | 1 | not recorded | `261125027` | not recorded | same page of the watch face app; `releases.list` reads `APPROVED_NOT_PUBLISHED` |
+| 2026-12-04 | `com.sza.fastmediasorter` | guarded API commit (edit `17334446944018064226`, `automatic`, `held=0`, `ERROR_IF_IN_REVIEW`), phone + watch + 13-locale listing in one edit; `releases.list` read `RELEASE_LIFECYCLE_STATE_IN_REVIEW` on 2026-12-08 (previous `261125022`/`261125027` `RELEASE_LIFECYCLE_STATE_PUBLISHED`, public serve `2.61.1250.223`) | `production`, `wear:production`, 13-locale listing | not recorded | `261204013`, `261204018` | S5227, S4811 | `temp/S5227/publish_app.log`, committed receipt `52440e21..`, `read-play-tracks.ps1` and `releases.list` on 2026-12-08 |
+| 2026-12-04 | `com.sza.fastmediasorter.watchface` | guarded API commit (edit `17674965407186459075`, `automatic`, `held=0`, `ERROR_IF_IN_REVIEW`), watch face + 3-locale listing in one edit; `releases.list` read `RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED` on 2026-12-08 (previous `261125027` `RELEASE_LIFECYCLE_STATE_PUBLISHED`) | `wear:production`, 3-locale listing | not recorded | `261204018` | S5227, S4811 | `temp/S5227/publish_face.log`, committed receipt `d661dcbd..`, `read-play-tracks.ps1` and `releases.list` on 2026-12-08 |
 
 Console times above are the Console's local time (UTC+1). A batch's review state is also readable through the
 Developer API without opening an edit: `applications.tracks.releases.list` returns `releaseLifecycleState`
@@ -859,6 +877,7 @@ as `completed`. Managed publishing was on for both apps on 2026-11-26, so an app
   in the log above).
 - **Read 2026-11-26:** submission 129 of `com.sza.fastmediasorter` is in review, so `GOOGLE-PLAY` rule 29 applies
   until `Publishing overview` shows it resolved.
+- **Read 2026-12-08 (S4811):** release 49 (`2.61.1250.223`, `261125022`/`261125027`) reads `RELEASE_LIFECYCLE_STATE_PUBLISHED` across all three tracks and is publicly served; release 50 (`2.61.2040.130`, `261204013`/`261204018`) reads `RELEASE_LIFECYCLE_STATE_IN_REVIEW` on `com.sza.fastmediasorter` (`RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED` on `com.sza.fastmediasorter.watchface`), so `GOOGLE-PLAY` rule 29 holds for `com.sza.fastmediasorter` until `Publishing overview` clears.
 - **Rule while a hold is open:** upload and send nothing for this app; each new submission resets the review
   turnaround, which is counted from the most recent change.
 - **Where the status is read:** Play Console, `Publishing overview` (`Changes in review`) and the app's

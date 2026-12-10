@@ -302,7 +302,7 @@ The overlay places translated blocks over the image; standard mode shows separat
 
 ### How do I add background music to slideshows?
 1. Add a folder containing audio files as a resource
-2. Go to **Settings → Media → Images**
+2. Go to **Settings → Player → Sorting, slideshow and playback order**
 3. Enable **"Play music during slideshow"**
 4. Select your music resource from the dropdown
 5. Start any slideshow - music will play automatically!

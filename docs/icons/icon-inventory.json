@@ -1433,6 +1433,14 @@
   },
   {
     "surface": "settings-header",
+    "key": "headerStatisticsLogs",
+    "feature": "settings_category_statistics_logs",
+    "drawable": "ic_series_chart",
+    "assetFormat": "vector",
+    "public": true
+  },
+  {
+    "surface": "settings-header",
     "key": "headerSystem",
     "feature": "settings_category_system",
     "drawable": "ic_refresh",
@@ -1490,7 +1498,7 @@
   {
     "surface": "settings-row",
     "key": "layoutExtensionsManager",
-    "feature": "ext_shortcut_packs_title",
+    "feature": "ext_manager_title",
     "drawable": "ic_cloud_download",
     "assetFormat": "vector",
     "public": true

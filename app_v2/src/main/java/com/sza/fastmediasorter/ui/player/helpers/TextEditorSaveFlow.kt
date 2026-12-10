@@ -34,41 +34,55 @@ class TextEditorSaveFlow(
 ) {
 
     /**
-     * Start the save flow: show the rename dialog, save on confirm, surface result toasts.
+     * Start the save flow: show the rename dialog when [askName] is set, save, surface result toasts.
      *
      * @param currentLocalFile  The backing local file (staging or real).
-     * @param currentName       Default filename shown in the dialog.
+     * @param currentName       Name saved under, and the default shown in the dialog.
      * @param currentContent    Current editor content to persist.
+     * @param askName           False saves under [currentName] at once: a file that already has its name must
+     *                          not ask for it again on every save.
      * @param afterSave         Called on the Main thread after a successful save.
-     * @param onCancel          Called if the user dismisses the dialog.
+     * @param onCancel          Called if the user dismisses the dialog; never called when [askName] is false.
      */
     fun commit(
         currentLocalFile: File,
         currentName: String,
         currentContent: String,
         afterSave: (SaveTextNoteUseCase.SaveOutcome) -> Unit,
+        askName: Boolean = true,
         onCancel: () -> Unit = {}
     ) {
+        if (!askName) {
+            save(currentLocalFile, currentName, currentContent, afterSave)
+            return
+        }
         TextNoteSaveDialog.show(
             context = context,
             defaultName = currentName,
-            onConfirm = { chosen ->
-                scope.launch(ioDispatcher) {
-                    val result = saveTextNote(currentLocalFile, chosen, currentContent)
-                    withContext(Dispatchers.Main) {
-                        result.onSuccess { outcome ->
-                            showSuccessToasts(outcome)
-                            afterSave(outcome)
-                        }
-                        result.onFailure { e ->
-                            Timber.e(e, "TextEditorSaveFlow save failed")
-                            Toast.makeText(context, R.string.text_note_save_error_network, Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }
-            },
+            onConfirm = { chosen -> save(currentLocalFile, chosen, currentContent, afterSave) },
             onCancel = onCancel
         )
+    }
+
+    private fun save(
+        currentLocalFile: File,
+        name: String,
+        content: String,
+        afterSave: (SaveTextNoteUseCase.SaveOutcome) -> Unit,
+    ) {
+        scope.launch(ioDispatcher) {
+            val result = saveTextNote(currentLocalFile, name, content)
+            withContext(Dispatchers.Main) {
+                result.onSuccess { outcome ->
+                    showSuccessToasts(outcome)
+                    afterSave(outcome)
+                }
+                result.onFailure { e ->
+                    Timber.e(e, "TextEditorSaveFlow save failed")
+                    Toast.makeText(context, R.string.text_note_save_error_network, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 
     private fun showSuccessToasts(outcome: SaveTextNoteUseCase.SaveOutcome) {

@@ -313,10 +313,21 @@ class LauncherCellViewBinder(
      * change re-inflates every cell, so the card look needs no restoring on the way back.
      */
     private fun applyGadgetBackdrop(card: MaterialCardView, alpha: Float) {
-        val surface = MaterialColors.getColor(card, com.google.android.material.R.attr.colorSurface)
-        val opacity = (alpha.coerceIn(0f, 1f) * OPAQUE_ALPHA).roundToInt()
+        val clamped = alpha.coerceIn(0f, 1f)
+        val surface = MaterialColors.getColor(card, com.google.android.material.R.attr.colorSurfaceVariant)
+        val opacity = (clamped * OPAQUE_ALPHA).roundToInt()
         card.setCardBackgroundColor(ColorUtils.setAlphaComponent(surface, opacity))
         card.cardElevation = 0f
+        if (clamped > 0f) {
+            val outline = MaterialColors.getColor(card, com.google.android.material.R.attr.colorOutline)
+            val strokeAlpha = (clamped * REST_STROKE_ALPHA_SCALE * OPAQUE_ALPHA)
+                .roundToInt()
+                .coerceAtLeast(MIN_REST_STROKE_ALPHA)
+            card.strokeWidth = card.resources.getDimensionPixelSize(R.dimen.launcher_cell_rest_stroke_width)
+            card.strokeColor = ColorUtils.setAlphaComponent(outline, strokeAlpha)
+        } else {
+            card.strokeWidth = 0
+        }
     }
 
     /** S2253: decorative plates share the backdrop setting without fading their readable foreground. */
@@ -474,7 +485,7 @@ class LauncherCellViewBinder(
         // S1173: the dim goes on the icon and the caption, never on the root. With no card behind them
         // the root's alpha would fade their contour too, and an unavailable cell would stop being
         // readable over a busy wallpaper - which is the one case where the user most needs to read it.
-        val contentAlpha = if (visual == null) UNAVAILABLE_ALPHA else FULL_ALPHA
+        val contentAlpha = if (visual == null || item.targetUnavailable) UNAVAILABLE_ALPHA else FULL_ALPHA
         binding.cellIcon.alpha = contentAlpha
         binding.cellLabel.alpha = contentAlpha
         if (visual == null) {
@@ -764,11 +775,22 @@ class LauncherCellViewBinder(
     private fun describe(binding: ItemLauncherCellShortcutBinding, item: LauncherCellUi): CharSequence {
         // A contact cell says what tapping it does, not just whose name is on it (strategic §11.5).
         val label = item.visual?.spokenLabel ?: binding.cellLabel.text
+        val context = binding.root.context
         val modeRes = item.modeBadge?.let { modeLabelRes(it) }
             ?: item.contactAction?.let { contactActionLabelRes(it) }
-            ?: return label
-        val context = binding.root.context
-        return context.getString(R.string.launcher_home_cell_with_mode, label, context.getString(modeRes))
+        val described = modeRes
+            ?.let { context.getString(R.string.launcher_home_cell_with_mode, label, context.getString(it)) }
+            ?: label
+        // The dimmed tile is the only visual mark, so a screen reader has to be told in words.
+        return if (item.targetUnavailable) {
+            context.getString(
+                R.string.launcher_home_cell_with_mode,
+                described,
+                context.getString(R.string.launcher_home_cell_unavailable),
+            )
+        } else {
+            described
+        }
     }
 
     private fun bindModeBadge(binding: ItemLauncherCellShortcutBinding, item: LauncherCellUi) {
@@ -843,6 +865,10 @@ class LauncherCellViewBinder(
 
         /** S1904: a fully opaque alpha channel, the scale [applyGadgetBackdrop] maps the setting onto. */
         private const val OPAQUE_ALPHA = 255
+
+        /** S5320: subtle outline scaling for resting gadget cards so edges read over light wallpaper. */
+        private const val REST_STROKE_ALPHA_SCALE = 0.5f
+        private const val MIN_REST_STROKE_ALPHA = 38
 
         /** A 2x2 gadget is the largest footprint, so it covers at most this many squares - a capacity hint. */
         private const val MAX_FOOTPRINT_SQUARES = 4

@@ -14,6 +14,8 @@
         android:id="@+id/layoutContent"
         android:layout_width="0dp"
         android:layout_height="match_parent"
+        android:paddingHorizontal="@dimen/margin_medium"
+        android:paddingVertical="@dimen/margin_small"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -57,6 +59,7 @@
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_marginTop="8dp"
+            app:layout_constraintHeight_min="@dimen/welcome_profiles_grid_min_height"
             android:clipToPadding="false"
             android:descendantFocusability="afterDescendants"
             android:fadingEdgeLength="@dimen/margin_large"
@@ -74,11 +77,14 @@
             app:layout_constraintTop_toBottomOf="@id/tvProfilesSubtitle"
             tools:listitem="@layout/item_device_profile_tile" />
 
-        <!-- S3024: Primary window choice block (visible when launcher available in build) -->
+        <!-- S3024: Primary window choice block (visible when launcher available in build).
+             S5419: its height is constrained, so at large text sizes the choices scroll inside the block
+             instead of pushing it up over the page heading. -->
         <LinearLayout
             android:id="@+id/layoutPrimaryWindow"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            app:layout_constrainedHeight="true"
             android:layout_marginTop="@dimen/margin_normal"
             android:orientation="vertical"
             android:visibility="gone"
@@ -107,6 +113,9 @@
                 android:descendantFocusability="afterDescendants"
                 android:focusable="true"
                 android:nestedScrollingEnabled="false"
+                android:requiresFadingEdge="vertical"
+                android:fadingEdgeLength="@dimen/welcome_body_fading_edge"
+                android:scrollbars="vertical"
                 android:nextFocusUp="@id/rvProfiles"
                 tools:listitem="@layout/item_welcome_primary_window_choice" />
 

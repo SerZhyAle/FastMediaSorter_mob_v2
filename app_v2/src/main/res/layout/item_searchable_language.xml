@@ -41,4 +41,13 @@
 
     </LinearLayout>
 
+    <ImageView
+        android:id="@+id/ivLanguageSelected"
+        android:layout_width="@dimen/icon_size_small"
+        android:layout_height="@dimen/icon_size_small"
+        android:layout_marginStart="@dimen/padding_small"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_check"
+        android:visibility="gone" />
+
 </LinearLayout>

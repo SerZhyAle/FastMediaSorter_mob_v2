@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
+import android.app.Dialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.LifecycleOwner
 import com.sza.fastmediasorter.core.capability.MediaCapabilities
@@ -12,7 +13,6 @@ import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.domain.model.UndoOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
-import java.io.File
 
 /**
  * Thin facade over browse-screen dialog managers.
@@ -48,7 +48,6 @@ class BrowseDialogHelper(
         fun saveUndoOperation(undoOp: UndoOperation)
         fun updateFile(oldPath: String, newFile: MediaFile)
         fun setIgnoringFileChanges(ignoring: Boolean)
-        fun createMediaFileFromFile(file: File): MediaFile
         fun getFileOperationUseCase(): FileOperationUseCase
         fun getResourceName(): String?
         fun getLifecycleOwner(): LifecycleOwner
@@ -68,8 +67,12 @@ class BrowseDialogHelper(
         // Dismiss any open dialogs if needed
     }
 
-    fun showFilterDialog(currentFilter: FileFilter?, allowedMediaTypes: Set<MediaType>? = null) {
-        filterDialogManager.showFilterDialog(currentFilter, allowedMediaTypes)
+    fun showFilterDialog(
+        currentFilter: FileFilter?,
+        allowedMediaTypes: Set<MediaType>? = null,
+        hiddenBySizeLimitCount: Int = 0
+    ) {
+        filterDialogManager.showFilterDialog(currentFilter, allowedMediaTypes, hiddenBySizeLimitCount)
     }
 
     fun formatDate(timestamp: Long): String = filterDialogManager.formatDate(timestamp)
@@ -83,9 +86,7 @@ class BrowseDialogHelper(
         resource: MediaResource?,
         settings: AppSettings,
         overridePaths: Set<String>? = null
-    ) {
-        deleteDialogManager.showDeleteConfirmation(files, resource, settings, overridePaths)
-    }
+    ): Dialog? = deleteDialogManager.showDeleteConfirmation(files, resource, settings, overridePaths)
 
     fun showErrorDialog(message: String, details: String?) {
         feedbackDialogManager.showErrorDialog(message, details)
@@ -101,5 +102,9 @@ class BrowseDialogHelper(
 
     fun showRenameDialog(selectedFiles: List<MediaFile>) {
         renameDialogManager.showRenameDialog(selectedFiles)
+    }
+
+    fun restoreRenameDialog(listedFiles: List<MediaFile>) {
+        renameDialogManager.restoreRenameDialog(listedFiles)
     }
 }

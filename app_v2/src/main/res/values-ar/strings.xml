@@ -123,10 +123,10 @@
     <string name="virtual_all_docs">كل المستندات</string>
     <string name="resource_name_downloads">التنزيلات</string>
     <string name="virtual_comment_recent">ملفات الوسائط المحلية التي تم الوصول إليها مؤخرًا</string>
-    <string name="virtual_comment_all_music">ملفات الصوت المحلية (mp3, flac, ogg, aac..)</string>
-    <string name="virtual_comment_all_video">ملفات الفيديو المحلية (mp4, mkv, mov, wmv..)</string>
+    <string name="virtual_comment_all_music">ملفات الصوت المحلية (\u2066mp3, flac, ogg, aac..\u2069)</string>
+    <string name="virtual_comment_all_video">ملفات الفيديو المحلية (\u2066mp4, mkv, mov, wmv..\u2069)</string>
     <string name="virtual_comment_camera_photos">الصور والفيديوهات من كاميرا الجهاز</string>
-    <string name="virtual_comment_all_images">ملفات الصور المحلية (jpg, png, gif, webp..)</string>
+    <string name="virtual_comment_all_images">ملفات الصور المحلية (\u2066jpg, png, gif, webp..\u2069)</string>
     <string name="virtual_comment_all_docs">المستندات المحلية (PDF, EPUB, نص, Office)</string>
     <string name="special_virtual_folders">الموارد الافتراضية</string>
     <string name="virtual_resource_already_added">تمت الإضافة بالفعل</string>
@@ -225,7 +225,6 @@
     <string name="reset_settings_title">إعادة ضبط كل الإعدادات؟</string>
     <string name="reset_settings_message">سيؤدي هذا إلى إعادة ضبط كل الإعدادات إلى قيمها الافتراضية. سيتم الحفاظ على مواردك ووجهاتك. المتابعة؟</string>
     <string name="reset_settings_success">أُعيد ضبط الإعدادات إلى الافتراضيات بنجاح</string>
-    <string name="setup_content_first_toast">أعدّ المحتوى أولًا..</string>
     <string name="prevent_sleep">منع السكون</string>
     <string name="pref_disable_animations_title">تعطيل الرسوم المتحركة</string>
     <string name="pref_disable_animations_desc">إيقاف الانتقالات المرئية والرسوم المتحركة الزخرفية</string>
@@ -243,7 +242,6 @@
     <string name="confirm_move_safe_mode">التأكيد قبل النقل</string>
     <string name="confirm_delete_title">حذف الملفات؟</string>
     <string name="confirm_move_title">نقل الملفات؟</string>
-    <string name="confirm_move_message">نقل %1$d ملف (ملفات) إلى %2$s؟</string>
     <string name="user_guide">دليل المستخدم</string>
     <string name="how_to_guides">أدلة الاستخدام</string>
     <string name="open_welcome_tutorial">الجولة التعريفية</string>
@@ -571,7 +569,6 @@
     <string name="menu_compress_copy">نسخة مضغوطة</string>
     <string name="dialog_crop_filename_hint">اسم الملف</string>
     <string name="crop_save_to_downloads_note">مصدر للقراءة فقط - سيُحفظ الملف في التنزيلات</string>
-    <string name="crop_file_created">تم إنشاء الملف %s</string>
     <string name="crop_error_outside_image">منطقة القص خارج حدود الصورة. يُرجى الضبط والمحاولة مرة أخرى.</string>
     <string name="crop_failed">تعذّر قص الصورة. حاول مرة أخرى.</string>
     <string name="crop_to_file_failed">تعذّر حفظ النسخة المقصوصة. حاول مرة أخرى.</string>
@@ -961,19 +958,7 @@
     <string name="toast_delete_cancelled">تم إلغاء عملية الحذف</string>
     <string name="toast_unexpected_result">نتيجة غير متوقعة</string>
     <string name="error_deletion_failed">فشل الحذف</string>
-    <string name="toast_filter_applied">تم تطبيق عامل التصفية بنجاح</string>
-    <string name="toast_filter_failed">تعذّر تطبيق عامل التصفية. حاول مرة أخرى.</string>
-    <string name="toast_adjustments_applied">تم تطبيق التعديلات بنجاح</string>
-    <string name="toast_adjustments_failed">تعذّر تطبيق التعديلات. حاول مرة أخرى.</string>
-    <string name="toast_image_rotated">تم تدوير الصورة بنجاح</string>
-    <string name="toast_rotate_failed">تعذّر تدوير الصورة. حاول مرة أخرى.</string>
-    <string name="toast_image_flipped">تم قلب الصورة بنجاح</string>
-    <string name="toast_flip_failed">تعذّر قلب الصورة. حاول مرة أخرى.</string>
     <string name="toast_filter_active">عامل التصفية نشط..</string>
-    <string name="progress_applying_filter">تطبيق الفلتر..</string>
-    <string name="progress_applying_adjustments">تطبيق التعديلات..</string>
-    <string name="progress_rotating_image">صورة دوارة..</string>
-    <string name="progress_flipping_image">قلب الصورة %1$s..</string>
     <string name="toast_no_files_to_play">لا توجد ملفات للتشغيل</string>
     <string name="toast_resource_not_loaded">لم يتم تحميل المورد</string>
     <string name="at_least_one_media_type_required">يجب تحديد نوع واحد على الأقل من أنواع الوسائط</string>
@@ -1476,7 +1461,7 @@
     </plurals>
     <string name="webview_auth_save_button">حفظ التفويض</string>
     <string name="webview_auth_cancel_button">إلغاء</string>
-    <string name="webview_auth_url_prompt">أدخل عنوان URL (https://..)</string>
+    <string name="webview_auth_url_prompt">أدخل عنوان URL (\u2066https://..\u2069)</string>
     <string name="webview_auth_invalid_url">عنوان URL غير صالح - يجب أن يبدأ بـ http:// أو https://</string>
     <string name="auth_add_picker_title">اختر موردًا</string>
     <string name="auth_add_enter_manually">أدخل العنوان يدويًا</string>
@@ -1586,7 +1571,7 @@
     <string name="ext_ocr_engines_title">محرّكات OCR</string>
     <string name="ext_ocr_engines_desc">يفعّل مكتبة Tesseract الأصلية للتعرف على النص من الصور والمستندات دون اتصال.</string>
     <string name="ext_translation_title">وحدة الترجمة</string>
-    <string name="ext_translation_desc">يفعّل مترجم ML Kit ومحدّد اللغة دون اتصال لترجمة النص بين اللغات المدعومة.</string>
+    <string name="ext_translation_desc">يفعّل الترجمة وتحديد اللغة دون اتصال لترجمة النص بين اللغات المدعومة.</string>
     <string name="ext_audio_viz_title">المؤثرات البصرية للصوت</string>
     <string name="ext_audio_viz_desc">يفعّل مقاطع فيديو خلفية متكررة في المشغّل أثناء تشغيل الملفات الصوتية.</string>
     <string name="ext_ffmpeg_dts_title">وحدة فك ترميز FFmpeg DTS</string>
@@ -1609,7 +1594,6 @@
     <string name="sftp_host_key_fingerprint_helper">استخدم هذا فقط إذا كنت ترغب في تثبيت الخادم والحماية من انتحال هويته. التنسيق: SHA256:..</string>
     <string name="ext_section_ocr_translation">الترجمة والتعرّف على النص OCR</string>
     <string name="ext_section_media_playback">تشغيل الوسائط</string>
-    <string name="ext_shortcut_packs_title">تنزيلات OCR والترجمة</string>
     <string name="ext_shortcut_packs_desc">افتح الإضافات القابلة للتنزيل لتثبيت حزم OCR والترجمة</string>
     <string name="download_runner_notif_channel_name">تنزيلات العناصر</string>
     <string name="download_runner_notif_title_running">جارٍ تنزيل %s</string>
@@ -1779,7 +1763,7 @@
     <string name="statistics_report_unknown">غير معروف</string>
     <string name="error_dialog_report_to_author">إرسال تقرير العطل بالبريد الإلكتروني إلى المطوّر</string>
     <string name="crash_report_email_subject">تقرير تعطّل Fast Media Sorter &amp; Organizer</string>
-    <string name="crash_report_email_body_intro">يرجى وصف ما كنت تفعله عند حدوث المشكلة. التفاصيل التقنية وسجل التطبيق مرفقان أدناه.</string>
+    <string name="crash_report_email_body_intro">التفاصيل الفنية وسجل التطبيق مرفقة.</string>
     <string name="crash_prompt_title">إرسال تقرير عن الحادث؟</string>
     <string name="crash_prompt_message">تم إغلاق التطبيق بشكل غير متوقع في المرة السابقة. هل ترغب بإرسال تقرير عطل مع سجل التطبيق إلى مطور التطبيق؟</string>
     <string name="crash_prompt_send">إرسال التقرير</string>
@@ -1824,7 +1808,6 @@
     <string name="streams_error_unsupported_in_build">هذا النوع من البث غير مدعوم في هذا الإصدار من التطبيق.</string>
     <string name="streams_title">البث</string>
     <string name="streams_add">إضافة بث</string>
-    <string name="streams_import">استيراد قائمة</string>
     <string name="streams_refresh">تحديث حالة القناة</string>
     <string name="streams_pin_to_top">تثبيت في الأعلى</string>
     <string name="streams_remove">إزالة</string>
@@ -1838,7 +1821,6 @@
     <string name="streams_stop">إيقاف</string>
     <string name="streams_import_done">تم استيراد %1$d بثًا</string>
     <string name="settings_streams_summary">افتح بثوث الصوت والفيديو وRTSP عبر الإنترنت.</string>
-    <string name="streams_import_choose_title">استيراد قائمة</string>
     <string name="streams_import_catalog">استيراد الفهرس</string>
     <string name="streams_import_from_url">استيراد من رابط</string>
     <string name="streams_catalog_updated">الكتالوج: +%1$d جديد، %2$d محدّث، %3$d محذوف</string>
@@ -2173,7 +2155,7 @@
     <string name="gesture_action_explain_toggle_split_screen">يشغّل وضع تقسيم الشاشة أو يوقفه.</string>
     <string name="gesture_action_explain_previous_app">يفتح نظرة عامة على التطبيقات الأخيرة.</string>
     <string name="gesture_write_settings_title">السماح بالتحكم في السطوع</string>
-    <string name="gesture_write_settings_message">لتغيير سطوع الشاشة بإيماءة، اسمح لهذا التطبيق بتعديل إعدادات النظام.</string>
+    <string name="perm_rationale_write_settings">لتغيير سطوع الشاشة بإيماءة، اسمح لهذا التطبيق بتعديل إعدادات النظام.</string>
     <string name="transfer_destination_unreachable">الخادم الوجهة غير قابل للوصول - تم إيقاف عملية النقل</string>
     <string name="rotate_content_90_title">تدوير 90°</string>
     <string name="rotate_content_90_desc">أدر الإطار 90 درجة باتجاه عقارب الساعة</string>
@@ -2729,7 +2711,6 @@
     <string name="network_monitor_actions_heading">عمليات التدقيق</string>
     <string name="network_monitor_target_label">ما الذي يجب فحصه؟</string>
     <string name="network_monitor_target_internet">الإنترنت</string>
-    <string name="network_monitor_range_heading">نطاق العناوين المراد مسحه ضوئيًا - اتركه فارغًا لمسح الشبكة الفرعية لهذا الجهاز</string>
     <string name="network_monitor_range_first_hint">من</string>
     <string name="network_monitor_action_check_resource">تحقق من المورد المحدد</string>
     <string name="network_monitor_action_scan_subnet">قم بمسح الشبكة المحلية</string>
@@ -2741,10 +2722,6 @@
     <string name="network_monitor_running_scan_subnet">جارٍ مسح الشبكة..</string>
     <string name="network_monitor_running_external_ip">طلب العنوان الخارجي..</string>
     <string name="network_monitor_running_speed_test">قياس السرعة..</string>
-    <string name="network_monitor_warn_speed_test_title">سيستخدم هذا حركة المرور</string>
-    <string name="network_monitor_warn_speed_test_message">يستهلك اختبار السرعة حوالي 20 ميجابايت من البيانات للتحميل والتنزيل. يتم احتساب هذه البيانات ضمن باقة الإنترنت عبر الهاتف المحمول. يمكنك إيقاف الاختبار في أي وقت.</string>
-    <string name="network_monitor_warn_subnet_title">سيقوم هذا بفحص شبكتك المحلية</string>
-    <string name="network_monitor_warn_subnet_message">يقوم الفحص بالاتصال بعناوين على شبكتك المحلية لمعرفة أيها يستجيب. لا يتم إرسال أي بيانات خارج الشبكة، ولكن بعض شبكات المكاتب والجامعات تعتبر هذا الفحص غير مرغوب فيه. يمكنك إيقافه في أي وقت.</string>
     <string name="network_monitor_warn_external_ip_title">يتم إرسال عنوانك إلى خدمة أخرى</string>
     <string name="network_monitor_warn_external_ip_message">للحصول على عنوانك الخارجي، يستعلم التطبيق من خدمة عامة على الإنترنت، وتتلقى هذه الخدمة العنوان الذي ترد به. يُعرض العنوان هنا فقط، ولا يُسجل مطلقًا في سجل القياسات.</string>
     <string name="network_monitor_warn_metered_title">تفرض هذه الشبكة رسومًا على حركة البيانات</string>
@@ -3248,7 +3225,6 @@
     <string name="widget_network_monitor_indicator_hotspot_state">نقطة اتصال</string>
     <string name="widget_network_monitor_indicator_hotspot_enabled">نقطة الاتصال: مشغّلة</string>
     <string name="widget_network_monitor_indicator_hotspot_disabled">نقطة الاتصال: مغلقة</string>
-    <string name="widget_network_monitor_indicator_hotspot_unknown">نقطة الاتصال: غير محددة</string>
     <string name="mirror_title">مرآة</string>
     <string name="mirror_settings_row_title">مرآة</string>
     <string name="mirror_settings_row_summary">الكاميرا الأمامية مع حقل مضيء لإنارة وجهك</string>
@@ -3513,7 +3489,7 @@
     <string name="tourist_tile_weather">الطقس</string>
     <string name="tourist_tile_dew_point">نقطة الندى</string>
     <string name="tourist_action_reset_tile">إعادة ضبط</string>
-    <string name="tourist_detail_speed">الحد الأقصى: %1$.1f %2$s • الرحلة: %3$.2f %4$s</string>
+    <string name="tourist_detail_speed">الحد الأقصى: %1$.1f %2$s • الرحلة: %3$s %4$s</string>
     <string name="tourist_detail_altitude">ارتفاع MSL / GPS</string>
     <string name="tourist_detail_coordinates">WGS84 • Lat, Lon</string>
     <string name="tourist_detail_steps">عدّاد خطوات الجلسة</string>
@@ -3795,7 +3771,6 @@
     <string name="player_audio_channel_stereo">ستيريو</string>
     <string name="player_track_unsupported_marker">%1$s ⚠ غير مدعوم</string>
     <string name="system_info_save_failed">تعذّر حفظ معلومات النظام في Downloads</string>
-    <string name="player_destination_fallback">مجلد آخر</string>
     <string name="msg_gif_changing_speed">جارٍ تغيير السرعة..</string>
     <string name="msg_gif_saving_first_frame">جارٍ حفظ الإطار الأول..</string>
     <string name="sos_watch_start_channel">بدأ SOS على الساعة</string>

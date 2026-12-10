@@ -44,7 +44,18 @@ class BrowseHostFactory @Inject constructor(
     @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
     private val hostKeyRepinPrompter: HostKeyRepinPrompter,
     private val refreshPickedTransferCounts: Lazy<RefreshPickedTransferCountsUseCase>,
+    private val capabilityAvailability: com.sza.fastmediasorter.core.capability.CapabilityAvailability,
 ) {
+
+    /** S5311: the background-audio bar exists only where persistent audio is compiled in. */
+    fun createNowPlayingBarManager(
+        context: android.content.Context,
+        bar: com.sza.fastmediasorter.databinding.ViewMiniNowPlayingBinding,
+    ) = com.sza.fastmediasorter.ui.browse.helpers.BrowseNowPlayingBarManager(
+        context = context,
+        bar = bar,
+        enabled = capabilityAvailability.isPersistentAudioPlaybackAvailable(),
+    )
 
     /**
      * S1269: host-supplied inputs arrive pre-bundled (see `BrowseInitializerDependencies.kt`); the five

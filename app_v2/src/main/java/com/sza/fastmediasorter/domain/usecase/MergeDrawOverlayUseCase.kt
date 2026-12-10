@@ -2,6 +2,9 @@ package com.sza.fastmediasorter.domain.usecase
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.RectF
 import com.sza.fastmediasorter.util.image.ImageMetadata
 import com.sza.fastmediasorter.util.image.ImageMetadataWriter
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +29,8 @@ class MergeDrawOverlayUseCase @Inject constructor() {
      * @param outputFormat   JPEG or PNG; caller selects based on original file extension.
      * @param quality        Compression quality (0–100, ignored for PNG).
      * @param metadata       Metadata of the photo drawn on, carried into the result.
+     * @param imageOnOverlay Where the base image lies in overlay coordinates; that area is stretched over the
+     *                       whole base, which may be many times larger. Null draws the overlay as it is.
      * @return               Compressed bytes on success, or failure with the caught exception.
      */
     suspend fun execute(
@@ -34,6 +39,7 @@ class MergeDrawOverlayUseCase @Inject constructor() {
         outputFormat: Bitmap.CompressFormat,
         quality: Int = 95,
         metadata: ImageMetadata = ImageMetadata.EMPTY,
+        imageOnOverlay: RectF? = null,
     ): Result<ByteArray> = withContext(Dispatchers.IO) {
         runCatching {
             // 1. Mutable ARGB_8888 copy of base image
@@ -41,7 +47,14 @@ class MergeDrawOverlayUseCase @Inject constructor() {
             try {
                 // 2. Composite overlay on top
                 val canvas = Canvas(merged)
-                canvas.drawBitmap(overlayBitmap, 0f, 0f, null)
+                if (imageOnOverlay == null) {
+                    canvas.drawBitmap(overlayBitmap, 0f, 0f, null)
+                } else {
+                    val wholeBase = RectF(0f, 0f, baseBitmap.width.toFloat(), baseBitmap.height.toFloat())
+                    val toBase = Matrix()
+                    toBase.setRectToRect(imageOnOverlay, wholeBase, Matrix.ScaleToFit.FILL)
+                    canvas.drawBitmap(overlayBitmap, toBase, Paint(Paint.FILTER_BITMAP_FLAG))
+                }
 
                 // 3. Compress to bytes. The in-place save writes these bytes over the original photo, so a
                 // failed or empty encode must fail here rather than truncate the file and report success.

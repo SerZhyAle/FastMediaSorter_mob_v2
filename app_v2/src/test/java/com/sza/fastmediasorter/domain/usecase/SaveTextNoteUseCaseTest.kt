@@ -121,8 +121,35 @@ class SaveTextNoteUseCaseTest {
         assertFalse(outcome.isLocalSaveOnly)
         assertNull(outcome.remoteFailureMessage)
         assertEquals("smb://h/share/remote.txt", outcome.finalPath)
+        assertEquals(current.absolutePath, outcome.editableLocalPath)
         assertFalse(current.exists())
-        assertNull(stagingRegistry.lookup(current))
+        assertEquals("remote.txt", stagingRegistry.lookup(current)?.uploadedName)
+    }
+
+    @Test
+    fun `second save of an uploaded network note overwrites the remote file`() = runTest {
+        val stagingDir = tempFolder.newFolder("staging3")
+        val current = File(stagingDir, "4_again.txt")
+        resourceRepository.setResources(listOf(createMediaResource(id = 4L)))
+        stagingRegistry.register(
+            file = current,
+            targetResourceId = 4L,
+            targetParentPath = "smb://h/share",
+            intendedName = "again.txt",
+            kind = StagedKind.TEXT_NOTE,
+            location = LocalStagingRegistry.Location.NETWORK_STAGED,
+        )
+        val operations = mutableListOf<FileOperation>()
+        coEvery { fileOperationUseCase.execute(capture(operations)) } returns
+            FileOperationResult.Success(1, FileOperation.Delete(emptyList()))
+
+        val first = useCase(current, intendedName = "again.txt", content = "one").getOrThrow()
+        val bound = File(first.editableLocalPath!!)
+        val second = useCase(bound, intendedName = "again.txt", content = "two").getOrThrow()
+
+        assertFalse(second.isLocalSaveOnly)
+        assertEquals("smb://h/share/again.txt", second.finalPath)
+        assertEquals(listOf(false, true), operations.map { (it as FileOperation.Copy).overwrite })
     }
 
     @Test
@@ -145,5 +172,7 @@ class SaveTextNoteUseCaseTest {
         assertTrue(outcome.isLocalSaveOnly)
         assertTrue(outcome.remoteFailureMessage!!.contains("offline"))
         assertEquals("new", current.readText())
+        assertNull(stagingRegistry.lookup(current)?.uploadedName)
+        assertEquals("fail.txt", stagingRegistry.lookup(current)?.intendedName)
     }
 }

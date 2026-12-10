@@ -9,15 +9,20 @@
     android:visibility="gone"
     android:elevation="20dp">
 
+    <!-- Autosize keeps the whole hint on screen at the largest font scale instead of clipping
+         its top and bottom. The view stays non-clickable so taps still reach the overlay's dismiss listener. -->
     <TextView
         android:id="@+id/tvFirstRunHintText"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:text="@string/welcome_description_3"
         android:textColor="#FFFFFF"
         android:textSize="20sp"
         android:textStyle="bold"
         android:gravity="center"
-        android:padding="32dp" />
+        android:padding="32dp"
+        android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="12sp"
+        android:autoSizeMaxTextSize="20sp"
+        android:autoSizeStepGranularity="1sp" />
 </FrameLayout>

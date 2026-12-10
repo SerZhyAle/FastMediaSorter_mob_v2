@@ -80,12 +80,13 @@ if ($Help) {
 }
 
 if (-not $RepoRoot) { $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path }
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts/utils/ticket-id-grammar.ps1')
 if (-not $ResultsDir) { $ResultsDir = Join-Path $RepoRoot 'app_v2/build/test-results' }
 elseif (-not [System.IO.Path]::IsPathRooted($ResultsDir)) { $ResultsDir = Join-Path $RepoRoot $ResultsDir }
 if (-not $Ledger) { $Ledger = Join-Path $RepoRoot 'docs/test-flaky-quarantine.jsonl' }
 elseif (-not [System.IO.Path]::IsPathRooted($Ledger)) { $Ledger = Join-Path $RepoRoot $Ledger }
 
-$script:TicketPattern = [regex]'^S\d{4}$'
+$script:TicketPattern = Get-TicketIdExactRegex -RepoRoot $RepoRoot -IgnoreCase
 
 function Get-QuarantineRow {
     <#

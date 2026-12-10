@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.sza.fastmediasorter.ui.player.views.ReaderControlsBar xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/epubControlsLayout"
     android:layout_width="match_parent"
@@ -106,7 +106,7 @@
         android:padding="@dimen/player_search_panel_padding"
         android:layout_marginStart="@dimen/player_pdf_button_margin"
         android:contentDescription="@string/next_chapter" />
-</LinearLayout>
+</com.sza.fastmediasorter.ui.player.views.ReaderControlsBar>
 
 
 

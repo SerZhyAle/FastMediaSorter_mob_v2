@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.sza.fastmediasorter.databinding.FragmentOpenSourceLicensesBinding
 import com.sza.fastmediasorter.ui.common.OverlayFocusTrap
 import com.sza.fastmediasorter.ui.settings.OpenSourceLicenseAdapter
+import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -46,6 +47,9 @@ class OpenSourceLicensesFragment : Fragment() {
 
         // S2899: Hide the activity's underlying content so D-pad focus cannot escape the overlay.
         hiddenSiblings = OverlayFocusTrap.hideSiblings(view)
+
+        binding.appBar.applySystemBarInsetPadding(applyBottom = false)
+        binding.noticesContainer.applySystemBarInsetPadding(applyTop = false)
 
         binding.toolbar.setNavigationOnClickListener {
             parentFragmentManager.popBackStack()

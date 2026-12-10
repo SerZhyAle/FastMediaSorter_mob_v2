@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.21 13:29</sub>
+<sub class="doc-stamp">26.12.08 21:02</sub>
 
 # Google Play listing source
 
@@ -213,8 +213,7 @@ raw pixels.
 
 Follow the [Play publishing procedure](../../scripts/release/README.md#google-play-publishing-procedure).
 Include changed listing content in the AAB release edit. A separately authorized listing-only
-publication requires an eligible guarded client. The current listing client omits the review guard
-and is blocked on S4811 for live commits.
+publication requires an eligible guarded client. Both local publishers carry `ERROR_IF_IN_REVIEW` in automatic and held modes, require `-Preflight` and `-Go`, and passed live verification and read-back in S4811 (S4809 hold lifted).
 
 Legacy `-Mode validate` opens an edit and stages listing and image changes for validation. Coordinate
 the operation by application id and establish that the edit has ended before any publisher or Console

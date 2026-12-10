@@ -27,8 +27,8 @@ import java.io.File
  * - Change animation speed
  * - Save first frame as static image
  * 
- * All operations save to Downloads folder
- * Only works for local GIF files
+ * Network and document-tree (`content://`) files are edited on a cache copy by [GifEditorHelper].
+ * Frames of such a file go to Downloads; a speed change replaces a document-tree original.
  */
 class GifEditorDialog(
     context: Context,
@@ -151,7 +151,8 @@ class GifEditorDialog(
                     return@launch
                 }
 
-                val targetOutputDirectory = if (isNetwork) {
+                // A cache copy's own folder is invisible to the user, so its frames go to Downloads.
+                val targetOutputDirectory = if (gifHelper.isStagedSource(gifPath)) {
                     Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).absolutePath
                 } else {
                     File(localPath).parentFile?.absolutePath
@@ -233,8 +234,11 @@ class GifEditorDialog(
                 gifPath = localPath,
                 speedMultiplier = currentSpeedMultiplier,
                 saveToDownloads = isNetwork
+            ).fold(
+                onSuccess = { gifHelper.writeBackIfDocument(gifPath, it) },
+                onFailure = { Result.failure(it) }
             )
-            
+
             launch(kotlinx.coroutines.Dispatchers.Main) {
                 hideProgress()
                 setButtonsEnabled(true)

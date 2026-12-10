@@ -1,23 +1,25 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
 import android.content.Context
+import android.net.Uri
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.MediaFilesCacheManager
 import com.sza.fastmediasorter.core.util.errorUnlessCancellation
 import com.sza.fastmediasorter.domain.model.FileOperationType
 import com.sza.fastmediasorter.domain.model.UndoOperation
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
+import com.sza.fastmediasorter.domain.usecase.DeletePathPolicy
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.domain.usecase.GetMediaFilesUseCase
+import com.sza.fastmediasorter.domain.usecase.TrashRestoreOutcome
 import com.sza.fastmediasorter.ui.player.PlayerViewModel
+import com.sza.fastmediasorter.utils.SafHelper
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 
@@ -87,7 +89,8 @@ class PlayerDeleteUndoCoordinator(
 
                 val settings = settingsRepository.getSettings().first()
                 val useTrash = settings.useTrash
-                val effectiveSoftDelete = useTrash && !isNetwork
+                // The confirmation text reads the same policy, so the dialog cannot promise a trash this skips.
+                val effectiveSoftDelete = useTrash && DeletePathPolicy.canUseSoftDelete(listOf(currentFile.path))
                 val deleteOperation = FileOperation.Delete(files = listOf(file), softDelete = effectiveSoftDelete)
 
                 when (val result = fileOperationUseCase.execute(deleteOperation)) {
@@ -201,9 +204,9 @@ class PlayerDeleteUndoCoordinator(
     }
 
     /**
-     * Only a local soft delete records an undo, so the trashed copy is always on the local disk. It is
-     * located by [FileOperationUseCase.findTrashedCopy] from the original path: the delete handler reports
-     * originals, never trash paths.
+     * Only a soft delete records an undo; the trashed copy sits in a local or a document-tree trash, and
+     * [FileOperationUseCase.restoreTrashedFile] finds it from the original path because the delete
+     * handler reports originals, never trash paths.
      */
     fun undoLastOperation() {
         val operation = stateFlow.value.lastOperation
@@ -226,18 +229,17 @@ class PlayerDeleteUndoCoordinator(
     private fun restoreInBackground(originalPath: String, operationTimestampMs: Long) {
         scope.launch {
             try {
-                val outcome = restoreLocalFile(File(originalPath), operationTimestampMs)
-                when (outcome) {
-                    RestoreOutcome.RESTORED -> {
+                when (fileOperationUseCase.restoreTrashedFile(originalPath, operationTimestampMs)) {
+                    is TrashRestoreOutcome.Restored -> {
                         updateState { it.copy(lastOperation = null, undoOperationTimestamp = null) }
-                        val message = context.getString(R.string.file_restored, File(originalPath).name)
+                        val message = context.getString(R.string.file_restored, displayNameOf(originalPath))
                         sendEvent(PlayerViewModel.PlayerEvent.ShowMessage(message))
                         parentCallbacks.reloadFiles()
                     }
-                    RestoreOutcome.NOT_FOUND -> sendEvent(
+                    TrashRestoreOutcome.NotFound -> sendEvent(
                         PlayerViewModel.PlayerEvent.ShowError(context.getString(R.string.invalid_undo_operation_data))
                     )
-                    RestoreOutcome.FAILED -> sendEvent(
+                    TrashRestoreOutcome.TargetOccupied, TrashRestoreOutcome.Failed -> sendEvent(
                         PlayerViewModel.PlayerEvent.ShowError(context.getString(R.string.failed_to_restore_files))
                     )
                 }
@@ -261,30 +263,12 @@ class PlayerDeleteUndoCoordinator(
         }
     }
 
-    private enum class RestoreOutcome { RESTORED, NOT_FOUND, FAILED }
-
-    private suspend fun restoreLocalFile(originalFile: File, operationTimestampMs: Long): RestoreOutcome =
-        withContext(Dispatchers.IO) {
-            val trashedFile = fileOperationUseCase.findTrashedCopy(originalFile, operationTimestampMs)
-            if (trashedFile == null) {
-                Timber.e("Undo: trashed copy not found for ${originalFile.absolutePath}")
-                return@withContext RestoreOutcome.NOT_FOUND
-            }
-            // renameTo would replace a file that took the name after the delete.
-            if (originalFile.exists()) {
-                Timber.w("Undo: target already exists, left in trash: ${originalFile.absolutePath}")
-                return@withContext RestoreOutcome.FAILED
-            }
-            if (!trashedFile.renameTo(originalFile)) {
-                Timber.e("Undo: rename failed ${trashedFile.absolutePath} -> ${originalFile.absolutePath}")
-                return@withContext RestoreOutcome.FAILED
-            }
-            val snapshotDir = trashedFile.parentFile
-            if (snapshotDir?.listFiles()?.isEmpty() == true) {
-                snapshotDir.delete()
-            }
-            Timber.i("Undo: restored local file ${originalFile.absolutePath}")
-            RestoreOutcome.RESTORED
+    // A content URI percent-encodes its document id, so the readable name is the decoded last segment.
+    private fun displayNameOf(path: String): String =
+        if (SafHelper.isContentUri(path)) {
+            Uri.decode(path.substringAfterLast('/')).substringAfterLast('/')
+        } else {
+            File(path).name
         }
     companion object {
         private const val UNDO_EXPIRY_MS = 5 * 60 * 1000L

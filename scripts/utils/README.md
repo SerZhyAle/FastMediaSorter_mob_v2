@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.03 04:57</sub>
+<sub class="doc-stamp">26.12.10 13:10</sub>
 
 # Utility Scripts
 
@@ -69,6 +69,7 @@ Development utilities and tools for FastMediaSorter v2.
 ### Process Helpers
 
 - `spawn-handle-isolation.ps1` - dot-sourced library that keeps a spawned Gradle client from inheriting any pipe of its callers.
+- `ticket-id-grammar.ps1` / `ticket_id_grammar.py` - shared readers for active and legacy ticket-id regexes declared in `.sza-profile.json`.
 
 ### Test Assets
 
@@ -98,3 +99,7 @@ cd <your FastMediaSorter_mob_v2 checkout>
 - **stress**: Stability under load (3 tests, ~15 min)
 
 Test logs and reports are saved to `temp/`.
+
+## Delivery
+
+- `get-delivery-version.ps1` - prints the version of the last noLegal debug APK for the canon's `build-deliver`.

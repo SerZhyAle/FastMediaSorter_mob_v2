@@ -16,7 +16,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
-import java.util.Locale
 import javax.inject.Inject
 
 class MediaStoreRepositoryImpl @Inject constructor(
@@ -234,7 +233,12 @@ class MediaStoreRepositoryImpl @Inject constructor(
                     val name = c.getString(nameCol) ?: File(path).name
                     val mime = c.getString(mimeCol)
                     val mediaTypeInt = c.getInt(typeCol)
-                    val type = resolveType(name, mime, mediaTypeInt) ?: continue
+                    val type = resolveType(
+                        name,
+                        mime,
+                        mediaTypeInt,
+                        MediaTypeUtils.isAllFilesTypeSet(allowedTypes)
+                    ) ?: continue
 
                     if (type !in allowedTypes) continue
 
@@ -342,7 +346,12 @@ class MediaStoreRepositoryImpl @Inject constructor(
                     if (!showHiddenFiles && name.startsWith(".")) continue
                     val mime = c.getString(mimeCol)
                     val mediaTypeInt = c.getInt(typeCol)
-                    val type = resolveType(name, mime, mediaTypeInt) ?: continue
+                    val type = resolveType(
+                        name,
+                        mime,
+                        mediaTypeInt,
+                        MediaTypeUtils.isAllFilesTypeSet(allowedTypes)
+                    ) ?: continue
                     if (type !in allowedTypes) continue
 
                     val id = c.getLong(idCol)
@@ -435,7 +444,12 @@ class MediaStoreRepositoryImpl @Inject constructor(
 
                     val mime = resultCursor.getString(mimeCol)
                     val mediaTypeInt = resultCursor.getInt(typeCol)
-                    val type = resolveType(name, mime, mediaTypeInt) ?: continue
+                    val type = resolveType(
+                        name,
+                        mime,
+                        mediaTypeInt,
+                        MediaTypeUtils.isAllFilesTypeSet(allowedTypes)
+                    ) ?: continue
                     if (type !in allowedTypes) continue
 
                     val size = resultCursor.getLong(sizeCol)
@@ -453,29 +467,12 @@ class MediaStoreRepositoryImpl @Inject constructor(
         count
     }
     
-    private fun resolveType(name: String, mime: String?, mediaTypeInt: Int): MediaType? {
-         // Special handling for GIF which is technically an IMAGE in MediaStore
-         if (mediaTypeInt == MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE && name.endsWith(".gif", ignoreCase = true)) {
-             return MediaType.GIF
-         }
-
-         // Fast check via MediaType constant
-         when (mediaTypeInt) {
-             MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE -> return MediaType.IMAGE
-             MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO -> return MediaType.VIDEO
-             MediaStore.Files.FileColumns.MEDIA_TYPE_AUDIO -> {
-                 // Only accept audio formats we can actually play; unsupported codecs (APE, WV, etc.)
-                 // are treated as binary so they don't appear in audio lists or slideshow.
-                 val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
-                 if (ext in MediaTypeUtils.AUDIO_EXTENSIONS) return MediaType.AUDIO
-                 return MediaType.BINARY_OTHER
-             }
-             // Note: MEDIA_TYPE_DOCUMENT exists in API 30+, but we use fallback for broader compatibility
-         }
-         
-         // Fallback to name/mime for everything else (PDF, Text, EPub, or if MediaStore didn't classify)
-         return MediaTypeUtils.getMediaType(name) ?: MediaTypeUtils.getMediaTypeFromMime(mime)
-    }
+    private fun resolveType(
+        name: String,
+        mime: String?,
+        mediaTypeInt: Int,
+        isAllFilesMode: Boolean = false
+    ): MediaType? = resolveMediaStoreRowType(name, mime, mediaTypeInt, isAllFilesMode)
 
     private class FolderBuilder(val path: String, val name: String) {
         var count = 0
@@ -568,7 +565,12 @@ class MediaStoreRepositoryImpl @Inject constructor(
                     val name = cursor.getString(nameCol) ?: File(path).name
                     val mime = cursor.getString(mimeCol)
                     val mediaTypeInt = cursor.getInt(typeCol)
-                    val type = resolveType(name, mime, mediaTypeInt) ?: continue
+                    val type = resolveType(
+                        name,
+                        mime,
+                        mediaTypeInt,
+                        MediaTypeUtils.isAllFilesTypeSet(allowedTypes)
+                    ) ?: continue
                     
                     if (type in allowedTypes) {
                         val id = cursor.getLong(idCol)
@@ -661,56 +663,6 @@ class MediaStoreRepositoryImpl @Inject constructor(
     }
 
     override suspend fun findCameraFolderPath(): String? = withContext(Dispatchers.IO) {
-        val fallbackPath = "/storage/emulated/0/DCIM/Camera"
-        val uri = MediaStore.Images.Media.getContentUri("external")
-        val projection = arrayOf(MediaStore.Images.Media.DATA)
-        val selection = "${MediaStore.Images.Media.BUCKET_DISPLAY_NAME} = ?"
-        val selectionArgs = arrayOf("Camera")
-
-        try {
-            val cursor = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                val queryArgs = Bundle().apply {
-                    putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection)
-                    putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, selectionArgs)
-                    putStringArray(
-                        ContentResolver.QUERY_ARG_SORT_COLUMNS,
-                        arrayOf(MediaStore.Images.Media.DATE_MODIFIED)
-                    )
-                    putInt(
-                        ContentResolver.QUERY_ARG_SORT_DIRECTION,
-                        ContentResolver.QUERY_SORT_DIRECTION_DESCENDING
-                    )
-                    putInt(ContentResolver.QUERY_ARG_LIMIT, 1)
-                }
-                context.contentResolver.query(uri, projection, queryArgs, null)
-            } else {
-                context.contentResolver.query(
-                    uri,
-                    projection,
-                    selection,
-                    selectionArgs,
-                    "${MediaStore.Images.Media.DATE_MODIFIED} DESC LIMIT 1"
-                )
-            }
-
-            cursor?.use { c ->
-                if (c.moveToFirst()) {
-                    val dataCol = c.getColumnIndexOrThrow(MediaStore.Images.Media.DATA)
-                    val filePath = c.getString(dataCol)
-                    if (!filePath.isNullOrEmpty()) {
-                        val parentFolder = File(filePath).parent
-                        if (!parentFolder.isNullOrEmpty()) {
-                            Timber.d("MediaStoreRepository: Found camera folder via MediaStore: $parentFolder")
-                            return@withContext parentFolder
-                        }
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "Error finding Camera folder path in MediaStore")
-        }
-
-        Timber.d("MediaStoreRepository: Camera folder not found in MediaStore. Using fallback: $fallbackPath")
-        fallbackPath
+        findCameraFolderPathInternal(context.contentResolver)
     }
 }

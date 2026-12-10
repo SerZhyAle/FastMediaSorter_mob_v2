@@ -12,7 +12,6 @@
     <string name="ocr_images_only">OCR صرف تصاویر کے لیے دستیاب ہے۔</string>
     <string name="ocr_no_text_found">تصویر میں کوئی متن نہیں ملا</string>
     <string name="ocr_processing">متن کو پہچاننا..</string>
-    <string name="ocr_requires_newer_device">اس ڈیوائس پر OCR دستیاب نہیں ہے۔ %1$s (API: %2$d)۔ API 26+ اور 3GB+ RAM کی ضرورت ہے۔</string>
     <string name="ocr_result_title">تسلیم شدہ متن</string>
     <string name="ocr_unavailable_reason_os">اینڈرائیڈ ورژن بہت پرانا ہے۔</string>
     <string name="ocr_unavailable_reason_ram">آلے کی ناکافی RAM</string>

@@ -15,7 +15,9 @@ import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.util.CaptureDestinationPolicy
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
@@ -36,6 +38,7 @@ class SaveCapturedMediaUseCase @Inject constructor(
     private val resourceRepository: ResourceRepository,
     private val networkStateMonitor: NetworkStateMonitor,
     private val fileOperationHandler: UnifiedFileOperationHandler,
+    private val refreshResourceFileCounts: dagger.Lazy<RefreshResourceFileCountsUseCase>,
 ) {
 
     /**
@@ -86,6 +89,7 @@ class SaveCapturedMediaUseCase @Inject constructor(
         }
         // A completed transfer reports the remote path, which this device cannot open as a file.
         val sentAway = target.type.isNetworkResource && result.fallbackReason == null
+        refreshCountsAfterCapture(result.savedPath)
         return CapturedMediaSave(
             result = result,
             fallback = result.fallbackFolderLabel?.let { CaptureSaveFallback(it, target.name) },
@@ -98,6 +102,7 @@ class SaveCapturedMediaUseCase @Inject constructor(
             false
         }
         if (result !is SaveResult.Success) return CapturedMediaSave(result)
+        refreshCountsAfterCapture(result.savedPath)
         // The saver names a folder only when the camera folder itself refused; a missed choice is a
         // redirect even when the camera folder took the file.
         val redirectedTo = result.fallbackFolderLabel
@@ -107,6 +112,17 @@ class SaveCapturedMediaUseCase @Inject constructor(
             fallback = redirectedTo?.let { CaptureSaveFallback(it, choice.name) },
             openableLocation = result.savedPath,
         )
+    }
+
+    @Suppress("TooGenericExceptionCaught")
+    private suspend fun refreshCountsAfterCapture(savedPath: String) {
+        withContext(NonCancellable) {
+            runCatching {
+                refreshResourceFileCounts.get().refreshLocalAndVirtualCounts(listOf(savedPath))
+            }.onFailure { error ->
+                Timber.w(error, "SaveCapturedMediaUseCase: post-capture count refresh failed")
+            }
+        }
     }
 
     private suspend fun resolveChoice(isVideo: Boolean, allowUpload: Boolean): Choice {

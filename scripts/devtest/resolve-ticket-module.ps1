@@ -57,7 +57,6 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [ValidatePattern('^S\d{4}$')]
     [string]$Id,
     [switch]$Json,
     [string]$RepoRoot
@@ -73,7 +72,8 @@ $repoRoot = if ($RepoRoot) { (Resolve-Path -LiteralPath $RepoRoot).Path } else {
 
 $probeLib = Join-Path $scriptRepoRoot 'scripts/quality/lib/blockneedusertest-probes.ps1'
 $moduleLib = Join-Path $scriptRepoRoot 'scripts/utils/gradle-modules.ps1'
-foreach ($lib in @($probeLib, $moduleLib)) {
+$grammarLib = Join-Path $scriptRepoRoot 'scripts/utils/ticket-id-grammar.ps1'
+foreach ($lib in @($probeLib, $moduleLib, $grammarLib)) {
     if (-not (Test-Path -LiteralPath $lib)) {
         Write-Error "resolve-ticket-module: cannot run - $lib is missing." -ErrorAction Continue
         exit 2
@@ -81,6 +81,12 @@ foreach ($lib in @($probeLib, $moduleLib)) {
 }
 . $probeLib
 . $moduleLib
+. $grammarLib
+
+if (-not (Test-TicketId -Id $Id -RepoRoot $repoRoot)) {
+    Write-Error ("resolve-ticket-module: invalid -Id '{0}' (expected {1})." -f $Id, (Get-TicketIdDisplay -RepoRoot $repoRoot)) -ErrorAction Continue
+    exit 2
+}
 
 $sourceRoots = @(Get-ProbeSourceRoot -RepoRoot $repoRoot)
 if ($sourceRoots.Count -eq 0) {

@@ -3,8 +3,10 @@ package com.sza.fastmediasorter.domain.usecase.diagnostics
 import android.content.Context
 import android.net.Uri
 import com.sza.fastmediasorter.core.di.IoDispatcher
+import com.sza.fastmediasorter.core.logging.LogArchive
 import com.sza.fastmediasorter.core.logging.LogExportHelper
 import com.sza.fastmediasorter.core.logging.LoggingHelper
+import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
 import com.sza.fastmediasorter.domain.model.diagnostics.LogArchiveBuildResult
 import com.sza.fastmediasorter.domain.model.diagnostics.LogEntryPreview
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -38,6 +40,35 @@ class BuildLogArchiveUseCase @Inject constructor(
             }
         }
     }
+}
+
+/**
+ * S5390: the copy that leaves when the user left files out, or null when it could not be written. Every
+ * selection gets its own folder, because an app already handed an earlier copy may still be reading it.
+ */
+class SelectLogArchiveUseCase @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    @IoDispatcher private val io: CoroutineDispatcher,
+) {
+    suspend operator fun invoke(full: LogArchive, leftOut: Set<String>): LogArchiveBuildResult.Built? =
+        withContext(io) {
+            val folder = File(context.cacheDir, "${LogExportHelper.SELECTION_DIR}/${System.nanoTime()}")
+            val target = File(folder, full.file.name)
+            try {
+                folder.mkdirs()
+                val (dropped, kept) = full.entries.partition { it.name in leftOut }
+                LogExportHelper.writeSelection(full.file, target, dropped)
+                LogArchiveBuildResult.Built(
+                    archive = LogArchive(target, kept),
+                    uri = LogExportHelper.shareableUri(context, target),
+                    archiveBytes = target.length(),
+                )
+            } catch (e: IOException) {
+                Timber.w(e, "SelectLogArchiveUseCase: the selected copy could not be written")
+                target.delete()
+                null
+            }
+        }
 }
 
 /**
@@ -87,7 +118,7 @@ class ReadLogEntryPreviewUseCase @Inject constructor(
     }
 }
 
-/** S5133: deletes the temporary archive copy when the review ends without a handoff. */
+/** S5133: deletes the temporary archive and its selected copies when the review ends without a handoff. */
 class DiscardLogArchiveUseCase @Inject constructor(
     @IoDispatcher private val io: CoroutineDispatcher,
 ) {
@@ -95,6 +126,10 @@ class DiscardLogArchiveUseCase @Inject constructor(
         withContext(io) {
             if (archive.exists() && !archive.delete()) {
                 Timber.w("DiscardLogArchiveUseCase: the temporary archive could not be deleted")
+            }
+            val selections = File(archive.parentFile, LogExportHelper.SELECTION_DIR)
+            if (selections.exists() && !selections.deleteRecursively()) {
+                Timber.w("DiscardLogArchiveUseCase: a selected copy could not be deleted")
             }
         }
     }
@@ -107,7 +142,7 @@ class SaveLogArchiveToDocumentUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(archive: File, destination: Uri): Boolean = withContext(io) {
         try {
-            val out = context.contentResolver.openOutputStream(destination)
+            val out = context.contentResolver.openSyncedOutputStream(destination, "wt")
             out?.use { stream -> archive.inputStream().use { input -> input.copyTo(stream) } }
             out != null
         } catch (e: IOException) {

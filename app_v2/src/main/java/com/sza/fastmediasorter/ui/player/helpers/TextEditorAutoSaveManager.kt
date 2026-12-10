@@ -5,12 +5,15 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Auto-save manager for text editor drafts.
@@ -28,11 +31,16 @@ class TextEditorAutoSaveManager(
 
     companion object {
         private const val AUTO_SAVE_INTERVAL_MS = 5_000L
+        private const val AUTO_SAVE_DEBOUNCE_MS = 1_000L
         private const val DRAFT_PREFIX = "draft_"
         private const val DRAFT_SUFFIX = ".txt"
+        private const val DRAFT_TEMP_SUFFIX = ".tmp"
     }
 
     private var autoSaveJob: Job? = null
+    private var debounceSaveJob: Job? = null
+    private val flushScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private val deleteGeneration = AtomicLong(0L)
 
     // Two locks so a main-thread start/stop never waits for a draft write in flight: stateLock
     // guards only the fields below and is never held across disk IO, ioLock serialises every draft
@@ -75,12 +83,51 @@ class TextEditorAutoSaveManager(
     }
 
     /**
+     * Schedule a debounced draft save after text changes so edits persist within one second
+     * instead of waiting for the periodic tick.
+     */
+    fun onTextChanged(text: String) {
+        if (synchronized(stateLock) { currentDraftFile == null }) return
+        debounceSaveJob?.cancel()
+        debounceSaveJob = coroutineScope.launch(ioDispatcher) {
+            delay(AUTO_SAVE_DEBOUNCE_MS)
+            if (!isActive) return@launch
+            val currentHash = text.hashCode()
+            if (currentHash != lastSavedHash && isActive) {
+                saveDraft(text)
+                lastSavedHash = currentHash
+            }
+        }
+    }
+
+    /**
+     * Flush the current buffer immediately on an independent IO scope so Activity teardown
+     * (Back press, onPause, process stop) cannot cancel the write. Bumped delete generations
+     * prevent a queued flush from recreating a draft after an explicit save or discard.
+     */
+    fun flushNow(text: String) {
+        debounceSaveJob?.cancel()
+        debounceSaveJob = null
+        val targetFile = synchronized(stateLock) { currentDraftFile } ?: return
+        val gen = deleteGeneration.get()
+        lastSavedHash = text.hashCode()
+        flushScope.launch {
+            synchronized(ioLock) {
+                if (deleteGeneration.get() != gen) return@launch
+                writeDraftAtomically(targetFile, text)
+            }
+        }
+    }
+
+    /**
      * Stop auto-saving and keep the draft file. Touches no disk and never waits for a write in
      * flight, so it is safe on the main thread.
      */
     fun stopAutoSave() {
         autoSaveJob?.cancel()
         autoSaveJob = null
+        debounceSaveJob?.cancel()
+        debounceSaveJob = null
         synchronized(stateLock) {
             currentDraftFile = null
             lastSavedHash = 0
@@ -95,6 +142,9 @@ class TextEditorAutoSaveManager(
     suspend fun stopAutoSaveAndDeleteDraft() {
         autoSaveJob?.cancel()
         autoSaveJob = null
+        debounceSaveJob?.cancel()
+        debounceSaveJob = null
+        deleteGeneration.incrementAndGet()
         withContext(ioDispatcher) {
             synchronized(ioLock) {
                 val draft = synchronized(stateLock) {
@@ -152,6 +202,7 @@ class TextEditorAutoSaveManager(
      * Delete draft for a given source file (e.g., after successful save).
      */
     suspend fun deleteDraft(sourceFilePath: String) {
+        deleteGeneration.incrementAndGet()
         withContext(ioDispatcher) {
             synchronized(ioLock) {
                 val draftFile = getDraftFile(sourceFilePath)
@@ -172,15 +223,25 @@ class TextEditorAutoSaveManager(
     private fun saveDraft(text: String) {
         synchronized(ioLock) {
             val draftFile = synchronized(stateLock) { currentDraftFile } ?: return
-            try {
-                if (!tempDir.exists()) {
-                    tempDir.mkdirs()
-                }
-                draftFile.writeText(text)
-                Timber.d("TextEditorAutoSave: Saved draft (${text.length} chars) to ${draftFile.name}")
-            } catch (e: Exception) {
-                Timber.e(e, "TextEditorAutoSave: Failed to save draft")
+            writeDraftAtomically(draftFile, text)
+        }
+    }
+
+    private fun writeDraftAtomically(draftFile: File, text: String) {
+        try {
+            if (!tempDir.exists()) {
+                tempDir.mkdirs()
             }
+            val tempFile = File(tempDir, "${draftFile.name}$DRAFT_TEMP_SUFFIX")
+            tempFile.writeText(text, Charsets.UTF_8)
+            val replaced = tempFile.renameTo(draftFile) || (draftFile.delete() && tempFile.renameTo(draftFile))
+            if (!replaced) {
+                draftFile.writeText(text, Charsets.UTF_8)
+                tempFile.delete()
+            }
+            Timber.d("TextEditorAutoSave: Saved draft (${text.length} chars) to ${draftFile.name}")
+        } catch (e: IOException) {
+            Timber.e(e, "TextEditorAutoSave: Failed to save draft")
         }
     }
 

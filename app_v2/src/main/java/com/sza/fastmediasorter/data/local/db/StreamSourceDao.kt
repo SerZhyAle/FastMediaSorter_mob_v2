@@ -255,6 +255,10 @@ interface StreamSourceDao {
     @Query("DELETE FROM stream_sources WHERE sourceOrigin IN ('CATALOG', 'IMPORTED')")
     suspend fun deleteAllDownloaded(): Int
 
+    /** Removes every stored stream source regardless of origin (CATALOG, IMPORTED, MANUAL). */
+    @Query("DELETE FROM stream_sources")
+    suspend fun deleteAll(): Int
+
     /**
      * S0821: delete a bounded batch of catalog rows by url; never touches user rows. The caller
      * computes the (existing - new) prune delta in memory and feeds it here in bind-safe chunks,

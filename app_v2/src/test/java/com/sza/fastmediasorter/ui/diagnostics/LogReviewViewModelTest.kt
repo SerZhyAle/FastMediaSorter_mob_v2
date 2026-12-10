@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.domain.usecase.diagnostics.BuildLogArchiveUseCase
 import com.sza.fastmediasorter.domain.usecase.diagnostics.DiscardLogArchiveUseCase
 import com.sza.fastmediasorter.domain.usecase.diagnostics.ReadLogEntryPreviewUseCase
 import com.sza.fastmediasorter.domain.usecase.diagnostics.SaveLogArchiveToDocumentUseCase
+import com.sza.fastmediasorter.domain.usecase.diagnostics.SelectLogArchiveUseCase
 import com.sza.fastmediasorter.testing.MainDispatcherRule
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -37,6 +38,7 @@ class LogReviewViewModelTest {
     private val preview = mockk<ReadLogEntryPreviewUseCase>(relaxed = true)
     private val discard = mockk<DiscardLogArchiveUseCase>(relaxed = true)
     private val save = mockk<SaveLogArchiveToDocumentUseCase>(relaxed = true)
+    private val select = mockk<SelectLogArchiveUseCase>()
 
     private fun archive(): LogArchive = LogArchive(
         folder.newFile("FastMediaSorter-logs-1.0-20261203-120000.zip"),
@@ -46,7 +48,7 @@ class LogReviewViewModelTest {
     private fun viewModel(
         appScope: TestScope,
         saved: SavedStateHandle = SavedStateHandle(mapOf(LogReviewActivity.EXTRA_BODY to "body")),
-    ) = LogReviewViewModel(saved, build, preview, discard, save, appScope)
+    ) = LogReviewViewModel(saved, build, preview, discard, save, select, appScope)
 
     @Test
     fun `the built archive is shown with its inventory`() = runTest(dispatcherRule.testDispatcher) {
@@ -125,6 +127,51 @@ class LogReviewViewModelTest {
         advanceUntilIdle()
 
         assertEquals(LogReviewViewModel.MESSAGE_LIMIT_CHARS, vm.state.value.message.length)
+    }
+
+    @Test
+    fun `leaving a file out sends the selected copy`() = runTest(dispatcherRule.testDispatcher) {
+        val built = archive()
+        val selected = LogArchiveBuildResult.Built(built, null, archiveBytes = EXPECTED_ARCHIVE_BYTES)
+        coEvery { build() } returns LogArchiveBuildResult.Built(built, null)
+        coEvery { select(built, setOf("app.log")) } returns selected
+        val vm = viewModel(this)
+        advanceUntilIdle()
+
+        vm.onEntryIncludedChanged("app.log", included = false)
+        advanceUntilIdle()
+
+        assertEquals(setOf("app.log"), vm.state.value.leftOut)
+        assertEquals(EXPECTED_ARCHIVE_BYTES, vm.state.value.archiveBytes)
+        assertTrue(vm.state.value.ready)
+    }
+
+    @Test
+    fun `a selection that cannot be written keeps the file ticked`() = runTest(dispatcherRule.testDispatcher) {
+        val built = archive()
+        coEvery { build() } returns LogArchiveBuildResult.Built(built, null)
+        coEvery { select(any(), any()) } returns null
+        val vm = viewModel(this)
+        advanceUntilIdle()
+
+        vm.onEntryIncludedChanged("app.log", included = false)
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.leftOut.isEmpty())
+        assertEquals(LogReviewEvent.SelectionFailed, vm.events.first())
+    }
+
+    @Test
+    fun `the environment summary cannot be left out`() = runTest(dispatcherRule.testDispatcher) {
+        coEvery { build() } returns LogArchiveBuildResult.Built(archive(), null)
+        val vm = viewModel(this)
+        advanceUntilIdle()
+
+        vm.onEntryIncludedChanged("environment.txt", included = false)
+        advanceUntilIdle()
+
+        assertTrue(vm.state.value.leftOut.isEmpty())
+        coVerify(exactly = 0) { select(any(), any()) }
     }
 
     private companion object {

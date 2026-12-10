@@ -74,6 +74,12 @@ object SettingsSearchOptionCatalog {
     fun borrowedTitleFor(viewId: Int): Int? = when (viewId) {
         R.id.actvStreamingCleanup -> R.string.pref_streaming_cleanup_title
         R.id.actvStreamingTtl -> R.string.pref_streaming_ttl_title
+        R.id.etImageSizeMin -> R.string.setting_image_size_min_title
+        R.id.etImageSizeMax -> R.string.setting_image_size_max_title
+        R.id.etVideoSizeMin -> R.string.setting_video_size_min_title
+        R.id.etVideoSizeMax -> R.string.setting_video_size_max_title
+        R.id.etAudioSizeMin -> R.string.setting_audio_size_min_title
+        R.id.etAudioSizeMax -> R.string.setting_audio_size_max_title
         else -> null
     }
 

@@ -115,6 +115,7 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_exchange_mono.svg" alt="ic_exchange_mono" width="24" height="24"> | Access from anywhere |
 | <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | Share from phone |
 | <img src="icons/svg/ic_sort.svg" alt="ic_sort" width="24" height="24"> | Sorting, slideshow and playback order |
+| <img src="icons/svg/ic_series_chart.svg" alt="ic_series_chart" width="24" height="24"> | Statistics and debug logs |
 | <img src="icons/svg/ic_stream.svg" alt="ic_stream" width="24" height="24"> | Streams |
 | <img src="icons/svg/ic_refresh.svg" alt="ic_refresh" width="24" height="24"> | Background sync, network and cache |
 | <img src="icons/svg/ic_android.svg" alt="ic_android" width="24" height="24"> | Operating system interaction |
@@ -127,7 +128,7 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 
 | Icon | Meaning |
 |---|---|
-| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | OCR & translation downloads |
+| <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Downloadable Extensions |
 | <img src="icons/svg/ic_delete.svg" alt="ic_delete" width="24" height="24"> | Allow delete |
 | <img src="icons/svg/ic_rename.svg" alt="ic_rename" width="24" height="24"> | Allow rename |
 | <img src="icons/svg/ic_open_in_browse.svg" alt="ic_open_in_browse" width="24" height="24"> | Allow new windows |
@@ -188,8 +189,8 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_microphone.svg" alt="ic_microphone" width="24" height="24"> | Enable microphone recording |
 | <img src="icons/svg/ic_mirror.svg" alt="ic_mirror" width="24" height="24"> | Mirror |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Background music resource |
-| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | OCR Font Family |
-| <img src="icons/svg/ic_text_increase.svg" alt="ic_text_increase" width="24" height="24"> | OCR Font Size |
+| <img src="icons/svg/ic_text_settings.svg" alt="ic_text_settings" width="24" height="24"> | Text and subtitle font |
+| <img src="icons/svg/ic_text_increase.svg" alt="ic_text_increase" width="24" height="24"> | Text and subtitle font size |
 | <img src="icons/svg/ic_history.svg" alt="ic_history" width="24" height="24"> | Statistics |
 | <img src="icons/svg/ic_settings.svg" alt="ic_settings" width="24" height="24"> | Stopwatch settings |
 | <img src="icons/svg/ic_fullscreen.svg" alt="ic_fullscreen" width="24" height="24"> | Open video files in fullscreen mode |
@@ -213,9 +214,9 @@ These are the real interface icons from Fast Media Sorter & Organizer, each show
 | <img src="icons/svg/ic_density_small.svg" alt="ic_density_small" width="24" height="24"> | Compact player buttons |
 | <img src="icons/svg/ic_cloud_download.svg" alt="ic_cloud_download" width="24" height="24"> | Ultra-smart stream buffering |
 | <img src="icons/svg/ic_resource.svg" alt="ic_resource" width="24" height="24"> | Resource for saving frames |
-| <img src="icons/svg/ic_resource_cloud.svg" alt="ic_resource_cloud" width="24" height="24"> | In cloud resources |
+| <img src="icons/svg/ic_resource_cloud.svg" alt="ic_resource_cloud" width="24" height="24"> | Cloud storage |
 | <img src="icons/svg/ic_resource_sftp.svg" alt="ic_resource_sftp" width="24" height="24"> | Computer on the internet (S)FTP |
-| <img src="icons/svg/ic_resource_smb.svg" alt="ic_resource_smb" width="24" height="24"> | Local network (Ethernet) SMB |
+| <img src="icons/svg/ic_resource_smb.svg" alt="ic_resource_smb" width="24" height="24"> | Local network (SMB) |
 | <img src="icons/svg/ic_picture_in_picture.svg" alt="ic_picture_in_picture" width="24" height="24"> | Enable Picture-in-Picture |
 | <img src="icons/svg/ic_audio.svg" alt="ic_audio" width="24" height="24"> | Support audio |
 | <img src="icons/svg/ic_gif.svg" alt="ic_gif" width="24" height="24"> | Support GIF animation |

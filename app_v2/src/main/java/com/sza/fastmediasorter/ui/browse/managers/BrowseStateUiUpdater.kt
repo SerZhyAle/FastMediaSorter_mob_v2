@@ -20,10 +20,12 @@ import com.sza.fastmediasorter.ui.browse.BrowseState
 import com.sza.fastmediasorter.ui.browse.BrowseViewModel
 import com.sza.fastmediasorter.ui.browse.MediaFileAdapter
 import com.sza.fastmediasorter.ui.main.helpers.ResourcePasswordManager
+import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.util.DrawingTargetPolicy
 import com.sza.fastmediasorter.util.LimitedStorageReach
 import com.sza.fastmediasorter.util.TextNoteTargetPolicy
 import com.sza.fastmediasorter.util.VirtualPathUtils
+import com.sza.fastmediasorter.utils.bindFoldableText
 import com.sza.fastmediasorter.utils.clearBadge
 import com.sza.fastmediasorter.utils.setBadgeText
 import dagger.hilt.android.EntryPointAccessors
@@ -65,6 +67,10 @@ class BrowseStateUiUpdater(
      * while every later visit, to any folder, sees the watermark already set.
      */
     private var reachNoticeOnThisScreen: Boolean? = null
+
+    // S5416: what the user unfolded stays unfolded across the state redraws of this screen.
+    private var resourceInfoExpanded = false
+    private var filterWarningExpanded = false
 
     // S2795: built by hand rather than by Hilt, so it reaches the format seam the way the project's
     // other out-of-graph surfaces do. The system itself is read per call, so a switched setting shows
@@ -140,8 +146,27 @@ class BrowseStateUiUpdater(
         } else {
             binding.btnFilter.clearBadge()
         }
+        val showSizeHint = state.mediaFiles.isNotEmpty() && state.filteredOutCount > 0
+        if (showSizeHint) {
+            lines.add(
+                activity.resources.getQuantityString(
+                    R.plurals.browse_hidden_by_size_filter,
+                    state.filteredOutCount,
+                    state.filteredOutCount
+                )
+            )
+        }
+        applyFilterWarningStrip(lines, showSizeHint)
+    }
+
+    private fun applyFilterWarningStrip(lines: List<String>, showSizeHint: Boolean) {
         binding.tvFilterWarning.text = lines.joinToString(separator = "\n")
         binding.tvFilterWarning.isVisible = lines.isNotEmpty()
+        val openMediaSettings = { activity.startActivity(SettingsActivity.openMediaSectionIntent(activity)) }
+        binding.tvFilterWarning.bindFoldableText(filterWarningExpanded, openMediaSettings.takeIf { showSizeHint }) {
+            filterWarningExpanded = it
+        }
+        BrowseEdgeToEdgeHelper.applyBottomInsets(binding)
     }
 
     /**
@@ -214,6 +239,8 @@ class BrowseStateUiUpdater(
         val canWrite = resource?.allowsWriteOperations() ?: false
 
         binding.layoutOperations.isVisible = hasSelection || state.lastOperation != null
+        binding.btnDeselectAll.isVisible = hasSelection
+        setCommandEligibility(R.id.btnDeselectAll, hasSelection)
         // Re-settle the nav-bar insets now that the bottom bar visibility is decided: which strip
         // carries the inset, and whether the list must reserve it itself.
         BrowseEdgeToEdgeHelper.applyBottomInsets(binding)
@@ -296,6 +323,7 @@ class BrowseStateUiUpdater(
     private fun updateResourceActionButton(state: BrowseState) {
         val stateResource = state.resource ?: return
         binding.tvResourceInfo.text = onBuildResourceInfo(state)
+        binding.tvResourceInfo.bindFoldableText(resourceInfoExpanded, action = null) { resourceInfoExpanded = it }
 
         // Apply compact scaling to resource info text
         if (state.useCompactElements) {

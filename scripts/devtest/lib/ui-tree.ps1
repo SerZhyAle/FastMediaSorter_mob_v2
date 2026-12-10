@@ -14,6 +14,12 @@
 
   Sourced, never executed directly, so it declares no exit codes of its own.
 #>
+function Remove-InvisibleChars {
+    param([AllowNull()][string]$Value)
+    if ($null -eq $Value) { return '' }
+    return ($Value -replace '[\u200B\u200C\u200D\uFEFF\u00AD]', '')
+}
+
 function Add-UiNodes {
     param($Parent, [bool]$AncestorScrollable, $Acc)
     foreach ($child in $Parent.ChildNodes) {
@@ -26,26 +32,33 @@ function Add-UiNodes {
             # A node named ONLY by its resource-id is collected too (S1879). It is invisible to
             # tap-label by construction, and it is exactly what a switch or an icon looks like.
             $nodeId   = $child.GetAttribute('resource-id')
-            if ($nodeText -or $nodeDesc -or $nodeId) {
+            $isFocused = ($child.GetAttribute('focused') -eq 'true')
+            if ($nodeText -or $nodeDesc -or $nodeId -or $isFocused) {
                 $x1 = [int]$m.Groups[1].Value; $y1 = [int]$m.Groups[2].Value
                 $x2 = [int]$m.Groups[3].Value; $y2 = [int]$m.Groups[4].Value
                 $idSep = $nodeId.IndexOf(':id/')
                 $Acc.Add([ordered]@{
-                    label  = if ($nodeText) { $nodeText } elseif ($nodeDesc) { $nodeDesc } else { '' }
-                    source = if ($nodeText) { 'text' } elseif ($nodeDesc) { 'desc' } else { 'id' }
+                    label     = if ($nodeText) { $nodeText } elseif ($nodeDesc) { $nodeDesc } else { '' }
+                    source    = if ($nodeText) { 'text' } elseif ($nodeDesc) { 'desc' } elseif ($nodeId) { 'id' } else { 'focused' }
                     # Whether the node carries a HUMAN-READABLE name. clip-check judges only these,
                     # so widening the collection above cannot move its calibrated verdicts.
-                    labelled = [bool]($nodeText -or $nodeDesc)
-                    text   = $nodeText
-                    desc   = $nodeDesc
-                    resId  = $nodeId
+                    labelled  = [bool]($nodeText -or $nodeDesc)
+                    text      = $nodeText
+                    desc      = $nodeDesc
+                    resId     = $nodeId
                     # The part a layout actually writes. The full value carries the package, and the
                     # debug build's package ends in .debug - a call pinned to it breaks on release.
                     resIdShort = if ($idSep -ge 0) { $nodeId.Substring($idSep + 4) } else { '' }
-                    class  = $child.GetAttribute('class')
+                    class     = $child.GetAttribute('class')
                     # A node with element children is a container: its box is the group's extent,
                     # not the extent of anything the user can see. clip-check judges leaves only.
-                    leaf   = ($child.SelectNodes('node').Count -eq 0)
+                    leaf      = ($child.SelectNodes('node').Count -eq 0)
+                    clickable = ($child.GetAttribute('clickable') -eq 'true')
+                    enabled   = ($child.GetAttribute('enabled') -ne 'false')
+                    checkable = ($child.GetAttribute('checkable') -eq 'true')
+                    checked   = ($child.GetAttribute('checked') -eq 'true')
+                    selected  = ($child.GetAttribute('selected') -eq 'true')
+                    focused   = $isFocused
                     x1 = $x1; y1 = $y1; x2 = $x2; y2 = $y2
                     tapX = [int](($x1 + $x2) / 2); tapY = [int](($y1 + $y2) / 2)
                     scrollAncestor = $AncestorScrollable
@@ -63,17 +76,29 @@ function Add-UiNodes {
 function Add-AndroidCliLayoutNode {
     param([System.Xml.XmlDocument]$Doc, [System.Xml.XmlElement]$Parent, $Node)
     $el = $Doc.CreateElement('node')
-    $interactions = @($Node.interactions)
+    $interactions = @($Node.interactions | ForEach-Object { "$_".ToUpperInvariant() })
+    $states = @()
+    if ($Node.PSObject.Properties['states'] -and $null -ne $Node.states) {
+        $states = @($Node.states | ForEach-Object { "$_".ToUpperInvariant() })
+    }
+    $flags = @($interactions + $states)
+    $hasProp = { param([string]$Name) ($Node.PSObject.Properties[$Name] -and [bool]$Node.$Name) }
+    $isDisabled = ($flags -contains 'DISABLED') -or ($Node.PSObject.Properties['enabled'] -and $Node.enabled -eq $false)
     $attrs = [ordered]@{
-        'text'         = "$($Node.text)"
-        'resource-id'  = "$($Node.'resource-id')"
-        'class'        = "$($Node.class)"
-        'content-desc' = "$($Node.'content-desc')"
-        'clickable'    = ($interactions -contains 'CLICKABLE').ToString().ToLowerInvariant()
-        'long-clickable' = ($interactions -contains 'LONG_CLICKABLE').ToString().ToLowerInvariant()
-        'focusable'    = ($interactions -contains 'FOCUSABLE').ToString().ToLowerInvariant()
-        'scrollable'   = ($interactions -contains 'SCROLLABLE').ToString().ToLowerInvariant()
-        'bounds'       = "$($Node.bounds)"
+        'text'           = "$($Node.text)"
+        'resource-id'    = "$($Node.'resource-id')"
+        'class'          = "$($Node.class)"
+        'content-desc'   = "$($Node.'content-desc')"
+        'clickable'      = ($flags -contains 'CLICKABLE' -or (& $hasProp 'clickable')).ToString().ToLowerInvariant()
+        'long-clickable' = ($flags -contains 'LONG_CLICKABLE' -or (& $hasProp 'long-clickable')).ToString().ToLowerInvariant()
+        'focusable'      = ($flags -contains 'FOCUSABLE' -or (& $hasProp 'focusable')).ToString().ToLowerInvariant()
+        'focused'        = ($flags -contains 'FOCUSED' -or (& $hasProp 'focused')).ToString().ToLowerInvariant()
+        'checkable'      = ($flags -contains 'CHECKABLE' -or (& $hasProp 'checkable')).ToString().ToLowerInvariant()
+        'checked'        = ($flags -contains 'CHECKED' -or (& $hasProp 'checked')).ToString().ToLowerInvariant()
+        'selected'       = ($flags -contains 'SELECTED' -or (& $hasProp 'selected')).ToString().ToLowerInvariant()
+        'enabled'        = (-not $isDisabled).ToString().ToLowerInvariant()
+        'scrollable'     = ($flags -contains 'SCROLLABLE' -or (& $hasProp 'scrollable')).ToString().ToLowerInvariant()
+        'bounds'         = "$($Node.bounds)"
     }
     foreach ($k in $attrs.Keys) { $el.SetAttribute($k, $attrs[$k]) }
     $Parent.AppendChild($el) | Out-Null
@@ -127,6 +152,38 @@ function Select-UiNodesById {
         if ($match) { $hits.Add($n) | Out-Null }
     }
     return $hits
+}
+
+function Select-UiNodeNearLabel {
+    param($Nodes, $Hits, [string]$Near, [switch]$Exact)
+    $normNear = Remove-InvisibleChars $Near
+    if (-not $normNear -or -not $Hits -or $Hits.Count -eq 0) { return $null }
+    $labelMatches = @($Nodes | Where-Object {
+        if (-not $_.labelled) { return $false }
+        $t = Remove-InvisibleChars $_.text
+        $d = Remove-InvisibleChars $_.desc
+        if ($Exact) { return ($t -ceq $normNear -or $d -ceq $normNear) }
+        return ($t -like "*$normNear*" -or $d -like "*$normNear*")
+    })
+    if ($labelMatches.Count -eq 0) { return $null }
+
+    $bestHit = $null
+    $bestTier = [int]::MaxValue
+    $bestScore = [double]::MaxValue
+    foreach ($hit in $Hits) {
+        foreach ($lbl in $labelMatches) {
+            $insideHit = ($lbl.x1 -ge $hit.x1 -and $lbl.x2 -le $hit.x2 -and $lbl.y1 -ge $hit.y1 -and $lbl.y2 -le $hit.y2)
+            $hitInsideLbl = ($hit.x1 -ge $lbl.x1 -and $hit.x2 -le $lbl.x2 -and $hit.y1 -ge $lbl.y1 -and $hit.y2 -le $lbl.y2)
+            $tier = if ($insideHit -or $hitInsideLbl) { 0 } else { 1 }
+            $score = [Math]::Abs($hit.tapX - $lbl.tapX) + 4.0 * [Math]::Abs($hit.tapY - $lbl.tapY)
+            if ($tier -lt $bestTier -or ($tier -eq $bestTier -and $score -lt $bestScore)) {
+                $bestTier = $tier
+                $bestScore = $score
+                $bestHit = $hit
+            }
+        }
+    }
+    return $bestHit
 }
 
 # Whether a node shows enough of itself to take a tap at its centre. A list scrolled until a row is
@@ -266,25 +323,50 @@ function Get-ClipVerdict {
 # Test-SecureFocusedWindow uses, so a neighbouring window's region is never read as the keyboard's.
 function Get-ImeTouchRegion {
     param([string]$DumpsysWindow)
-    foreach ($block in ($DumpsysWindow -split '(?m)^\s*Window #\d+ ')) {
-        if ($block -notmatch '^Window\{\w+ u\d+ InputMethod\}') { continue }
-        $visible = [bool]($block -match '(?m)^\s*isVisible=true\s*$')
-        if (-not $visible) { return [ordered]@{ visible = $false; package = ''; rects = @() } }
-        $pkg = [regex]::Match($block, '(?m)\bpackage=(\S+)').Groups[1].Value
-        # A plain array: a List handed into the ordered literal below fails with "Argument types do not match".
-        $rects = @()
-        $region = [regex]::Match($block, '(?m)^\s*touchable region=(.*?)\s*$')
-        if ($region.Success) {
-            foreach ($m in [regex]::Matches($region.Groups[1].Value, '\((-?\d+),(-?\d+),(-?\d+),(-?\d+)\)')) {
-                $rects += ,([ordered]@{
-                    x1 = [int]$m.Groups[1].Value; y1 = [int]$m.Groups[2].Value
-                    x2 = [int]$m.Groups[3].Value; y2 = [int]$m.Groups[4].Value
-                })
-            }
+    $focusMatch = [regex]::Match($DumpsysWindow, 'mCurrentFocus=Window\{(\w+)\s+u\d+\s+([^}\s]+)\}')
+    $focusHash = if ($focusMatch.Success) { $focusMatch.Groups[1].Value } else { '' }
+    $focusName = if ($focusMatch.Success) { $focusMatch.Groups[2].Value } else { '' }
+
+    $windows = New-Object System.Collections.Generic.List[object]
+    $focusIdx = [int]::MaxValue
+    $imeWindow = $null
+    $blocks = [regex]::Matches($DumpsysWindow, '(?ms)^\s*Window #(\d+)\s+(Window\{(\w+)\s+u\d+\s+([^}\s]+)\}:?.*?)(?=^\s*Window #\d+\s+Window\{|\z)')
+    foreach ($m in $blocks) {
+        $winIdx = [int]$m.Groups[1].Value
+        $body = $m.Groups[2].Value
+        $hash = $m.Groups[3].Value
+        $name = $m.Groups[4].Value
+        if ($focusHash -and ($hash -eq $focusHash -or $name -eq $focusName)) {
+            if ($winIdx -lt $focusIdx) { $focusIdx = $winIdx }
         }
-        return [ordered]@{ visible = $true; package = $pkg; rects = $rects }
+        if ($name -eq 'InputMethod' -and $null -eq $imeWindow) {
+            $imeWindow = [pscustomobject]@{ Index = $winIdx; Body = $body }
+        }
     }
-    return [ordered]@{ visible = $false; package = ''; rects = @() }
+    if ($null -eq $imeWindow) { return [ordered]@{ visible = $false; package = ''; rects = @() } }
+    $block = $imeWindow.Body
+    $visible = [bool]($block -match '(?m)^\s*isVisible=true\s*$')
+    $offScreen = [bool]($block -match '(?m)^\s*isOnScreen=false\s*$')
+    $noSurface = [bool]($block -match '(?m)^\s*mHasSurface=false\s*$')
+    if (-not $visible -or $offScreen -or $noSurface) {
+        return [ordered]@{ visible = $false; package = ''; rects = @() }
+    }
+    if ($focusIdx -lt $imeWindow.Index) {
+        return [ordered]@{ visible = $false; package = ''; rects = @() }
+    }
+    $pkg = [regex]::Match($block, '(?m)\bpackage=(\S+)').Groups[1].Value
+    # A plain array: a List handed into the ordered literal below fails with "Argument types do not match".
+    $rects = @()
+    $region = [regex]::Match($block, '(?m)^\s*touchable region=(.*?)\s*$')
+    if ($region.Success) {
+        foreach ($r in [regex]::Matches($region.Groups[1].Value, '\((-?\d+),(-?\d+),(-?\d+),(-?\d+)\)')) {
+            $rects += ,([ordered]@{
+                x1 = [int]$r.Groups[1].Value; y1 = [int]$r.Groups[2].Value
+                x2 = [int]$r.Groups[3].Value; y2 = [int]$r.Groups[4].Value
+            })
+        }
+    }
+    return [ordered]@{ visible = $true; package = $pkg; rects = $rects }
 }
 
 # Right and bottom edges are exclusive, as Skia's region and Android's Rect both define them: a point

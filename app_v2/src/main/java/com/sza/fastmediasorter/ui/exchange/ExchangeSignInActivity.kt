@@ -93,19 +93,11 @@ class ExchangeSignInActivity : AppCompatActivity() {
         }
     }
 
+    // A refused or empty share still opens the form: the refusal message is the only feedback a share gives,
+    // and a silent finish() looks like the app did not receive the text at all.
     private fun handleSendIntent(text: String?) {
-        val trimmed = text?.trim().orEmpty()
-        if (trimmed.isEmpty()) {
-            finish()
-            return
-        }
-        val outcome = viewModel.intakeText(trimmed)
-        if (outcome is ExchangeIntakeOutcome.Refused) {
-            finish()
-            return
-        }
         dialogs.showSignIn(onDismiss = { finish() })
-        dialogs.applyIntakeText(trimmed)
+        dialogs.applyIntakeText(text?.trim().orEmpty())
     }
 
     private fun handlePrefillIntent(intent: Intent) {

@@ -16,7 +16,7 @@
     { "id": "main-header", "viewId": "streamsMainHeader", "labelKey": "streams_section_main" },
     { "id": "channel-list", "viewId": "rvStreams" },
     { "id": "empty-add", "viewId": "btnEmptyAddUrl", "labelKey": "streams_add" },
-    { "id": "empty-import", "viewId": "btnEmptyImport", "labelKey": "streams_import" },
+    { "id": "empty-import", "viewId": "btnEmptyImport", "labelKey": "streams_import_catalog" },
     { "id": "scroll-top", "viewId": "fabStreamsScrollToTop", "labelKey": "scroll_to_top" },
     { "id": "page-up", "viewId": "fabStreamsPageUp", "labelKey": "scroll_page_up" },
     { "id": "page-down", "viewId": "fabStreamsPageDown", "labelKey": "scroll_page_down" },

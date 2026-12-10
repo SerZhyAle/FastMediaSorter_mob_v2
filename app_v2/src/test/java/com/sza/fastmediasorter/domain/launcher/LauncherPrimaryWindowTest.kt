@@ -60,6 +60,14 @@ class LauncherPrimaryWindowTest {
     }
 
     @Test
+    fun `home tablet preselects DESKTOP so Welcome never makes the app the home screen`() {
+        assertEquals(
+            LauncherPrimaryWindow.DESKTOP,
+            LauncherPrimaryWindow.recommendedFor(DeviceProfileType.HOME_TABLET),
+        )
+    }
+
+    @Test
     fun `default arguments keep the smartphone on HOME_SCREEN`() {
         assertEquals(
             LauncherPrimaryWindow.HOME_SCREEN,

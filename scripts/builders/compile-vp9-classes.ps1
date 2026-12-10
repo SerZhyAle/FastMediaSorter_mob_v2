@@ -1,42 +1,56 @@
 <#
 .SYNOPSIS
-    S1126 - compiles the media3 VP9 decoder module's Java half into a classes.jar
+    Compiles the Media3 VP9 decoder module's Java half into classes.jar
     and writes the AAR manifest beside it, ready for build-libvpx-vp9.sh to package.
 
 .DESCRIPTION
     androidx.media3 publishes no decoder extension artifact on any Maven repository -
-    the group index lists media3-decoder and nothing else - so unlike the FFmpeg DTS
-    pipeline, which lifts classes.jar out of a prebuilt AAR, the VP9 Java half has to
-    be compiled here. It is five files with no Kotlin.
+    the group index lists media3-decoder and nothing else - so the VP9 Java half has to
+    be compiled from the Media3 checkout matching the app's pin.
 
-    Compilation happens on Windows rather than in the WSL guest because the guest has
-    neither a JDK nor a Linux Android SDK, and both already exist on this side.
+    Compilation runs on Windows because the WSL guest has neither a JDK nor a Linux
+    Android SDK, and both already exist on this side.
 
     Output (consumed by build-libvpx-vp9.sh through VP9_STAGE_IN):
       <WSL>:~/vpx-build/stage-in/classes.jar
       <WSL>:~/vpx-build/stage-in/AndroidManifest.xml
 
+.PARAMETER Media3Dir
+    WSL path to the Media3 git checkout matching Media3Version. Defaults to '$HOME/media3-<Media3Version>'.
+
+.PARAMETER CompileSdk
+    Android SDK platform directory name providing android.jar. Defaults to 'android-37.0'.
+
+.PARAMETER Media3Version
+    Media3 version tag to clone/verify and resolve cached AARs against. Defaults to '1.11.1'.
+
+.EXAMPLE
+    pwsh -NoProfile -File scripts/builders/compile-vp9-classes.ps1
+
 .NOTES
     Exit codes:
       0  classes.jar and AndroidManifest.xml were written to the staging directory.
-      1  the JDK, the android.jar or a required media3 artifact could not be located.
-      2  the media3 VP9 sources could not be copied out of the WSL checkout.
+      1  the JDK, android.jar or a required media3 artifact could not be located.
+      2  the media3 checkout or its VP9 sources could not be copied out of WSL.
       3  javac failed.
-      4  the jar could not be written, or the staging copy back into WSL failed.
+      4  the jar could not be written, lacked LibvpxVideoRenderer, or staging into WSL failed.
 #>
 
 [CmdletBinding()]
 param(
-    [string]$Media3Dir = '$HOME/ffmpeg-android-build/media',
-    [string]$CompileSdk = 'android-36',
-    [string]$Media3Version = '1.2.1'
+    [string]$Media3Dir = '',
+    [string]$CompileSdk = 'android-37.0',
+    [string]$Media3Version = '1.11.1'
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($Media3Dir)) {
+    $Media3Dir = "`$HOME/media3-$Media3Version"
+}
 . "$PSScriptRoot\..\utils\project-paths.ps1"
 $ProjectRoot = Get-ProjectRoot
 
-$Scratch = Join-Path $ProjectRoot 'temp\S1126'
+$Scratch = Join-Path $ProjectRoot 'temp\S5247\vp9'
 $SrcDir = Join-Path $Scratch 'vp9-src'
 $ClassesDir = Join-Path $Scratch 'vp9-classes'
 $CpDir = Join-Path $Scratch 'vp9-classpath'
@@ -48,66 +62,134 @@ New-Item -ItemType Directory -Force -Path $Scratch | Out-Null
 # ---- locate the toolchain -----------------------------------------------------
 $javaHome = $env:JAVA_HOME
 if (-not $javaHome -or -not (Test-Path (Join-Path $javaHome 'bin\javac.exe'))) {
-    Write-Error "JAVA_HOME does not point at a JDK with javac: '$javaHome'"
+    Write-Error "JAVA_HOME does not point at a JDK with javac: '$javaHome'" -ErrorAction Continue
     exit 1
 }
 $javac = Join-Path $javaHome 'bin\javac.exe'
 $jar = Join-Path $javaHome 'bin\jar.exe'
 
-$androidJar = Join-Path $env:LOCALAPPDATA "Android\Sdk\platforms\$CompileSdk\android.jar"
+$sdkRoot = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } elseif ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } else { Join-Path $env:LOCALAPPDATA 'Android\Sdk' }
+$androidJar = Join-Path $sdkRoot "platforms\$CompileSdk\android.jar"
 if (-not (Test-Path $androidJar)) {
-    Write-Error "android.jar not found for $CompileSdk at $androidJar"
+    Write-Error "android.jar not found for $CompileSdk at $androidJar" -ErrorAction Continue
     exit 1
 }
 
 # ---- gather the compile classpath --------------------------------------------
-# media3-decoder / -exoplayer / -common carry the types the five VP9 sources extend;
-# androidx.annotation carries @Nullable and friends. All four are already resolved by
-# the app at this exact version, so the cache is guaranteed to hold them.
-$cacheRoot = Join-Path $env:USERPROFILE '.gradle\caches\modules-2\files-2.1'
+$gradleHome = if ($env:GRADLE_USER_HOME) { $env:GRADLE_USER_HOME } else { Join-Path $env:USERPROFILE '.gradle' }
+$cacheRoot = Join-Path $gradleHome 'caches\modules-2\files-2.1'
 Remove-Item -Recurse -Force $CpDir -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $CpDir | Out-Null
 
-$wanted = @(
-    @{ Group = 'androidx.media3'; Name = 'media3-decoder';   Version = $Media3Version }
-    @{ Group = 'androidx.media3'; Name = 'media3-exoplayer'; Version = $Media3Version }
-    @{ Group = 'androidx.media3'; Name = 'media3-common';    Version = $Media3Version }
-)
-
+$wanted = @('media3-decoder', 'media3-exoplayer', 'media3-common')
 $cpEntries = @($androidJar)
-foreach ($w in $wanted) {
-    $dir = Join-Path $cacheRoot "$($w.Group)\$($w.Name)\$($w.Version)"
-    $aar = Get-ChildItem -Path $dir -Filter '*.aar' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $aar) {
-        Write-Error "artifact not in the Gradle cache: $($w.Name):$($w.Version) (looked under $dir)"
+foreach ($name in $wanted) {
+    $dir = Join-Path $cacheRoot "androidx.media3\$name\$Media3Version"
+    $aar = if (Test-Path $dir) {
+        Get-ChildItem -Path $dir -Filter '*.aar' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+    } else { $null }
+    $aarPath = if ($aar) {
+        $aar.FullName
+    } else {
+        $dl = Join-Path $CpDir "$name-$Media3Version.aar"
+        $url = "https://dl.google.com/dl/android/maven2/androidx/media3/$name/$Media3Version/$name-$Media3Version.aar"
+        try {
+            Invoke-WebRequest -Uri $url -OutFile $dl
+        } catch {
+            Write-Error "artifact not in Gradle cache ($dir) and download failed: $_" -ErrorAction Continue
+            exit 1
+        }
+        $dl
+    }
+    if (-not (Test-Path $aarPath)) {
+        Write-Error "artifact not found: ${name}:${Media3Version}" -ErrorAction Continue
         exit 1
     }
-    $extract = Join-Path $CpDir $w.Name
+    $extract = Join-Path $CpDir $name
     New-Item -ItemType Directory -Force -Path $extract | Out-Null
-    Expand-Archive -Path $aar.FullName -DestinationPath $extract -Force
+    Expand-Archive -Path $aarPath -DestinationPath $extract -Force
     $inner = Join-Path $extract 'classes.jar'
     if (-not (Test-Path $inner)) {
-        Write-Error "no classes.jar inside $($aar.FullName)"
+        Write-Error "no classes.jar inside $aarPath" -ErrorAction Continue
         exit 1
     }
-    $renamed = Join-Path $CpDir "$($w.Name).jar"
+    $renamed = Join-Path $CpDir "$name.jar"
     Move-Item -Force $inner $renamed
     $cpEntries += $renamed
 }
 
-# androidx.annotation ships as a plain jar; take whatever version the cache holds,
-# the annotations this module uses have been stable for the library's whole life.
-$annotationJar = Get-ChildItem -Path (Join-Path $cacheRoot 'androidx.annotation\annotation-jvm') -Filter '*.jar' -Recurse -ErrorAction SilentlyContinue |
-    Where-Object { $_.Name -notmatch 'sources' } | Select-Object -First 1
-if (-not $annotationJar) {
-    $annotationJar = Get-ChildItem -Path (Join-Path $cacheRoot 'androidx.annotation\annotation') -Filter '*.jar' -Recurse -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -notmatch 'sources' } | Select-Object -First 1
+$annotationJar = $null
+foreach ($annSub in @('androidx.annotation\annotation-jvm', 'androidx.annotation\annotation')) {
+    $annRoot = Join-Path $cacheRoot $annSub
+    if (Test-Path $annRoot) {
+        $annotationJar = Get-ChildItem -Path $annRoot -Filter '*.jar' -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -notmatch 'sources|javadoc' } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+        if ($annotationJar) { break }
+    }
 }
-if ($annotationJar) { $cpEntries += $annotationJar.FullName }
+if (-not $annotationJar) {
+    $annVer = '1.9.1'
+    $annPath = Join-Path $CpDir "annotation-jvm-$annVer.jar"
+    try {
+        Invoke-WebRequest -Uri "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/$annVer/annotation-jvm-$annVer.jar" -OutFile $annPath
+    } catch {
+        Write-Error "annotation-jvm jar missing from cache and download failed: $_" -ErrorAction Continue
+        exit 1
+    }
+    $cpEntries += $annPath
+} else {
+    $cpEntries += $annotationJar.FullName
+}
+
+foreach ($extraPkg in @('org.checkerframework\checker-qual', 'com.google.errorprone\error_prone_annotations')) {
+    $pkgDir = Join-Path $cacheRoot $extraPkg
+    if (Test-Path $pkgDir) {
+        $extraJar = Get-ChildItem -Path $pkgDir -Filter '*.jar' -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -notmatch 'sources|javadoc' } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+        if ($extraJar) { $cpEntries += $extraJar.FullName }
+    }
+}
+
+$guavaRoot = Join-Path $cacheRoot 'com.google.guava\guava'
+$guavaJar = if (Test-Path $guavaRoot) {
+    Get-ChildItem -Path $guavaRoot -Filter 'guava-*-android.jar' -Recurse -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -notmatch 'sources|javadoc' } |
+        Sort-Object FullName -Descending |
+        Select-Object -First 1
+} else { $null }
+if (-not $guavaJar -and (Test-Path $guavaRoot)) {
+    $guavaJar = Get-ChildItem -Path $guavaRoot -Filter 'guava-*.jar' -Recurse -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -notmatch 'sources|javadoc' } |
+        Sort-Object FullName -Descending |
+        Select-Object -First 1
+}
+if (-not $guavaJar) {
+    $guavaVer = '33.8.0-android'
+    $guavaPath = Join-Path $CpDir "guava-$guavaVer.jar"
+    try {
+        Invoke-WebRequest -Uri "https://repo1.maven.org/maven2/com/google/guava/guava/$guavaVer/guava-$guavaVer.jar" -OutFile $guavaPath
+    } catch {
+        Write-Error "guava jar missing from cache and download failed: $_" -ErrorAction Continue
+        exit 1
+    }
+    $cpEntries += $guavaPath
+} else {
+    $cpEntries += $guavaJar.FullName
+}
 
 # ---- copy the sources out of WSL ---------------------------------------------
 Remove-Item -Recurse -Force $SrcDir -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $SrcDir | Out-Null
+wsl bash -c "[ -d $Media3Dir/.git ] || git clone -q --depth 1 --branch $Media3Version https://github.com/androidx/media.git $Media3Dir"
+$tag = (wsl bash -c "git -C $Media3Dir describe --tags --exact-match" 2>$null)
+if ($LASTEXITCODE -ne 0 -or $tag -ne $Media3Version) {
+    Write-Error "media3 checkout $Media3Dir is at '$tag', expected $Media3Version" -ErrorAction Continue
+    exit 2
+}
 $wslSrc = "$Media3Dir/libraries/decoder_vp9/src/main/java"
 $wslDest = (wsl wslpath -a ($SrcDir -replace '\\', '/')) 2>$null
 if (-not $wslDest) {
@@ -133,9 +215,6 @@ $cp = ($cpEntries -join ';')
 $srcList = Join-Path $Scratch 'sources.txt'
 $sources.FullName | Set-Content -Path $srcList -Encoding UTF8
 
-# -source/-target 11: the module's own bytecode level is Java 8, which JDK 21 still
-# accepts but warns about on every invocation; 11 is the lowest level that compiles
-# clean and is still below anything the app's own toolchain rejects.
 & $javac -nowarn -source 11 -target 11 -encoding UTF-8 -classpath $cp -d $ClassesDir "@$srcList" 2>&1 |
     Tee-Object -FilePath (Join-Path $Scratch 'javac.log')
 if ($LASTEXITCODE -ne 0) {
@@ -149,10 +228,12 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path $JarPath)) {
     Write-Error 'jar creation failed' -ErrorAction Continue
     exit 4
 }
+if (-not (& $jar --list --file $JarPath | Select-String -SimpleMatch 'androidx/media3/decoder/vp9/LibvpxVideoRenderer.class')) {
+    Write-Error 'classes.jar lacks LibvpxVideoRenderer - DefaultRenderersFactory would never load it' -ErrorAction Continue
+    exit 4
+}
 
 # ---- the AAR manifest ---------------------------------------------------------
-# This library contributes no component, permission or resource, so the manifest is
-# a package declaration and nothing else - but an AAR without one is invalid to AGP.
 @'
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -165,8 +246,6 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path $JarPath)) {
 wsl bash -c 'mkdir -p $HOME/vpx-build/stage-in'
 $jarWsl = (wsl wslpath -a ($JarPath -replace '\\', '/'))
 $manWsl = (wsl wslpath -a ($ManifestPath -replace '\\', '/'))
-# The staging paths are built by concatenation, not interpolation: PowerShell owns
-# $HOME too and would expand it to the Windows profile before bash ever saw it.
 $stageIn = '$HOME/vpx-build/stage-in'
 wsl bash -c ("cp '$jarWsl' " + $stageIn + "/classes.jar && cp '$manWsl' " + $stageIn + '/AndroidManifest.xml')
 if ($LASTEXITCODE -ne 0) {

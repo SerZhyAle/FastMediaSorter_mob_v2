@@ -22,7 +22,8 @@ class UpdateTouristCounterUseCase @Inject constructor(
     }
 
     suspend fun setStartValue(start: Long) {
-        repository.update { it.withStartValue(start) }
+        val now = System.currentTimeMillis()
+        repository.update { it.withStartValue(start, now) }
     }
 
     suspend fun setExtraStepsVisible(visible: Boolean) {

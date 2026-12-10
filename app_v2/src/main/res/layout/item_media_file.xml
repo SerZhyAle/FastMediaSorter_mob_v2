@@ -1,10 +1,11 @@
-<androidx.constraintlayout.widget.ConstraintLayout
+<com.sza.fastmediasorter.ui.browse.BrowseListRowLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     style="@style/Widget.FastMediaSorter.Item.Row"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:descendantFocusability="blocksDescendants"
     android:paddingStart="@dimen/padding_small"
     android:paddingEnd="@dimen/padding_small"
     android:paddingTop="@dimen/item_divider_height"
@@ -57,13 +58,13 @@
 
     <ImageButton
         android:id="@+id/btnFavorite"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="@dimen/browse_list_action_button_size"
+        android:layout_height="@dimen/browse_list_action_button_size"
         android:layout_marginEnd="0dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/favorite"
         android:scaleType="fitCenter"
-        android:padding="2dp"
+        android:padding="8dp"
         android:src="@drawable/ic_star_outline"
         app:tint="@color/selector_themed_button_tint"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -72,13 +73,13 @@
 
     <ImageButton
         android:id="@+id/btnOverflowMenu"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="@dimen/browse_list_action_button_size"
+        android:layout_height="@dimen/browse_list_action_button_size"
         android:layout_marginEnd="0dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/overflow_menu"
         android:scaleType="fitCenter"
-        android:padding="2dp"
+        android:padding="8dp"
         android:src="@drawable/ic_more_vert"
         app:tint="@color/selector_themed_button_tint"
         android:visibility="gone"
@@ -160,13 +161,13 @@
          the star and the overflow button left on those rows alone. -->
     <ImageButton
         android:id="@+id/btnPlayInline"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="@dimen/browse_list_action_button_size"
+        android:layout_height="@dimen/browse_list_action_button_size"
         android:layout_marginEnd="0dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/play"
         android:scaleType="fitCenter"
-        android:padding="2dp"
+        android:padding="8dp"
         android:src="@drawable/ic_play_inline_outline"
         app:tint="@color/selector_themed_button_tint"
         android:visibility="gone"
@@ -213,4 +214,12 @@
         app:layout_constraintStart_toStartOf="@id/ivThumbnail"
         app:layout_constraintBottom_toBottomOf="@id/ivThumbnail" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+    <!-- Top of the second action line that BrowseListRowLayout switches to on a narrow row. -->
+    <androidx.constraintlayout.widget.Barrier
+        android:id="@+id/barrierRowContent"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:barrierDirection="bottom"
+        app:constraint_referenced_ids="ivThumbnail,tvFileInfo,cbSelect" />
+
+</com.sza.fastmediasorter.ui.browse.BrowseListRowLayout>

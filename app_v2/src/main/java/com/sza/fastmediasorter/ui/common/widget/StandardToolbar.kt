@@ -44,9 +44,18 @@ class StandardToolbar @JvmOverloads constructor(
     var barIconTint: ColorStateList? = null
         private set
 
+    /**
+     * True when styled as `Widget.FastMediaSorter.Toolbar.Primary` (filled with `colorPrimary`).
+     * `FocusDecorationController` checks this so controls inside a primary toolbar get a high-contrast
+     * `colorOnPrimary` focus ring instead of an invisible `colorPrimary` one.
+     */
+    var usesPrimarySurface: Boolean = false
+        private set
+
     init {
         context.obtainStyledAttributes(attrs, R.styleable.StandardToolbar, defStyleAttr, 0).use { typedArray ->
             barIconTint = typedArray.getColorStateList(R.styleable.StandardToolbar_stbTitleIconTint)
+            usesPrimarySurface = typedArray.getBoolean(R.styleable.StandardToolbar_stbPrimarySurface, false)
             val iconRes = typedArray.getResourceId(R.styleable.StandardToolbar_stbTitleIcon, 0)
             if (iconRes != 0) {
                 applyTitleIcon(iconRes, barIconTint)

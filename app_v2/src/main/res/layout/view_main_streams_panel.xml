@@ -63,7 +63,6 @@
             android:clipToPadding="false"
             android:fadingEdgeLength="@dimen/main_panel_fading_edge"
             android:requiresFadingEdge="horizontal"
-            android:nextFocusUp="@id/btnStreamsPanelEntry"
             tools:listitem="@layout/item_main_stream_channel" />
 
         <!-- S1061: takes the channel row's slot while the panel is on but nothing is pinned - the row

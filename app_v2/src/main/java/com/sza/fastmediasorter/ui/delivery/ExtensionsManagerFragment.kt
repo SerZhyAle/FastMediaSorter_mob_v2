@@ -136,6 +136,12 @@ class ExtensionsManagerFragment : Fragment() {
         val baseFooterLeft = footer.paddingLeft
         val baseFooterRight = footer.paddingRight
         val baseFooterBottom = footer.paddingBottom
+        val description = binding.tvDescription
+        val baseDescriptionLeft = description.paddingLeft
+        val baseDescriptionRight = description.paddingRight
+        val list = binding.recyclerExtensions
+        val baseListLeft = list.paddingLeft
+        val baseListRight = list.paddingRight
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val bars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
@@ -144,6 +150,14 @@ class ExtensionsManagerFragment : Fragment() {
                 left = baseAppBarLeft + bars.left,
                 top = bars.top,
                 right = baseAppBarRight + bars.right
+            )
+            description.updatePadding(
+                left = baseDescriptionLeft + bars.left,
+                right = baseDescriptionRight + bars.right
+            )
+            list.updatePadding(
+                left = baseListLeft + bars.left,
+                right = baseListRight + bars.right
             )
             footer.updatePadding(
                 left = baseFooterLeft + bars.left,

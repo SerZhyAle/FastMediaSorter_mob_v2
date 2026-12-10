@@ -132,44 +132,69 @@
         android:layout_height="match_parent"
         android:visibility="gone">
         
-        <TextView
-            android:id="@+id/tvSummary"
+        <LinearLayout
+            android:id="@+id/layoutSummary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="16dp"
-            android:textAppearance="?attr/textAppearanceBody1"
             android:background="?attr/colorSurfaceVariant"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:text="Found 50 duplicate groups wasting 2.5 GB" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingEnd="8dp"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <TextView
+                android:id="@+id/tvSummary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:padding="16dp"
+                android:textAppearance="?attr/textAppearanceBody1"
+                tools:text="Found 50 duplicate groups wasting 2.5 GB" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnToggleSelection"
+                style="@style/Widget.FastMediaSorter.Button.Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/focus_button_background"
+                android:nextFocusDown="@id/rvDuplicates"
+                android:text="@string/duplicate_select_extra_copies" />
+
+        </LinearLayout>
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvDuplicates"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:clipToPadding="false"
-            android:paddingBottom="88dp"
+            android:paddingBottom="8dp"
+            android:nextFocusUp="@id/btnToggleSelection"
             android:nextFocusDown="@id/fabDeleteSelected"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-            app:layout_constraintTop_toBottomOf="@id/tvSummary"
-            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/layoutSummary"
+            app:layout_constraintBottom_toTopOf="@id/fabDeleteSelected"
             tools:listitem="@layout/item_duplicate_group" />
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+        <!-- The XML text is required: an ExtendedFAB attached with no text shrinks to its icon. -->
+        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+            android:id="@+id/fabDeleteSelected"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_margin="16dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="@drawable/focus_button_background"
+            android:nextFocusUp="@id/rvDuplicates"
+            android:text="@string/duplicate_delete_title"
+            android:visibility="gone"
+            app:icon="@drawable/ic_delete"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
 
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-        android:id="@+id/fabDeleteSelected"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_margin="16dp"
-        android:clickable="true"
-        android:focusable="true"
-        android:foreground="@drawable/focus_button_background"
-        android:nextFocusUp="@id/rvDuplicates"
-        android:visibility="gone"
-        app:icon="@drawable/ic_delete"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Empty State -->
     <TextView

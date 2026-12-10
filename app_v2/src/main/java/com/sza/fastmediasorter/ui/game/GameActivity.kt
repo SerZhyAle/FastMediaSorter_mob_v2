@@ -191,7 +191,7 @@ class GameActivity : BaseActivity<ActivityGameBinding>() {
         val modeLabel = getString(GameModeMenuManager.labelRes(ready.mode))
         binding.btnGameMode.text = modeLabel
         binding.btnGameMode.contentDescription = getString(R.string.game_mode_button_content_description, modeLabel)
-        maybeShowDefeatToast(ready)
+        maybeShowOutcomeToast(ready)
         maybeScheduleAutoAdvance(ready)
         previousStatus = ready.levelState.status
     }
@@ -239,10 +239,17 @@ class GameActivity : BaseActivity<ActivityGameBinding>() {
         }
     }
 
-    private fun maybeShowDefeatToast(ready: GameUiState.Ready) {
-        if (previousStatus == GameStatus.GAME_OVER) return
-        if (ready.levelState.status != GameStatus.GAME_OVER || ready.defeatConnection == null) return
-        Toast.makeText(this, R.string.game_defeat_toast, Toast.LENGTH_SHORT).show()
+    private fun maybeShowOutcomeToast(ready: GameUiState.Ready) {
+        val status = ready.levelState.status
+        if (previousStatus == status) return
+        val message = when {
+            status == GameStatus.GAME_OVER && ready.defeatConnection != null ->
+                getString(R.string.game_defeat_toast)
+            // The next board replaces this one after AUTO_ADVANCE_DELAY_MS, so the level change needs words.
+            status == GameStatus.LEVEL_WON -> getString(R.string.game_level_complete_toast, ready.levelNumber)
+            else -> return
+        }
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
     private fun applySystemBarInsets() {

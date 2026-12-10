@@ -5,6 +5,7 @@ import androidx.documentfile.provider.DocumentFile
 import com.sza.fastmediasorter.data.transfer.FileExistsException
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
+import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
 import com.sza.fastmediasorter.util.CaptureFileNamer
 import com.sza.fastmediasorter.utils.SafHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -144,7 +145,7 @@ class LocalCaptureDestinationWriter @Inject constructor(
 
     private fun copyIntoDocument(tempFile: File, document: DocumentFile) {
         tempFile.inputStream().use { input ->
-            context.contentResolver.openOutputStream(document.uri, "w")?.use { output ->
+            context.contentResolver.openSyncedOutputStream(document.uri, "w")?.use { output ->
                 input.copyTo(output)
             } ?: throw IOException("Cannot open SAF destination output stream")
         }

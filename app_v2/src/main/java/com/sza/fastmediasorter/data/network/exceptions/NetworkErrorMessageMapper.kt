@@ -59,13 +59,16 @@ object NetworkErrorMessageMapper {
      * @param resourceType Type of the resource (SMB, FTP, SFTP, CLOUD, LOCAL)
      * @param resourcePath Full path of the resource (used to extract the host)
      * @param contextAnalyzer Provides current network transport and host type info
+     * @param companionOrigin True when the resource came from a companion PC config or an exchange attach;
+     *   the companion wording is reserved for those, the type alone does not qualify
      */
     fun toContextAwareMessage(
         context: Context,
         exception: NetworkException,
         resourceType: ResourceType,
         resourcePath: String,
-        contextAnalyzer: NetworkContextAnalyzer
+        contextAnalyzer: NetworkContextAnalyzer,
+        companionOrigin: Boolean,
     ): String {
         // S1055: on the resource-open/navigation surface a credential failure on a companion resource
         // (share deleted+recreated) guides the user to re-pair rather than showing "access denied".
@@ -88,7 +91,8 @@ object NetworkErrorMessageMapper {
             exception is NetworkPeerUnreachableException -> context.getString(toMessageRes(exception))
             !isConnectivityError -> context.getString(toMessageRes(exception))
             else -> {
-                val companionResource = resourceType == ResourceType.SFTP || resourceType == ResourceType.FTP
+                val companionResource = companionOrigin &&
+                    (resourceType == ResourceType.SFTP || resourceType == ResourceType.FTP)
                 val contextual: String? = when {
                     !contextAnalyzer.hasAnyNetwork() -> {
                         context.getString(R.string.error_network_connection_lost)
@@ -130,6 +134,7 @@ object NetworkErrorMessageMapper {
         resourceType: ResourceType,
         resourcePath: String,
         contextAnalyzer: NetworkContextAnalyzer,
+        companionOrigin: Boolean,
     ): UiMessageSpec = UiMessageSpec(
         family = UiMessageFamily.ERROR,
         shortMessage = toContextAwareMessage(
@@ -138,6 +143,7 @@ object NetworkErrorMessageMapper {
             resourceType,
             resourcePath,
             contextAnalyzer,
+            companionOrigin,
         ),
     )
 }

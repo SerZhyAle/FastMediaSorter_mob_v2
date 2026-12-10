@@ -62,6 +62,9 @@ class AudioEmptyStateController(
         const val MODE_VISUALIZATION = "VISUALIZATION"
         /** Legacy DataStore value - treated identically to [MODE_VISUALIZATION]. */
         const val MODE_GIF_LOOP = "GIF_LOOP"
+
+        /** CHOSEN HERE: long enough for a cold codec on a slow device, short enough not to read as broken. */
+        private const val FIRST_FRAME_TIMEOUT_MS = 3_000L
     }
 
     private var currentMode: String = MODE_NONE
@@ -140,10 +143,20 @@ class AudioEmptyStateController(
         isPlaying = playing
         when (currentMode) {
             MODE_CANVAS_BARS, MODE_AVD_PULSE -> {
-                if (playing) barsView.startAnimation() else barsView.pauseAnimation()
+                if (playing) {
+                    revealCanvas()
+                    barsView.startAnimation()
+                } else {
+                    barsView.pauseAnimation()
+                }
             }
             MODE_CANVAS_WAVES -> {
-                if (playing) wavesView.startAnimation() else wavesView.pauseAnimation()
+                if (playing) {
+                    revealCanvas()
+                    wavesView.startAnimation()
+                } else {
+                    wavesView.pauseAnimation()
+                }
             }
             MODE_VISUALIZATION, MODE_GIF_LOOP -> {
                 if (playing) {
@@ -186,9 +199,11 @@ class AudioEmptyStateController(
     override fun onResume(owner: LifecycleOwner) {
         Timber.d("AudioEmptyStateController: onResume()")
         if (isPlaying && (currentMode == MODE_CANVAS_BARS || currentMode == MODE_AVD_PULSE)) {
+            revealCanvas()
             barsView.startAnimation()
         }
         if (isPlaying && currentMode == MODE_CANVAS_WAVES) {
+            revealCanvas()
             wavesView.startAnimation()
         }
         if (isPlaying && (currentMode == MODE_VISUALIZATION || currentMode == MODE_GIF_LOOP)) {
@@ -270,6 +285,32 @@ class AudioEmptyStateController(
     private fun String.isVideoMode(): Boolean =
         this == MODE_VISUALIZATION || this == MODE_GIF_LOOP
 
+    private val firstFrameWatchdog = Runnable {
+        if (!videoActive || videoView.alpha > 0f) return@Runnable
+        Timber.w("AudioEmptyStateController: no first video frame in time - static note shown")
+        releaseMediaPlayer()
+        videoActive = false
+        videoView.isVisible = false
+        showStaticNote()
+    }
+
+    private fun onFirstVideoFrame() {
+        videoView.removeCallbacks(firstFrameWatchdog)
+        videoView.alpha = 1f
+        audioCoverArtView.isVisible = false
+    }
+
+    /** Swaps the placeholder for the canvas view once its animation runs (S5311). */
+    private fun revealCanvas() {
+        val canvas = when (currentMode) {
+            MODE_CANVAS_BARS -> barsView
+            MODE_CANVAS_WAVES -> wavesView
+            else -> return
+        }
+        canvas.isVisible = true
+        audioCoverArtView.isVisible = false
+    }
+
     private fun hideAll() {
         audioCoverArtView.isVisible = false
         barsView.isVisible = false
@@ -297,15 +338,21 @@ class AudioEmptyStateController(
     private fun showBars() {
         barsView.renderMode = AudioBreathingBarsView.RenderMode.BARS
         barsView.setBackgroundColor(Color.BLACK)
-        barsView.isVisible = true
-        if (isPlaying) barsView.startAnimation()
+        showStaticNote()
+        if (isPlaying) {
+            revealCanvas()
+            barsView.startAnimation()
+        }
     }
 
     private fun showWaves() {
         wavesView.setBackgroundColor(Color.BLACK)
-        wavesView.isVisible = true
         wavesView.stopAndReset()
-        if (isPlaying) wavesView.startAnimation()
+        showStaticNote()
+        if (isPlaying) {
+            revealCanvas()
+            wavesView.startAnimation()
+        }
     }
 
     /**
@@ -327,7 +374,11 @@ class AudioEmptyStateController(
             "textureAvailable=${videoView.isAvailable}, " +
             "viewSize=${videoView.width}x${videoView.height}, " +
             "surfaceTexture=${videoView.surfaceTexture}")
+        // S5311: a TextureView is black until its first frame - keep the placeholder showing through it.
+        showStaticNote()
+        videoView.alpha = 0f
         videoView.isVisible = true
+        videoView.postDelayed(firstFrameWatchdog, FIRST_FRAME_TIMEOUT_MS)
         // Drop any listener captured by a prior per-track re-pick so only the current file's callback is live.
         videoView.surfaceTextureListener = null
 
@@ -432,6 +483,7 @@ class AudioEmptyStateController(
                 }
                 setOnInfoListener { _, what, extra ->
                     Timber.d("AudioEmptyStateController: MediaPlayer info what=$what extra=$extra")
+                    if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) onFirstVideoFrame()
                     false
                 }
                 prepareAsync()
@@ -488,6 +540,8 @@ class AudioEmptyStateController(
     }
 
     private fun releaseMediaPlayer() {
+        videoView.removeCallbacks(firstFrameWatchdog)
+        videoView.alpha = 1f
         isPrepared = false
         recoveryPolicy.invalidate()
         mediaPlayer?.let {

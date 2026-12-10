@@ -56,6 +56,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/site-addresses.ps1')
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts/utils/ticket-id-grammar.ps1')
 
 function Stop-Retire([string]$Message, [int]$Code) {
     Write-Host "retire-docs-page: $Message" -ForegroundColor Red
@@ -68,7 +69,7 @@ function Get-CopyLanguage([string]$Path) {
     return 'en'
 }
 
-if ($Ticket -notmatch '^S\d{4}$') { Stop-Retire "Ticket '$Ticket' is not an Sxxxx id" 2 }
+if (-not (Test-TicketId -Id $Ticket -RepoRoot $RepoRoot)) { Stop-Retire ("Ticket '$Ticket' is not a {0} id" -f (Get-TicketIdDisplay -RepoRoot $RepoRoot)) 2 }
 if (-not $Reason) { $Reason = "Page retired with the capability it described ($Ticket)" }
 
 $pagesPath = Join-Path $RepoRoot 'docs/docs-pages-manifest.jsonl'

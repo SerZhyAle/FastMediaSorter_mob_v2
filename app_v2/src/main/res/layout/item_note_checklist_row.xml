@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.FastMediaSorter.Item.Row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="@dimen/touch_target_min_height"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="@dimen/token_spacing_8"
+    android:paddingVertical="@dimen/token_spacing_4"
+    android:foreground="?attr/selectableItemBackground"
+    android:focusable="true"
+    android:clickable="true">
+
+    <TextView
+        android:id="@+id/tvChecklistMarker"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="@dimen/icon_size_normal"
+        android:gravity="center"
+        android:fontFamily="monospace"
+        android:textStyle="bold"
+        android:textSize="@dimen/player_audio_info_text_size"
+        android:textColor="?android:attr/textColorPrimary"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:id="@+id/tvChecklistItemText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:paddingHorizontal="@dimen/token_spacing_8"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textSize="@dimen/player_audio_info_text_size" />
+
+    <EditText
+        android:id="@+id/etChecklistItemText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:visibility="gone"
+        android:paddingHorizontal="@dimen/token_spacing_8"
+        android:background="@android:color/transparent"
+        android:hint="@string/text_editor_checklist_item_hint"
+        android:importantForAutofill="no"
+        android:inputType="textCapSentences"
+        android:imeOptions="actionDone|flagNoExtractUi"
+        android:maxLines="3"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textSize="@dimen/player_audio_info_text_size" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnChecklistEdit"
+        style="@style/Widget.FastMediaSorter.Button.Icon"
+        android:layout_width="@dimen/editor_toolbar_button_size"
+        android:layout_height="@dimen/editor_toolbar_button_size"
+        android:minWidth="@dimen/dimension_zero"
+        android:minHeight="@dimen/dimension_zero"
+        android:padding="@dimen/token_spacing_4"
+        android:insetTop="@dimen/dimension_zero"
+        android:insetBottom="@dimen/dimension_zero"
+        android:contentDescription="@string/text_editor_checklist_edit_item"
+        app:icon="@drawable/ic_edit"
+        app:iconGravity="textStart"
+        app:iconPadding="@dimen/dimension_zero"
+        app:iconSize="@dimen/icon_size_small"
+        app:iconTint="?attr/colorControlNormal" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnChecklistDelete"
+        style="@style/Widget.FastMediaSorter.Button.Icon"
+        android:layout_width="@dimen/editor_toolbar_button_size"
+        android:layout_height="@dimen/editor_toolbar_button_size"
+        android:minWidth="@dimen/dimension_zero"
+        android:minHeight="@dimen/dimension_zero"
+        android:padding="@dimen/token_spacing_4"
+        android:insetTop="@dimen/dimension_zero"
+        android:insetBottom="@dimen/dimension_zero"
+        android:visibility="gone"
+        android:contentDescription="@string/text_editor_checklist_delete_item"
+        app:icon="@drawable/ic_delete"
+        app:iconGravity="textStart"
+        app:iconPadding="@dimen/dimension_zero"
+        app:iconSize="@dimen/icon_size_small"
+        app:iconTint="?attr/colorControlNormal" />
+</LinearLayout>

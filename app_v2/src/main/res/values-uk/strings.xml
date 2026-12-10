@@ -285,7 +285,6 @@
     <string name="reset_settings_title">Скинути всі налаштування?</string>
     <string name="reset_settings_message">Це скине всі налаштування на значення за замовчуванням. Ваші ресурси та папки будуть збережені. Продовжити?</string>
     <string name="reset_settings_success">Налаштування успішно скинуто на значення за замовчуванням</string>
-    <string name="setup_content_first_toast">Спочатку налаштуйте контент..</string>
     <string name="prevent_sleep">Заборонити сон пристрою</string>
     <string name="pref_disable_animations_title">Вимкнути анімацію</string>
     <string name="pref_disable_animations_desc">Вимкнути візуальні переходи та декоративні анімації</string>
@@ -306,7 +305,6 @@
     <string name="confirm_move_safe_mode">Підтверджувати переміщення</string>
     <string name="confirm_delete_title">Видалити файли?</string>
     <string name="confirm_move_title">Перемістити файли?</string>
-    <string name="confirm_move_message">Перемістити %1$d файл(ів) у %2$s?</string>
 
     <string name="user_guide">Керівництво користувача</string>
     <string name="how_to_guides">Покрокові інструкції</string>
@@ -1030,21 +1028,9 @@
     <string name="toast_delete_cancelled">Видалення скасовано</string>
     <string name="toast_unexpected_result">Неочікуваний результат</string>
     <string name="error_deletion_failed">Видалення не виконано</string>
-    <string name="toast_filter_applied">Фільтр застосовано</string>
-    <string name="toast_filter_failed">Не вдалося застосувати цей фільтр. Спробуйте ще раз.</string>
-    <string name="toast_adjustments_applied">Налаштування застосовано</string>
-    <string name="toast_adjustments_failed">Не вдалося застосувати ці налаштування. Спробуйте ще раз.</string>
-    <string name="toast_image_rotated">Зображення повернуто</string>
-    <string name="toast_rotate_failed">Не вдалося повернути зображення. Спробуйте ще раз.</string>
-    <string name="toast_image_flipped">Зображення відображено</string>
-    <string name="toast_flip_failed">Не вдалося віддзеркалити зображення. Спробуйте ще раз.</string>
     <string name="toast_filter_active">Фільтр активний..</string>
 
     <!-- Повідомлення прогресу для редагування зображень -->
-    <string name="progress_applying_filter">Застосування фільтра..</string>
-    <string name="progress_applying_adjustments">Застосування налаштувань..</string>
-    <string name="progress_rotating_image">Поворот зображення..</string>
-    <string name="progress_flipping_image">Відображення зображення %1$s..</string>
 
     <string name="toast_no_files_to_play">Немає файлів для відтворення</string>
     <string name="toast_resource_not_loaded">Ресурс не завантажено</string>
@@ -1069,7 +1055,7 @@
         <item quantity="many">Вибрано %1$d файлів</item>
         <item quantity="other">Вибрано %1$d файла</item>
     </plurals>
-    <string name="resource_deleted">Ресурс видалено</string>
+    <string name="resource_deleted">Прибрано зі списку</string>
     <string name="msg_loading_timeout">Завантаження тривало занадто довго</string>
 
     <!-- Speed Test -->
@@ -1112,7 +1098,7 @@
     <string name="use_trash">Використовувати кошик (.trash)</string>
     <string name="use_trash_summary">Переміщати видалені файли до .trash замість остаточного видалення. Дозволяє відновити до закриття ресурсу.</string>
     <string name="tooltip_use_trash_title">Видалення до кошика</string>
-    <string name="tooltip_use_trash_message">При ввімкненій опції видалені локальні файли переміщуються до прихованої папки .trash і можуть бути відновлені через Undo. На Android 12+ для деяких спільних папок потрібен доступ MANAGE_MEDIA; без нього кошик може перейти на остаточне видалення. При вимкненій - файли видаляються негайно і місце звільняється одразу. Мережеві та хмарні файли завжди видаляються остаточно.</string>
+    <string name="tooltip_use_trash_message">При ввімкненій опції видалені локальні файли переміщуються до прихованої папки .trash і можуть бути відновлені через Undo. Це стосується й папок, доданих через системний вибір папки; якщо їхнє сховище не вміє переміщувати файли, вони видаляються остаточно, і застосунок про це повідомляє. На Android 12+ для деяких спільних папок потрібен доступ MANAGE_MEDIA; без нього кошик може перейти на остаточне видалення. При вимкненій - файли видаляються негайно і місце звільняється одразу. Мережеві та хмарні файли завжди видаляються остаточно.</string>
 
     <string name="folder_selection_limitations">⚠️ Обмежений доступ до папок\n\nБез дозволу \"Доступ до всіх файлів\" ви можете вибрати лише стандартні папки Android.\n\nЩоб вибрати будь-яку папку на пристрої, будь ласка, надайте дозвіл коли буде запропоновано.</string>
     <!-- Media Settings Categories -->
@@ -1198,7 +1184,6 @@
     <string name="fragment_settings_video_tilVideoSizeMin_hint">Мін (КБ)</string>
     <string name="item_folder_tvFolderName_text">Назва папки</string>
     <string name="item_resource_tvAvailabilityIndicator_text">N/A</string>
-    <string name="item_resource_tvWritableIndicator_text">🔒</string>
     <string name="reset_general_section">Скинути розділ Загальні</string>
     <string name="reset_media_section">Скинути розділ Медіа</string>
     <string name="reset_playback_section">Скинути налаштування Плеєра</string>
@@ -1487,7 +1472,7 @@
     <string name="perm_title_manage_external_storage">Повне керування сховищем</string>
     <string name="perm_desc_manage_external_storage">Доступ до будь-якої папки, зокрема папок застосунків</string>
     <string name="perm_title_manage_media">Керування медіафайлами</string>
-    <string name="perm_desc_manage_media">Масові правки медіа</string>
+    <string name="perm_desc_manage_media">Переміщення й видалення медіа без зайвих підтверджень</string>
     <string name="perm_title_access_local_network">Доступ до локальної мережі</string>
     <string name="perm_desc_access_local_network">Сервери SMB, SFTP, FTP та DLNA</string>
     <string name="perm_title_record_audio">Мікрофон</string>
@@ -1743,7 +1728,6 @@
     <string name="menu_compress_copy">Стиснута копія</string>
     <string name="dialog_crop_filename_hint">Ім\'я файлу</string>
     <string name="crop_save_to_downloads_note">Джерело лише для читання - файл буде збережено у Завантаження</string>
-    <string name="crop_file_created">Файл %s створено</string>
     <string name="crop_error_outside_image">Область обрізки виходить за межі зображення. Змініть виділення і повторіть.</string>
     <string name="crop_failed">Не вдалося обрізати зображення. Спробуйте ще раз.</string>
     <string name="crop_to_file_failed">Не вдалося зберегти обрізану копію. Спробуйте ще раз.</string>
@@ -1887,7 +1871,7 @@
     <string name="setting_camera_to_resource_enabled_title">Увімкнути зйомку фото</string>
     <string name="setting_camera_to_resource_enabled_desc">Показувати команду фотоапарата у браузері файлів і зберігати нові знімки в поточний ресурс.</string>
     <string name="setting_camera_ask_filename_title">Питати назву кожної фотографії</string>
-    <string name="setting_camera_ask_filename_desc">Показувати діалог перейменування перед збереженням кожної знятої фотографії.</string>
+    <string name="setting_camera_ask_filename_desc">Показувати діалог перейменування для фото з оглядача файлів або віджета камери. Камера головного екрана називає їх сама.</string>
     <string name="setting_camera_open_for_editing_title">Відкривати зняте фото для редагування</string>
     <string name="setting_camera_open_for_editing_desc">Одразу відкривати збережене фото в редакторі малювання після зйомки.</string>
     <string name="perm_group_optional">Необов\'язкові дозволи</string>
@@ -1923,7 +1907,7 @@
     <string name="ext_ocr_engines_title">Модулі розпізнавання тексту</string>
     <string name="ext_ocr_engines_desc">Вмикає бібліотеку Tesseract для офлайн-розпізнавання тексту на зображеннях та в документах.</string>
     <string name="ext_translation_title">Модуль перекладу</string>
-    <string name="ext_translation_desc">Включає перекладач ML Kit та ідентифікатор мови для офлайн-перекладу тексту між підтримуваними мовами.</string>
+    <string name="ext_translation_desc">Вмикає офлайн-переклад і визначення мови для перекладу тексту між підтримуваними мовами.</string>
     <string name="ext_audio_viz_title">Аудіовізуалізація</string>
     <string name="ext_audio_viz_desc">Включає фонові зациклені відео в плеєрі при програванні аудіофайлів.</string>
     <string name="ext_ffmpeg_dts_title">Декодер FFmpeg DTS</string>
@@ -1946,7 +1930,6 @@
     <string name="sftp_host_key_fingerprint_helper">Потрібно лише якщо ви хочете закріпити сервер і захиститися від підміни. Формат: SHA256:..</string>
     <string name="ext_section_ocr_translation">Переклад та розпізнавання OCR</string>
     <string name="ext_section_media_playback">Відтворення медіа</string>
-    <string name="ext_shortcut_packs_title">Завантаження OCR та перекладу</string>
     <string name="ext_shortcut_packs_desc">Відкрити завантажувані розширення для встановлення пакетів OCR та перекладу</string>
     <string name="download_runner_notif_channel_name">Завантаження елементів</string>
     <string name="download_runner_notif_title_running">Завантаження: %s</string>
@@ -1973,7 +1956,7 @@
     <string name="s0413_audio_track_skipped">Пропущено файл «%1$s» - не вдалося відтворити.</string>
     <string name="s0413_audio_queue_unplayable">Не вдалося відтворити жоден файл.</string>
     <string name="settings_remote_sources_title">Віддалені ресурси (SMB/(S)FTP/Хмара)</string>
-    <string name="settings_remote_source_smb_title">Локальна мережа (Ethernet) SMB</string>
+    <string name="settings_remote_source_smb_title">Локальна мережа (SMB)</string>
     <string name="settings_remote_source_smb_subtitle">Спільні папки в домашній мережі або на NAS</string>
     <string name="settings_remote_source_smb_help_title">Джерела SMB</string>
     <string name="settings_remote_source_smb_help_message">Доступ до спільних папок у локальній мережі - наприклад, домашній NAS, комп\'ютер із Windows та увімкненим спільним доступом, роутер із USB-накопичувачем або інший пристрій із підтримкою SMB.</string>
@@ -1981,7 +1964,7 @@
     <string name="settings_remote_source_ftp_subtitle">Папки на сервері через FTP та SFTP</string>
     <string name="settings_remote_source_ftp_help_title">Джерела (S)FTP</string>
     <string name="settings_remote_source_ftp_help_message">Доступ до папок на сервері через FTP або SFTP - наприклад, домашній сервер, NAS, вебхостинг або роутер із підтримкою (S)FTP.</string>
-    <string name="settings_remote_source_cloud_title">У хмарних ресурсах</string>
+    <string name="settings_remote_source_cloud_title">Хмарні сховища</string>
     <string name="settings_remote_source_cloud_subtitle">Google Drive, OneDrive, Dropbox</string>
     <string name="settings_remote_source_cloud_help_title">Хмарні джерела</string>
     <string name="settings_remote_source_cloud_help_message">Доступ до файлів у хмарних сховищах - Google Drive, OneDrive та Dropbox. Підключіть обліковий запис, щоб відкривати свої папки безпосередньо в застосунку.</string>
@@ -2116,7 +2099,7 @@
     <string name="statistics_report_unknown">невідомо</string>
     <string name="error_dialog_report_to_author">Надіслати звіт про збій автору</string>
     <string name="crash_report_email_subject">Звіт про збій Fast Media Sorter &amp; Organizer</string>
-    <string name="crash_report_email_body_intro">Опишіть, що ви робили, коли виникла проблема. Технічні дані та журнал додатку додано нижче.</string>
+    <string name="crash_report_email_body_intro">Технічні дані та журнал застосунку додано.</string>
     <string name="crash_prompt_title">Надіслати звіт про збій?</string>
     <string name="crash_prompt_message">Минулого разу додаток несподівано закрився. Надіслати автору звіт про збій із журналом додатку?</string>
     <string name="crash_prompt_send">Надіслати звіт</string>
@@ -2165,7 +2148,6 @@
     <string name="streams_error_unsupported_in_build">Цей тип трансляції не підтримується в цій версії застосунку.</string>
     <string name="streams_title">Трансляції</string>
     <string name="streams_add">Додати трансляцію</string>
-    <string name="streams_import">Імпорт списку</string>
     <string name="streams_refresh">Оновити стан каналів</string>
     <string name="streams_pin_to_top">Закріпити вгорі</string>
     <string name="streams_remove">Видалити</string>
@@ -2179,8 +2161,7 @@
     <string name="streams_stop">Зупинити</string>
     <string name="streams_import_done">Імпортовано трансляцій: %1$d</string>
     <string name="settings_streams_summary">Відкрити інтернет-аудіо, відео та RTSP-трансляції.</string>
-    <string name="streams_import_choose_title">Імпорт списку</string>
-    <string name="streams_import_catalog">Імпорт каталогу</string>
+    <string name="streams_import_catalog">Імпорт списку каналів</string>
     <string name="streams_import_from_url">Імпорт за URL</string>
     <string name="streams_catalog_updated">Каталог: +%1$d нових, %2$d оновлено, %3$d видалено</string>
     <string name="streams_catalog_empty">Каталог порожній або недоступний</string>
@@ -2387,7 +2368,7 @@
     <string name="main_streams_panel_strip">Трансляції..</string>
     <string name="camera_scenario_ocr_translate">Розпізнавання тексту</string>
     <string name="music_resource_unavailable">Ресурс з музикою недоступний</string>
-    <string name="remove_resource">Видалити ресурс</string>
+    <string name="remove_resource">Прибрати зі списку</string>
     <string name="recording_pause">Призупинити запис</string>
     <string name="recording_resume">Продовжити запис</string>
     <string name="settings_category_main_window_interface">Інтерфейс списку ресурсів</string>
@@ -2521,7 +2502,7 @@
     <string name="gesture_action_explain_previous_app">Відкриває список останніх застосунків.</string>
     <!-- S1038: WRITE_SETTINGS grant prompt shown when a brightness gesture action is chosen -->
     <string name="gesture_write_settings_title">Дозволити керування яскравістю</string>
-    <string name="gesture_write_settings_message">Щоб змінювати яскравість екрана жестом, дозвольте застосунку змінювати системні налаштування.</string>
+    <string name="perm_rationale_write_settings">Щоб змінювати яскравість екрана жестом, дозвольте застосунку змінювати системні налаштування.</string>
     <string name="transfer_destination_unreachable">Сервер призначення недоступний - передавання перервано</string>
     <string name="rotate_content_90_title">Повернути на 90°</string>
     <string name="rotate_content_90_desc">Повернути кадр на 90 градусів за годинниковою стрілкою</string>
@@ -2638,7 +2619,7 @@
     <string name="streams_filter_collection">Добірка</string>
     <string name="launcher_gadget_weather">Погода</string>
     <string name="launcher_gadget_weather_actions">Погода. Натисніть, щоб відкрити застосунок погоди, утримуйте, щоб змінити місце</string>
-    <string name="launcher_gadget_weather_no_location">Утримуйте, щоб вибрати місце</string>
+    <string name="launcher_gadget_weather_no_location">Натисніть, щоб вибрати місце</string>
     <string name="launcher_gadget_weather_unavailable">Погода зараз недоступна</string>
     <string name="launcher_gadget_weather_stale">Останні дані</string>
     <string name="launcher_gadget_weather_attribution">Дані про погоду: Open-Meteo.com</string>
@@ -2737,7 +2718,7 @@
     <string name="camera_profile_sport_notice">Спорт заморожує рух короткою витримкою - у темряві кадри виходять темнішими.</string>
     <string name="perm_group_contacts">Контакти</string>
     <string name="perm_title_read_contacts">Доступ до контактів</string>
-    <string name="perm_desc_read_contacts">Імена для ярликів</string>
+    <string name="perm_desc_read_contacts">Імена й фото для ярликів контактів</string>
     <string name="restart_app_color_theme_message">Для застосування нової колірної теми потрібен перезапуск додатку. Продовжити?</string>
     <string name="settings_debug_log_mirror_title">Дублювати лог у відкриту папку</string>
     <string name="settings_debug_log_mirror_desc">Копіює журнал налагодження в папку, відкриту зараз у переглядачі. Типово вимкнено.</string>
@@ -2780,7 +2761,7 @@
     <string name="launcher_now_playing_access_title">Показувати музику інших застосунків</string>
     <string name="launcher_now_playing_access_message">Fast Media Sorter &amp; Organizer читатиме медіасесію застосунку, який зараз грає, - назву треку, виконавця та стан відтворення, - щоб ґаджет міг показувати їх і керувати відтворенням. Android називає цей дозвіл доступом до сповіщень, але застосунок не читає сповіщення, лише медіасесію. Дозвіл надається на екрані налаштувань Android, там само його можна відкликати.</string>
     <string name="perm_title_notification_listener">Доступ до сповіщень</string>
-    <string name="perm_desc_notification_listener">Дозволяє ґаджету «Зараз грає» на робочому столі лаунчера показувати те, що грає в інших застосунках, і керувати відтворенням. Застосунок читає лише медіасесії, а не вміст сповіщень. Необов\'язковий - надається на екрані налаштувань Android.</string>
+    <string name="perm_desc_notification_listener">Керування плеєром на робочому столі лаунчера</string>
     <string name="perm_title_write_external_storage">Збереження в пам\'ять пристрою</string>
     <string name="perm_desc_write_external_storage">Запис файлів на Android 9 і старіше</string>
     <string name="perm_title_system_alert_window">Поверх інших застосунків</string>
@@ -3096,7 +3077,6 @@
     <string name="network_monitor_actions_heading">Перевірки</string>
     <string name="network_monitor_target_label">Що перевіряти</string>
     <string name="network_monitor_target_internet">Інтернет</string>
-    <string name="network_monitor_range_heading">Діапазон адрес для сканування - залиште порожнім, щоб просканувати підмережу цього пристрою</string>
     <string name="network_monitor_range_first_hint">Від</string>
     <string name="network_monitor_range_last_hint">До</string>
     <string name="network_monitor_action_check_resource">Перевірити вибраний ресурс</string>
@@ -3109,12 +3089,12 @@
     <string name="network_monitor_running_scan_subnet">Скануємо мережу..</string>
     <string name="network_monitor_running_external_ip">Запитуємо зовнішню адресу..</string>
     <string name="network_monitor_running_speed_test">Вимірюємо швидкість..</string>
-    <string name="network_monitor_warn_speed_test_title">Це витратить трафік</string>
-    <string name="network_monitor_warn_speed_test_message">Тест швидкості завантажить і надішле приблизно 20 МБ. На мобільному тарифі цей трафік оплачується. Зупинити можна будь-якої миті.</string>
-    <string name="network_monitor_warn_subnet_title">Це опитає вашу локальну мережу</string>
-    <string name="network_monitor_warn_subnet_message">Сканування звертається до адрес вашої локальної мережі, щоб побачити, хто відповідає. За межі мережі нічого не виходить, але в офісних та університетських мережах таке сканування можуть вважати небажаним. Зупинити можна будь-якої миті.</string>
     <string name="network_monitor_warn_external_ip_title">Ваша адреса піде сторонньому сервісу</string>
     <string name="network_monitor_warn_external_ip_message">Щоб дізнатися вашу зовнішню адресу, застосунок запитує публічний сервіс в інтернеті, і цей сервіс бачить адресу, яку повідомляє у відповідь. Адреса показується лише тут - в історію вимірювань вона не записується.</string>
+    <string name="network_monitor_warn_speed_test_title">Це використає трафік</string>
+    <string name="network_monitor_warn_speed_test_message">Тест швидкості завантажить і передасть загалом близько 20 МБ. На мобільному тарифі цей трафік тарифікується. Зупинити його можна будь-коли.</string>
+    <string name="network_monitor_warn_subnet_title">Це перевірить вашу локальну мережу</string>
+    <string name="network_monitor_warn_subnet_message">Сканування звертається до адрес у вашій локальній мережі, щоб дізнатися, які з них відповідають. Нічого не виходить за межі мережі, але деякі офісні та університетські мережі вважають таке сканування небажаним. Зупинити його можна будь-коли.</string>
     <string name="network_monitor_warn_metered_title">Ця мережа тарифікує трафік</string>
     <string name="network_monitor_warn_metered_message">Тест швидкості передасть приблизно 20 МБ через зʼєднання, яке оплачується оператору. Все одно запустити?</string>
     <string name="network_monitor_result_external_ip">Зовнішня адреса: %1$s (%2$s)</string>
@@ -3172,8 +3152,8 @@
     <string name="launcher_gadget_map_unavailable">Положення зараз недоступне</string>
     <string name="launcher_gadget_map_stale">Останнє відоме</string>
     <string name="launcher_gadget_map_actions_at">Карта: %1$s. Натисніть, щоб відкрити застосунок карт</string>
-    <string name="browse_empty_filtered_out">%1$d файлів приховано налаштуванням максимального розміру файлу.</string>
-    <string name="browse_empty_filtered_out_hint">Збільште максимальний розмір файлу в налаштуваннях, щоб побачити їх.</string>
+    <string name="browse_empty_filtered_out">%1$d файлів приховано обмеженням розміру файлу.</string>
+    <string name="browse_empty_filtered_out_hint">Перевірте мінімальний і максимальний розмір файлу в Налаштуваннях &gt; Медіа.</string>
     <string name="network_monitor_permission_grant">Дозвіл не надано. Натисніть, щоб надати його.</string>
     <string name="network_monitor_permission_open_settings">Дозвіл заблоковано. Натисніть, щоб відкрити налаштування програми.</string>
     <string name="cast_cropping_stereo">Готуємо копію для одного ока..</string>
@@ -3580,7 +3560,7 @@
     <string name="exif_orientation_rotate_270">Повернуто на 270° за годинниковою стрілкою</string>
     <string name="exif_orientation_unknown">Невідомо (%1$d)</string>
     <string name="storage_reach_limited_browse">У цій папці доступні лише фото, відео та звук. Щоб побачити документи, додайте папку знову й виберіть її у системному вікні.</string>
-    <string name="reach_limited_nothing_readable">Додайте папку, щоб бачити документи</string>
+    <string name="reach_limited_nothing_readable">Документи відкриваються в доданих папках</string>
     <string name="storage_reach_limited_virtual">Документи та інші файли на цьому пристрої застосунку не видно. Щоб відкрити їх, додайте потрібну папку через системне вікно вибору.</string>
     <string name="storage_reach_limited_browse_reconnect">У цій папці доступні лише фото, відео та звук. Щоб побачити документи, відкрийте меню з трьома крапками в рядку папки в списку ресурсів та виберіть «Перепідключити ресурс».</string>
     <string name="wear_settings_group_media_types">Типи медіа</string>
@@ -3637,7 +3617,6 @@
     <string name="widget_network_monitor_indicator_hotspot_state">Точка доступу</string>
     <string name="widget_network_monitor_indicator_hotspot_enabled">Роздача: увімкнена</string>
     <string name="widget_network_monitor_indicator_hotspot_disabled">Роздача: вимкнена</string>
-    <string name="widget_network_monitor_indicator_hotspot_unknown">Роздача: не визначено</string>
     <string name="mirror_title">Дзеркало</string>
     <string name="mirror_settings_row_title">Дзеркало</string>
     <string name="mirror_settings_row_summary">Фронтальна камера зі світлим полем, що підсвічує обличчя</string>
@@ -3680,7 +3659,7 @@
     <string name="wear_color_scheme_light_blue">Світло-синя</string>
     <string name="wear_color_scheme_light_red">Світло-червона</string>
     <string name="water_flashlight_title">Водний ліхтар</string>
-    <string name="water_flashlight_locked_hint">Заблоковано. Використовуйте кнопки</string>
+    <string name="water_flashlight_locked_hint">Заблоковано. Щоб вийти, утримуйте клавішу гучності 1,5 секунди або натисніть її 3 рази швидко</string>
     <string name="water_flashlight_settings_toggle_title">Водний ліхтар</string>
     <string name="water_flashlight_settings_toggle_subtitle">Спалах і екран на повну яскравість, блокування дотиків</string>
     <string name="water_flashlight_help_title">Водний ліхтар</string>
@@ -3917,7 +3896,7 @@
     <string name="tourist_tile_weather">Погода</string>
     <string name="tourist_tile_dew_point">Точка роси</string>
     <string name="tourist_action_reset_tile">Скинути</string>
-    <string name="tourist_detail_speed">Макс: %1$.1f %2$s • Трип: %3$.2f %4$s</string>
+    <string name="tourist_detail_speed">Макс: %1$.1f %2$s • Трип: %3$s %4$s</string>
     <string name="tourist_detail_altitude">Висота MSL / GPS</string>
     <string name="tourist_detail_coordinates">WGS84 • Широта, Довгота</string>
     <string name="tourist_detail_steps">Лічильник кроків сесії</string>
@@ -4204,7 +4183,6 @@
     <string name="player_audio_channel_count">%1$d кан.</string>
     <string name="player_track_unsupported_marker">%1$s ⚠ Не підтримується</string>
     <string name="system_info_save_failed">Не вдалося зберегти відомості про систему в Завантаження</string>
-    <string name="player_destination_fallback">іншу папку</string>
     <string name="msg_gif_changing_speed">Зміна швидкості..</string>
     <string name="msg_gif_saving_first_frame">Збереження першого кадру..</string>
     <string name="sos_watch_start_channel">SOS, запущений на годиннику</string>
@@ -4370,7 +4348,7 @@
     <string name="settings_streams_cast_play_at_once">Відтворювати одразу</string>
     <string name="settings_streams_cast_play_at_once_summary">Трансляція, яку ваш інший пристрій передає сюди, починається без питання «Прийняти»</string>
     <string name="tourist_tile_counter">Лічильник</string>
-    <string name="tourist_detail_counter">Натисніть, щоб рахувати</string>
+    <string name="tourist_detail_counter">Натисніть, щоб відкрити лічильник</string>
     <string name="tourist_counter_step_plus">+%1$d</string>
     <string name="tourist_counter_step_minus">-%1$d</string>
     <string name="tourist_counter_plus_one_description">Додати один</string>
@@ -4670,7 +4648,7 @@
     <string name="notes_error_delete_selected">Не вдалося видалити частину вибраних нотаток.</string>
     <string name="s4874_broadcast_ended_text">Трансляція завершилася.</string>
     <string name="main_destination_legend">Призначення швидкого сортування позначені кольоровою рамкою, номером і значком →. Туди потрапляють файли, які ви сортуєте, а номер - порядок у списку швидкого сортування.</string>
-    <string name="main_first_step_hint_text">Додайте папку, щоб почати: виберіть папку пристрою, мережеву папку або хмарну папку з вашими файлами.</string>
+    <string name="main_first_step_hint_text">Вбудовані папки пристрою вже готові нижче. Відкрийте будь-яку або додайте свою папку пристрою, мережеву чи хмарну папку.</string>
     <string name="main_first_step_hint_action">Додати папку</string>
     <string name="share_to_none_enabled">Для цього типу даних не ввімкнено жодної цілі «Надіслати до..». Увімкніть її: Налаштування - %1$s - %2$s</string>
     <string name="streams_added_shown_in_own">Станцію додано до «Власні»</string>
@@ -4852,8 +4830,6 @@
     <string name="battery_runtime_status_full">Повний заряд</string>
     <string name="battery_runtime_remaining_label">Залишилось</string>
     <string name="battery_runtime_time_to_full_label">До 100%</string>
-    <string name="battery_runtime_duration_hm">%1$d год %2$d хв</string>
-    <string name="battery_runtime_duration_m">%1$d хв</string>
     <string name="battery_runtime_duration_lt_min">&lt; 1 хв</string>
     <string name="battery_runtime_estimating">Оцінка..</string>
     <string name="battery_runtime_drain_rate_label">Витрата</string>
@@ -4864,7 +4840,7 @@
     <string name="battery_runtime_capacity_mah">%1$d / %2$d мАг</string>
     <string name="battery_runtime_capacity_est_mah">~%1$d мАг</string>
     <string name="battery_runtime_health_label">Темп. / Напр.</string>
-    <string name="battery_runtime_health_value">%1$s C / %2$s В</string>
+    <string name="battery_runtime_health_value">%1$s °C / %2$s В</string>
     <string name="battery_runtime_updated_label">Оновлено</string>
     <string name="battery_runtime_updated_just_now">Щойно</string>
     <string name="battery_runtime_updated_minutes_ago">%1$d хв тому</string>
@@ -4876,4 +4852,104 @@
     <string name="wear_face_slot_behavior_date">Показує дату день/місяць - натискання відкриває календар на годиннику</string>
     <string name="share_link_download_off_hint">Завантаження вхідних посилань вимкнено, тому посилання збережеться як текстовий файл.</string>
     <string name="share_link_download_off_settings">Налаштування посилань</string>
+    <string name="notes_unsaved_draft_title">Незбережена нотатка</string>
+    <string name="notes_unsaved_draft_discard">Видалити чернетку</string>
+    <string name="notes_unsaved_draft_discard_title">Видалити незбережену нотатку?</string>
+    <string name="notes_unsaved_draft_discard_confirm">Незбережений текст буде видалено без можливості відновлення.</string>
+    <string name="streams_filter_domain">Домен</string>
+    <string name="settings_streams_clear_database">Очистити базу трансляцій</string>
+    <string name="settings_streams_clear_database_confirm_title">Очистити базу даних трансляцій?</string>
+    <string name="settings_streams_clear_database_confirm_message">Усі канали (з каталогу, імпортовані та додані вручну), закріплення, позначки відтворення та добірки буде видалено. Каталог можна буде завантажити знову пізніше.</string>
+    <string name="settings_streams_clear_database_done">Базу трансляцій очищено (видалено каналів: %1$d).</string>
+    <string name="perm_rationale_notification_listener">Дозволяє ґаджету «Зараз грає» на робочому столі лаунчера показувати й керувати тим, що грає в інших застосунках. Застосунок читає лише медіасесії, а не вміст сповіщень.</string>
+    <string name="cd_resource_read_only">Ресурс лише для читання - натисніть для подробиць</string>
+    <string name="read_only_info_title">Ресурс лише для читання</string>
+    <string name="read_only_info_grant_all_files">Файли тут можна переглядати, але переміщення, перейменування та видалення заблоковані, доки в налаштуваннях Android не надано доступ до всіх файлів.</string>
+    <string name="read_only_info_all_files_scoped">Файли тут можна переглядати, але Android забороняє прямий запис у корінь сховища в цій збірці. Додайте конкретну папку, щоб переміщувати, перейменовувати або видаляти файли.</string>
+    <string name="read_only_info_reconnect">Файли тут можна переглядати, але Android обмежує прямий запис у цю папку. Перепідключіть її через системний вибір папки, щоб розблокувати зміни.</string>
+    <string name="read_only_info_generic">Файли тут можна переглядати, але переміщення, перейменування та видалення вимкнені. Відкрийте редагування, щоб змінити режим «Лише читання», або перевірте права на запис.</string>
+    <string name="filter_global_size_limits_note">Глобальні обмеження розміру за типами файлів задаються в Налаштуваннях &gt; Медіа.</string>
+    <string name="filter_open_size_limits_settings">Ліміти розміру в налаштуваннях</string>
+    <string name="filter_global_size_limits_hidden_note">%1$d файлів у цій папці приховані глобальними обмеженнями розміру в Налаштуваннях &gt; Медіа.</string>
+    <string name="setting_image_size_min_title">Мінімальний розмір зображення (КБ)</string>
+    <string name="setting_image_size_max_title">Максимальний розмір зображення (КБ)</string>
+    <string name="setting_video_size_min_title">Мінімальний розмір відео (КБ)</string>
+    <string name="setting_video_size_max_title">Максимальний розмір відео (КБ)</string>
+    <string name="setting_audio_size_min_title">Мінімальний розмір аудіо (МБ)</string>
+    <string name="setting_audio_size_max_title">Максимальний розмір аудіо (МБ)</string>
+    <string name="browse_added_to_favorites">Додано до вибраного</string>
+    <string name="browse_removed_from_favorites">Видалено з вибраного</string>
+    <string name="launcher_edit_cell_removed_generic">Елемент видалено з робочого столу</string>
+    <string name="launcher_edit_cell_removed">Видалено: %1$s</string>
+    <string name="now_playing_stop_desc">Зупинити відтворення</string>
+    <string name="now_playing_open_player_desc">Відкрити плеєр</string>
+    <string name="launcher_primary_window_applies_next_start">Спрацює під час наступного запуску застосунку з іконки.</string>
+    <string name="launcher_settings_needs_desktop_hint">Налаштування лаунчера доступні, коли вище вибрано робочий стіл або домашній екран пристрою.</string>
+    <string name="programs_menu_more_programs">Інші програми..</string>
+    <string name="front_flashlight_exit_hint">Торкніться екрана в будь-якому місці, щоб закрити</string>
+    <string name="image_copy_saved">Збережено як новий файл: %1$s\nПапка: %2$s</string>
+    <string name="crop_copy_dialog_message">Оригінал не змінюється. Копія збережеться під цією назвою в папці: %1$s</string>
+    <string name="tourist_counter_start_message_idle">Задає поточний лік і число, до якого повертає скидання.</string>
+    <string name="tourist_counter_start_message_active">Лічильник почне з нового числа. Поточний лік (%1$s) збережеться в історії.</string>
+    <string name="slideshow_pause">Призупинити слайдшоу</string>
+    <string name="slideshow_resume">Продовжити слайдшоу</string>
+    <string name="slideshow_status_running">Триває слайдшоу</string>
+    <string name="slideshow_status_paused">Слайдшоу на паузі</string>
+    <string name="duplicate_select_extra_copies">Позначити зайві копії</string>
+    <string name="duplicate_group_selected">позначено: %1$d</string>
+    <string name="network_monitor_check_resource_hint">Ця кнопка перевіряє збережену мережеву папку - виберіть її вище. Щоб перевірити сам інтернет, натисніть «Виміряти швидкість».</string>
+    <string name="network_monitor_history_latency">Середній час відповіді: %1$d мс</string>
+    <string name="network_monitor_hotspot_value_on">Увімкнена</string>
+    <string name="network_monitor_hotspot_value_off">Вимкнена</string>
+    <string name="network_monitor_gnss_waiting_fix">Визначаємо місцезнаходження..</string>
+    <string name="network_monitor_path_internet_ok">Доступний</string>
+    <string name="network_monitor_path_internet_none">Недоступний</string>
+    <string name="network_monitor_speed_download_label">Швидкість завантаження</string>
+    <string name="network_monitor_speed_upload_label">Швидкість віддачі</string>
+    <string name="app_launch_panel_edit_hint">Натисніть на плитку, щоб перемістити, замінити або видалити її</string>
+    <string name="app_launch_panel_move_empty_slot">Порожньо</string>
+    <string name="app_launch_panel_removed">Видалено: %1$s</string>
+    <string name="log_review_description_hint">Що пішло не так? (необов’язково)</string>
+    <string name="camera_setting_resolution_auto">Авто</string>
+    <string name="camera_portrait_lock_notice">Екран камери завжди відкривається в портретній орієнтації</string>
+    <string name="quick_voice_saved_in_folder">Запис збережено в %1$s: %2$s</string>
+    <string name="streams_empty_filtered">Пошук і фільтри не знайшли жодної трансляції.</string>
+    <string name="streams_empty_filtered_kind">Немає трансляцій за фільтром «%1$s».</string>
+    <string name="feedback_intro">Напишіть, що не так або чого бракує. Кнопка «Надіслати» відкриває меню «Надіслати в..», де ви обираєте отримувача.</string>
+    <string name="feedback_paste_caption">Вставити</string>
+    <string name="feedback_pick_caption">Картинка</string>
+    <string name="feedback_photo_caption">Камера</string>
+    <string name="feedback_attachments_empty">Поки нічого не додано. Додайте картинку, голосову нотатку або журнали застосунку кнопками вище.</string>
+    <string name="feedback_logs_contents">Свіжі журнали застосунку та відомості про цей пристрій - %1$s</string>
+    <string name="compose_discard_title">Відкинути написане?</string>
+    <string name="compose_discard_message">Текст і вкладення з цієї форми буде втрачено.</string>
+    <string name="compose_discard_action">Відкинути</string>
+    <string name="compose_discard_keep">Продовжити</string>
+    <string name="compose_destination_add_hint">Щоб тут з’явилися інші варіанти, додайте в застосунок мережеву папку комп’ютера з правом запису.</string>
+    <string name="image_edit_apply">Застосувати</string>
+    <string name="image_edit_reset">Скинути</string>
+    <string name="image_edit_preview_description">Попередній перегляд зміненої картинки</string>
+    <string name="progress_applying_image_edits">Застосовую зміни..</string>
+    <string name="toast_image_edits_applied">Зміни застосовано</string>
+    <string name="toast_image_edits_failed">Не вдалося застосувати зміни. Спробуйте ще раз.</string>
+    <string name="log_review_entry_left_out">Не надсилається</string>
+    <string name="log_review_entry_always_included">Надсилається завжди</string>
+    <string name="log_review_entry_include">Надіслати %1$s</string>
+    <string name="log_review_leave_out_failed">Не вдалося змінити архів. Буде надіслано позначені файли.</string>
+    <string name="browse_transfer_failed_destination_unavailable">Не передано: %1$s. Папка призначення недоступна - перевірте, чи підключено картку пам\'яті або диск.</string>
+    <string name="browse_transfer_failed_unfinished">Не виконано: %1$s. Відкрийте вихідну папку, щоб побачити причину.</string>
+    <string name="error_folder_unavailable">Папка недоступна. Можливо, її перейменували чи видалили, або карту пам\'яті не підключено.</string>
+    <string name="transfer_failure_folder_unavailable">Папка %1$s недоступна. Можливо, її видалили або від’єднали накопичувач.</string>
+    <string name="transfer_failure_destination">Куди: %1$s</string>
+    <string name="browse_empty_no_access_title">Немає доступу до фото та медіафайлів</string>
+    <string name="browse_empty_no_access_hint">Ваші файли досі на пристрої. Дозвольте доступ, щоб побачити їх тут.</string>
+    <string name="browse_empty_grant_access">Дозволити доступ</string>
+    <string name="media_gone_message_unsaved">Сервер відповідає, що «%1$s» більше не існує. Перейдіть до іншого файлу або поверніться до списку.</string>
+    <string name="broadcast_import_unreadable">Не вдалося відкрити файл дескриптора трансляції</string>
+    <string name="wear_listener_guard_channel_name">Зв\'язок із годинником</string>
+    <string name="storage_full_title">Пам\'ять заповнена</string>
+    <string name="storage_full_message">На пристрої не залишилося вільного місця, тому застосунок не може відкрити свої дані. Звільніть місце - видаліть непотрібні файли або очистіть кеш інших застосунків - і натисніть «Повторити».</string>
+    <string name="storage_full_open_settings">Відкрити налаштування сховища</string>
+    <string name="storage_full_retry">Повторити</string>
+    <string name="storage_full_still_full">Вільного місця все ще недостатньо. Звільніть ще трохи й спробуйте знову.</string>
 </resources>

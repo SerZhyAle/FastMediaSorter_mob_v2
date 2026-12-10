@@ -24,6 +24,7 @@ import com.sza.fastmediasorter.domain.model.launcher.LauncherContactChannel
 import com.sza.fastmediasorter.domain.model.launcher.LauncherContactTarget
 import com.sza.fastmediasorter.domain.model.launcher.LauncherMessengerApp
 import com.sza.fastmediasorter.domain.usecase.launcher.PickContactShortcutUseCase
+import com.sza.fastmediasorter.ui.common.dialog.keepActionRowWhole
 import com.sza.fastmediasorter.ui.common.permissions.canRequestPermission
 import com.sza.fastmediasorter.ui.common.permissions.markPermissionRequested
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationale
@@ -301,6 +302,7 @@ class LauncherContactPickManager(
             // Back or a tap outside is an answer too, and it must not swallow the pin the user asked for.
             .setOnCancelListener { pick(action) }
             .show()
+            .keepActionRowWhole()
     }
 
     private fun pick(action: LauncherContactAction) {

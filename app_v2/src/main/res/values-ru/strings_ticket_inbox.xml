@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ticket_inbox_row_title">Создать тикет</string>
-    <string name="ticket_inbox_row_subtitle">Отправить задачу с голосовой заметкой, скриншотами и логами во входящие тикеты SZA на вашем Google Диске</string>
+    <string name="ticket_inbox_row_subtitle">Отправьте себе задачу с голосовой заметкой, скриншотами и логами - она придёт на ваш компьютер через ваш Google Диск</string>
     <string name="ticket_inbox_text_hint">Что нужно сделать</string>
     <string name="ticket_inbox_project_label">Проект</string>
     <string name="ticket_inbox_project_none">Без проекта - разобрать на ПК</string>
@@ -67,4 +67,7 @@
     <string name="ticket_inbox_direct_reason_guest">Гостевой аккаунт не может отправлять прямые тикеты. Войдите в свой аккаунт или выберите другое назначение.</string>
     <string name="ticket_inbox_direct_reason_unavailable">Не удалось связаться с сервером обмена - проверьте подключение и попробуйте позже.</string>
     <string name="ticket_inbox_refusal_expired">срок действия тикета истёк до того, как компьютер его открыл - нажмите «Отправить ещё раз»</string>
+    <string name="ticket_inbox_intro">Задача для себя: она доставляется на ваш компьютер. Чтобы написать кому-то другому, используйте «Отправить отзыв».</string>
+    <string name="ticket_inbox_account">Аккаунт Google: %1$s</string>
+    <string name="ticket_inbox_account_none">Вход в аккаунт Google ещё не выполнен. Тикет подождёт на телефоне, пока вы не разрешите доступ к Google Диску.</string>
 </resources>

@@ -1,4 +1,4 @@
-#requires -Version 7.0
+﻿#requires -Version 7.0
 <#
 .SYNOPSIS
     S3151: contract suite for capture-draft.ps1 against a throwaway project root.
@@ -44,6 +44,8 @@ foreach ($rel in $sources) {
 New-Item -ItemType Directory -Force -Path (Join-Path $fixture 'PLAN'), (Join-Path $fixture 'dev'), (Join-Path $fixture 'temp') | Out-Null
 Set-Content -LiteralPath (Join-Path $fixture 'PLAN/spec-catalog.jsonl') -Value '' -NoNewline
 $catalog = Join-Path $fixture 'PLAN/spec-catalog.jsonl'
+. (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
+$idFrag = Get-TicketIdFragment -RepoRoot $fixture
 
 $failures = 0
 function Assert-That([string]$Name, [bool]$Ok, [string]$Detail) {
@@ -55,7 +57,7 @@ function Invoke-Subject([string[]]$Arguments) {
     return [pscustomobject]@{ Code = [int]$LASTEXITCODE; Out = $out.Trim() }
 }
 function Get-SpecText([string]$Out) {
-    $id = [regex]::Match($Out, '^(S\d{4}) ', 'Multiline').Groups[1].Value
+    $id = [regex]::Match($Out, "^($idFrag) ", 'Multiline').Groups[1].Value
     $file = @(Get-ChildItem -LiteralPath (Join-Path $fixture 'PLAN') -Filter "${id}_*.md" -File)
     if (-not $id -or $file.Count -ne 1) { return $null }
     return [System.IO.File]::ReadAllText($file[0].FullName, [System.Text.Encoding]::UTF8)
@@ -64,12 +66,12 @@ function Get-SpecText([string]$Out) {
 try {
     $r = Invoke-Subject @('-Slug', 'thumbnail-preload-idea', '-Text', 'plain idea')
     $spec = Get-SpecText $r.Out
-    Assert-That 'feature slug creates a Draft from draft-spec.md' ($r.Code -eq 0 -and $spec -and $spec -match '# Черновик: S\d{4} - thumbnail-preload-idea' -and $spec -match '\*\*Priority:\*\* 50' -and $spec -notmatch '\{\{') "exit $($r.Code): $($r.Out)"
-    Assert-That 'feature output is the one fixed line' ($r.Out -match '^S\d{4} thumbnail-preload-idea - Draft\. Captured: 10 chars \+ 0 attachment\(s\)\.$') $r.Out
+    Assert-That 'feature slug creates a Draft from draft-spec.md' ($r.Code -eq 0 -and $spec -and $spec -match "# Черновик: (?:$idFrag) - thumbnail-preload-idea" -and $spec -match '\*\*Priority:\*\* 50' -and $spec -notmatch '\{\{') "exit $($r.Code): $($r.Out)"
+    Assert-That 'feature output is the one fixed line' ($r.Out -match "^(?:$idFrag) thumbnail-preload-idea - Draft\. Captured: 10 chars \+ 0 attachment\(s\)\.$") $r.Out
 
     $r = Invoke-Subject @('-Slug', 'bugfix-grid-crash', '-Text', 'crash on rotate')
     $spec = Get-SpecText $r.Out
-    Assert-That 'bugfix slug uses the compact template at priority 90' ($r.Code -eq 0 -and $spec -and $spec -match 'compact bugfix\): S\d{4} - bugfix-grid-crash' -and $spec -match '\*\*Priority:\*\* 90' -and $spec -notmatch '<Sxxxx>|Вложения') "exit $($r.Code): $($r.Out)"
+    Assert-That 'bugfix slug uses the compact template at priority 90' ($r.Code -eq 0 -and $spec -and $spec -match "compact bugfix\): (?:$idFrag) - bugfix-grid-crash" -and $spec -match '\*\*Priority:\*\* 90' -and $spec -notmatch '<Sxxxx>|Вложения') "exit $($r.Code): $($r.Out)"
 
     $verbatim = "Строка с ёлкой и «кавычками» и `"двойными`" и 'одинарными'`n`$env:X {{ID}} a.b* [x]`n"
     $textFile = Join-Path $fixture 'text.txt'
@@ -79,7 +81,7 @@ try {
     $r = Invoke-Subject @('-Slug', 'verbatim-capture-check', '-TextFile', $textFile, '-Attach', $attachment)
     $spec = Get-SpecText $r.Out
     Assert-That 'text lands byte-for-byte' ($r.Code -eq 0 -and $spec -and $spec.Contains($verbatim)) "exit $($r.Code): $($r.Out)"
-    $attachId = [regex]::Match($r.Out, '^(S\d{4}) ', 'Multiline').Groups[1].Value
+    $attachId = [regex]::Match($r.Out, "^($idFrag) ", 'Multiline').Groups[1].Value
     $copied = Join-Path $fixture "PLAN/${attachId}_verbatim-capture-check/attachments/01__shot.png"
     Assert-That 'attachment is copied and linked' ((Test-Path -LiteralPath $copied) -and $spec -match 'attachments/01__shot\.png' -and $r.Out -match '1 attachment') $r.Out
 
@@ -88,7 +90,7 @@ try {
     Assert-That 'bad slug exits 2 and inserts nothing' ($r.Code -eq 2 -and @(Get-Content -LiteralPath $catalog | Where-Object { $_ }).Count -eq $before) "exit $($r.Code): $($r.Out)"
 
     $r = Invoke-Subject @('-Slug', 'dedup-probe-only', '-Text', 'x', '-DedupQuery', 'thumbnail-preload', '-WhatIf')
-    Assert-That 'dedup with -WhatIf reports hits and creates nothing' ($r.Code -eq 0 -and $r.Out -match 'dedup: S\d{4} Draft thumbnail-preload-idea' -and @(Get-Content -LiteralPath $catalog | Where-Object { $_ }).Count -eq $before) "exit $($r.Code): $($r.Out)"
+    Assert-That 'dedup with -WhatIf reports hits and creates nothing' ($r.Code -eq 0 -and $r.Out -match "dedup: (?:$idFrag) Draft thumbnail-preload-idea" -and @(Get-Content -LiteralPath $catalog | Where-Object { $_ }).Count -eq $before) "exit $($r.Code): $($r.Out)"
 
     # S3308. The closed-status refusal. The fixture's journal gets one row in a closed status
     # written straight in: the transition scripts are not part of this fixture, and what the
@@ -109,7 +111,7 @@ try {
     $before = $after
     $r = Invoke-Subject @('-Slug', 'open-hit-still-captures', '-Text', 'x', '-DedupQuery', 'thumbnail-preload')
     $after = @(Get-Content -LiteralPath $catalog | Where-Object { $_ }).Count
-    Assert-That 'a hit on an open ticket only prints and still captures' ($r.Code -eq 0 -and $after -eq ($before + 1) -and $r.Out -match 'dedup: S\d{4} Draft') "exit $($r.Code): $($r.Out)"
+    Assert-That 'a hit on an open ticket only prints and still captures' ($r.Code -eq 0 -and $after -eq ($before + 1) -and $r.Out -match "dedup: (?:$idFrag) Draft") "exit $($r.Code): $($r.Out)"
 
     # S3782. The verification level lands as one header line under Tier.
     $r = Invoke-Subject @('-Slug', 'bugfix-verify-line', '-Text', 'x', '-Verify', 'build - static findings')
@@ -135,21 +137,29 @@ try {
     $r2 = Invoke-Subject @('-Slug', 'bugfix-audit-device-player', '-Text', 'second slice findings', '-AppendToOpen')
     $after = @(Get-Content -LiteralPath $catalog | Where-Object { $_ }).Count
     $spec = Get-SpecText $r1.Out
-    $firstId = [regex]::Match($r1.Out, '^(S\d{4}) ', 'Multiline').Groups[1].Value
+    $firstId = [regex]::Match($r1.Out, "^($idFrag) ", 'Multiline').Groups[1].Value
     Assert-That '-AppendToOpen creates once, then appends into the open ticket' ($r1.Code -eq 0 -and $r2.Code -eq 0 -and $after -eq ($before + 1) -and $r2.Out -match "^$firstId .* - appended \(Draft\)" -and $spec -match '(?s)first slice findings.*\*\*Дописано:\*\* \d{4}-\d{2}-\d{2}\s+second slice findings\s+---\s+## 1\.') "r1 $($r1.Code): $($r1.Out) | r2 $($r2.Code): $($r2.Out)"
+
+    # CRLF lines in a captured text must not leave the spec with mixed endings, and an append must still find the rule.
+    $r1 = Invoke-Subject @('-Slug', 'bugfix-audit-mixed-endings', '-Text', "line one`r`nline two", '-AppendToOpen')
+    $r2 = Invoke-Subject @('-Slug', 'bugfix-audit-mixed-endings', '-Text', "late one`r`nlate two", '-AppendToOpen')
+    $spec = Get-SpecText $r1.Out
+    $cr = ([regex]::Matches([string]$spec, "`r")).Count
+    $lf = ([regex]::Matches([string]$spec, "`n")).Count
+    Assert-That 'a CRLF text keeps one line ending per spec and still appends' ($r1.Code -eq 0 -and $r2.Code -eq 0 -and $r2.Out -match ' - appended \(Draft\)' -and ($cr -eq 0 -or $cr -eq $lf) -and $spec -match '(?s)line two.*late two\s+---') "r1 $($r1.Code): $($r1.Out) | r2 $($r2.Code): $($r2.Out) | cr=$cr lf=$lf"
 
     # An agent-parked finding is an ordinary Draft the runner may take; BlockQuestions is reserved for a real owner question.
     $r = Invoke-Subject @('-Slug', 'parked-finding-idea', '-Text', 'out-of-scope symptom')
-    $draftId = [regex]::Match($r.Out, '^(S\d{4}) ', 'Multiline').Groups[1].Value
+    $draftId = [regex]::Match($r.Out, "^($idFrag) ", 'Multiline').Groups[1].Value
     $draftRow = @(Get-Content -LiteralPath $catalog | Where-Object { $_ -match "`"id`":`"$draftId`"" } | Select-Object -Last 1)
-    Assert-That 'a capture stays Draft with no block note' ($r.Code -eq 0 -and $r.Out -match '^S\d{4} parked-finding-idea - Draft\.' -and $draftRow.Count -eq 1 -and $draftRow[0] -match '"status":"Draft"' -and $draftRow[0] -notmatch 'statusNote') "exit $($r.Code): $($r.Out) | row: $draftRow"
+    Assert-That 'a capture stays Draft with no block note' ($r.Code -eq 0 -and $r.Out -match "^(?:$idFrag) parked-finding-idea - Draft\." -and $draftRow.Count -eq 1 -and $draftRow[0] -match '"status":"Draft"' -and $draftRow[0] -notmatch 'statusNote') "exit $($r.Code): $($r.Out) | row: $draftRow"
     $r = Invoke-Subject @('-Slug', 'parked-flag-retired', '-Text', 'x', '-Parked')
     Assert-That 'the retired -Parked switch is refused' ($r.Code -ne 0) "exit $($r.Code): $($r.Out)"
 
     $closedBatch = '{"id":"S9991","name":"bugfix-audit-device-browse","status":"BlockNeedUserTest","priority":90,"tier":3,"file":"PLAN/S9991_bugfix-audit-device-browse.md","created":"2026-01-01","updated":"2026-01-02"}'
     Add-Content -LiteralPath $catalog -Value $closedBatch
     $r = Invoke-Subject @('-Slug', 'bugfix-audit-device-browse', '-Text', 'late findings', '-AppendToOpen')
-    Assert-That '-AppendToOpen never appends past Approved and takes the next free name' ($r.Code -eq 0 -and $r.Out -match '^S\d{4} bugfix-audit-device-browse-2 - Draft\.') "exit $($r.Code): $($r.Out)"
+    Assert-That '-AppendToOpen never appends past Approved and takes the next free name' ($r.Code -eq 0 -and $r.Out -match "^(?:$idFrag) bugfix-audit-device-browse-2 - Draft\.") "exit $($r.Code): $($r.Out)"
 }
 finally {
     Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue

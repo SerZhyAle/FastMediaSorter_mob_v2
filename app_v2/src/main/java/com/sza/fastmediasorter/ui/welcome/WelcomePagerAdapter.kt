@@ -33,7 +33,8 @@ import com.sza.fastmediasorter.ui.welcome.holders.ProfilesPageViewHolder
 
 class WelcomePagerAdapter(
     private val pages: List<WelcomePage>,
-    private val mediaCapabilities: MediaCapabilities
+    private val mediaCapabilities: MediaCapabilities,
+    initialTvMode: Boolean = false
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     companion object {
@@ -52,6 +53,8 @@ class WelcomePagerAdapter(
     /** The currently-bound device-profile page holder, kept so the Activity can refresh the grid
      *  selection directly (ViewPager2 does not reliably rebind the visible page on notifyItemChanged). */
     private var profilesHolder: ProfilesPageViewHolder? = null
+    private var defaultPlayerHolder: DefaultPlayerViewHolder? = null
+    private var latestTvMode: Boolean = initialTvMode
 
     // Latest profile recommendation/selection from the (async) detector. Cached here so it is applied
     // even when it resolves BEFORE the profiles holder binds - onBindViewHolder replays it on bind.
@@ -69,7 +72,8 @@ class WelcomePagerAdapter(
         recommendedType: DeviceProfileType?,
         selectedType: DeviceProfileType?,
         selectedPrimaryWindow: LauncherPrimaryWindow? = null,
-        recommendedPrimaryWindow: LauncherPrimaryWindow? = null
+        recommendedPrimaryWindow: LauncherPrimaryWindow? = null,
+        isTvMode: Boolean = latestTvMode
     ) {
         latestRecommended = recommendedType
         latestSelected = selectedType
@@ -82,6 +86,13 @@ class WelcomePagerAdapter(
             selectedPrimaryWindow,
             recommendedPrimaryWindow
         )
+        refreshTvMode(isTvMode)
+    }
+
+    /** Refresh the default-player hint copy when the TV profile or hardware mode changes. */
+    fun refreshTvMode(isTv: Boolean) {
+        latestTvMode = isTv
+        defaultPlayerHolder?.updateHint(isTv)
     }
 
     override fun getItemViewType(position: Int): Int {
@@ -139,7 +150,10 @@ class WelcomePagerAdapter(
             is FunctionalityPageViewHolder -> holder.bind(pages[position])
             is PermissionsPageViewHolder -> holder.bind(pages[position])
             is NetworksViewHolder -> holder.bind(pages[position])
-            is DefaultPlayerViewHolder -> holder.bind(pages[position])
+            is DefaultPlayerViewHolder -> {
+                defaultPlayerHolder = holder
+                holder.bind(pages[position], latestTvMode)
+            }
             is EnhancedViewHolder -> holder.bind(pages[position])
             is WelcomeViewHolder -> holder.bind(pages[position])
         }
@@ -182,7 +196,7 @@ class WelcomePagerAdapter(
         private val mediaCapabilities: MediaCapabilities
     ) : RecyclerView.ViewHolder(binding.root) {
 
-        fun bind(page: WelcomePage) {
+        fun bind(page: WelcomePage, isTvMode: Boolean = false) {
             // Gate button visibility by flavor support and wire click callbacks.
             binding.btnSetDefaultAudio.isVisible = mediaCapabilities.supportsAudio
             binding.btnSetDefaultVideo.isVisible = mediaCapabilities.supportsVideo
@@ -202,19 +216,24 @@ class WelcomePagerAdapter(
                 page.onSetDefaultForTypeClick?.invoke("application/pdf")
             }
 
-            val context = binding.root.context
-            val hintRes = if (context.resources.getBoolean(R.bool.welcome_default_player_buttons_beside)) {
-                R.string.welcome_default_player_hint_side
-            } else {
-                R.string.welcome_default_player_hint
-            }
-            binding.tvHint?.text = HtmlCompat.fromHtml(context.getString(hintRes), HtmlCompat.FROM_HTML_MODE_LEGACY)
+            updateHint(isTvMode)
 
             animateEntrance(binding.ivIcon, 0L)
             animateEntrance(binding.tvTitle, 150L)
             animateEntrance(binding.tvDescription, 250L)
             binding.tvHint?.let { animateEntrance(it, 320L) }
             animateEntrance(binding.layoutTypeButtons, 400L)
+        }
+
+        fun updateHint(isTvMode: Boolean) {
+            val context = binding.root.context
+            val hintRes = when {
+                isTvMode -> R.string.welcome_default_player_hint_tv
+                context.resources.getBoolean(R.bool.welcome_default_player_buttons_beside) ->
+                    R.string.welcome_default_player_hint_side
+                else -> R.string.welcome_default_player_hint
+            }
+            binding.tvHint?.text = HtmlCompat.fromHtml(context.getString(hintRes), HtmlCompat.FROM_HTML_MODE_LEGACY)
         }
     }
 
@@ -249,8 +268,12 @@ class WelcomePagerAdapter(
             // because choosing a language recreates it and an adapter cannot survive that.
             if (page.showLanguagePicker) {
                 val currentLanguage = UiLanguagePickerItems.selectionCode(context)
+                val languageLabel = UiLanguagePickerItems.label(context, currentLanguage)
                 binding.btnWelcomeLanguage.visibility = View.VISIBLE
-                binding.btnWelcomeLanguage.text = UiLanguagePickerItems.label(context, currentLanguage)
+                binding.btnWelcomeLanguage.text = context.getString(
+                    R.string.welcome_language_button_label,
+                    languageLabel,
+                )
                 binding.btnWelcomeLanguage.setOnClickListener { page.onLanguagePickerRequested?.invoke() }
             } else {
                 binding.btnWelcomeLanguage.visibility = View.GONE

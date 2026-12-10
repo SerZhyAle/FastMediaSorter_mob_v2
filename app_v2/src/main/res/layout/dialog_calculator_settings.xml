@@ -23,7 +23,8 @@
                 android:layout_height="wrap_content"
                 android:minHeight="@dimen/touch_target_min_height"
                 android:text="@string/calculator_settings_group_thousands"
-                android:textColor="?android:attr/textColorPrimary" />
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="@dimen/text_size_normal" />
 
             <TextView
                 android:id="@+id/textCalculatorGroupThousandsSummary"
@@ -48,6 +49,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/margin_medium"
                 android:contentDescription="@string/calculator_settings_text_size"
+                app:labelBehavior="visible"
                 android:stepSize="2"
                 android:valueFrom="16"
                 android:valueTo="72" />

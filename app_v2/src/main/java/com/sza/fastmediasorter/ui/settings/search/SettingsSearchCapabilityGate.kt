@@ -78,7 +78,7 @@ class SettingsSearchCapabilityGate @Inject constructor(
         "headerBackgroundAudio" -> capabilityAvailability.isPersistentAudioPlaybackAvailable()
         // Cloud source - GeneralSettingsViewSetupHelper (isCloudGroupSupported aliases supportsCloud).
         "rowSourceCloud" -> mediaCapabilities.supportsCloud
-        // Slideshow background music - ImagesSettingsFragment.
+        // Slideshow background music - PlaybackSettingsFragment.
         "rowSlideshowBackgroundMusic",
         "rowMusicSource" -> mediaCapabilities.supportsAudio
         // OCR/translation - OtherMediaSettingsFragment + OperationsSettingsFragment, compile axis.

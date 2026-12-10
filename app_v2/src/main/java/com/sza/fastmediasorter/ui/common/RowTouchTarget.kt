@@ -5,6 +5,7 @@ import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.TouchDelegate
 import android.view.View
+import android.widget.CompoundButton
 
 /**
  * Row action targets under UI-SIZING 1.2 rule 4: ordinary mode keeps a 48 dp hit target around a glyph that keeps
@@ -22,6 +23,17 @@ object RowTouchTarget {
     /** Padding that keeps a glyph of [glyphDp] centered in the target of the mode. */
     fun glyphPaddingPx(resources: Resources, compact: Boolean, glyphDp: Int): Int =
         (targetPx(resources, compact) - dpToPx(resources, glyphDp)) / 2
+
+    /**
+     * Grows a selection checkbox to the target of the mode while [boxGravity] keeps the drawn box at its edge. The
+     * view itself grows because [expandHitArea] cannot help here: the clickable thumbnail underneath takes the touch.
+     */
+    fun growCheckBox(checkBox: CompoundButton, compact: Boolean, boxGravity: Int) {
+        val target = targetPx(checkBox.resources, compact)
+        checkBox.minWidth = target
+        checkBox.minHeight = target
+        checkBox.gravity = boxGravity
+    }
 
     /** Writes the layout params back only on a change: a recycled holder re-binds the same size on every scroll. */
     fun resize(view: View, sizePx: Int) {

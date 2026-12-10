@@ -8,7 +8,9 @@
         <!-- S0070: Device storage info row -->
         <LinearLayout android:id="@+id/containerDeviceStorageInfo" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="@dimen/margin_small" android:paddingEnd="@dimen/margin_small" android:paddingTop="@dimen/device_storage_padding_vertical" android:paddingBottom="@dimen/device_storage_padding_vertical">
 
-            <TextView android:id="@+id/textDeviceStorageLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/device_storage_available" android:textSize="@dimen/device_storage_text_size" android:textColor="@color/text_color_secondary" />
+            <!-- S5423: the label takes the width the value and the refresh button leave and wraps, so at the
+                 largest font the refresh button stays on screen instead of being pushed past the edge. -->
+            <TextView android:id="@+id/textDeviceStorageLabel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/device_storage_available" android:textSize="@dimen/device_storage_text_size" android:textColor="@color/text_color_secondary" />
 
             <TextView android:id="@+id/textDeviceStorageValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="@dimen/margin_tiny" android:text=".." android:textSize="@dimen/device_storage_text_size" android:textColor="@color/text_color_secondary" />
 
@@ -79,7 +81,6 @@
                             app:ssr_inline="true"
                             app:ssr_title="@string/settings_profile_title"
                             app:ssr_value="@string/welcome_profile_other_title" />
-                    </com.sza.fastmediasorter.ui.common.widget.SettingsValueRowGroup>
 
 
                     <!-- S3024: Consolidated primary window choice (Home screen / In-app Desktop / Resource Manager)
@@ -102,6 +103,19 @@
                         app:sdr_showHelp="true"
                         app:sdr_helpTitle="@string/launcher_settings_enable_help_title"
                         app:sdr_helpMessage="@string/launcher_settings_enable_help_message" />
+
+                    <!-- S5319: says when a primary-window choice applies and why the launcher-settings
+                         button below is inactive; GONE while there is nothing to say. -->
+                    <TextView
+                        android:id="@+id/textLauncherPrimaryHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/margin_large"
+                        android:layout_marginEnd="@dimen/margin_large"
+                        android:layout_marginBottom="@dimen/margin_tiny"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?android:attr/textColorSecondary"
+                        android:visibility="gone" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/rowLauncherSettings"
@@ -161,6 +175,7 @@
                         app:sdr_valueAsText="true"
                         app:sdr_title="@string/launcher_settings_unit_system_title"
                         app:sdr_entries="@array/unit_system_options" />
+                    </com.sza.fastmediasorter.ui.common.widget.SettingsValueRowGroup>
 
                     <!-- Enable Favorites (Moved from Sleep/Favorites container) -->
                     <LinearLayout android:id="@+id/layoutEnableFavorites" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/margin_tiny" android:orientation="vertical">
@@ -318,23 +333,28 @@
 
                     </LinearLayout>
 
-                    <!-- S0254 follow-up: icon size dropdown + default grid mode share one row to save vertical space. Grid-mode subtitle dropped intentionally to keep the row single-line. -->
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/margin_small" android:layout_marginBottom="@dimen/margin_small" android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
+                    <!-- S0254 follow-up paired the icon size field with the grid-mode switch on one row to save vertical space.
+                         S5423: at the largest font and display size (320 dp wide) the switch label broke mid-word beside
+                         the field, so the pair stacks - the field with its help button first, the switch full-width below.
+                         The grid-mode subtitle stays dropped. -->
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/margin_small" android:layout_marginBottom="@dimen/margin_small" android:orientation="vertical">
 
-                        <com.google.android.material.textfield.TextInputLayout android:id="@+id/tilIconSize" style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu" android:layout_width="@dimen/fragment_settings_playback_tilIconSize_layout_width" android:layout_height="wrap_content" android:layout_marginStart="@dimen/margin_small" android:hint="@string/default_icon_size">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
 
-                            <AutoCompleteTextView android:id="@+id/etIconSize" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/default_icon_size" android:inputType="number" android:maxLength="@integer/input_max_length_small" android:text="@string/default_icon_size_value" />
+                            <com.google.android.material.textfield.TextInputLayout android:id="@+id/tilIconSize" style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.ExposedDropdownMenu" android:layout_width="@dimen/fragment_settings_playback_tilIconSize_layout_width" android:layout_height="wrap_content" android:layout_marginStart="@dimen/margin_small" android:hint="@string/default_icon_size">
 
-                        </com.google.android.material.textfield.TextInputLayout>
+                                <AutoCompleteTextView android:id="@+id/etIconSize" android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/default_icon_size" android:inputType="number" android:maxLength="@integer/input_max_length_small" android:text="@string/default_icon_size_value" />
 
-                        <ImageButton android:id="@+id/iconHelpGridSize" style="@style/Widget.FastMediaSorter.SettingsIconTarget" android:contentDescription="@string/cd_help_grid_size" android:src="@drawable/ic_help_outline" app:tint="@color/text_color_secondary" />
+                            </com.google.android.material.textfield.TextInputLayout>
+
+                            <ImageButton android:id="@+id/iconHelpGridSize" style="@style/Widget.FastMediaSorter.SettingsIconTarget" android:contentDescription="@string/cd_help_grid_size" android:src="@drawable/ic_help_outline" app:tint="@color/text_color_secondary" />
+
+                        </LinearLayout>
 
                         <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
                             android:id="@+id/rowDefaultGridMode"
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="@dimen/dialog_field_spacing"
                             app:str_title="@string/default_grid_mode" />
 
                     </LinearLayout>
@@ -531,7 +551,7 @@
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilSftpServerPort"
                         style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                        android:layout_width="match_parent"
+                        android:layout_width="@dimen/settings_input_numeric_max_width"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="@dimen/margin_small"
                         android:hint="@string/settings_sftp_server_port_hint">
@@ -919,20 +939,7 @@
 
                 <LinearLayout android:id="@+id/containerAppData" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="@dimen/margin_small" android:paddingEnd="@dimen/margin_small" android:paddingBottom="@dimen/margin_small">
 
-                    <!-- Debug Logs Export. Flow chip group: a linear row squeezed the second button at a large font scale. -->
-                    <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="match_parent" android:layout_height="wrap_content">
-
-                        <androidx.constraintlayout.helper.widget.Flow android:id="@+id/flowDebugLogs" android:layout_width="0dp" android:layout_height="wrap_content" app:flow_wrapMode="chain" app:flow_horizontalStyle="packed" app:flow_horizontalBias="0" app:flow_verticalBias="0" app:flow_horizontalGap="@dimen/margin_small" app:flow_verticalGap="@dimen/margin_tiny" app:constraint_referenced_ids="btnShareLogs,btnSaveLogs" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent" />
-
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnShareLogs" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/share_debug_logs" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_share" />
-
-                        <com.google.android.material.button.MaterialButton android:id="@+id/btnSaveLogs" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/save_debug_logs" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_save" />
-
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-
                     <!-- Settings backup group: file export/import + Google Drive backup/restore (all operate on settings, kept adjacent). -->
-                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="@dimen/margin_small" android:layout_marginBottom="@dimen/margin_small" android:background="?attr/colorOutlineVariant" />
-
                     <!-- Export/Import Settings to/from file. Flow chip group: text-sized buttons wrap to new lines. -->
                     <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/margin_tiny">
 
@@ -1223,9 +1230,25 @@
                     <!-- S5031: the SMB reset stands on its own row; inside the preload toggle's row it read as part of that toggle. -->
                     <com.google.android.material.button.MaterialButton android:id="@+id/btnResetSmbConnections" style="@style/Widget.FastMediaSorter.SettingsButton.Destructive" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/settings_item_margin_bottom" android:text="@string/reset_smb_connections" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_restore_defaults" />
 
-                    <!-- S0499: opt-in local usage statistics, relocated here from the Interface section
-                         (toggle + dashboard button belong with data/background work, not UI). Placed at
-                         the end of this section as a self-contained data/usage block. -->
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- S5389: STATISTICS AND LOGS - the title names both entries; inside the backup and system cards nobody found them. -->
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="@dimen/margin_small" app:cardCornerRadius="@dimen/card_corner_radius" app:cardElevation="2dp" app:contentPadding="0dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+
+                <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
+                    android:id="@+id/headerStatisticsLogs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:csh_icon="@drawable/ic_series_chart"
+                    app:csh_title="@string/settings_category_statistics_logs" />
+
+                <LinearLayout android:id="@+id/containerStatisticsLogs" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="@dimen/margin_small" android:paddingEnd="@dimen/margin_small" android:paddingBottom="@dimen/margin_small">
+
+                    <!-- S0499: opt-in local usage statistics (toggle + dashboard row). -->
                     <LinearLayout android:id="@+id/layoutEnableStatistics" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/margin_tiny" android:orientation="vertical">
 
                         <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
@@ -1244,12 +1267,24 @@
                             android:id="@+id/rowOpenStatistics"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:minHeight="48dp"
                             android:layout_marginTop="@dimen/margin_small"
                             app:ssr_icon="@drawable/ic_history"
                             app:ssr_title="@string/settings_statistics_open"
                             app:ssr_navMode="true" />
 
                     </LinearLayout>
+
+                    <!-- Debug Logs Export. Flow chip group: a linear row squeezed the second button at a large font scale. -->
+                    <androidx.constraintlayout.widget.ConstraintLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+
+                        <androidx.constraintlayout.helper.widget.Flow android:id="@+id/flowDebugLogs" android:layout_width="0dp" android:layout_height="wrap_content" app:flow_wrapMode="chain" app:flow_horizontalStyle="packed" app:flow_horizontalBias="0" app:flow_verticalBias="0" app:flow_horizontalGap="@dimen/margin_small" app:flow_verticalGap="@dimen/margin_tiny" app:constraint_referenced_ids="btnShareLogs,btnSaveLogs" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintTop_toTopOf="parent" />
+
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnShareLogs" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/share_debug_logs" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_share" />
+
+                        <com.google.android.material.button.MaterialButton android:id="@+id/btnSaveLogs" style="@style/Widget.FastMediaSorter.SettingsButton.Outlined" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/save_debug_logs" android:textSize="@dimen/toggler_title_text_size" app:icon="@drawable/ic_save" />
+
+                    </androidx.constraintlayout.widget.ConstraintLayout>
 
                 </LinearLayout>
             </LinearLayout>

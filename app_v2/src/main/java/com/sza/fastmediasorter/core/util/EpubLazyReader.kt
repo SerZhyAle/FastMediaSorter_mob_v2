@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.Uri
 import io.documentnode.epub4j.domain.Book
 import io.documentnode.epub4j.epub.EpubReader
-import net.sf.jazzlib.ZipFile
+import net.lingala.zip4j.ZipFile
 import timber.log.Timber
 import java.io.File
 

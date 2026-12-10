@@ -93,6 +93,9 @@ sealed interface LauncherHomeEvent {
      * that was active belongs to the desktop that is gone, so the activity returns to the first one.
      */
     data object DesktopReseeded : LauncherHomeEvent
+
+    /** S5320: a cell was removed in edit mode and can be restored while the Undo snackbar is visible. */
+    data class CellRemoved(val label: String?) : LauncherHomeEvent
 }
 
 @Suppress("LongParameterList", "TooManyFunctions")
@@ -131,6 +134,11 @@ class LauncherHomeViewModel @Inject constructor(
 
     /** S2564: the same guard for [startResourceTileSyncObservation], which a rotation must not restart either. */
     private var resourceTileSyncObservationStarted = false
+
+    /** S5320: last removed cell and its per-cell config rows kept until the Undo window closes. */
+    private data class RemovedCellSnapshot(val cell: LauncherCell, val configs: Map<String, String>)
+
+    private var pendingRemovedCell: RemovedCellSnapshot? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val cells: StateFlow<List<LauncherCellUi>> = _orientation
@@ -649,19 +657,50 @@ class LauncherHomeViewModel @Inject constructor(
 
     fun removeCell(id: Long) {
         viewModelScope.launch {
-            val cell = cells.value.find { it.cell.id == id }?.cell
+            val cellUi = cells.value.find { it.cell.id == id }
+            val cell = cellUi?.cell
+            flushPendingRemovedCell()
             if (cell != null && cell.kind == LauncherCellKind.SECTION) {
                 sections.clear(cell)
             }
-            // S1930: a configured widget cell owns a stored instance, and the row is the only thing
-            // that still knows its token - reading it after the delete would find nothing, and the
-            // snapshot would sit in prefs forever with no cell pointing at it (strategic §11.4). The
-            // clear runs here rather than in LauncherDesktopRepository because that repository lives
-            // in src/main and knows nothing about gadgets (Rule 14).
-            if (cell != null && cell.kind == LauncherCellKind.GADGET) {
-                desktopDependencies.configuredWidgetInstances.clearInstanceOf(cell.target)
+            if (cell != null) {
+                pendingRemovedCell = RemovedCellSnapshot(cell, cellConfigs.value[id].orEmpty())
             }
             desktopDependencies.desktopRepository.removeCell(id)
+            if (cell != null) {
+                val label = cellUi.visual?.label ?: cell.labelOverride
+                _events.send(LauncherHomeEvent.CellRemoved(label))
+            }
+        }
+    }
+
+    /** S5320: restores the most recently deleted cell and any per-cell configs while Undo is active. */
+    fun undoLastRemovedCell(columns: Int) {
+        val snapshot = pendingRemovedCell ?: return
+        pendingRemovedCell = null
+        viewModelScope.launch {
+            val placement = desktopDependencies.desktopRepository.addCell(snapshot.cell.copy(id = 0), columns)
+            val newId = placement.idOrNull
+            if (newId != null && snapshot.configs.isNotEmpty()) {
+                snapshot.configs.forEach { (key, value) ->
+                    desktopDependencies.cellConfigDao.upsert(
+                        LauncherCellConfigEntity(cellId = newId, key = key, value = value),
+                    )
+                }
+            }
+        }
+    }
+
+    /** S5320: drops the undo snapshot once dismissed and clears any deferred configured-widget state. */
+    fun discardPendingRemovedCell() {
+        flushPendingRemovedCell()
+    }
+
+    private fun flushPendingRemovedCell() {
+        val previous = pendingRemovedCell ?: return
+        pendingRemovedCell = null
+        if (previous.cell.kind == LauncherCellKind.GADGET) {
+            desktopDependencies.configuredWidgetInstances.clearInstanceOf(previous.cell.target)
         }
     }
 

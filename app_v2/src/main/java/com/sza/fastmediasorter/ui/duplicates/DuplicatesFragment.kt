@@ -91,6 +91,9 @@ class DuplicatesFragment : Fragment() {
         binding.btnCancelScan.setOnClickListener {
             viewModel.cancelScan()
         }
+        binding.btnToggleSelection.setOnClickListener {
+            viewModel.toggleExtraCopiesSelection()
+        }
         binding.fabDeleteSelected.setOnClickListener {
             val count = viewModel.state.value.selectedFilePaths.size
             if (count > 0 && isAdded) {
@@ -160,6 +163,9 @@ class DuplicatesFragment : Fragment() {
                 binding.tvSummary.text = getString(R.string.duplicate_groups_summary, result.groups.size, wastedText)
 
                 val selectedCount = state.selectedFilePaths.size
+                binding.btnToggleSelection.setText(
+                    if (selectedCount > 0) R.string.clear_selection else R.string.duplicate_select_extra_copies
+                )
                 if (selectedCount > 0) {
                     binding.fabDeleteSelected.visibility = View.VISIBLE
                     val selectedSize = result.groups.flatMap { it.files }

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S5311: the four background-audio exit actions as real buttons in one column; scrolls in landscape. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="@dimen/padding_normal"
+        android:paddingTop="@dimen/padding_small">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnExitStop"
+            style="@style/Widget.FastMediaSorter.Button.DialogDestructive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            android:nextFocusDown="@id/btnExitContinue"
+            android:text="@string/background_audio_exit_stop" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnExitContinue"
+            style="@style/Widget.FastMediaSorter.Button.DialogConfirm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            android:focusedByDefault="true"
+            tools:targetApi="o"
+            android:nextFocusUp="@id/btnExitStop"
+            android:nextFocusDown="@id/btnExitAlwaysStop"
+            android:text="@string/background_audio_exit_continue" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnExitAlwaysStop"
+            style="@style/Widget.FastMediaSorter.Button.DialogDestructive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            android:nextFocusUp="@id/btnExitContinue"
+            android:nextFocusDown="@id/btnExitAlwaysContinue"
+            android:text="@string/background_audio_exit_always_stop" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnExitAlwaysContinue"
+            style="@style/Widget.FastMediaSorter.Button.DialogCancel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:focusable="true"
+            android:nextFocusUp="@id/btnExitAlwaysStop"
+            android:text="@string/background_audio_exit_always_continue" />
+    </LinearLayout>
+</ScrollView>

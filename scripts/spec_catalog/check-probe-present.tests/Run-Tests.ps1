@@ -276,10 +276,12 @@ Assert-That "an id absent from the catalog exits 2" ($unknownCode -eq 2) ("exit=
 # The tree gate names every BlockNeedUserTest ticket it considers unprobed. The closing gate is
 # asked about each of those, plus a sample of the tickets the tree gate did NOT name. Disagreement
 # in either direction is the defect this helper was extracted to prevent.
+. (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
+$probeMissingFrag = Get-TicketIdFragment -RepoRoot $repoRoot
 $treeOut = & $pwshExe -NoProfile -File $treeGatePs1 2>&1 | Out-String
 $treeMissing = [System.Collections.Generic.List[string]]::new()
 foreach ($line in ($treeOut -split "`r?`n")) {
-    if ($line -match '^\s+(?<id>S\d{4})\s+- status BlockNeedUserTest but no Timber') {
+    if ($line -match "^\s+(?<id>$probeMissingFrag)\s+- status BlockNeedUserTest but no Timber") {
         $treeMissing.Add($Matches['id'])
     }
 }

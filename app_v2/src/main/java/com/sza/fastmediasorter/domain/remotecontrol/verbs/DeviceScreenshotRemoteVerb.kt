@@ -13,7 +13,6 @@ import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbHandler
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -40,7 +39,6 @@ class DeviceScreenshotRemoteVerb @Inject constructor(
             flow.first { it is RemoteScreenshotResult.Saved || it is RemoteScreenshotResult.Failed }
         }
         performer.reset()
-        Timber.d("S5242: remote device screenshot result=$result")
         return if (result is RemoteScreenshotResult.Saved) {
             RemoteCommandAnswer.done(
                 JsonObject().apply { addProperty(KEY_PATH, result.file.absolutePath) },

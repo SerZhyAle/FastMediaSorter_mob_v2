@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
+import android.app.Dialog
 import android.content.Context
 import android.view.LayoutInflater
 import androidx.appcompat.app.AppCompatActivity
@@ -24,33 +25,44 @@ internal class BrowseDeleteDialogManager(
      *   verbatim - used by the per-file overflow menu to delete a single file without
      *   touching the global multiselect. When null, the callback resolves to the current
      *   global multiselect.
+     * @return the dialog now on screen, or null when none was raised.
      */
     fun showDeleteConfirmation(
         files: List<MediaFile>,
         resource: MediaResource?,
         settings: AppSettings,
         overridePaths: Set<String>? = null
-    ) {
+    ): Dialog? {
         val fileCount = files.size
         if (fileCount == 0) {
-            return
+            return null
         }
 
-        if (resource?.type?.isNetworkResource == true) {
-            val prefs = activity.getSharedPreferences("NetworkDeletePrefs", Context.MODE_PRIVATE)
-            val prefKey = "dont_show_network_delete_${resource.id}"
-            if (!prefs.getBoolean(prefKey, false)) {
-                showNetworkDeleteConfirmation(files, resource, fileCount, prefKey, overridePaths)
-                return
+        val prefKey = "dont_show_network_delete_${resource?.id}"
+        val unmutedNetworkResource = resource?.takeIf {
+            it.type.isNetworkResource &&
+                !activity.getSharedPreferences("NetworkDeletePrefs", Context.MODE_PRIVATE).getBoolean(prefKey, false)
+        }
+        return when {
+            unmutedNetworkResource != null ->
+                showNetworkDeleteConfirmation(files, unmutedNetworkResource, fileCount, prefKey, overridePaths)
+
+            settings.enableSafeMode && settings.confirmDelete ->
+                showPlainDeleteConfirmation(files, settings, overridePaths)
+
+            else -> {
+                callbacks.onDeleteConfirmed(overridePaths)
+                null
             }
         }
+    }
 
-        val shouldConfirmDelete = settings.enableSafeMode && settings.confirmDelete
-        if (!shouldConfirmDelete) {
-            callbacks.onDeleteConfirmed(overridePaths)
-            return
-        }
-
+    private fun showPlainDeleteConfirmation(
+        files: List<MediaFile>,
+        settings: AppSettings,
+        overridePaths: Set<String>?
+    ): Dialog? {
+        val fileCount = files.size
         val dirCount = files.count { it.isDirectory }
         val toTrash = deleteGoesToTrash(settings.useTrash, files.map { it.path })
         val message = when {
@@ -73,10 +85,10 @@ internal class BrowseDeleteDialogManager(
                 }
             }
 
-            else -> activity.resources.deleteFilesConfirmText(fileCount, toTrash)
+            else -> activity.resources.deleteFilesConfirmText(fileCount, toTrash, files.singleOrNull()?.name)
         }
 
-        MaterialAlertDialogBuilder(
+        return MaterialAlertDialogBuilder(
             activity,
             R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive
         )
@@ -95,7 +107,7 @@ internal class BrowseDeleteDialogManager(
         fileCount: Int,
         prefKey: String,
         overridePaths: Set<String>?
-    ) {
+    ): Dialog? {
         val view = LayoutInflater.from(activity).inflate(R.layout.dialog_network_delete_confirmation, null)
         val tvDeleteMessage = view.findViewById<android.widget.TextView>(R.id.tvDeleteMessage)
         val tvFilesList = view.findViewById<android.widget.TextView>(R.id.tvFilesList)
@@ -127,7 +139,7 @@ internal class BrowseDeleteDialogManager(
         tvResourceInfo.text = "$resourceName\n${resource.path}"
         cbDontShowAgain.text = activity.getString(R.string.dont_show_again_for_resource)
 
-        MaterialAlertDialogBuilder(
+        return MaterialAlertDialogBuilder(
             activity,
             R.style.ThemeOverlay_FastMediaSorter_MaterialAlertDialog_Destructive
         )

@@ -57,6 +57,10 @@ class MainResourceTabsManager(
         tabLayout.removeAllTabs()
         builtTabs.clear()
 
+        // S5331: tabInlineLabel is read from XML once, at inflation, and MainActivity is not re-inflated on a
+        // rotation. Without this a phone rotated to landscape keeps the stacked icon-above-label strip.
+        tabLayout.isInlineLabel = tabLayout.resources.getBoolean(R.bool.is_tab_inline)
+
         addTab(ResourceTab.ALL, R.string.tab_all_resources, R.drawable.ic_view_list)
         addTab(ResourceTab.LOCAL, R.string.tab_local_resources, R.drawable.ic_resource_local)
         if (gate.isEnabled(RemoteSourceId.SMB)) {

@@ -72,8 +72,12 @@
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_marginTop="@dimen/welcome_description_margin_top"
+            android:paddingBottom="@dimen/margin_small"
             android:clipToPadding="false"
             android:fillViewport="true"
+            android:scrollbars="vertical"
+            android:requiresFadingEdge="vertical"
+            android:fadingEdgeLength="@dimen/welcome_body_fading_edge"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -190,29 +194,47 @@
                     android:textColor="?attr/colorOnSurface"
                     android:textAppearance="@style/TextAppearance.FastMediaSorter.Welcome.Hint" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnCompanionSite"
-                    style="@style/Widget.FastMediaSorter.SettingsButton.TextIcon"
-                    android:layout_width="wrap_content"
+                <!-- Companion and media-exchange links sit side-by-side on landscape tablets so both fit
+                     above the fold, wrapping onto two centered rows on narrow portrait phones. -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/welcome_networks_companion_button"
-                    app:icon="@drawable/ic_open_in_browse"
-                    app:iconGravity="start" />
+                    android:layout_marginTop="4dp">
 
-                <!-- S4143: the media exchange portal. Shown whenever any remote source group exists
-                     (network or cloud); WelcomeRemoteSourcesController owns its visibility. -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnMediaExchangePortal"
-                    style="@style/Widget.FastMediaSorter.SettingsButton.TextIcon"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="@dimen/margin_small"
-                    android:text="@string/media_exchange_portal_link"
-                    app:icon="@drawable/ic_swap_horizontal"
-                    app:iconGravity="start" />
+                    <androidx.constraintlayout.helper.widget.Flow
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        app:constraint_referenced_ids="btnCompanionSite,btnMediaExchangePortal"
+                        app:flow_horizontalGap="@dimen/margin_medium"
+                        app:flow_horizontalStyle="packed"
+                        app:flow_verticalGap="4dp"
+                        app:flow_wrapMode="chain"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnCompanionSite"
+                        style="@style/Widget.FastMediaSorter.SettingsButton.TextIcon"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/welcome_networks_companion_button"
+                        app:icon="@drawable/ic_open_in_browse"
+                        app:iconGravity="start" />
+
+                    <!-- S4143: the media exchange portal. Shown whenever any remote source group exists
+                         (network or cloud); WelcomeRemoteSourcesController owns its visibility. -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnMediaExchangePortal"
+                        style="@style/Widget.FastMediaSorter.SettingsButton.TextIcon"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/media_exchange_portal_link"
+                        app:icon="@drawable/ic_swap_horizontal"
+                        app:iconGravity="start" />
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
 
             </LinearLayout>
 

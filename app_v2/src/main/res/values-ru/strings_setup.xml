@@ -129,7 +129,7 @@
     <string name="welcome_func_ocr">Распознавание текста (OCR)</string>
     <string name="welcome_func_translation">Перевод</string>
     <!-- Welcome functionality toggle descriptions -->
-    <string name="welcome_func_file_manager_desc">Разрешает режим «Все файлы». Для каждого ресурса его всё равно нужно выбрать отдельно.</string>
+    <string name="welcome_func_file_manager_desc">Показывать не только медиа, но и любые файлы - архивы, установщики и прочее. Включается отдельно для каждого ресурса.</string>
     <string name="welcome_func_audio_desc">Воспроизведение музыки и аудио, сортировка треков по папкам.</string>
     <string name="welcome_func_video_desc">Воспроизведение видео и сортировка роликов встроенным плеером.</string>
     <string name="welcome_func_documents_desc">Открытие PDF, текста, электронных книг и офисных файлов.</string>
@@ -275,4 +275,7 @@
     <string name="sysinfo_field_bench_cpu_single">CPU (один поток)</string>
     <string name="sysinfo_field_bench_cpu_multi">CPU (многопоточный)</string>
     <string name="welcome_skip">Пропустить</string>
+    <string name="welcome_default_player_hint_tv">Выберите одну из кнопок - появится системный диалог. Выберите Fast Media Sorter &amp; Organizer и нажмите <b>Всегда</b>.</string>
+    <string name="welcome_language_button_label">Язык: %1$s</string>
+    <string name="welcome_enable_all_hint">Включит все функции, разрешения и завершит настройку</string>
 </resources>

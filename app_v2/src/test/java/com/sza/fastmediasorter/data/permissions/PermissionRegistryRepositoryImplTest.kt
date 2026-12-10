@@ -199,6 +199,8 @@ class PermissionRegistryRepositoryImplTest {
             android.Manifest.permission.MANAGE_MEDIA to R.string.perm_rationale_manage_media,
             android.Manifest.permission.SYSTEM_ALERT_WINDOW to R.string.perm_rationale_system_alert_window,
             android.Manifest.permission.REQUEST_INSTALL_PACKAGES to R.string.perm_rationale_request_install_packages,
+            android.Manifest.permission.BIND_NOTIFICATION_LISTENER_SERVICE to
+                R.string.perm_rationale_notification_listener,
         )
         expected.forEach { (permission, paragraph) ->
             assertEquals(permission, paragraph, repo.getRationale(permission)?.detailRes)

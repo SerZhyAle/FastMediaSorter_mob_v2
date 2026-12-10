@@ -611,7 +611,6 @@ class GoogleDriveRestClient @Inject constructor(
                 }
 
                 val url = URL("$DRIVE_API_BASE/files/$actualFileId")
-                Timber.d("S5091: drive delete permanent=$permanent id=$actualFileId")
                 val response = if (permanent) {
                     makeAuthenticatedRequest(url, "DELETE", token)
                 } else {

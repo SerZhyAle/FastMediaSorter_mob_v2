@@ -6,8 +6,11 @@ import androidx.documentfile.provider.DocumentFile
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.InputStreamExt.copyToWithProgress
 import com.sza.fastmediasorter.data.transfer.FileExistsException
+import com.sza.fastmediasorter.data.transfer.SyncedFileOutputStream
 import com.sza.fastmediasorter.data.transfer.TempFileNamingStrategy
+import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
 import com.sza.fastmediasorter.domain.transfer.FileOperationError
+import com.sza.fastmediasorter.domain.transfer.TransferFailureDigest
 import com.sza.fastmediasorter.utils.SafHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -273,7 +276,17 @@ private fun createDirectSafTarget(
         checkSafConflict(context, treeUri, fileName, overwrite = false)
         SafHelper.getTreeRoot(context, treeUri)?.createFile(SafHelper.guessMimeType(fileName), fileName)
     }
-    return target ?: throw IOException("Failed to create destination SAF document")
+    return target ?: throw IOException(safTargetFailure(context, treeUri))
+}
+
+private fun safTargetFailure(context: Context, treeUri: String): String {
+    val failure = "Failed to create destination SAF document"
+    // A folder deleted or unmounted outside the app is the cause the user can act on, so mark it.
+    return if (SafHelper.getTreeRoot(context, treeUri) == null) {
+        "$failure (${TransferFailureDigest.DESTINATION_UNAVAILABLE_MARKER})"
+    } else {
+        failure
+    }
 }
 
 private suspend fun streamIntoDocument(
@@ -282,9 +295,11 @@ private suspend fun streamIntoDocument(
     target: DocumentFile,
     progressCallback: ByteProgressCallback?
 ) {
-    context.contentResolver.openOutputStream(target.uri, "w")?.use { output ->
+    val destination = context.contentResolver.openSyncedOutputStream(target.uri, "w")
+        ?: throw IOException("Failed to open destination SAF stream")
+    destination.use { output ->
         source.copyToWithProgress(output, progressCallback = progressCallback)
-    } ?: throw IOException("Failed to open destination SAF stream")
+    }
 }
 
 /**
@@ -314,7 +329,7 @@ internal suspend fun writeFileAtomically(destFile: File, write: suspend (OutputS
     val temp = File(destFile.parentFile, TempFileNamingStrategy.getTempPath(destFile.name))
     var committed = false
     try {
-        temp.outputStream().use { output -> write(output) }
+        SyncedFileOutputStream(temp).use { output -> write(output) }
         if (!temp.renameTo(destFile)) {
             throw IOException("Failed to move ${temp.name} to ${destFile.name}")
         }

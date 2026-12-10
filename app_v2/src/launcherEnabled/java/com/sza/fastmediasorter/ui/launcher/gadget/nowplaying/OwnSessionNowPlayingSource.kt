@@ -14,6 +14,15 @@ import com.sza.fastmediasorter.widget.AudioNowPlayingSnapshotStore
 class OwnSessionNowPlayingSource(private val context: Context) : NowPlayingSource {
 
     override fun read(): NowPlayingState {
+        if (!AudioPlaybackService.isRunning) {
+            return NowPlayingState(
+                active = false,
+                title = "",
+                artist = "",
+                isPlaying = false,
+                canControl = false,
+            )
+        }
         val snapshot = AudioNowPlayingSnapshotStore.read(context)
         return NowPlayingState(
             active = snapshot.active,

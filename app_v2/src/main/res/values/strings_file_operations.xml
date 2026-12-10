@@ -81,8 +81,8 @@
     <string name="delete_old_files">Delete old files</string>
     <string name="delete_permanently">Delete permanently</string>
     <string name="delete_permission_denied">No permission to delete this file</string>
-    <string name="delete_resource_message">Are you sure you want to delete %1$s?</string>
-    <string name="delete_resource_title">Delete Resource</string>
+    <string name="delete_resource_message">%1$s will be removed from the list. The files in the folder stay where they are.</string>
+    <string name="delete_resource_title">Remove from list?</string>
     <string name="delete_trash_unavailable_fallback_to_hard_delete">Trash is unavailable for some files - they were deleted permanently.</string>
     <string name="deleted_n_file_s">Deleted %1$d file(s)</string>
     <string name="deleted_n_files">Deleted %1$d files.</string>
@@ -153,4 +153,11 @@
     <string name="restore_error_snapshot">Your current settings could not be saved first, so nothing was changed. Free up some space and try again.</string>
     <string name="restore_error_rollback">The change failed, and some settings may be different now. To get them back, import the settings from before the last restore.</string>
     <string name="restore_preview_secrets_excluded">Not restored: network passwords, SSH keys, site sign-ins and source PINs. Enter them again; a protected source stays locked until its PIN is set.</string>
+    <string name="delete_file_confirm">Delete \"%1$s\"? This cannot be undone.</string>
+    <string name="delete_file_trash_confirm">Delete \"%1$s\"? It moves to the trash instead of being erased.</string>
+    <string name="rename_pattern_label">Name pattern (optional)</string>
+    <string name="rename_pattern_helper">{name} - old name, {n} - number, {nnn} - 001. The extension is kept.</string>
+    <string name="addresource_connection_auth_failed">The server didn\'t accept the sign-in. Check the user name and password or key.</string>
+    <string name="addresource_connection_unreachable">Server not reachable. Check the address and port, and that the server is on.</string>
+    <string name="addresource_connection_host_not_found">Server name not found. Check how the address is spelled.</string>
 </resources>

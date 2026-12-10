@@ -6,10 +6,12 @@ import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.networkmonitor.HostProbe
 import com.sza.fastmediasorter.domain.networkmonitor.HostProbeResult
+import com.sza.fastmediasorter.domain.repository.NetworkMonitorRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.MeasureThroughputUseCase
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.ThroughputMode
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.ThroughputState
+import com.sza.fastmediasorter.ui.networkmonitor.helpers.currentHistoryNetworkLabel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,6 +44,8 @@ data class ResourceSpeedUiState(
     // S2348: the "run anyway?" question is still open. Separate from the METERED_NETWORK error arm so
     // that answering the question closes the dialog without also erasing the result line behind it.
     val isMeteredWarning: Boolean = false,
+    // S5470: the first-time "this sends about 20 MB" question for the Internet-mode test is still open.
+    val isTrafficWarning: Boolean = false,
     val error: ResourceSpeedError? = null,
     val status: ResourceSpeedStatus? = null
 )
@@ -50,6 +54,7 @@ data class ResourceSpeedUiState(
 class ResourceSpeedSectionViewModel @Inject constructor(
     private val measureThroughputUseCase: MeasureThroughputUseCase,
     private val resourceRepository: ResourceRepository,
+    private val networkMonitorRepository: NetworkMonitorRepository,
     private val hostProbe: HostProbe
 ) : ViewModel() {
 
@@ -57,6 +62,12 @@ class ResourceSpeedSectionViewModel @Inject constructor(
     val uiState: StateFlow<ResourceSpeedUiState> = _uiState.asStateFlow()
 
     private var activeJob: Job? = null
+
+    /**
+     * Per open screen, like the Internet section's address warning: the question is asked once and the answer
+     * holds for the rest of the screen, and nothing is stored across launches.
+     */
+    private var trafficWarned = false
 
     init {
         viewModelScope.launch {
@@ -71,7 +82,13 @@ class ResourceSpeedSectionViewModel @Inject constructor(
         // along with the result it refused - otherwise the dialog outlives the selection that raised it.
         if (resourceId == null) {
             _uiState.update {
-                it.copy(selectedResourceId = null, isWritable = true, isMeteredWarning = false, error = null)
+                it.copy(
+                    selectedResourceId = null,
+                    isWritable = true,
+                    isMeteredWarning = false,
+                    isTrafficWarning = false,
+                    error = null
+                )
             }
         } else {
             val writable = _uiState.value.resources.firstOrNull { it.id == resourceId }?.isWritable ?: false
@@ -80,14 +97,19 @@ class ResourceSpeedSectionViewModel @Inject constructor(
                     selectedResourceId = resourceId,
                     isWritable = writable,
                     isMeteredWarning = false,
+                    isTrafficWarning = false,
                     error = null
                 )
             }
         }
     }
 
-    fun startSpeedTest(networkLabel: String, allowMetered: Boolean = false) {
+    fun startSpeedTest(allowMetered: Boolean = false) {
         val current = _uiState.value
+        if (current.selectedResourceId == null && !trafficWarned) {
+            _uiState.update { it.copy(isTrafficWarning = true) }
+            return
+        }
         val mode = if (current.selectedResourceId == null) {
             ThroughputMode.Internet
         } else {
@@ -128,6 +150,7 @@ class ResourceSpeedSectionViewModel @Inject constructor(
 
             _uiState.update { it.copy(status = ResourceSpeedStatus.MEASURING) }
 
+            val networkLabel = networkMonitorRepository.currentHistoryNetworkLabel()
             measureThroughputUseCase(mode, networkLabel, allowMetered).collect { state ->
                 onThroughputState(state)
             }
@@ -172,6 +195,17 @@ class ResourceSpeedSectionViewModel @Inject constructor(
      */
     fun dismissMeteredWarning() {
         _uiState.update { it.copy(isMeteredWarning = false) }
+    }
+
+    /** S5470: accepting the first-time question starts the Internet test; a metered network then asks again. */
+    fun confirmTrafficWarning() {
+        trafficWarned = true
+        _uiState.update { it.copy(isTrafficWarning = false) }
+        startSpeedTest()
+    }
+
+    fun dismissTrafficWarning() {
+        _uiState.update { it.copy(isTrafficWarning = false) }
     }
 
     fun cancelTest() {

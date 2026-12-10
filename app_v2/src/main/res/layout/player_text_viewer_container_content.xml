@@ -31,13 +31,17 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_marginTop="@dimen/player_text_file_name_plate_inset"
-        android:padding="@dimen/player_text_viewer_padding"
+        android:paddingHorizontal="@dimen/player_text_viewer_padding_horizontal"
+        android:paddingVertical="@dimen/player_text_viewer_padding"
         android:clipToPadding="false">
 
         <TextView
             android:id="@+id/tvTextContent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:maxWidth="@dimen/player_text_viewer_content_max_width"
+            android:lineSpacingMultiplier="1.25"
             android:textColor="@color/text_color_primary"
             android:textSize="@dimen/player_audio_info_text_size"
             android:fontFamily="monospace"
@@ -166,6 +170,23 @@
                 android:contentDescription="@string/find_and_replace"
                 android:src="@drawable/ic_find_replace"
                 app:tint="@color/selector_player_button_tint" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnEditorListMode"
+                style="@style/Widget.FastMediaSorter.Button.Icon"
+                android:layout_width="@dimen/editor_toolbar_button_size"
+                android:layout_height="@dimen/editor_toolbar_button_size"
+                android:minWidth="@dimen/dimension_zero"
+                android:minHeight="@dimen/dimension_zero"
+                android:padding="@dimen/token_spacing_4"
+                android:insetTop="@dimen/dimension_zero"
+                android:insetBottom="@dimen/dimension_zero"
+                android:contentDescription="@string/text_editor_mode_switch_to_list"
+                app:icon="@drawable/ic_view_list"
+                app:iconGravity="textStart"
+                app:iconPadding="@dimen/dimension_zero"
+                app:iconSize="@dimen/icon_size_small"
+                app:iconTint="@color/selector_player_button_tint" />
 
             <!-- Weighted and ellipsized so the extra Save button never pushes Cancel off a narrow screen. -->
             <TextView
@@ -382,12 +403,16 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:padding="@dimen/player_text_viewer_padding">
+            android:paddingHorizontal="@dimen/player_text_viewer_padding_horizontal"
+            android:paddingVertical="@dimen/player_text_viewer_padding">
 
             <EditText
                 android:id="@+id/etTextContent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:maxWidth="@dimen/player_text_viewer_content_max_width"
+                android:lineSpacingMultiplier="1.25"
                 android:importantForAutofill="no"
                 android:hint="@string/text_content_hint"
                 android:textColor="@color/text_color_primary"
@@ -398,6 +423,37 @@
                 android:inputType="textMultiLine|textNoSuggestions"
                 android:minLines="10" />
         </ScrollView>
+
+        <LinearLayout
+            android:id="@+id/textChecklistContainer"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvChecklistItems"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:padding="@dimen/token_spacing_8"
+                android:scrollbars="vertical" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnChecklistAddItem"
+                style="@style/Widget.FastMediaSorter.Button.Text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="@dimen/touch_target_min_height"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="start|center_vertical"
+                android:paddingHorizontal="@dimen/player_text_viewer_padding"
+                android:text="@string/text_editor_checklist_add_item"
+                app:icon="@drawable/ic_add" />
+        </LinearLayout>
 
     </LinearLayout>
 </com.sza.fastmediasorter.ui.player.views.PlayerOverlayPanel>

@@ -16,6 +16,7 @@ import com.sza.fastmediasorter.data.common.MediaTypeUtils
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.usecase.DownloadNetworkFileUseCase
+import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.dialog.MaterialProgressDialog
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -254,7 +255,8 @@ class FileInfoLaunchManager(
      * receiver. Returns false when the host context is not an Activity or no viewer is available.
      */
     private fun openWithSharedHandler(uri: Uri, mimeType: String): Boolean {
-        val activity = context as? Activity ?: run {
+        // A Dialog hands out a theme wrapper, never the activity itself, so the chain is unwrapped.
+        val activity = DialogHelpEntryManager.activityOf(context) ?: run {
             Timber.w("file-info open-with host is not an Activity - cannot open external viewer")
             return false
         }

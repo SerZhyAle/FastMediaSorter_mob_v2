@@ -292,6 +292,13 @@ class BrowseResourceLoadManager(
                         setLoading(false)
                         updateResourceMetadata(resource, reconciledFiles.size, -1)
                         onFilesLoadedSaveAndEnrich(resource, reconciledFiles)
+                        if (resource.type == ResourceType.LOCAL) {
+                            reportFilterSuppressedFiles(
+                                resource,
+                                resolveScanFilter(resource, getSettings()),
+                                reconciledFiles.count { !it.isDirectory }
+                            )
+                        }
                         Timber.d("BrowseResourceLoadManager.loadResource: cache hit - ${reconciledFiles.size} files")
                         return@launch
                     }
@@ -374,7 +381,8 @@ class BrowseResourceLoadManager(
             // handleLoadingError. A blind retry of deterministic post-processing protects against
             // nothing; route through the same classified error path the scan-failure case already uses.
             try {
-                loadMediaFilesStandard(resourceForScan, sizeFilter)
+                val scannedUnfilteredFileCount = loadMediaFilesStandard(resourceForScan, sizeFilter)
+                reportFilterSuppressedFiles(resourceForScan, scanFilter, scannedUnfilteredFileCount)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -383,8 +391,6 @@ class BrowseResourceLoadManager(
             } finally {
                 stopTimerJob?.cancel()
             }
-
-            reportFilterSuppressedFiles(resourceForScan, scanFilter)
         }
         currentScanJob = filesJob
         setLoadFilesJobRef(filesJob)
@@ -459,17 +465,36 @@ class BrowseResourceLoadManager(
      * not look again. S1584: re-count with the size ceilings lifted, so a folder emptied by the size
      * filter can be told apart from a folder that is genuinely empty, and say which one happened.
      */
-    private suspend fun reportFilterSuppressedFiles(resource: MediaResource, scanFilter: ScanFilter) {
+    private suspend fun reportFilterSuppressedFiles(
+        resource: MediaResource,
+        scanFilter: ScanFilter,
+        unfilteredFileCount: Int
+    ) {
         // A scan the user stopped also ends with an empty list, and blaming the size filter for it
         // would be a second false explanation on top of the one this ticket removes.
-        if (shouldStopScanRef.get() || stateFlow.value.mediaFiles.isNotEmpty()) {
-            if (stateFlow.value.filteredOutCount != 0 || stateFlow.value.typeGatedOutCount != 0) {
-                updateState { it.copy(filteredOutCount = 0, typeGatedOutCount = 0) }
+        if (shouldStopScanRef.get()) {
+            clearSuppressedCounts()
+            return
+        }
+        val unbounded = resolveScanFilter.withoutSizeBounds(scanFilter)
+        val hasSizeBounds = unbounded.sizeFilter != scanFilter.sizeFilter
+        if (unfilteredFileCount > 0) {
+            val sizeSuppressed = if (
+                hasSizeBounds &&
+                resource.type == ResourceType.LOCAL &&
+                !stateFlow.value.isSubfolderMode
+            ) {
+                val unboundedCount = probeSuppressedCount(resource, unbounded, "size-filter-partial")
+                (unboundedCount - unfilteredFileCount).coerceAtLeast(0)
+            } else {
+                0
+            }
+            if (stateFlow.value.filteredOutCount != sizeSuppressed || stateFlow.value.typeGatedOutCount != 0) {
+                updateState { it.copy(filteredOutCount = sizeSuppressed, typeGatedOutCount = 0) }
             }
             return
         }
-        val unbounded = resolveScanFilter.withoutSizeCeiling(scanFilter)
-        val sizeSuppressed = if (unbounded.sizeFilter == scanFilter.sizeFilter) {
+        val sizeSuppressed = if (!hasSizeBounds) {
             0
         } else {
             probeSuppressedCount(resource, unbounded, "size-filter")
@@ -484,6 +509,12 @@ class BrowseResourceLoadManager(
             probeSuppressedCount(resource, ungated, "type-gate")
         }
         updateState { it.copy(filteredOutCount = sizeSuppressed, typeGatedOutCount = typeSuppressed) }
+    }
+
+    private fun clearSuppressedCounts() {
+        if (stateFlow.value.filteredOutCount != 0 || stateFlow.value.typeGatedOutCount != 0) {
+            updateState { it.copy(filteredOutCount = 0, typeGatedOutCount = 0) }
+        }
     }
 
     /**
@@ -565,9 +596,10 @@ class BrowseResourceLoadManager(
     private suspend fun loadMediaFilesStandard(
         resource: MediaResource,
         sizeFilter: SizeFilter
-    ) {
+    ): Int {
         val settings = getSettings()
         val showHiddenFiles = settings.showHiddenFiles || resource.showHiddenFiles
+        var scannedUnfilteredFileCount = 0
 
         val callbacks = object : BrowseLoadingManager.LoadingCallbacks {
             override suspend fun updateLoadingProgress(progress: Int) {
@@ -580,6 +612,7 @@ class BrowseResourceLoadManager(
                 totalFileCount: Int,
                 isScanCancellable: Boolean
             ) {
+                scannedUnfilteredFileCount = mediaFiles.count { !it.isDirectory }
                 this@BrowseResourceLoadManager.updateState {
                     it.copy(
                         mediaFiles = filterForDisplay(mediaFiles),
@@ -596,8 +629,14 @@ class BrowseResourceLoadManager(
             override suspend fun handleLoadingError(resource: MediaResource, error: Throwable) =
                 onHandleLoadingError(resource, error)
 
+            // Only a completed scan reaches this callback (the cached-list paths call the function
+            // directly), so the source answered and any earlier "unavailable" mark is stale.
             override suspend fun updateResourceMetadata(resource: MediaResource, fileCount: Int, subfolderCount: Int) =
-                this@BrowseResourceLoadManager.updateResourceMetadata(resource, fileCount, subfolderCount)
+                this@BrowseResourceLoadManager.updateResourceMetadata(
+                    resource.copy(isAvailable = true),
+                    fileCount,
+                    subfolderCount
+                )
 
             override suspend fun onFilesLoaded(resource: MediaResource, files: List<MediaFile>) =
                 onFilesLoadedSaveAndEnrich(resource, files)
@@ -621,5 +660,6 @@ class BrowseResourceLoadManager(
             ),
             callbacks = callbacks
         )
+        return scannedUnfilteredFileCount
     }
 }

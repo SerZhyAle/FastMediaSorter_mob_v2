@@ -93,7 +93,7 @@ class StreamInlineAudioManager(
     // STREAM-BANK 2.10 sections 2.5 and 6.1, read per prepare: until audio flowed since the user's own
     // start, the tolerance timer is the 15 s bound to the dialog, whatever the station did on earlier days.
     private var readySincePrepare = false
-    private var noSignalVisible = false
+    private var signal = StreamSignal.FLOWING
 
     // True from a start or resume until the first audio: without it the row shows no marker during a slow
     // first connect, which reads as playback.
@@ -143,7 +143,7 @@ class StreamInlineAudioManager(
                     markPlaybackHealthy()
                     reportSuccessfulPlayback()
                 }
-                Player.STATE_BUFFERING -> if (readySincePrepare) scheduleToleranceTimeout()
+                Player.STATE_BUFFERING -> markStalled()
                 Player.STATE_ENDED -> if (!stopForBroadcast(BroadcastStopSignal.StreamEnded)) handleEndedStream()
             }
         }
@@ -193,10 +193,13 @@ class StreamInlineAudioManager(
                 nowMs = SystemClock.elapsedRealtime(),
             )
             when (decision) {
-                is StreamInlineRetryDecision.RetryAfter -> scheduleLocalRetry(decision.delayMs)
+                is StreamInlineRetryDecision.RetryAfter -> {
+                    markLost()
+                    scheduleLocalRetry(decision.delayMs)
+                }
                 // S0577: the background service owns this stream and runs its own ladder - the
                 // mini-player deliberately schedules nothing rather than open a second connection.
-                StreamInlineRetryDecision.OwnedByService -> Unit
+                StreamInlineRetryDecision.OwnedByService -> markLost()
                 StreamInlineRetryDecision.GiveUp -> {
                     stop()
                     failed?.let { reportFailure(it, failure.toReason()) }
@@ -262,7 +265,6 @@ class StreamInlineAudioManager(
         hasSuccessfulPlayback = source.lastPlayedAt != null
         readySincePrepare = false
         retryPolicy.onStreamStarted(SystemClock.elapsedRealtime())
-        noSignalVisible = false
         connecting = true
         scheduleToleranceTimeout()
         nowPlaying.value = null
@@ -391,8 +393,16 @@ class StreamInlineAudioManager(
         when {
             views.dismissButton == null -> stop()
             paused -> resume()
+            signal == StreamSignal.LOST -> restartLostStation()
             else -> pause()
         }
+    }
+
+    // A fresh start, not a prepare(): it reopens the connect window, so a station that is still
+    // unreachable ends in the failure dialog instead of another silent wait.
+    private fun restartLostStation() {
+        val source = currentSource ?: return
+        startPlayback(source, usingService, countAsNewPlay = false)
     }
 
     /**
@@ -468,10 +478,10 @@ class StreamInlineAudioManager(
 
     private fun renderButton() {
         if (views.dismissButton == null) return
-        val (icon, label) = if (paused) {
-            R.drawable.ic_play to R.string.streams_resume
-        } else {
-            R.drawable.ic_pause to R.string.streams_pause
+        val (icon, label) = when {
+            paused -> R.drawable.ic_play to R.string.streams_resume
+            signal == StreamSignal.LOST -> R.drawable.ic_refresh to R.string.retry
+            else -> R.drawable.ic_pause to R.string.streams_pause
         }
         views.playStopButton.setImageResource(icon)
         views.playStopButton.contentDescription = views.miniControl.context.getString(label)
@@ -499,7 +509,7 @@ class StreamInlineAudioManager(
         val displayTitle = StreamTitleFormatter.nowPlayingLine(station, nowPlaying.value)
         val marker = when {
             paused -> R.string.streams_paused
-            noSignalVisible -> R.string.streams_no_signal
+            signal != StreamSignal.FLOWING -> signal.markRes
             connecting -> R.string.streams_connecting
             trackInfoWatch.isUnavailable && nowPlaying.value == null -> R.string.streams_no_track_info
             else -> null
@@ -516,7 +526,7 @@ class StreamInlineAudioManager(
     }
 
     /**
-     * Audio is flowing: drop the pending stall timeout and any "no signal" marker it already raised.
+     * Audio is flowing: drop the pending stall timeout and any stall mark already raised.
      * Deliberately separate from [reportSuccessfulPlayback], which is once-per-play (successReported) -
      * after the first re-buffer that guard made it a no-op, so the marker stayed on screen for the rest
      * of the session while the stream was audibly fine.
@@ -525,10 +535,30 @@ class StreamInlineAudioManager(
         readySincePrepare = true
         recoveryHandler.removeCallbacks(toleranceRunnable)
         retryPolicy.onPlaybackHealthy()
-        if (noSignalVisible) {
-            noSignalVisible = false
-            renderTitle()
-        }
+        updateSignal(StreamSignal.FLOWING)
+    }
+
+    // Only the first entry of an outage arms the timer: every reconnect re-enters BUFFERING sooner than
+    // the timeout, so re-arming there kept "no signal" from ever showing.
+    private fun markStalled() {
+        if (!readySincePrepare || signal != StreamSignal.FLOWING) return
+        updateSignal(StreamSignal.BUFFERING)
+        scheduleToleranceTimeout()
+    }
+
+    // Before the first audio the connect timeout owns the answer, and it ends in the failure dialog.
+    private fun markLost() {
+        if (!readySincePrepare) return
+        recoveryHandler.removeCallbacks(toleranceRunnable)
+        updateSignal(StreamSignal.LOST)
+    }
+
+    private fun updateSignal(value: StreamSignal) {
+        if (signal == value) return
+        signal = value
+        callbacks.onSignalChanged(value)
+        renderTitle()
+        renderButton()
     }
 
     private fun reportSuccessfulPlayback() {
@@ -560,8 +590,7 @@ class StreamInlineAudioManager(
             return
         }
         if (readySincePrepare) {
-            noSignalVisible = true
-            renderTitle()
+            markLost()
         } else {
             stop()
             callbacks.onError(source, StreamFailureReason.UNREACHABLE)
@@ -660,8 +689,11 @@ class StreamInlineAudioManager(
         )
         Timber.d("StreamInlineAudioManager: live stream closed by server - %s", decision)
         when (decision) {
-            is StreamInlineRetryDecision.RetryAfter -> scheduleLocalRetry(decision.delayMs)
-            StreamInlineRetryDecision.OwnedByService -> Unit
+            is StreamInlineRetryDecision.RetryAfter -> {
+                markStalled()
+                scheduleLocalRetry(decision.delayMs)
+            }
+            StreamInlineRetryDecision.OwnedByService -> markStalled()
             StreamInlineRetryDecision.GiveUp -> {
                 stop()
                 callbacks.onError(failed, StreamFailureReason.UNREACHABLE)
@@ -673,6 +705,6 @@ class StreamInlineAudioManager(
         recoveryHandler.removeCallbacks(toleranceRunnable)
         recoveryHandler.removeCallbacks(retryRunnable)
         retryPolicy.onCleared()
-        noSignalVisible = false
+        updateSignal(StreamSignal.FLOWING)
     }
 }

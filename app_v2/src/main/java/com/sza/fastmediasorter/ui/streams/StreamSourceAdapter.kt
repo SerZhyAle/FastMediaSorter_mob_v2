@@ -27,6 +27,7 @@ import com.sza.fastmediasorter.ui.browse.InlinePlaybackAnimator
 import com.sza.fastmediasorter.ui.common.recycler.notifyChangedRuns
 import com.sza.fastmediasorter.ui.player.helpers.LanguageFlagFormatter
 import com.sza.fastmediasorter.ui.streams.helpers.StreamBroadcastEndpointManager
+import com.sza.fastmediasorter.ui.streams.helpers.StreamSignal
 import com.sza.fastmediasorter.ui.streams.helpers.StreamTopicRubricCatalog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -90,6 +91,8 @@ class StreamSourceAdapter(
     // itself: a still-spinning indicator contradicts the bar and keeps requesting frames while idle.
     private var playingPaused = false
 
+    private var playingSignal = StreamSignal.FLOWING
+
     /**
      * S1502: play outcome per channel id, pushed in from its own Flow instead of read off the row.
      * Only the rows whose outcome actually moved are repainted, and only their status bullet.
@@ -110,8 +113,18 @@ class StreamSourceAdapter(
         val previous = playingId
         playingId = id
         playingPaused = false
+        playingSignal = StreamSignal.FLOWING
         currentList.forEachIndexed { index, item ->
             if (item.id == previous || item.id == id) notifyItemChanged(index)
+        }
+    }
+
+    /** Marks the active row as stalled, lost or audible again, repainting only that row. */
+    fun setPlayingSignal(signal: StreamSignal) {
+        if (playingSignal == signal) return
+        playingSignal = signal
+        currentList.forEachIndexed { index, item ->
+            if (item.id == playingId) notifyItemChanged(index)
         }
     }
 
@@ -173,6 +186,19 @@ class StreamSourceAdapter(
             faviconJob = null
         }
 
+        private fun bindPlayingState(isPlaying: Boolean) {
+            val paused = isPlaying && playingPaused
+            val stallMark = playingSignal.markRes.takeIf { isPlaying }
+            val label = if (paused) R.string.streams_paused else stallMark ?: R.string.streams_now_playing
+            binding.tvNowPlaying.setText(label)
+            binding.tvNowPlaying.visibility = if (isPlaying) View.VISIBLE else View.GONE
+            if (isPlaying && !paused && stallMark == null) {
+                playbackAnimator.startNote()
+            } else {
+                playbackAnimator.stopNote()
+            }
+        }
+
         fun bind(source: StreamSourceEntity, isPlaying: Boolean) {
             binding.tvTitle.text = StreamTitleFormatter.display(source.title)
             binding.tvUrl.text =
@@ -182,10 +208,7 @@ class StreamSourceAdapter(
             binding.ivKind.contentDescription = binding.root.context.getString(kindLabel(source.mediaKind))
             bindFavicon(source)
             bindPlayStatus(playOutcomes[source.id])
-            val paused = isPlaying && playingPaused
-            binding.tvNowPlaying.setText(if (paused) R.string.streams_paused else R.string.streams_now_playing)
-            binding.tvNowPlaying.visibility = if (isPlaying) View.VISIBLE else View.GONE
-            if (isPlaying && !paused) playbackAnimator.startNote() else playbackAnimator.stopNote()
+            bindPlayingState(isPlaying)
             val isLive = source.sourceOrigin == ObserveLiveBroadcastSourcesUseCase.SOURCE_ORIGIN_LIVE_BROADCAST
             if (isLive) {
                 binding.tvGeo.text = binding.root.context.getString(R.string.stream_source_live_badge)

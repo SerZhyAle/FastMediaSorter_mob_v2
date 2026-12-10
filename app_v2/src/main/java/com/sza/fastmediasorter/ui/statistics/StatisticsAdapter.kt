@@ -14,7 +14,6 @@ import com.sza.fastmediasorter.databinding.ItemStatsCardBinding
 import com.sza.fastmediasorter.databinding.ItemStatsDistributionBinding
 import com.sza.fastmediasorter.databinding.ItemStatsDistributionLegendBinding
 import com.sza.fastmediasorter.databinding.ItemStatsMetricRowBinding
-import com.sza.fastmediasorter.databinding.ItemStatsPrivacyNoteBinding
 import com.sza.fastmediasorter.databinding.ViewStatsEmptyBinding
 import com.sza.fastmediasorter.domain.stats.StatsMediaType
 import com.sza.fastmediasorter.ui.common.MediaTypeColorCatalog
@@ -39,7 +38,6 @@ class StatisticsAdapter(
         is StatisticsListItem.SectionHeader -> TYPE_HEADER
         is StatisticsListItem.MetricRow -> TYPE_ROW
         is StatisticsListItem.EmptyState -> TYPE_EMPTY
-        is StatisticsListItem.PrivacyNote -> TYPE_PRIVACY
     }
 
     /**
@@ -59,8 +57,7 @@ class StatisticsAdapter(
             TYPE_DISTRIBUTION -> DistributionViewHolder(ItemStatsDistributionBinding.inflate(inflater, parent, false))
             TYPE_HEADER -> HeaderViewHolder(createHeaderView(parent), onToggleSection)
             TYPE_ROW -> RowViewHolder(ItemStatsMetricRowBinding.inflate(inflater, parent, false))
-            TYPE_EMPTY -> EmptyViewHolder(ViewStatsEmptyBinding.inflate(inflater, parent, false))
-            else -> PrivacyViewHolder(ItemStatsPrivacyNoteBinding.inflate(inflater, parent, false))
+            else -> EmptyViewHolder(ViewStatsEmptyBinding.inflate(inflater, parent, false))
         }
     }
 
@@ -71,7 +68,6 @@ class StatisticsAdapter(
             is StatisticsListItem.SectionHeader -> (holder as HeaderViewHolder).bind(item)
             is StatisticsListItem.MetricRow -> (holder as RowViewHolder).bind(item)
             is StatisticsListItem.EmptyState -> Unit // static text, set in layout
-            is StatisticsListItem.PrivacyNote -> Unit // static text, set in layout
         }
     }
 
@@ -171,15 +167,12 @@ class StatisticsAdapter(
 
     private class EmptyViewHolder(binding: ViewStatsEmptyBinding) : RecyclerView.ViewHolder(binding.root)
 
-    private class PrivacyViewHolder(binding: ItemStatsPrivacyNoteBinding) : RecyclerView.ViewHolder(binding.root)
-
     companion object {
         private const val TYPE_CARD = 0
         private const val TYPE_DISTRIBUTION = 1
         private const val TYPE_HEADER = 2
         private const val TYPE_ROW = 3
         private const val TYPE_EMPTY = 4
-        private const val TYPE_PRIVACY = 5
 
         private const val HORIZONTAL_GAP_PX = 4
 

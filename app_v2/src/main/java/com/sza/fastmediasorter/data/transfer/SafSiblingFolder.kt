@@ -64,7 +64,7 @@ class SafSiblingFolder(
     }
 
     private fun copyInto(source: File, document: Uri) {
-        val output = resolver.openOutputStream(document, WRITE_TRUNCATE)
+        val output = resolver.openSyncedOutputStream(document, WRITE_TRUNCATE)
             ?: throw IOException("the new document cannot be opened for writing")
         output.use { stream -> source.inputStream().use { it.copyTo(stream) } }
     }

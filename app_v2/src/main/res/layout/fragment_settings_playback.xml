@@ -62,6 +62,30 @@
                         app:str_title="@string/play_video_to_end"
                         app:str_subtitle="@string/setting_play_to_end_desc" />
 
+                    <!-- Slideshow background music, grouped with the interval (S5338) -->
+                    <com.sza.fastmediasorter.ui.common.widget.SettingsToggleRow
+                        android:id="@+id/rowSlideshowBackgroundMusic"
+                        app:str_icon="@drawable/ic_audio"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="@dimen/margin_small"
+                        app:str_title="@string/enable_slideshow_background_music"
+                        app:str_subtitle="@string/setting_slideshow_background_music_desc"
+                        app:str_showHelp="true"
+                        app:str_helpTitle="@string/tooltip_slideshow_music_title"
+                        app:str_helpMessage="@string/tooltip_slideshow_music_message" />
+
+                    <com.sza.fastmediasorter.ui.common.widget.SettingsSelectionRow
+                        android:id="@+id/rowMusicSource"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/settings_nested_margin_start"
+                        android:layout_marginBottom="@dimen/margin_small"
+                        android:visibility="gone"
+                        app:ssr_icon="@drawable/ic_resource"
+                        app:ssr_title="@string/music_resource_label"
+                        app:ssr_value="@string/no_music_source_selected" />
+
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

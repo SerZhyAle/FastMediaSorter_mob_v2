@@ -813,6 +813,7 @@ class LauncherDesktopRepositoryImpl @Inject constructor(
                     LauncherOrientation.LANDSCAPE -> current.copy(columnsLandscape = columns)
                 }
                 if (updated != current) stateDao.upsert(updated)
+                cellDao.reflowUnsectioned(orientation, columns)
             }
         }
     }
@@ -836,4 +837,19 @@ class LauncherDesktopRepositoryImpl @Inject constructor(
             columnsLandscape = 0,
         )
     }
+}
+
+/**
+ * S5422: runs with every width write rather than beside the section repack, which needs a changed count -
+ * so a desktop already stored with overflowing cells above its first header is healed too.
+ */
+private suspend fun LauncherCellDao.reflowUnsectioned(orientation: LauncherOrientation, columns: Int) {
+    val stored = getAllCellsSync().filter { it.orientation == orientation.name }
+    val byId = stored.associateBy { it.id }
+    stored.groupBy { it.screenIndex }
+        .values
+        .flatMap { screen -> LauncherCellSeating.reflowUnsectioned(screen.mapNotNull { it.toDomainOrNull() }, columns) }
+        .forEach { moved ->
+            byId[moved.id]?.let { update(it.copy(rowIndex = moved.rowIndex, colIndex = moved.colIndex)) }
+        }
 }

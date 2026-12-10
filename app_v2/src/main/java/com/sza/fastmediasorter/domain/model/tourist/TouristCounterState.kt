@@ -35,10 +35,20 @@ data class TouristCounterState(
         return copy(value = startValue, sessionStartedAtMillis = null, history = archived)
     }
 
-    /** A new starting number also becomes the current count; the session it interrupts is not archived. */
-    fun withStartValue(start: Long): TouristCounterState {
+    /**
+     * S4184/S5346: a new starting number also becomes the current count; any counted session in progress is
+     * archived to [history] first, the same way [reset] archives it, so changing the starting number mid-count
+     * never loses counts silently.
+     */
+    fun withStartValue(start: Long, nowMillis: Long): TouristCounterState {
         val clamped = start.coerceIn(0L, MAX_VALUE)
-        return copy(value = clamped, startValue = clamped, sessionStartedAtMillis = null)
+        val started = sessionStartedAtMillis
+        val archived = if (started != null) {
+            (listOf(TouristCounterRecord(value, started, nowMillis)) + history).take(HISTORY_LIMIT)
+        } else {
+            history
+        }
+        return copy(value = clamped, startValue = clamped, sessionStartedAtMillis = null, history = archived)
     }
 
     fun clearHistory(): TouristCounterState = copy(history = emptyList())

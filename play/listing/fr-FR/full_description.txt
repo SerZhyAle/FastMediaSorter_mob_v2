@@ -2,12 +2,12 @@ Fast Media Sorter est un gestionnaire de fichiers pour Android. Vous ouvrez un d
 
 Le tri est la raison d'être de l'application :
 
-• Vous choisissez les dossiers des deux côtés - DCIM, Téléchargements, médias des discussions, carte SD, USB, partages SMB/CIFS, FTP et SFTP, Google Drive, OneDrive et Dropbox.
+• Vous choisissez les dossiers des deux côtés - DCIM, Téléchargements, médias des discussions, carte SD, USB, partages SMB/CIFS, FTP, SFTP, Google Drive, OneDrive et Dropbox.
 • Décidez et continuez - copier, déplacer, renommer ou supprimer, puis au suivant.
 • Tous les types de fichiers, pas que les médias - photos, vidéos, musique, PDF, EPUB, texte et archives.
 • Opérations par lots entre dossiers et protocoles, cloud à cloud compris, avec progression et durée estimée.
-• Opérations planifiées - réglez un transfert entre deux dossiers une fois, il se poursuit seul.
-• Corbeille (5 min de récupération), miniatures, tri et filtres, sélection multiple et réorganisation par glisser.
+• Opérations planifiées - un transfert entre deux dossiers réglé une fois, puis automatique.
+• Corbeille (5 min de récupération), miniatures, tri et filtres, sélection multiple et réorganisation.
 • Partagez un dossier réseau en code QR : un autre appareil le rejoint en scannant.
 
 Pourquoi l'application demande l'accès à tous les fichiers :
@@ -18,16 +18,16 @@ Pourquoi l'application demande la localisation :
 
 La localisation est facultative et n'est utilisée que par les fonctions qui en ont besoin : elle inscrit les coordonnées dans les photos et vidéos prises avec l'appareil photo intégré, dessine les gadgets boussole, vitesse, altitude et carte sur le bureau du lanceur, et remplit les sections GNSS et Wi-Fi du moniteur réseau. Elle n'est jamais lue en arrière-plan, et les gadgets carte chargent leurs images par le réseau pour montrer où vous êtes. Si vous refusez, les prises de vue restent simplement sans coordonnées et ces gadgets restent inactifs.
 
-Comme il faut voir un fichier avant de décider, les visionneuses et lecteurs sont intégrés :
+Pour décider en voyant le fichier, visionneuses et lecteurs sont intégrés :
 
-• Visionneuse d'images - rotation, filtres, recadrage, annotations, OCR, traduction en surimpression et copie compressée.
+• Visionneuse d'images - rotation, filtres, recadrage, annotations, OCR, traduction et copie compressée.
 • Lecteur vidéo ExoPlayer (Media3) - Picture-in-Picture, minuterie, reprise par fichier, détection 3D et 360°.
-• Lecteur de musique - lecture en arrière-plan, recherche de paroles, pochettes, visualiseurs et Chromecast.
+• Lecteur de musique - lecture en arrière-plan, paroles, pochettes, visualiseurs et Chromecast.
 • Lecteur PDF et EPUB - synthèse vocale, thèmes, recherche et traduction dans le texte.
 • Éditeur de texte - détection de l'encodage, rendu Markdown, coloration syntaxique.
 • Diaporama - musique de fond, intervalle par élément, vidéo jusqu'au bout, transitions réglables.
-• Appareil photo intégré - objectifs, zoom et tailles adaptés à l'appareil, directement dans le dossier choisi.
-• Radio et TV en ligne - un catalogue de chaînes publiques en accès libre, plus vos propres liens, avec recherche, filtres par thème, favoris épinglés et titre en cours.
+• Appareil photo intégré - objectifs, zoom et tailles adaptés, directement dans le dossier choisi.
+• Radio et TV en ligne - un catalogue de chaînes publiques gratuites, plus vos liens, avec recherche, filtres par thème, favoris épinglés et titre en cours.
 
 Pour chaque écran et chaque commande :
 
@@ -37,10 +37,10 @@ Pour chaque écran et chaque commande :
 
 Sur votre montre :
 
-• Applications - Calculatrice, Chronomètre et Mini-jeu.
-• Tuile Programmes - ajoutez-la à votre carrousel de tuiles pour ouvrir n'importe laquelle d'une simple pression.
+• Tuiles : Programmes (calculatrice, chronomètre, mini-jeu), Ressource, Flux, Favoris et Sections (raccourcis d'accueil).
+• Complications : Dernière ressource, Favoris, Lecture en cours, Style d'horloge du téléphone, Fond de la montre, Écran éteint et six boutons de cadran.
 
-Libre, ouvert et privé - le code source paraît sous licence Apache License 2.0, et la navigation locale, SMB, FTP et SFTP, ainsi que les visionneuses image, vidéo, audio, PDF et EPUB, fonctionnent hors ligne, sans aucun compte.
+Libre, ouvert et privé - le code source est sous licence Apache License 2.0, et la navigation locale, SMB, FTP et SFTP, ainsi que les visionneuses image, vidéo, audio, PDF et EPUB, fonctionnent hors ligne, sans compte.
 
 Source and issues: https://github.com/SerZhyAle/FastMediaSorter_mob_v2
 User guide: https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/

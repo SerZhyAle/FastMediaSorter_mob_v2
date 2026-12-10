@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The window sets the safe height; its body scrolls without moving the title or Cancel. -->
+<!-- The window sets the safe height; two columns keep the folder list above the fold on landscape/TV. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -8,326 +8,339 @@
     android:fadeScrollbars="false"
     android:scrollbarStyle="insideInset"
     android:requiresFadingEdge="vertical"
-    android:padding="@dimen/padding_large">
+    android:padding="@dimen/padding_normal">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical">
+        android:baselineAligned="false"
+        android:orientation="horizontal">
 
-        <!-- Special Virtual Folders Section -->
-        <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
-            android:id="@+id/headerSpecialFolders"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:csh_title="@string/special_virtual_folders"
-            app:csh_expanded="true" />
-
+        <!-- Start column: folder list first so D-pad initial focus lands on real folders above the fold. -->
         <LinearLayout
-            android:id="@+id/containerSpecialFolders"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="@dimen/margin_normal"
             android:orientation="vertical">
 
-        <!-- Flow chip group: text-sized buttons wrap to new lines -->
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/margin_tiny">
-
-            <androidx.constraintlayout.helper.widget.Flow
-                android:id="@+id/flowVirtualFolders"
-                android:layout_width="0dp"
+            <!-- Quick Select Section -->
+            <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
+                android:id="@+id/headerQuickFolders"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:flow_wrapMode="chain"
-                app:flow_horizontalStyle="packed"
-                app:flow_horizontalBias="0"
-                app:flow_verticalBias="0"
-                app:flow_horizontalGap="@dimen/margin_small"
-                app:flow_verticalGap="@dimen/margin_tiny"
-                app:constraint_referenced_ids="btnVirtualRecent,btnVirtualAllMusic,btnVirtualAllVideo,btnVirtualCameraPhotos,btnVirtualAllImages,btnVirtualAllDocs"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                app:csh_title="@string/quick_select_common_folders"
+                app:csh_expanded="true" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnVirtualRecent"
-                style="@style/Widget.FastMediaSorter.Button.Outlined"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:id="@+id/containerQuickFolders"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/recent_media"
-                android:textSize="@dimen/text_size_small"
-                app:iconSize="@dimen/icon_size_menu" />
+                android:orientation="vertical">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnVirtualAllMusic"
-                style="@style/Widget.FastMediaSorter.Button.Outlined"
-                android:layout_width="wrap_content"
+                <!-- Root Folder -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnRoot"
+                    style="@style/Widget.FastMediaSorter.Button.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:text="@string/folder_root"
+                    android:textSize="@dimen/resource_text_13sp" />
+
+                <!-- Flow chip group: text-sized buttons wrap to new lines -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_small">
+
+                    <androidx.constraintlayout.helper.widget.Flow
+                        android:id="@+id/flowQuickFolders"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        app:flow_wrapMode="chain"
+                        app:flow_horizontalStyle="packed"
+                        app:flow_horizontalBias="0"
+                        app:flow_verticalBias="0"
+                        app:flow_horizontalGap="@dimen/margin_small"
+                        app:flow_verticalGap="@dimen/margin_tiny"
+                        app:constraint_referenced_ids="btnDCIM,btnPictures,btnDownload,btnDocuments,btnWhatsApp,btnTelegram,btnInstagram"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDCIM"
+                        style="@style/Widget.FastMediaSorter.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/folder_dcim"
+                        android:textSize="@dimen/text_size_small" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPictures"
+                        style="@style/Widget.FastMediaSorter.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/folder_pictures"
+                        android:textSize="@dimen/text_size_small" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDownload"
+                        style="@style/Widget.FastMediaSorter.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/folder_download"
+                        android:textSize="@dimen/text_size_small" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDocuments"
+                        style="@style/Widget.FastMediaSorter.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/folder_documents"
+                        android:textSize="@dimen/text_size_small" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnWhatsApp"
+                        style="@style/Widget.FastMediaSorter.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/folder_whatsapp"
+                        android:textSize="@dimen/text_size_small" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnTelegram"
+                        style="@style/Widget.FastMediaSorter.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/folder_telegram"
+                        android:textSize="@dimen/text_size_small" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnInstagram"
+                        style="@style/Widget.FastMediaSorter.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/folder_instagram"
+                        android:textSize="@dimen/text_size_small" />
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+            </LinearLayout>
+
+            <!-- Removable media - filled at runtime, hidden while nothing is connected -->
+            <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
+                android:id="@+id/headerRemovableVolumes"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/virtual_all_music"
-                android:textSize="@dimen/text_size_small"
-                app:iconSize="@dimen/icon_size_menu" />
+                android:visibility="gone"
+                app:csh_title="@string/removable_volumes_section"
+                app:csh_expanded="true" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnVirtualAllVideo"
-                style="@style/Widget.FastMediaSorter.Button.Outlined"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:id="@+id/containerRemovableVolumes"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/virtual_all_video"
-                android:textSize="@dimen/text_size_small"
-                app:iconSize="@dimen/icon_size_menu" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnVirtualCameraPhotos"
-                style="@style/Widget.FastMediaSorter.Button.Outlined"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/virtual_camera_photos"
-                android:textSize="@dimen/text_size_small"
-                app:iconSize="@dimen/icon_size_menu" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnVirtualAllImages"
-                style="@style/Widget.FastMediaSorter.Button.Outlined"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/virtual_all_images"
-                android:textSize="@dimen/text_size_small"
-                app:iconSize="@dimen/icon_size_menu" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnVirtualAllDocs"
-                style="@style/Widget.FastMediaSorter.Button.Outlined"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/virtual_all_docs"
-                android:textSize="@dimen/text_size_small"
-                app:iconSize="@dimen/icon_size_menu" />
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
+                android:orientation="vertical"
+                android:visibility="gone" />
 
         </LinearLayout>
 
-        <!-- Divider -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/item_divider_height"
-            android:background="?android:attr/listDivider"
-            android:layout_marginVertical="@dimen/margin_small" />
-
-        <!-- Quick Select Section -->
-        <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
-            android:id="@+id/headerQuickFolders"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:csh_title="@string/quick_select_common_folders"
-            app:csh_expanded="true" />
-
+        <!-- End column: the system picker leads so its button is in the first frame without scrolling; virtual aggregates and the typed path follow. -->
         <LinearLayout
-            android:id="@+id/containerQuickFolders"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:orientation="vertical">
 
-        <!-- Root Folder -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRoot"
-            style="@style/Widget.FastMediaSorter.Button.Outlined"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/margin_small"
-            android:text="@string/folder_root"
-            android:textSize="@dimen/resource_text_13sp" />
-
-        <!-- Flow chip group: text-sized buttons wrap to new lines -->
-        <androidx.constraintlayout.widget.ConstraintLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/margin_medium">
-
-            <androidx.constraintlayout.helper.widget.Flow
-                android:id="@+id/flowQuickFolders"
-                android:layout_width="0dp"
+            <!-- SAF Picker Section - S3355: one heading rank across the whole dialog -->
+            <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
+                android:id="@+id/headerSystemPicker"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:flow_wrapMode="chain"
-                app:flow_horizontalStyle="packed"
-                app:flow_horizontalBias="0"
-                app:flow_verticalBias="0"
-                app:flow_horizontalGap="@dimen/margin_small"
-                app:flow_verticalGap="@dimen/margin_tiny"
-                app:constraint_referenced_ids="btnDCIM,btnPictures,btnDownload,btnDocuments,btnWhatsApp,btnTelegram,btnInstagram"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                app:csh_title="@string/or_use_system_picker"
+                app:csh_expanded="true" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnDCIM"
-                style="@style/Widget.FastMediaSorter.Button.Outlined"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:id="@+id/containerSystemPicker"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="@string/folder_dcim"
-                android:textSize="@dimen/text_size_small" />
+                android:orientation="vertical">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnPictures"
-                style="@style/Widget.FastMediaSorter.Button.Outlined"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/folder_pictures"
-                android:textSize="@dimen/text_size_small" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnBrowseWithSAF"
+                    style="@style/Widget.FastMediaSorter.Button.Outlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:text="@string/browse_with_system_picker"
+                    app:icon="@drawable/ic_folder" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnDownload"
-                style="@style/Widget.FastMediaSorter.Button.Outlined"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/folder_download"
-                android:textSize="@dimen/text_size_small" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnDocuments"
-                style="@style/Widget.FastMediaSorter.Button.Outlined"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/folder_documents"
-                android:textSize="@dimen/text_size_small" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnWhatsApp"
-                style="@style/Widget.FastMediaSorter.Button.Outlined"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/folder_whatsapp"
-                android:textSize="@dimen/text_size_small" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnTelegram"
-                style="@style/Widget.FastMediaSorter.Button.Outlined"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/folder_telegram"
-                android:textSize="@dimen/text_size_small" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnInstagram"
-                style="@style/Widget.FastMediaSorter.Button.Outlined"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/folder_instagram"
-                android:textSize="@dimen/text_size_small" />
-
-        </androidx.constraintlayout.widget.ConstraintLayout>
-
-        </LinearLayout>
-
-        <!-- Removable media - filled at runtime, hidden while nothing is connected -->
-        <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
-            android:id="@+id/headerRemovableVolumes"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone"
-            app:csh_title="@string/removable_volumes_section"
-            app:csh_expanded="true" />
-
-        <LinearLayout
-            android:id="@+id/containerRemovableVolumes"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone" />
-
-        <!-- S3354: the whole manual-path section is one group - S2012 withdraws it where no typed
-             path can ever resolve, and a lone heading over nothing reads as a broken dialog. -->
-        <LinearLayout
-            android:id="@+id/groupManualPath"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
+            </LinearLayout>
 
             <!-- Divider -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/item_divider_height"
                 android:background="?android:attr/listDivider"
-                android:layout_marginVertical="@dimen/margin_small" />
+                android:layout_marginVertical="@dimen/margin_tiny" />
 
-            <!-- Manual Path Section - S3355: one heading rank across the whole dialog -->
+            <!-- Special Virtual Folders Section -->
             <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
-                android:id="@+id/headerManualPath"
+                android:id="@+id/headerSpecialFolders"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:csh_title="@string/or_enter_path_manually"
+                app:csh_title="@string/special_virtual_folders"
                 app:csh_expanded="true" />
 
             <LinearLayout
-                android:id="@+id/containerManualPath"
+                android:id="@+id/containerSpecialFolders"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/tilManualPath"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="@string/folder_path"
-                app:helperText="@string/folder_path_hint"
-                app:helperTextEnabled="true"
-                app:helperTextTextAppearance="@style/TextAppearance.FastMediaSorter.HelperText">
-
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etManualPath"
+                <!-- Flow chip group: text-sized buttons wrap to new lines -->
+                <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="text"
-                    android:maxLines="1"
-                    android:imeOptions="flagNoExtractUi" />
+                    android:layout_marginBottom="@dimen/margin_tiny">
 
-            </com.google.android.material.textfield.TextInputLayout>
+                    <androidx.constraintlayout.helper.widget.Flow
+                        android:id="@+id/flowVirtualFolders"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        app:flow_wrapMode="chain"
+                        app:flow_horizontalStyle="packed"
+                        app:flow_horizontalBias="0"
+                        app:flow_verticalBias="0"
+                        app:flow_horizontalGap="@dimen/margin_small"
+                        app:flow_verticalGap="@dimen/margin_tiny"
+                        app:constraint_referenced_ids="btnVirtualRecent,btnVirtualAllMusic,btnVirtualAllVideo,btnVirtualCameraPhotos,btnVirtualAllImages,btnVirtualAllDocs"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnValidatePath"
-                style="@style/Widget.FastMediaSorter.Button.Filled"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:text="@string/validate_and_select"
-                android:layout_marginTop="@dimen/margin_tiny"
-                android:layout_marginBottom="@dimen/margin_medium"
-                app:icon="@drawable/ic_search" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnVirtualRecent"
+                        style="@style/Widget.FastMediaSorter.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/recent_media"
+                        android:textSize="@dimen/text_size_small"
+                        app:iconSize="@dimen/icon_size_menu" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnVirtualAllMusic"
+                        style="@style/Widget.FastMediaSorter.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/virtual_all_music"
+                        android:textSize="@dimen/text_size_small"
+                        app:iconSize="@dimen/icon_size_menu" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnVirtualAllVideo"
+                        style="@style/Widget.FastMediaSorter.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/virtual_all_video"
+                        android:textSize="@dimen/text_size_small"
+                        app:iconSize="@dimen/icon_size_menu" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnVirtualCameraPhotos"
+                        style="@style/Widget.FastMediaSorter.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/virtual_camera_photos"
+                        android:textSize="@dimen/text_size_small"
+                        app:iconSize="@dimen/icon_size_menu" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnVirtualAllImages"
+                        style="@style/Widget.FastMediaSorter.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/virtual_all_images"
+                        android:textSize="@dimen/text_size_small"
+                        app:iconSize="@dimen/icon_size_menu" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnVirtualAllDocs"
+                        style="@style/Widget.FastMediaSorter.Button.Outlined"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/virtual_all_docs"
+                        android:textSize="@dimen/text_size_small"
+                        app:iconSize="@dimen/icon_size_menu" />
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
 
             </LinearLayout>
 
-        </LinearLayout>
+            <!-- S3354: the whole manual-path section is one group - S2012 withdraws it where no typed
+                 path can ever resolve, and a lone heading over nothing reads as a broken dialog. -->
+            <LinearLayout
+                android:id="@+id/groupManualPath"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
 
-        <!-- Divider -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/item_divider_height"
-            android:background="?android:attr/listDivider"
-            android:layout_marginVertical="@dimen/margin_small" />
+                <!-- Divider -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/item_divider_height"
+                    android:background="?android:attr/listDivider"
+                    android:layout_marginVertical="@dimen/margin_tiny" />
 
-        <!-- SAF Picker Section - S3355: one heading rank across the whole dialog -->
-        <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
-            android:id="@+id/headerSystemPicker"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:csh_title="@string/or_use_system_picker"
-            app:csh_expanded="true" />
+                <!-- Manual Path Section - S3355: one heading rank across the whole dialog -->
+                <com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionHeader
+                    android:id="@+id/headerManualPath"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:csh_title="@string/or_enter_path_manually"
+                    app:csh_expanded="true" />
 
-        <LinearLayout
-            android:id="@+id/containerSystemPicker"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
+                <LinearLayout
+                    android:id="@+id/containerManualPath"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnBrowseWithSAF"
-            style="@style/Widget.FastMediaSorter.Button.Outlined"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:text="@string/browse_with_system_picker"
-            app:icon="@drawable/ic_folder" />
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilManualPath"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="@string/folder_path"
+                        app:helperText="@string/folder_path_hint"
+                        app:helperTextEnabled="true"
+                        app:helperTextTextAppearance="@style/TextAppearance.FastMediaSorter.HelperText">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etManualPath"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="text"
+                            android:maxLines="1"
+                            android:imeOptions="flagNoExtractUi" />
+
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnValidatePath"
+                        style="@style/Widget.FastMediaSorter.Button.Filled"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:text="@string/validate_and_select"
+                        android:layout_marginTop="@dimen/margin_tiny"
+                        android:layout_marginBottom="@dimen/margin_small"
+                        app:icon="@drawable/ic_search" />
+
+                </LinearLayout>
+
+            </LinearLayout>
 
         </LinearLayout>
 

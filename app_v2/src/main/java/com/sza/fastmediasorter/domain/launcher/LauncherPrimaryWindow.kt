@@ -30,9 +30,11 @@ enum class LauncherPrimaryWindow {
             if (desktopPlatform) return DESKTOP
             val byProfile = when (profileType) {
                 DeviceProfileType.PERSONAL_SMARTPHONE,
-                DeviceProfileType.HOME_TABLET,
                 DeviceProfileType.TV_MEDIA_BOX,
                 DeviceProfileType.CAR_HEAD_UNIT -> HOME_SCREEN
+                // DESKTOP, not HOME_SCREEN: the in-app desktop takes no system role, so tapping
+                // through Welcome does not make the app the device home screen.
+                DeviceProfileType.HOME_TABLET -> DESKTOP
                 DeviceProfileType.MEDIA_PLAYER,
                 DeviceProfileType.PHOTO_FRAME,
                 DeviceProfileType.VIDEO_PLAYER,

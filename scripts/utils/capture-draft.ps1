@@ -189,15 +189,18 @@ if ($AppendToOpen) {
             exit 1
         }
         $existing = [System.IO.File]::ReadAllText($openFile, [System.Text.Encoding]::UTF8)
-        $enl = if ($existing -match "`r`n") { "`r`n" } else { "`n" }
+        # A spec can mix endings (captured text pasted into an LF template), so the rule is matched with
+        # either ending and its own ending is reused; "any CRLF in the file" missed an LF rule.
         $textAt = $existing.IndexOf('**Текст:**')
-        $ruleAt = if ($textAt -ge 0) { $existing.IndexOf("$enl---", $textAt) } else { -1 }
-        if ($ruleAt -lt 0) {
+        $rule = if ($textAt -ge 0) { [regex]::new('\r?\n---').Match($existing, $textAt) } else { $null }
+        if (-not $rule -or -not $rule.Success) {
             Write-Host "capture-draft: $($open.id) has no inbox block (**Текст:** followed by ---) to append to."
             exit 1
         }
+        $ruleAt = $rule.Index
+        $enl = if ($rule.Value.StartsWith("`r")) { "`r`n" } else { "`n" }
         $stamp = Get-Date -Format 'yyyy-MM-dd'
-        $addition = "$enl**Дописано:** $stamp$enl$enl" + $Text.TrimEnd("`r", "`n") + $enl
+        $addition = "$enl**Дописано:** $stamp$enl$enl" + ($Text.TrimEnd("`r", "`n") -replace '\r?\n', $enl) + $enl
         $updated = $existing.Insert($ruleAt, $addition)
         try { [System.IO.File]::WriteAllText($openFile, $updated, [System.Text.UTF8Encoding]::new($false)) }
         catch {
@@ -223,12 +226,8 @@ if ($insertExitCode -ne 0) {
     Write-Host "capture-draft: the catalog refused the insert (exit $insertExitCode): $($insertOut.Trim())"
     exit 1
 }
-$profilePath = Join-Path $RepoRoot '.sza-profile.json'
-$idPattern = if (Test-Path -LiteralPath $profilePath) {
-    [string]((Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json).grammar.ticketIdPattern)
-} else { '' }
-if (-not $idPattern) { $idPattern = '^S\d{4}$' }
-$id = @($insertOutput | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match $idPattern }) | Select-Object -Last 1
+. (Join-Path $PSScriptRoot 'ticket-id-grammar.ps1')
+$id = @($insertOutput | ForEach-Object { "$_".Trim() } | Where-Object { Test-TicketId -Id $_ -RepoRoot $RepoRoot }) | Select-Object -Last 1
 if (-not $id) {
     Write-Host "capture-draft: insert.ps1 exited 0 but printed no ticket id:`n$($insertOut.Trim())"
     exit 1
@@ -275,7 +274,7 @@ $headerLines = ''
 if ($Verify) { $headerLines += "$nl**Verify:** $Verify" }
 $headerLines += "$nl**Complexity:** $levelLine"
 $body = ([regex]'(?m)^\*\*Tier:\*\* [^\r\n]*').Replace($body, { param($m) $m.Value + $headerLines }, 1)
-$shownText = if ($Text) { $Text } else { '<нет текста>' }
+$shownText = if ($Text) { $Text -replace '\r?\n', $nl } else { '<нет текста>' }
 $body = $body.Replace('{{TEXT}}', $shownText)
 
 try {

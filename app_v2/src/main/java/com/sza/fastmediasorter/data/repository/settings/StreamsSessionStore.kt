@@ -61,6 +61,7 @@ class StreamsSessionStore @Inject constructor(
         val lastScrollPosition: Int?,
         val catalogInstalledStamp: String? = null,
         val catalogDismissedStamp: String? = null,
+        val lastDomain: String? = null,
     )
 
     suspend fun read(): Session {
@@ -78,6 +79,7 @@ class StreamsSessionStore @Inject constructor(
             lastScrollPosition = prefs[KEY_LAST_SCROLL_POSITION],
             catalogInstalledStamp = prefs[KEY_CATALOG_INSTALLED_STAMP],
             catalogDismissedStamp = prefs[KEY_CATALOG_DISMISSED_STAMP],
+            lastDomain = prefs[KEY_LAST_DOMAIN],
         )
     }
 
@@ -102,6 +104,13 @@ class StreamsSessionStore @Inject constructor(
             if (language != null) prefs[KEY_LAST_LANGUAGE] = language else prefs.remove(KEY_LAST_LANGUAGE)
             if (country != null) prefs[KEY_LAST_COUNTRY] = country else prefs.remove(KEY_LAST_COUNTRY)
             prefs[KEY_LAST_PINNED_ONLY] = pinnedOnly
+        }
+    }
+
+    /** Persist the selected TLD domain facet separately to keep writeFilterState within parameter limits. */
+    suspend fun writeDomainFilter(domain: String?) {
+        context.streamsSessionDataStore.edit { prefs ->
+            if (domain != null) prefs[KEY_LAST_DOMAIN] = domain else prefs.remove(KEY_LAST_DOMAIN)
         }
     }
 
@@ -146,6 +155,16 @@ class StreamsSessionStore @Inject constructor(
         }
     }
 
+    /**
+     * Clears ephemeral session memory and catalog import stamps so the next Streams open resets
+     * filters/scroll and offers to re-import the catalog after a full streams DB wipe.
+     */
+    suspend fun clear() {
+        context.streamsSessionDataStore.edit { prefs ->
+            prefs.clear()
+        }
+    }
+
     private companion object {
         val KEY_LAST_SORT = stringPreferencesKey("last_sort")
         val KEY_LAST_MEDIA_FILTER = stringPreferencesKey("last_media_filter")
@@ -153,6 +172,7 @@ class StreamsSessionStore @Inject constructor(
         val KEY_LAST_TOPIC = stringPreferencesKey("last_topic")
         val KEY_LAST_LANGUAGE = stringPreferencesKey("last_language")
         val KEY_LAST_COUNTRY = stringPreferencesKey("last_country")
+        val KEY_LAST_DOMAIN = stringPreferencesKey("last_domain")
         val KEY_LAST_PINNED_ONLY = booleanPreferencesKey("last_pinned_only")
         val KEY_LAST_CATALOG_REFRESH_AT = longPreferencesKey("last_catalog_refresh_at")
         val KEY_LAST_DISPLAY_MODE = stringPreferencesKey("last_display_mode")

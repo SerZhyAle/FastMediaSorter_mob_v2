@@ -1,15 +1,11 @@
 package com.sza.fastmediasorter.domain.usecase
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.ColorMatrix
-import android.graphics.ColorMatrixColorFilter
-import android.graphics.Paint
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.domain.stats.EditKind
 import com.sza.fastmediasorter.domain.stats.StatsEvent
 import com.sza.fastmediasorter.domain.stats.StatsSink
+import com.sza.fastmediasorter.util.image.ImageEditColorMatrices
 import com.sza.fastmediasorter.util.image.ImageFileEditor
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -52,11 +48,7 @@ class ApplyImageFilterUseCase @Inject constructor(
 
             val file = File(imagePath)
             ImageFileEditor.edit(file, outputPath?.let(::File) ?: file, "filter") { upright ->
-                when (filterType) {
-                    FilterType.GRAYSCALE -> applyGrayscale(upright)
-                    FilterType.SEPIA -> applySepia(upright)
-                    FilterType.NEGATIVE -> applyNegative(upright)
-                }
+                ImageEditColorMatrices.draw(upright, ImageEditColorMatrices.forFilter(filterType))
             }
 
             // Filter applied successfully
@@ -71,58 +63,5 @@ class ApplyImageFilterUseCase @Inject constructor(
             Timber.e(e, "Failed to apply filter: $filterType")
             Result.failure(e)
         }
-    }
-
-    private fun applyGrayscale(source: Bitmap): Bitmap {
-        val result = Bitmap.createBitmap(source.width, source.height, source.config ?: Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(result)
-
-        val paint = Paint()
-        val colorMatrix = ColorMatrix()
-        colorMatrix.setSaturation(0f) // 0 = grayscale
-        paint.colorFilter = ColorMatrixColorFilter(colorMatrix)
-
-        canvas.drawBitmap(source, 0f, 0f, paint)
-        return result
-    }
-
-    private fun applySepia(source: Bitmap): Bitmap {
-        val result = Bitmap.createBitmap(source.width, source.height, source.config ?: Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(result)
-
-        val paint = Paint()
-        val colorMatrix = ColorMatrix()
-        colorMatrix.set(
-            floatArrayOf(
-                0.393f, 0.769f, 0.189f, 0f, 0f,
-                0.349f, 0.686f, 0.168f, 0f, 0f,
-                0.272f, 0.534f, 0.131f, 0f, 0f,
-                0f, 0f, 0f, 1f, 0f
-            )
-        )
-        paint.colorFilter = ColorMatrixColorFilter(colorMatrix)
-
-        canvas.drawBitmap(source, 0f, 0f, paint)
-        return result
-    }
-
-    private fun applyNegative(source: Bitmap): Bitmap {
-        val result = Bitmap.createBitmap(source.width, source.height, source.config ?: Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(result)
-
-        val paint = Paint()
-        val colorMatrix = ColorMatrix()
-        colorMatrix.set(
-            floatArrayOf(
-                -1f, 0f, 0f, 0f, 255f,
-                0f, -1f, 0f, 0f, 255f,
-                0f, 0f, -1f, 0f, 255f,
-                0f, 0f, 0f, 1f, 0f
-            )
-        )
-        paint.colorFilter = ColorMatrixColorFilter(colorMatrix)
-
-        canvas.drawBitmap(source, 0f, 0f, paint)
-        return result
     }
 }

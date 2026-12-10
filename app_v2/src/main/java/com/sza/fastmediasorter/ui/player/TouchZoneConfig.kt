@@ -133,7 +133,6 @@ data class ZoneConfiguration(
     
     /**
      * Whether swipes starting in middle zone should be ignored.
-     * True for REG-3100 (PhotoView handles gestures).
      */
     val ignoreMiddleZoneSwipes: Boolean = false
 )
@@ -170,7 +169,9 @@ object TouchZoneConfig {
                 heightPercent = 1.0f,
                 widthRatios = listOf(0.25f, 0.50f, 0.25f),
                 heightRatios = listOf(1.0f),
-                ignoreMiddleZoneSwipes = true
+                // PhotoView.setOnSingleFlingListener only fires when unzoomed (where no pan exists),
+                // so center-start horizontal flings must still page between photos and GIFs.
+                ignoreMiddleZoneSwipes = false
             )
             
             TouchZoneMap.REG_375 -> ZoneConfiguration(

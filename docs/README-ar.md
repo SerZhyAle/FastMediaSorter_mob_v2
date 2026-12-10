@@ -4,7 +4,7 @@ title: "Fast Media Sorter & Organizer"
 description: "Fast Media Sorter & Organizer لنظام Android: واجهة للشاشة الرئيسية ومشغّل وسائط ومدير ملفات للتخزين المحلي وSMB وSFTP وFTP والحسابات السحابية."
 permalink: /docs/README-ar.html
 ---
-<sub class="doc-stamp">26.12.01 18:01</sub>
+<sub class="doc-stamp">26.12.08 22:20</sub>
 
 <div lang="ar" dir="rtl" markdown="1">
 
@@ -12,7 +12,7 @@ permalink: /docs/README-ar.html
 
 # Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
-![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
 ![الترخيص](https://img.shields.io/badge/License-Apache_2.0-blue?style=flat-square&logo=apache)
 
@@ -447,7 +447,7 @@ Remove-Item install.ps1  # External: Maestro installer
 - **قاعدة البيانات**: Room 2.7.0
 - **التنقل**: AndroidX Navigation Component
 - **الوسائط**: ExoPlayer (Media3 1.2.1)
-- **تحميل الصور**: Glide 5.0.9 مع NetworkFileModelLoader مخصّص
+- **تحميل الصور**: Glide 5.0.10 مع NetworkFileModelLoader مخصّص
 - **بروتوكولات الشبكة**:
   - SMB: SMBJ 0.15.0 مع BouncyCastle (تبعية انتقالية)
   - SFTP: JSch 0.2.26 (نسخة com.github.mwiede المتفرعة، مع Ed25519 مدمج)

@@ -24,6 +24,13 @@ object MainProgramsMenuOrder {
      */
     const val MENU_ORDER_REGISTRY_BASE = 100
 
+    /**
+     * The tail rows sit above every shifted registry order, so a program added to the registry can never
+     * sort past the hint row or past Help. Help sat at 99 until S5324, below the whole shifted registry.
+     */
+    const val MENU_ORDER_MORE_PROGRAMS = 900
+    const val MENU_ORDER_HELP = 1000
+
     /** The menu order to register [entry] under. */
     fun menuOrderFor(entry: SubProgramEntry): Int = MENU_ORDER_REGISTRY_BASE + entry.order
 

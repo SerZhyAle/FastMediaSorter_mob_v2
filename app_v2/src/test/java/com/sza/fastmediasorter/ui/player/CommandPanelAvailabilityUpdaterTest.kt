@@ -209,4 +209,19 @@ class CommandPanelAvailabilityUpdaterTest {
         assertTrue(safeViews.btnOverflowMenu.isVisible)
         assertEquals(CommandPanelLayoutPlanner.PlayerCommand.HELP, overflowCommands?.lastOrNull())
     }
+
+    @Test
+    fun `tv mode hides touch image edit icons in landscape top bar`() {
+        val tvUpdater = updater(landscape = true).apply { isTvModeProvider = { true } }
+        tvUpdater.update(state(file(MediaType.IMAGE, "/nonexistent/photo.jpg")))
+
+        assertFalse(safeViews.btnCropCmd.isVisible)
+        assertFalse(safeViews.btnCropToFileCmd.isVisible)
+        assertFalse(safeViews.btnCompressCopyCmd.isVisible)
+        assertFalse(safeViews.btnDrawOverlayCmd.isVisible)
+        assertFalse(safeViews.btnEditCmd.isVisible)
+        assertFalse(safeViews.btnImageTextSettingsCmd.isVisible)
+        assertTrue(binding.btnFullscreenCmd.isVisible)
+        assertTrue(binding.btnInfoCmd.isVisible)
+    }
 }

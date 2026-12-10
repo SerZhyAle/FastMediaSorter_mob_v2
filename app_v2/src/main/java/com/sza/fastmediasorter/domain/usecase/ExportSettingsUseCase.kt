@@ -9,6 +9,8 @@ import com.sza.fastmediasorter.BuildConfig
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.data.transfer.fillInsertedRow
+import com.sza.fastmediasorter.data.transfer.writeSynced
 import com.sza.fastmediasorter.domain.repository.RawSettingsRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
@@ -111,9 +113,7 @@ class ExportSettingsUseCase @Inject constructor(
             val uri = resolver.insert(collection, contentValues)
                 ?: throw IllegalStateException("Failed to create file in Downloads")
 
-            resolver.openOutputStream(uri)?.use { outputStream ->
-                outputStream.write(content.toByteArray(Charsets.UTF_8))
-            } ?: throw IllegalStateException("Failed to open output stream")
+            resolver.fillInsertedRow(uri) { it.write(content.toByteArray(Charsets.UTF_8)) }
 
             contentValues.clear()
             contentValues.put(MediaStore.Downloads.IS_PENDING, 0)
@@ -124,7 +124,7 @@ class ExportSettingsUseCase @Inject constructor(
         } else {
             val downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
             val exportFile = File(downloadsDir, fileName)
-            exportFile.writeText(content)
+            exportFile.writeSynced { it.write(content.toByteArray(Charsets.UTF_8)) }
             MediaStoreNotifier.notifyFile(context, exportFile.absolutePath, "settings-export")
             exportFile.absolutePath
         }

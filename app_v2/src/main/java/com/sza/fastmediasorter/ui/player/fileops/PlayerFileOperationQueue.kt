@@ -228,6 +228,7 @@ class PlayerFileOperationQueue(
                             PlayerFileOperationEvent.PermissionRequired(
                                 op = op,
                                 pendingIntent = result.pendingIntent,
+                                grantOnly = result.grantOnly,
                             )
                         )
                         val granted = gate.await()
@@ -241,13 +242,13 @@ class PlayerFileOperationQueue(
                             )
                             return
                         }
-                        // Permission granted: Android MediaStore batch-delete already
-                        // removed the file when the user confirmed the system dialog.
-                        // Re-invoking the use case would fail with "local file does not
-                        // exist" because the upload completed before PermissionRequired
-                        // was returned. Emit success and exit without restarting.
-                        _events.emit(PlayerFileOperationEvent.Succeeded(op, 1))
-                        return
+                        // A createDeleteRequest consent already removed the file, and re-invoking
+                        // the use case would fail with "local file does not exist". A grant-only
+                        // consent removed nothing, so fall through to the next loop pass.
+                        if (!result.grantOnly) {
+                            _events.emit(PlayerFileOperationEvent.Succeeded(op, 1))
+                            return
+                        }
                     }
                 }
             } catch (cancelled: kotlinx.coroutines.CancellationException) {

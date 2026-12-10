@@ -30,6 +30,11 @@ data class ShareableContent(
      * Null once content is local (either built local or already materialized).
      */
     val sourcePath: String? = null,
+    /**
+     * Explicit editor/viewer list mode signal for Keep export (S5285): true exports as a list,
+     * false exports as plain text, null falls back to content auto-detection.
+     */
+    val noteIsChecklist: Boolean? = null,
 ) {
     /** Content scoped to the first file - used by single-file receivers on a multi-selection (ADR-4). */
     fun single(): ShareableContent =

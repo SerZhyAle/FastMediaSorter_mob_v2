@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $queueScript = Join-Path $repoRoot 'scripts\spec_catalog\release-queue.ps1'
@@ -8,12 +8,14 @@ $queuePath = Join-Path $repoRoot 'PLAN\RELEASE_QUEUE.md'
 # failed for a reason that had nothing to do with leases - a test that expires on every release.
 # S2852: -List prints the package as a section heading, so the subject's package is the last
 # heading seen above its row rather than a column on it.
+. (Join-Path $repoRoot 'scripts\utils\ticket-id-grammar.ps1')
+$idFrag = Get-TicketIdFragment -RepoRoot $repoRoot
 $listing = @(& pwsh -NoProfile -File $queueScript -List)
 $fixtureRelease = $null
 $fixtureId = $null
 foreach ($listed in $listing) {
     if ($listed -match '^\s*(\d+|--)\s*$') { $fixtureRelease = $Matches[1]; continue }
-    if ($listed -match '^\s*(S(\d{4}))_' -and $fixtureRelease) { $fixtureId = $Matches[1]; break }
+    if ($listed -match "^\s*($idFrag)_" -and $fixtureRelease) { $fixtureId = $Matches[1]; break }
 }
 if (-not $fixtureId) { throw 'PLAN/RELEASE_QUEUE.md holds no ticket line to test against.' }
 $fixtureSessionId = "s1518-release-queue-test-$PID"

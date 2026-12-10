@@ -2,18 +2,17 @@ package com.sza.fastmediasorter.ui.welcome
 
 import android.animation.ValueAnimator
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.widget.LinearLayout
-import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.app.TaskStackBuilder
 import androidx.core.content.ContextCompat
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -36,6 +35,7 @@ import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.databinding.ActivityWelcomeBinding
 import com.sza.fastmediasorter.domain.launcher.LauncherModeContract
 import com.sza.fastmediasorter.domain.launcher.LauncherPrimaryWindow
+import com.sza.fastmediasorter.domain.usecase.WelcomePermissionContext
 import com.sza.fastmediasorter.ui.common.DeviceProfileUi
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.common.help.HelpTooltipManager
@@ -44,17 +44,19 @@ import com.sza.fastmediasorter.ui.dialog.SearchableLanguagePickerDialog
 import com.sza.fastmediasorter.ui.dialog.UiLanguagePickerItems
 import com.sza.fastmediasorter.ui.main.MainActivity
 import com.sza.fastmediasorter.ui.profile.DeviceProfilePickerDialogFragment
-import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.ui.settings.helpers.DefaultPlayerHelper
 import com.sza.fastmediasorter.ui.settings.helpers.DefaultPlayerManager
 import com.sza.fastmediasorter.ui.welcome.helpers.WelcomeEnableAllManager
 import com.sza.fastmediasorter.ui.welcome.helpers.WelcomeFeatureCards
+import com.sza.fastmediasorter.ui.welcome.helpers.WelcomeFinishDestination
+import com.sza.fastmediasorter.ui.welcome.helpers.WelcomeFinishRouteResolver
 import com.sza.fastmediasorter.ui.welcome.helpers.WelcomeFunctionalityController
 import com.sza.fastmediasorter.ui.welcome.helpers.WelcomePermissionsManager
 import com.sza.fastmediasorter.ui.welcome.helpers.WelcomeRemoteSourcesController
 import com.sza.fastmediasorter.ui.welcome.helpers.WelcomeTvNavigationManager
 import com.sza.fastmediasorter.util.showBoundToHost
 import com.sza.fastmediasorter.utils.collectOnLifecycle
+import com.sza.fastmediasorter.utils.tvOverscanInsets
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
@@ -122,6 +124,7 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
     private var currentPage = 0
     private var defaultPlayerPageIndex = -1
     private var profilesPageIndex = -1
+    private var permissionsPageIndex = -1
 
     // Separate field so the restored page is applied once in setupViewPager() without
     // affecting currentPage until the ViewPager is ready.
@@ -144,6 +147,9 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
             activateFocused = { activateFocusedViewOrAncestor() },
         )
     }
+
+    // Keep brandAnimation full-bleed on TV; applyWindowInsets pads the interactive chrome inside overscan.
+    override val applyTvOverscanSafeArea: Boolean = false
 
     override fun getViewBinding(): ActivityWelcomeBinding =
         ActivityWelcomeBinding.inflate(layoutInflater)
@@ -188,7 +194,16 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
         ) { completeWelcomeFlow() }
 
         // The permissions page (S0402) owns ActivityResult launchers - wire it before the pager binds.
-        permissionsManager.attach(this)
+        permissionsManager.attach(this) { settings ->
+            WelcomePermissionContext.from(
+                settings = settings,
+                isTvMode = viewModel.isTvOnboardingMode(isTvDevice()),
+                primaryWindow = viewModel.getSelectedPrimaryWindow(),
+                launcherAvailable = launcherModeContract.isAvailableInBuild,
+                hasCameraFeature = packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY),
+                hasMicFeature = packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE),
+            )
+        }
 
         // S1214: this screen recreates itself routinely (theme picks) and the language picker survives
         // that recreation, so the listener belongs to the Activity instance rather than to a tap, and
@@ -215,6 +230,9 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
 
     override fun observeData() {
         collectOnLifecycle(viewModel.state) { state ->
+            val isTv = viewModel.isTvOnboardingMode(isTvDevice())
+            remoteSourcesController.setTvMode(isTv)
+            functionalityController.setTvMode(isTv)
             // The device-profile page (S0399 / S3024) is seeded at setup; once detection resolves, refresh the
             // grid selection and primary window choice directly (ViewPager2 will not rebind the visible page
             // on notifyItemChanged).
@@ -224,6 +242,7 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
                     selectedType = state.selectedProfile,
                     selectedPrimaryWindow = viewModel.getSelectedPrimaryWindow(),
                     recommendedPrimaryWindow = viewModel.getRecommendedPrimaryWindow(),
+                    isTvMode = isTv,
                 )
             }
         }
@@ -278,7 +297,7 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
         super.onCreate(savedInstanceState)
         // Installed here, not from the deferred setupViews(): that runs in a post{} after the first frame,
         // and until it ran the help button sat on the status bar and Next on the gesture handle.
-        applyEdgeToEdgeInsets()
+        applyWelcomeEdgeToEdgeInsets(binding, isTvDevice())
         savedInstanceState?.let { state ->
             restoredPage = state.getInt(KEY_CURRENT_PAGE, 0)
         }
@@ -319,40 +338,6 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
                 rotationManager = null
             }
         })
-    }
-
-    private fun applyEdgeToEdgeInsets() {
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
-            applyWindowInsets(insets)
-            insets
-        }
-    }
-
-    private fun applyWindowInsets(insets: androidx.core.view.WindowInsetsCompat) {
-        val safe = insets.getInsets(
-            androidx.core.view.WindowInsetsCompat.Type.systemBars() or
-                androidx.core.view.WindowInsetsCompat.Type.displayCutout()
-        )
-
-        // In landscape the status bar / nav bar / cutout may sit on a side edge - pad both sides.
-        val sideInset = maxOf(safe.left, safe.right)
-        val barPadding = resources.getDimensionPixelSize(R.dimen.welcome_top_nav_padding)
-
-        // Page area clears the status bar / display cutout.
-        binding.viewPager.setPadding(sideInset, safe.top, sideInset, 0)
-
-        // The single bottom navigation bar clears the navigation bar and side cutouts.
-        binding.layoutBottomNav.setPadding(
-            barPadding + sideInset,
-            barPadding,
-            barPadding + sideInset,
-            barPadding + safe.bottom
-        )
-
-        binding.btnWelcomeHelp.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            topMargin = safe.top
-            marginEnd = sideInset
-        }
     }
 
     private fun setupViewPager() {
@@ -407,6 +392,7 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
                 selectedProfileType = viewModel.state.value.selectedProfile,
                 onProfileSelected = { type ->
                     viewModel.onProfileSelected(type)
+                    permissionsManager.refreshForCurrentWizardState()
                     pagerAdapter.refreshProfiles(
                         recommendedType = viewModel.state.value.recommendedProfile,
                         selectedType = type,
@@ -418,6 +404,7 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
                 // Next would take, so the profile page needs no separate confirm control.
                 onProfileConfirmed = { type ->
                     viewModel.onProfileSelected(type)
+                    permissionsManager.refreshForCurrentWizardState()
                     tvNavigation.flipPage(forward = true)
                 },
                 showPrimaryWindowChoice = shellPitch,
@@ -425,6 +412,7 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
                 recommendedPrimaryWindow = viewModel.getRecommendedPrimaryWindow(),
                 onPrimaryWindowSelected = { choice ->
                     viewModel.onPrimaryWindowSelected(choice)
+                    permissionsManager.refreshForCurrentWizardState()
                     pagerAdapter.refreshProfiles(
                         recommendedType = viewModel.state.value.recommendedProfile,
                         selectedType = viewModel.state.value.selectedProfile,
@@ -447,9 +435,6 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
         if (shouldShowNetworksPage) {
             pagesList.add(
                 WelcomePage(
-                    iconRes = 0,
-                    titleRes = 0,
-                    descriptionRes = 0,
                     isNetworksPage = true,
                     onBindNetworks = { b -> remoteSourcesController.bind(b, this) },
                 )
@@ -488,9 +473,6 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
             defaultPlayerPageIndex = pagesList.size
             pagesList.add(
                 WelcomePage(
-                    iconRes = 0,
-                    titleRes = 0,
-                    descriptionRes = 0,
                     isDefaultPlayerPage = true,
                     onSetDefaultForTypeClick = { mimeType ->
                         // Enable aliases synchronously first - the system must see the alias
@@ -504,8 +486,11 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
         }
 
         profilesPageIndex = pagesList.indexOfFirst { it.isProfilesPage }
+        permissionsPageIndex = pagesList.indexOfFirst { it.isPermissionsPage }
 
-        pagerAdapter = WelcomePagerAdapter(pagesList, mediaCapabilities)
+        pagerAdapter = WelcomePagerAdapter(pagesList, mediaCapabilities, viewModel.isTvOnboardingMode(isTvDevice()))
+        binding.viewPager.isFocusable = false
+        binding.viewPager.getChildAt(0)?.isFocusable = false
         binding.viewPager.adapter = pagerAdapter
         binding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
@@ -520,6 +505,18 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
                     viewModel.applyFirstRunPresetForSelectedProfile()
                 }
                 updateUI()
+                if (position == permissionsPageIndex) {
+                    permissionsManager.refreshForCurrentWizardState()
+                }
+                if (position == permissionsPageIndex &&
+                    (!window.decorView.isInTouchMode || viewModel.isTvOnboardingMode(isTvDevice()))
+                ) {
+                    binding.viewPager.post {
+                        if (currentPage == permissionsPageIndex) {
+                            permissionsManager.requestGrantAllFocus()
+                        }
+                    }
+                }
             }
         })
 
@@ -542,7 +539,11 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
             initialConfiguration = resources.configuration,
             currentPageProvider = { binding.viewPager.currentItem },
             onOrientationChanged = { page ->
-                pagerAdapter = WelcomePagerAdapter(pagesList, mediaCapabilities)
+                pagerAdapter = WelcomePagerAdapter(
+                    pagesList,
+                    mediaCapabilities,
+                    viewModel.isTvOnboardingMode(isTvDevice()),
+                )
                 binding.viewPager.adapter = pagerAdapter
                 binding.viewPager.setCurrentItem(page, false)
                 currentPage = page
@@ -553,6 +554,7 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
                     selectedType = state.selectedProfile,
                     selectedPrimaryWindow = viewModel.getSelectedPrimaryWindow(),
                     recommendedPrimaryWindow = viewModel.getRecommendedPrimaryWindow(),
+                    isTvMode = viewModel.isTvOnboardingMode(isTvDevice()),
                 )
                 setupIndicators(pagesList.size)
                 updateUI()
@@ -762,12 +764,19 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
 
         // S0409: the Enable-all shortcut lives only on the first page, beside Next.
         binding.btnEnableAll.visibility = if (isFirstPage) View.VISIBLE else View.GONE
+        val showEnableAllHint = isFirstPage &&
+            resources.configuration.screenWidthDp >= ENABLE_ALL_HINT_MIN_WIDTH_DP
+        binding.tvEnableAllHint.visibility = if (showEnableAllHint) View.VISIBLE else View.GONE
 
         if (isLastPage) {
-            binding.btnNext.visibility = View.GONE
+            val transferFocus = binding.btnNext.hasFocus()
             binding.btnFinish.visibility = View.VISIBLE
+            if (transferFocus) binding.btnFinish.requestFocus()
+            binding.btnNext.visibility = View.GONE
         } else {
+            val transferFocus = binding.btnFinish.hasFocus()
             binding.btnNext.visibility = View.VISIBLE
+            if (transferFocus) binding.btnNext.requestFocus()
             binding.btnFinish.visibility = View.GONE
         }
     }
@@ -812,22 +821,20 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
             viewModel.setMediaPermissionsGranted(true)
         }
         // S0404 / S3024: apply the primary window choice through LauncherPrimaryWindowManager.
-        // When Home screen is chosen, the HOME component is enabled as a durable candidate and the
-        // role request is left pending for the non-finishing SettingsActivity to issue.
+        // When Home screen is chosen on a device that can offer the HOME role, the HOME component is
+        // enabled as a durable candidate and the role request is left pending for SettingsActivity.
         val primaryWindowChoice = viewModel.getSelectedPrimaryWindow()
-        val requestLauncherRole =
-            launcherModeContract.isAvailableInBuild && primaryWindowChoice == LauncherPrimaryWindow.HOME_SCREEN
         if (!launcherModeHandled && launcherModeContract.isAvailableInBuild) {
             launcherModeHandled = true
             // applyChoice writes preferences and component states; the pending-role flag must still be stored
             // before Settings opens, so the hand-off waits for the write instead of racing it.
             completionJob = lifecycleScope.launch {
                 withContext(ioDispatcher) { launcherPrimaryWindowManager.applyChoice(primaryWindowChoice) }
-                goToMainActivity(requestLauncherRole)
+                goToMainActivity(primaryWindowChoice)
             }
             return
         }
-        goToMainActivity(requestLauncherRole)
+        goToMainActivity(primaryWindowChoice)
     }
 
     private fun skipWelcomeFlow() {
@@ -844,36 +851,19 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
         finish()
     }
 
-    private fun goToMainActivity(requestLauncherRole: Boolean = false) {
+    private fun goToMainActivity(primaryWindowChoice: LauncherPrimaryWindow) {
         viewModel.setWelcomeCompleted()
-
-        // Check if this is the first run after welcome completion
-        if (viewModel.isFirstRunAfterWelcome()) {
-            // Mark first run as completed
+        val destination = WelcomeFinishRouteResolver.resolve(
+            isFirstRunAfterWelcome = viewModel.isFirstRunAfterWelcome(),
+            launcherAvailable = launcherModeContract.isAvailableInBuild,
+            homeRoleOfferable = HomeRoleOfferability.isOfferable(this),
+            primaryWindowChoice = primaryWindowChoice,
+        )
+        if (destination != WelcomeFinishDestination.RETURN_TO_CALLER) {
             viewModel.setFirstRunCompleted()
-
-            Toast.makeText(this, R.string.setup_content_first_toast, Toast.LENGTH_LONG).show()
-
-            // Navigate to Settings with MainActivity as the back-stack root so that
-            // pressing Back from Settings returns to MainActivity instead of closing the app.
-            // S1107: on the launcher opt-in path, deep-link Settings to the launcher section and have it
-            // auto-request the HOME role from that non-finishing context (reliable, unlike a dialog from
-            // this finishing onboarding frame).
-            val settingsIntent = if (requestLauncherRole) {
-                SettingsActivity.openLauncherSectionIntent(this)
-            } else {
-                Intent(this, SettingsActivity::class.java)
-            }
-            TaskStackBuilder.create(this)
-                .addNextIntent(Intent(this, MainActivity::class.java))
-                .addNextIntent(settingsIntent)
-                .startActivities()
-            finish()
-        } else {
-            // Re-entry from Settings: return to the caller (the Settings back stack) instead of
-            // clearing the task to MainActivity, so the user lands back where they opened onboarding.
-            finish()
         }
+        WelcomeFinishRouteResolver.launch(this, destination, launcherModeContract)
+        finish()
     }
 
     private fun getRequiredMediaPermissions(): Array<String> = StoragePermissionRule.requiredPermissions()
@@ -963,6 +953,7 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
     companion object {
         private const val KEY_CURRENT_PAGE = "key_current_page"
         private const val HELP_SURFACE_ID = "WelcomeActivity"
+        private const val ENABLE_ALL_HINT_MIN_WIDTH_DP = 600
 
         // S2311: own result key so the enable-all confirmation cannot collide with the Settings screen's
         // use of the same picker.
@@ -977,4 +968,38 @@ class WelcomeActivity : BaseActivity<ActivityWelcomeBinding>() {
         private const val REQUEST_KEY_ENABLE_ALL_DEFAULT_APP = "welcome_enable_all_default_app_result"
         private const val TAG_ENABLE_ALL_DEFAULT_APP = "WelcomeEnableAllDefaultAppPrompt"
     }
+}
+
+private fun applyWelcomeEdgeToEdgeInsets(binding: ActivityWelcomeBinding, isTv: Boolean) {
+    fun apply(insets: androidx.core.view.WindowInsetsCompat) {
+        val safe = insets.getInsets(
+            androidx.core.view.WindowInsetsCompat.Type.systemBars() or
+                androidx.core.view.WindowInsetsCompat.Type.displayCutout()
+        )
+        val overscan = binding.root.context.tvOverscanInsets(isTv)
+        val sideInset = maxOf(safe.left, safe.right, overscan.left)
+        val topInset = maxOf(safe.top, overscan.top)
+        val bottomInset = maxOf(safe.bottom, overscan.bottom)
+        val barPadding = binding.root.resources.getDimensionPixelSize(R.dimen.welcome_top_nav_padding)
+
+        // No top padding: the pager hangs below the help button, whose margin already carries topInset.
+        binding.viewPager.setPadding(sideInset, 0, sideInset, 0)
+        binding.layoutBottomNav.setPadding(
+            barPadding + sideInset,
+            barPadding,
+            barPadding + sideInset,
+            barPadding + bottomInset
+        )
+        binding.btnWelcomeHelp.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            topMargin = topInset
+            marginEnd = sideInset
+        }
+    }
+
+    androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
+        apply(insets)
+        insets
+    }
+    androidx.core.view.ViewCompat.getRootWindowInsets(binding.root)?.let(::apply)
+        ?: androidx.core.view.ViewCompat.requestApplyInsets(binding.root)
 }

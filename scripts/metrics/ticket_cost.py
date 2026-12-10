@@ -25,6 +25,12 @@ import os
 import re
 import sys
 from collections import Counter, defaultdict
+from pathlib import Path
+
+_UTILS_DIR = str(Path(__file__).resolve().parents[1] / "utils")
+if _UTILS_DIR not in sys.path:
+    sys.path.insert(0, _UTILS_DIR)
+from ticket_id_grammar import get_ticket_id_exact_regex  # noqa: E402
 
 EDIT_TOOLS_CLAUDE = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 SHELL_TOOLS_CLAUDE = {"Bash", "PowerShell"}
@@ -38,7 +44,7 @@ SHELL_READ = re.compile(
     r"(?:read-window\.ps1|Get-Content)\s+(?:-(?:LiteralPath|Path)\s+)?[\"']?([^\s\"'|;]+)", re.I)
 EXIT_CODE = re.compile(r"(?i)exit code:?\s*(-?\d+)")
 MAP_LINE = re.compile(r"^- ([0-9a-f]{12}|missing) (.+?)(?: \(\d+ chars\))?$")
-TICKET = re.compile(r"S\d{4}")
+TICKET = get_ticket_id_exact_regex()
 MAP_LIST_CAP = 30
 RECENT_DAYS = 7
 
@@ -714,8 +720,8 @@ def main(argv=None):
     sm.add_argument("--top", type=int, default=10)
     sm.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
-    if args.command == "record" and not TICKET.fullmatch(args.ticket):
-        parser.error(f"--ticket must look like Sxxxx, got {args.ticket!r}")
+    if args.command == "record" and not get_ticket_id_exact_regex(args.repo_root).fullmatch(args.ticket):
+        parser.error(f"--ticket must match active/legacy grammar, got {args.ticket!r}")
     handlers = {"record": cmd_record, "map": cmd_map, "summary": cmd_summary}
     try:
         return handlers[args.command](args)

@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.12.02 22:18</sub>
+<sub class="doc-stamp">26.12.08 21:30</sub>
 
 # On-demand delivery inventory (S0386)
 
@@ -73,10 +73,12 @@ on that, so each set appears in exactly one of them (S2066).
   `stream-logo-coords.json`. Same shape and same S1483 policy as the preview atlas; it exists
   separately because a station with no video track can never have a captured frame, and the two
   payloads are worth refusing independently.
-- **Set E - libVLC decoder (noLegal, arm64-v8a only)** - `arm64-v8a-libvlc-v1.so` (46,087,168 bytes),
-  `arm64-v8a-libvlcjni-v1.so` (94,440 bytes). Extracted from `org.videolan.android:libvlc-all:3.7.5`
+- **Set E - libVLC decoder (noLegal, arm64-v8a only)** - `arm64-v8a-libvlc-v2.so` (45,875,392 bytes),
+  `arm64-v8a-libvlcjni-v2.so` (101,104 bytes). Extracted from `org.videolan.android:libvlc-all:3.7.8`
   and republished by `pwsh -NoProfile -File scripts/builders/publish-libvlc-so.ps1`, which refuses to
   upload when a measured hash differs from the pin compiled into `DeliverableDescriptorCatalog.kt`.
+  Prior `v1` assets (`arm64-v8a-libvlc-v1.so` 46,087,168 bytes, `arm64-v8a-libvlcjni-v1.so` 94,440 bytes,
+  from `libvlc-all:3.7.5`) stay permanently on the release for already-shipped installs.
   This set is **downloaded, never bundled**: it is the reason S1971 exists, since the two files are
   27 % of the noLegal APK. Descriptor order matters - `libvlc.so` loads before `libvlcjni.so`, because
   libVLC's own `loadLibraries()` answers a failed load with `System.exit(1)` rather than an exception.
@@ -118,9 +120,9 @@ gitignored, so a CI checkout has no copy of them.
   the software VP9 decode backstop. Its absence killed nothing, which is worse: Gradle answers an
   absent `files("libs/..")` with an empty collection, so CI stayed green and built an artifact with
   no libvpx renderer in it, published here only by S2879.
-- `fms-av1.aar` (2,125,824 bytes, sha256 `f03854c5c828e499b5a8507cdd059b134bc02afa551e7b6837e4d5cddd051c0c`) -
-  the software AV1 decode fallback (S1059). Listed in the manifest but never uploaded, so the
-  v2.60.9301.724 release build refused to start until it was published (S4010).
+- `fms-av1.aar` (2,124,587 bytes, sha256 `6373001057e0152a48e130db66a250ae2c77071ac844dffe38a5c7ef287f700d`) -
+  the software AV1 decode fallback (S1059), rebuilt for Media3 `1.11.1` + dav1d `1.5.1` (S5246). Listed
+  in the manifest; republish via `scripts/builders/publish-prebuilt-native-aar.ps1 -Name fms-av1.aar` at release.
 
 Two consequences follow from them being build-time only, and they invert the rules above:
 

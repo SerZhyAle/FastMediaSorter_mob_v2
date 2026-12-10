@@ -156,7 +156,7 @@ class GoogleDriveAppDataApi @Inject constructor(
                 CloudResult.Success(pages.items.map { GoogleDriveRestClientUtils.parseItem(it, parentFolderId) })
             },
             onFailure = { error ->
-                Timber.e(error, "Failed to list appdata children of $parentFolderId")
+                logDriveFailure(error, "Failed to list appdata children of $parentFolderId")
                 CloudResult.Error(context.getString(R.string.cloud_list_files_failed), error)
             }
         )
@@ -302,7 +302,7 @@ class GoogleDriveAppDataApi @Inject constructor(
             }
         }.getOrElse { error ->
             error.rethrowIfCancellation()
-            Timber.e(error, "Failed to create appdata folder $folderName")
+            logDriveFailure(error, "Failed to create appdata folder $folderName")
             CloudResult.Error(context.getString(R.string.cloud_create_folder_failed), error)
         }
     }
@@ -325,7 +325,7 @@ class GoogleDriveAppDataApi @Inject constructor(
             GoogleDriveMultipartUploader.upload(DRIVE_UPLOAD_BASE, token, target, content.inputStream(), null)
         }.getOrElse { error ->
             error.rethrowIfCancellation()
-            Timber.e(error, "Failed to upload appdata file $fileName")
+            logDriveFailure(error, "Failed to upload appdata file $fileName")
             null
         }
         return when (json) {
@@ -359,7 +359,7 @@ class GoogleDriveAppDataApi @Inject constructor(
                 CloudResult.Success(data)
             }.getOrElse { error ->
                 error.rethrowIfCancellation()
-                Timber.e(error, "Failed to read appdata file $fileId")
+                logDriveFailure(error, "Failed to read appdata file $fileId")
                 CloudResult.Error(
                     context.getString(
                         R.string.download_failed,
@@ -406,7 +406,7 @@ class GoogleDriveAppDataApi @Inject constructor(
             }
         }.getOrElse { error ->
             error.rethrowIfCancellation()
-            Timber.e(error, "Failed to delete appdata entry $fileId")
+            logDriveFailure(error, "Failed to delete appdata entry $fileId")
             CloudResult.Error(context.getString(R.string.error_delete_failed), error)
         }
 

@@ -25,7 +25,7 @@ steps:
     text: |
       Open the photo in the image viewer. Then either tap the pencil button **Adjust** on the [command panel](term:command-panel), or open the [three-dots menu](term:three-dots-menu) and tap **Adjust**.
 
-      For an ordinary photo this opens the **Image Edit** window with four groups: **Rotation**, **Flip**, **Filters** and **Adjustments**. For an animated GIF, WebP or APNG picture it opens the **GIF Editor** instead (see step 6).
+      For an ordinary photo this opens the **Image Edit** window with four groups: **Rotation**, **Flip**, **Filters** and **Adjustments**, and a preview of the photo above them (beside them when the phone is turned sideways). For an animated GIF, WebP or APNG picture it opens the **GIF Editor** instead (see step 6).
     image_bookmark:
       shot_id: images.edit-dialog
       device_profile: phone
@@ -36,15 +36,15 @@ steps:
       desc: Image Edit dialog open over a local photo, all four groups visible.
     callout:
       type: warning
-      title: These changes are saved to the file straight away
-      text: "Every button in the Image Edit window changes the original picture at once - there is no separate Save step and no confirmation. If you want to keep the original, copy the file first (see [Copy, move and delete files](page:storage.file-copy-move-delete)) or use **Crop to file** and **Compressed copy**, which always make a new file."
+      title: Apply saves the changes into the file
+      text: "Every button and slider in the Image Edit window first changes only the preview. When you tap **Apply**, all the changes are written into the original picture at once, with no further confirmation; **Reset** throws them away. If you want to keep the original, copy the file first (see [Copy, move and delete files](page:storage.file-copy-move-delete)) or use **Crop to file** and **Compressed copy**, which always make a new file."
   - number: 2
     id: rotate-flip
     title: Turn or mirror a photo for good
     text: |
       In the **Rotation** group tap **↺ 90°** to turn the photo a quarter to the left, **↻ 90°** to turn it a quarter to the right, or **180°** to turn it upside down. In the **Flip** group tap **Flip ↔** to mirror it left to right or **Flip ↕** to mirror it top to bottom.
 
-      The photo is rewritten on the spot while "Rotating image.." is shown. Its date, camera details and other information stored inside the file are kept, and the turn is stored in the picture itself, so it looks right in every other app too.
+      The preview turns at once. The photo is rewritten only when you tap **Apply**, while "Applying edits.." is shown. Its date, camera details and other information stored inside the file are kept, and the turn is stored in the picture itself, so it looks right in every other app too.
   - number: 3
     id: crop
     title: Crop away what you do not want
@@ -80,14 +80,14 @@ steps:
       - **Contrast** - from 0x (flat and gray) to 2x (strong); 1x leaves it as it is.
       - **Saturation** - from 0x (black and white) to 2x (vivid colors); 1x leaves it as it is.
 
-      Tap **Apply Adjustments** to save the result into the photo.
+      The preview changes while you move a slider. Tap **Apply** to save every change into the photo, or **Reset** to start over.
 
-      The **Filters** group changes the whole picture with one tap: **Grayscale** makes it black and white, **Sepia** gives it the warm brown look of an old print, and **Negative** swaps every color for its opposite.
+      The **Filters** group changes the whole picture with one tap, and tapping the same filter again takes it back: **Grayscale** makes it black and white, **Sepia** gives it the warm brown look of an old print, and **Negative** swaps every color for its opposite.
     image_bookmark:
       shot_id: images.edit-adjustments
       device_profile: phone
       screen_state: image-edit-adjustments
-      alt: The Adjustments group of the Image Edit window with the brightness slider moved up and the Apply Adjustments button
+      alt: The Adjustments group of the Image Edit window with the brightness slider moved up and the Reset and Apply buttons
       caption: "Brightness, Contrast and Saturation sliders."
       title: "Screenshot: Adjustments sliders"
       desc: Image Edit dialog scrolled to Adjustments, brightness set to about +40.

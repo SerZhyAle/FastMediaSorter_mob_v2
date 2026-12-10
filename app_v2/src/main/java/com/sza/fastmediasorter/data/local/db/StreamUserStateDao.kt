@@ -80,4 +80,8 @@ interface StreamUserStateDao {
 
     @Query("DELETE FROM stream_user_state WHERE identityKey = :identityKey")
     suspend fun deleteByIdentity(identityKey: String)
+
+    /** Removes all durable user stream state (pins, ordering, and play outcomes). */
+    @Query("DELETE FROM stream_user_state")
+    suspend fun deleteAll()
 }

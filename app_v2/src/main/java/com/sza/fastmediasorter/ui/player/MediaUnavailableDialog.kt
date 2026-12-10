@@ -15,7 +15,7 @@ import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
  * server that answered "no such file" is final. [offerRemoveFavorite] is a separate flag rather than
  * [gone] itself, because the removal action is only honest when the file is final AND actually in the
  * favorites list - the host's toggle would otherwise ADD a gone file to favorites on a list where it
- * was never saved.
+ * was never saved. The gone wording mentions favorites only when that action is offered.
  *
  * Actions are lambdas rather than the file, following [com.sza.fastmediasorter.ui.streams.StreamUnavailableDialog]:
  * dismissal means different things to different hosts.
@@ -36,7 +36,11 @@ object MediaUnavailableDialog {
         // attach a window.
         if (activity.isFinishing || activity.isDestroyed) return null
         val titleRes = if (gone) R.string.media_gone_title else R.string.media_unavailable_title
-        val messageRes = if (gone) R.string.media_gone_message else R.string.media_unavailable_message
+        val messageRes = when {
+            !gone -> R.string.media_unavailable_message
+            offerRemoveFavorite -> R.string.media_gone_message
+            else -> R.string.media_gone_message_unsaved
+        }
         val builder = MaterialAlertDialogBuilder(activity)
             .setTitle(titleRes)
             .setMessage(activity.getString(messageRes, fileName))

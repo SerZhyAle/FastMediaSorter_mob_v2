@@ -93,8 +93,25 @@ class DuplicateGroupAdapter(
             dragSelectListener.detach(binding.rvFiles)
         }
 
+        private var boundGroup: DuplicateGroup? = null
+
         fun refreshSelection(old: Set<String>, new: Set<String>) {
             fileAdapter.refreshSelection(old, new)
+            boundGroup?.let(::bindSummary)
+        }
+
+        // The selected count keeps a selection visible while its group is collapsed.
+        private fun bindSummary(group: DuplicateGroup) {
+            val context = itemView.context
+            val sizeText = formatFileSize(context, group.fileSize)
+            val countText = context.getString(R.string.duplicate_group_count, group.files.size)
+            val selected = group.files.count { it.path in selectedFilePaths }
+            val selectedText = if (selected > 0) {
+                " - " + context.getString(R.string.duplicate_group_selected, selected)
+            } else {
+                ""
+            }
+            binding.headerGroup.setSummary("$sizeText - $countText$selectedText")
         }
 
         private fun pathsInRange(start: Int, end: Int): List<String>? {
@@ -107,12 +124,11 @@ class DuplicateGroupAdapter(
         }
 
         fun bind(group: DuplicateGroup) {
-            val sizeText = formatFileSize(itemView.context, group.fileSize)
-            val countText = itemView.context.getString(R.string.duplicate_group_count, group.files.size)
+            boundGroup = group
             // S0535: title carries a representative file name; the size/count summary moves to the
             // unified summary slot so it stays informative when the group is collapsed.
             binding.headerGroup.setTitle(group.files.firstOrNull()?.name.orEmpty())
-            binding.headerGroup.setSummary("$sizeText - $countText")
+            bindSummary(group)
             binding.headerGroup.setExpandCollapseContentDescriptions(
                 R.string.cd_expand_group,
                 R.string.cd_collapse_group

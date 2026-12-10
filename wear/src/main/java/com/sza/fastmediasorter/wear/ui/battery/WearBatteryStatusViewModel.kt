@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -47,7 +46,6 @@ class WearBatteryStatusViewModel @Inject constructor(
         refreshingState.value = true
         viewModelScope.launch {
             try {
-                Timber.d("S5265: watch refresh w=%s p=%s", watchState.value?.percent, uiState.value.phone?.percent)
                 watchState.value = readWatchBatteryRuntime()
                 watchBatteryReportSender.pushNow()
                 watchBatteryReportSender.requestPhoneBatteryRefresh()

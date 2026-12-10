@@ -5,6 +5,7 @@ import com.sza.fastmediasorter.testing.createMediaResource
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -23,6 +24,15 @@ class LocalFileHasherTest {
 
     private fun expectedMd5(bytes: ByteArray): String =
         MessageDigest.getInstance("MD5").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    @Test
+    fun `resolverUriString routes a picker-folder path through the content resolver`() {
+        val uri = "content://com.android.externalstorage.documents/tree/a/document/b"
+
+        assertEquals(uri, resolverUriString(contentUri = null, path = uri))
+        assertEquals(uri, resolverUriString(null, uri.replaceFirst("content://", "content:/")))
+        assertNull(resolverUriString(null, "/storage/emulated/0/a.png"))
+    }
 
     @Test
     fun `md5Hex full stream matches reference digest`() {

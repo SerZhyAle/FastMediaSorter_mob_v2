@@ -56,6 +56,9 @@ internal class CommandPanelAvailabilityUpdater(
     private var lastProbedPermissions: PlayerFilePermissions? = null
     private var permissionProbeInFlight = false
 
+    /** Supplied by [CommandPanelController] so TV mode hides touch-only image edit controls. */
+    var isTvModeProvider: () -> Boolean = { false }
+
     fun update(state: PlayerViewModel.PlayerState) {
         onCachedStateChange(state)
         val currentFile = state.currentFile ?: return
@@ -170,10 +173,12 @@ internal class CommandPanelAvailabilityUpdater(
         // the command panel is hidden with the topCommandPanel container by PlayerImmersiveModeManager.
         val editOverlayActive =
             state.imageEditMode != com.sza.fastmediasorter.ui.player.state.PlayerImageEditMode.NONE
+        // The image viewer's centre-tap toggle hides these panels with the top panel.
+        val chromeHidden = state.commandChromeHidden && isImage
         val copyPanelVisible = effectiveShowCommandPanel && state.enableCopying && hasCopyButtons &&
-            !state.isLiveVideoStream && !editOverlayActive
+            !state.isLiveVideoStream && !editOverlayActive && !chromeHidden
         val movePanelVisible = effectiveShowCommandPanel && state.enableMoving && hasMoveButtons &&
-            canWrite && !state.isLiveVideoStream && !editOverlayActive
+            canWrite && !state.isLiveVideoStream && !editOverlayActive && !chromeHidden
         safeViews.copyToPanel.isVisible = copyPanelVisible
         safeViews.moveToPanel.isVisible = movePanelVisible
 
@@ -190,15 +195,13 @@ internal class CommandPanelAvailabilityUpdater(
         if (bigButtonsMode) syncBigButtonsTopPanelLayout()
     }
 
-    private fun applyBigButtonsLayout(
+    private fun resolveActiveCommands(
         state: PlayerViewModel.PlayerState,
         canWrite: Boolean,
         canRead: Boolean,
-        showSlideshow: Boolean,
         showRandomNavigation: Boolean,
-    ) {
-        binding.btnSlideshowCmd.isVisible = showSlideshow
-        val activeCommands = planner.buildActiveCommands(
+    ): List<CommandPanelLayoutPlanner.PlayerCommand> {
+        val commands = planner.buildActiveCommands(
             state,
             canWrite,
             canRead,
@@ -208,6 +211,18 @@ internal class CommandPanelAvailabilityUpdater(
             allowSeparateWindow = getLastKnownAllowSeparateWindow(),
             allowVrLaunch = getAllowVrLaunch(),
         )
+        return if (isTvModeProvider()) planner.filterForTvMode(commands, state) else commands
+    }
+
+    private fun applyBigButtonsLayout(
+        state: PlayerViewModel.PlayerState,
+        canWrite: Boolean,
+        canRead: Boolean,
+        showSlideshow: Boolean,
+        showRandomNavigation: Boolean,
+    ) {
+        binding.btnSlideshowCmd.isVisible = showSlideshow
+        val activeCommands = resolveActiveCommands(state, canWrite, canRead, showRandomNavigation)
         val editLabel = CommandPanelLayoutPlanner.PlayerCommand.editTitleResFor(state.currentFile?.type)
         safeViews.btnEditCmd.contentDescription = binding.root.context.getString(editLabel)
         updateBigButtonsTopPanelContentDescriptions(editLabel)
@@ -235,16 +250,7 @@ internal class CommandPanelAvailabilityUpdater(
     ) {
         setLatestBigButtonsBarCommands(emptyList())
         binding.btnSlideshowCmd.isVisible = showSlideshow
-        val activeCommands = planner.buildActiveCommands(
-            state,
-            canWrite,
-            canRead,
-            isWifiConnected(binding.root.context),
-            showFavorite = getLastKnownFavoriteVisible(),
-            showRandom = showRandomNavigation,
-            allowSeparateWindow = getLastKnownAllowSeparateWindow(),
-            allowVrLaunch = getAllowVrLaunch(),
-        )
+        val activeCommands = resolveActiveCommands(state, canWrite, canRead, showRandomNavigation)
         val availablePx = resolveAvailableCenterWidthPx()
         val density = binding.root.resources.displayMetrics.density
         val buttonPx = (40 * density).toInt()
@@ -278,22 +284,15 @@ internal class CommandPanelAvailabilityUpdater(
             return
         }
 
+        val isTvMode = isTvModeProvider()
         applyLandscapeTopButtons(state, canWrite, kinds, showRandomNavigation, currentFile)
-        applyLandscapeMediaActionButtons(state, canWrite, canRead, kinds, currentFile)
+        applyLandscapeMediaActionButtons(state, canWrite, canRead, kinds, currentFile, isTvMode)
         applyLandscapeDocumentButtons(kinds, canWrite)
-        applyLandscapeImageButtons(state, kinds, canWrite, currentFile)
+        applyLandscapeImageButtons(state, kinds, canWrite, currentFile, isTvMode)
 
         // S0129: overflow-only commands (barCapable=false) exposed in landscape via ⋯ button.
-        val landscapeOverflowCmds = planner.buildActiveCommands(
-            state,
-            canWrite,
-            canRead,
-            isWifiConnected(binding.root.context),
-            showFavorite = getLastKnownFavoriteVisible(),
-            showRandom = showRandomNavigation,
-            allowSeparateWindow = getLastKnownAllowSeparateWindow(),
-            allowVrLaunch = getAllowVrLaunch(),
-        ).filter { !it.barCapable }
+        val landscapeOverflowCmds = resolveActiveCommands(state, canWrite, canRead, showRandomNavigation)
+            .filter { !it.barCapable }
         setLatestOverflowCommands(landscapeOverflowCmds)
         safeViews.btnOverflowMenu.isVisible = landscapeOverflowCmds.isNotEmpty()
     }
@@ -364,6 +363,7 @@ internal class CommandPanelAvailabilityUpdater(
         canRead: Boolean,
         kinds: LandscapeMediaKinds,
         currentFile: com.sza.fastmediasorter.domain.model.MediaFile,
+        isTvMode: Boolean,
     ) {
         safeViews.btnRenameCmd.isEnabled = canWrite && canRead && state.allowRename
         safeViews.btnRenameCmd.isVisible = canWrite && state.allowRename
@@ -376,7 +376,7 @@ internal class CommandPanelAvailabilityUpdater(
             (kinds.isImage || kinds.isVideo) &&
             isWifiConnected(binding.root.context)
         safeViews.btnEditCmd.isVisible =
-            (kinds.isImage && canWrite) || (kinds.isVideo && !kinds.isAudio) || kinds.isPdf
+            (kinds.isImage && canWrite && !isTvMode) || (kinds.isVideo && !kinds.isAudio) || kinds.isPdf
         safeViews.btnSaveFrameCmd.isVisible = currentFile.type == MediaType.VIDEO
         safeViews.btnEditCmd.contentDescription = binding.root.context.getString(
             CommandPanelLayoutPlanner.PlayerCommand.editTitleResFor(currentFile.type)
@@ -409,13 +409,14 @@ internal class CommandPanelAvailabilityUpdater(
         kinds: LandscapeMediaKinds,
         canWrite: Boolean,
         currentFile: com.sza.fastmediasorter.domain.model.MediaFile,
+        isTvMode: Boolean,
     ) {
         // S0459: image Google Lens is now a unified-menu receiver, not a panel button - kept hidden here.
         safeViews.btnGoogleLensImageCmd.isVisible = false
         if (kinds.isImage) {
             safeViews.btnTranslateImageCmd.isVisible = state.enableTranslation
             safeViews.btnOcrImageCmd.isVisible = state.enableOcr
-            safeViews.btnImageTextSettingsCmd.isVisible = true
+            safeViews.btnImageTextSettingsCmd.isVisible = !isTvMode || state.enableOcr || state.enableTranslation
         } else {
             safeViews.btnTranslateImageCmd.isVisible = false
             safeViews.btnImageTextSettingsCmd.isVisible = false
@@ -427,10 +428,10 @@ internal class CommandPanelAvailabilityUpdater(
             !currentFile.name.lowercase().endsWith(".gif") &&
             !currentFile.name.lowercase().endsWith(".apng")
         safeViews.btnOpenInSeparateWindowCmd.isVisible = getLastKnownAllowSeparateWindow()
-        safeViews.btnCropCmd.isVisible = isStaticBitmap && canWrite && !kinds.isReadOnly
-        safeViews.btnCropToFileCmd.isVisible = isStaticBitmap
-        safeViews.btnCompressCopyCmd.isVisible = isStaticBitmap
-        safeViews.btnDrawOverlayCmd.isVisible = isStaticBitmap
+        safeViews.btnCropCmd.isVisible = isStaticBitmap && canWrite && !kinds.isReadOnly && !isTvMode
+        safeViews.btnCropToFileCmd.isVisible = isStaticBitmap && !isTvMode
+        safeViews.btnCompressCopyCmd.isVisible = isStaticBitmap && !isTvMode
+        safeViews.btnDrawOverlayCmd.isVisible = isStaticBitmap && !isTvMode
     }
 }
 

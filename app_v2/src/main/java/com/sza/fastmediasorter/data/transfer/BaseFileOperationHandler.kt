@@ -8,6 +8,7 @@ import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
+import com.sza.fastmediasorter.core.util.rethrowIfRecoverableSecurity
 import com.sza.fastmediasorter.data.network.exceptions.LocalNetworkPermissionDeniedException
 import com.sza.fastmediasorter.data.network.exceptions.NetworkPeerUnreachableException
 import com.sza.fastmediasorter.data.network.exceptions.NetworkTimeoutException
@@ -227,7 +228,30 @@ abstract class BaseFileOperationHandler(
         var successCount = 0
         val unreachableHosts = mutableMapOf<String, String>()
 
-        val filesByParent = operation.files.groupBy { file ->
+        // A document-tree file is trashed by its provider inside its own folder; cutting its URI string
+        // for a parent, as the loop below does, yields no document (S5317).
+        val (treeTrashFiles, parentGroupedFiles) = if (operation.softDelete) {
+            operation.files.partition { getStrategyForPath(getSafePath(it)) is TreeTrashOperations }
+        } else {
+            emptyList<File>() to operation.files
+        }
+        val treeTrashTimestamp = System.currentTimeMillis()
+        treeTrashFiles.forEach { file ->
+            val path = getSafePath(file)
+            val strategy = getStrategyForPath(path) as TreeTrashOperations
+            val outcome = trashInTree(strategy, path, treeTrashTimestamp) { deleteFile(it) }
+            when (outcome) {
+                TreeTrashResult.Trashed -> trashedPaths.add(path)
+                TreeTrashResult.FellBack -> {
+                    deletedPaths.add(path)
+                    softDeleteFallbackPaths.add(path)
+                }
+                is TreeTrashResult.Failed -> errors.add("Failed to trash ${file.name}: ${outcome.message}")
+            }
+            if (outcome !is TreeTrashResult.Failed) successCount++
+        }
+
+        val filesByParent = parentGroupedFiles.groupBy { file ->
             val safePath = getSafePath(file)
             if (safePath.contains("/")) safePath.substringBeforeLast('/') else ""
         }
@@ -322,6 +346,8 @@ abstract class BaseFileOperationHandler(
                             successCount++
                         },
                         onFailure = { error ->
+                            // The local strategy returns the API 29 consent request as a failed result.
+                            error.rethrowIfRecoverableSecurity()
                             noteIfHostUnreachable(unreachableHosts, error, filePath)
                             val action = if (softDeleteAttempted && !hardDeleteFallbackUsed) "trash" else "delete"
                             errors.add("Failed to $action ${file.name}: ${error.message}")
@@ -333,6 +359,7 @@ abstract class BaseFileOperationHandler(
                     throw e
                 } catch (e: Exception) {
                     e.rethrowIfCancellation()
+                    e.rethrowIfRecoverableSecurity()
                     noteIfHostUnreachable(unreachableHosts, e, filePath)
                     Timber.e(e, "executeDelete: Exception deleting ${file.name}")
                     errors.add("Exception deleting ${file.name}: ${e.message}")
@@ -756,6 +783,7 @@ private fun createDeleteResult(
         successCount,
         errors.size,
         errors,
+        deletedPaths = deletedPaths,
         softDeleteFallbackPaths = softDeleteFallbackPaths,
     )
     else -> FileOperationResult.Failure(

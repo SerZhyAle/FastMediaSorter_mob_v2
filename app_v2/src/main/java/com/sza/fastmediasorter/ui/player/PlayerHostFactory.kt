@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.player
 
 import com.sza.fastmediasorter.core.xr.StartVrPlaybackUseCase
 import com.sza.fastmediasorter.data.repository.AudioMetadataCacheRepository
+import com.sza.fastmediasorter.domain.repository.DeviceProfileRepository
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.PlaybackPositionRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
@@ -28,6 +29,7 @@ class PlayerHostRepositories @Inject constructor(
     val resource: ResourceRepository,
     val playbackPosition: PlaybackPositionRepository,
     val audioMetadataCache: AudioMetadataCacheRepository,
+    val deviceProfile: DeviceProfileRepository,
 )
 
 /**
@@ -63,4 +65,5 @@ class PlayerHostFactory @Inject constructor(
     val resourceRepository: ResourceRepository get() = repositories.resource
     val playbackPositionRepository: PlaybackPositionRepository get() = repositories.playbackPosition
     val audioMetadataCacheRepository: AudioMetadataCacheRepository get() = repositories.audioMetadataCache
+    val deviceProfileRepository: DeviceProfileRepository get() = repositories.deviceProfile
 }

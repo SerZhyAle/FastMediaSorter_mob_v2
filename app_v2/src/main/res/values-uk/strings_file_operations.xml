@@ -81,8 +81,8 @@
     <string name="delete_old_files">Видалити старі файли</string>
     <string name="delete_permanently">Видалити безповоротно</string>
     <string name="delete_permission_denied">Немає дозволу на видалення цього файлу</string>
-    <string name="delete_resource_message">Ви впевнені, що хочете видалити %1$s?</string>
-    <string name="delete_resource_title">Видалити ресурс</string>
+    <string name="delete_resource_message">«%1$s» зникне зі списку. Файли в папці залишаться на місці.</string>
+    <string name="delete_resource_title">Прибрати зі списку?</string>
     <string name="delete_trash_unavailable_fallback_to_hard_delete">Кошик недоступний для частини файлів - видалені остаточно.</string>
     <string name="deleted_n_file_s">Видалено %1$d файл(ів)</string>
     <string name="deleted_n_files">Видалили %1$d файлів.</string>
@@ -153,4 +153,11 @@
     <string name="restore_error_snapshot">Не вдалося спершу зберегти поточні налаштування, тому нічого не змінилося. Звільніть місце та спробуйте ще раз.</string>
     <string name="restore_error_rollback">Зміна не вдалася, частина налаштувань могла змінитися. Щоб повернути їх, виберіть під час імпорту налаштування до останнього відновлення.</string>
     <string name="restore_preview_secrets_excluded">Не відновлюються: паролі мережевих ресурсів, SSH-ключі, авторизації на сайтах і PIN-коди джерел. Введіть їх знову; захищене джерело залишається заблокованим, доки не задано його PIN.</string>
+    <string name="delete_file_confirm">Видалити «%1$s»? Скасувати не можна.</string>
+    <string name="delete_file_trash_confirm">Видалити «%1$s»? Файл буде переміщено до кошика, а не видалено остаточно.</string>
+    <string name="rename_pattern_label">Шаблон назви (необов\'язково)</string>
+    <string name="rename_pattern_helper">{name} - стара назва, {n} - номер, {nnn} - 001. Розширення зберігається.</string>
+    <string name="addresource_connection_auth_failed">Сервер не прийняв вхід. Перевірте ім\'я користувача та пароль або ключ.</string>
+    <string name="addresource_connection_unreachable">Сервер недоступний. Перевірте адресу й порт і переконайтеся, що сервер увімкнений.</string>
+    <string name="addresource_connection_host_not_found">Сервер із такою назвою не знайдено. Перевірте, чи правильно написано адресу.</string>
 </resources>

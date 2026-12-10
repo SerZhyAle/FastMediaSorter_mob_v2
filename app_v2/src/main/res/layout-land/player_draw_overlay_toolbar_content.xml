@@ -10,6 +10,9 @@
     the available height, which previously collapsed the spacer and clipped the
     trailing Cancel button off the bottom edge. The bottom action group is pinned
     outside the scroll so Save / Cancel stay fully visible at any height.
+
+    The swatches sit two per row: in one column the fourth one fell below the fold of a
+    landscape phone, with no scrollbar to say it was there.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -43,49 +46,63 @@
                 android:padding="8dp"
                 android:src="@drawable/ic_send_note_brush" />
 
-            <View
-                android:id="@+id/color_black"
-                android:foreground="@drawable/focus_button_background"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:background="@drawable/draw_color_swatch_selected"
-                android:clickable="true"
-                android:contentDescription="@string/draw_color_black_cd"
-                android:focusable="true" />
+                android:orientation="horizontal">
 
-            <View
-                android:id="@+id/color_white"
-                android:foreground="@drawable/focus_button_background"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_marginTop="6dp"
-                android:background="@drawable/draw_color_swatch_selected"
-                android:clickable="true"
-                android:contentDescription="@string/draw_color_white_cd"
-                android:focusable="true" />
+                <View
+                    android:id="@+id/color_black"
+                    android:foreground="@drawable/focus_button_background"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/draw_color_swatch_selected"
+                    android:clickable="true"
+                    android:contentDescription="@string/draw_color_black_cd"
+                    android:focusable="true" />
 
-            <View
-                android:id="@+id/color_red"
-                android:foreground="@drawable/focus_button_background"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
-                android:layout_marginTop="6dp"
-                android:background="@drawable/draw_color_swatch_selected"
-                android:clickable="true"
-                android:contentDescription="@string/draw_color_red_cd"
-                android:focusable="true" />
+                <View
+                    android:id="@+id/color_white"
+                    android:foreground="@drawable/focus_button_background"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/draw_color_swatch_selected"
+                    android:clickable="true"
+                    android:contentDescription="@string/draw_color_white_cd"
+                    android:focusable="true" />
 
-            <View
-                android:id="@+id/color_custom"
-                android:foreground="@drawable/focus_button_background"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:background="@drawable/draw_color_swatch_selected"
-                android:clickable="true"
-                android:contentDescription="@string/draw_color_custom_cd"
-                android:focusable="true" />
+                android:orientation="horizontal">
+
+                <View
+                    android:id="@+id/color_red"
+                    android:foreground="@drawable/focus_button_background"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/draw_color_swatch_selected"
+                    android:clickable="true"
+                    android:contentDescription="@string/draw_color_red_cd"
+                    android:focusable="true" />
+
+                <View
+                    android:id="@+id/color_custom"
+                    android:foreground="@drawable/focus_button_background"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/draw_color_swatch_selected"
+                    android:clickable="true"
+                    android:contentDescription="@string/draw_color_custom_cd"
+                    android:focusable="true" />
+
+            </LinearLayout>
 
         </LinearLayout>
 

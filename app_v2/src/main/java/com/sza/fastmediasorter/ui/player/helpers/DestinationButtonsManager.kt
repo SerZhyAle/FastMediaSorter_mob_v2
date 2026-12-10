@@ -73,8 +73,8 @@ class DestinationButtonsManager(
             wasEditorVisible = false
             if (inLandscape) {
                 Timber.d("DestinationButtonsManager: restoring destination panels in landscape after editor exit")
-                updateCopyPanelVisibility(cachedCopyCollapsed ?: false)
-                updateMovePanelVisibility(cachedMoveCollapsed ?: false)
+                updateCopyPanelVisibility(resolveCollapsed(cachedCopyCollapsed ?: false, compactCopyExpanded))
+                updateMovePanelVisibility(resolveCollapsed(cachedMoveCollapsed ?: false, compactMoveExpanded))
             }
         }
     }
@@ -89,6 +89,24 @@ class DestinationButtonsManager(
 
     private fun isLandscape(): Boolean =
         root.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+
+    // Phone landscape: expanded panels leave about a third of the height for the media.
+    private fun isCompactLandscape(): Boolean =
+        isLandscape() && root.resources.configuration.screenHeightDp < COMPACT_LANDSCAPE_MAX_HEIGHT_DP
+
+    // Session-only expansion in compact landscape; the stored collapse settings are never written there.
+    private var compactCopyExpanded = false
+    private var compactMoveExpanded = false
+
+    private fun resolveCollapsed(stored: Boolean, compactExpanded: Boolean): Boolean {
+        val inLandscapeEditor = isLandscape() &&
+            (safeViews.findNullable<View>(R.id.textEditContainer)?.isVisible == true)
+        return when {
+            inLandscapeEditor -> true
+            isCompactLandscape() -> !compactExpanded
+            else -> stored
+        }
+    }
 
     interface DestinationButtonsCallback {
         fun onCopyClicked(destination: MediaResource)
@@ -284,15 +302,17 @@ class DestinationButtonsManager(
                     root.requestLayout()
 
                     // Restore collapsed state AFTER showing panels
-                    val inLandscapeEditor = isLandscape() &&
-                        (safeViews.findNullable<View>(R.id.textEditContainer)?.isVisible == true)
-                    val effectiveCopy = if (inLandscapeEditor) true else copyCollapsed
-                    val effectiveMove = if (inLandscapeEditor) true else moveCollapsed
+                    if (!isCompactLandscape()) {
+                        compactCopyExpanded = false
+                        compactMoveExpanded = false
+                    }
+                    val effectiveCopy = resolveCollapsed(copyCollapsed, compactCopyExpanded)
+                    val effectiveMove = resolveCollapsed(moveCollapsed, compactMoveExpanded)
                     Timber.d(
-                        "DestinationButtonsManager: RESTORING panel states - copy=%s, move=%s (editor=%s)",
+                        "DestinationButtonsManager: RESTORING panel states - copy=%s, move=%s (compact=%s)",
                         effectiveCopy,
                         effectiveMove,
-                        inLandscapeEditor
+                        isCompactLandscape()
                     )
                     updateCopyPanelVisibility(effectiveCopy)
                     updateMovePanelVisibility(effectiveMove)
@@ -509,6 +529,10 @@ class DestinationButtonsManager(
      * Toggle Copy to panel collapsed/expanded state
      */
     fun toggleCopyPanel() {
+        if (isCompactLandscape()) {
+            setCompactCopyExpanded(!safeViews.copyToButtonsGrid.isVisible)
+            return
+        }
         lifecycleScope.launch {
             var newCollapsedState = false
             settingsRepository.updateSettings { current ->
@@ -525,6 +549,10 @@ class DestinationButtonsManager(
     }
 
     fun setCopyPanelExpanded(expanded: Boolean) {
+        if (isCompactLandscape()) {
+            setCompactCopyExpanded(expanded)
+            return
+        }
         lifecycleScope.launch {
             val newCollapsedState = !expanded
 
@@ -539,6 +567,10 @@ class DestinationButtonsManager(
      * Toggle Move to panel collapsed/expanded state
      */
     fun toggleMovePanel() {
+        if (isCompactLandscape()) {
+            setCompactMoveExpanded(!safeViews.moveToButtonsGrid.isVisible)
+            return
+        }
         lifecycleScope.launch {
             var newCollapsedState = false
             settingsRepository.updateSettings { current ->
@@ -553,6 +585,10 @@ class DestinationButtonsManager(
     }
 
     fun setMovePanelExpanded(expanded: Boolean) {
+        if (isCompactLandscape()) {
+            setCompactMoveExpanded(expanded)
+            return
+        }
         lifecycleScope.launch {
             val newCollapsedState = !expanded
 
@@ -561,6 +597,16 @@ class DestinationButtonsManager(
             settingsRepository.updateSettings { it.copy(movePanelCollapsed = newCollapsedState) }
             updateMovePanelVisibility(newCollapsedState)
         }
+    }
+
+    private fun setCompactCopyExpanded(expanded: Boolean) {
+        compactCopyExpanded = expanded
+        updateCopyPanelVisibility(!expanded)
+    }
+
+    private fun setCompactMoveExpanded(expanded: Boolean) {
+        compactMoveExpanded = expanded
+        updateMovePanelVisibility(!expanded)
     }
 
     /**
@@ -754,6 +800,9 @@ class DestinationButtonsManager(
 
         // Splits the key hint from the destination name on a slot-numbered button
         private const val BADGE_SEPARATOR = "·"
+
+        // Below this landscape height (a phone) Copy/Move open collapsed to their headers.
+        private const val COMPACT_LANDSCAPE_MAX_HEIGHT_DP = 480
 
         /**
          * Maximum buttons that fit in a single row at the given available width.

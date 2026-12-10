@@ -90,7 +90,7 @@ class MainExitButtonManager(
      * Timber.i and treat it as inactive rather than guessing.
      */
     private fun isBackgroundActive(): Boolean {
-        return AudioPlaybackService.isRunning ||
+        return AudioPlaybackService.hasQueuedMedia ||
             QuickAudioRecorderService.isRecording ||
             ScheduledOperationsWorker.isRunning ||
             gestureOverlayEnabled

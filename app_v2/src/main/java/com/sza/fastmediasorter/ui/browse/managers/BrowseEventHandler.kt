@@ -14,6 +14,7 @@ import com.sza.fastmediasorter.core.util.AnimationPolicy
 import com.sza.fastmediasorter.core.util.PermissionHelper
 import com.sza.fastmediasorter.data.cloud.CloudProvider
 import com.sza.fastmediasorter.databinding.DialogUndoFolderCopyBinding
+import com.sza.fastmediasorter.domain.model.FileFilter
 import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.StereoMode
@@ -47,6 +48,7 @@ class BrowseEventHandler(
     private val onScrollToFile: ((String) -> Unit)? = null
 ) {
     private val stereoDetector = StereoDetector()
+    internal var onBeforeLaunchPlayer: () -> Unit = {}
 
     fun handleEvent(event: BrowseEvent) {
         when (event) {
@@ -98,6 +100,7 @@ class BrowseEventHandler(
                     // suppresses the global fullscreen toggle even while the toggle shows ON (owner decision
                     // A: intended precedence, not a bug). A null-state upgrade repro that still failed would
                     // instead point to a stale settings cache - a separate defect, out of this gate's scope.
+                    val activeFilter = viewModel.state.value.filter
                     val enterFullscreenOnOpen = file?.type == MediaType.VIDEO &&
                         viewModel.settings.value.openVideoInFullscreen &&
                         viewModel.state.value.resource?.showCommandPanel == null
@@ -107,6 +110,7 @@ class BrowseEventHandler(
                         filePath = event.filePath,
                         detectedStereoMode = detectedStereoMode,
                         enterFullscreen = enterFullscreenOnOpen,
+                        fileFilter = activeFilter,
                     )
 
                     Timber.d(
@@ -115,6 +119,7 @@ class BrowseEventHandler(
                         playerIntent.getStringExtra(PlayerActivity.EXTRA_DETECTED_STEREO_MODE),
                         event.filePath,
                     )
+                    onBeforeLaunchPlayer()
                     playerActivityLauncher.launch(playerIntent)
                     applyForwardTransition()
                 }
@@ -131,6 +136,7 @@ class BrowseEventHandler(
                     event.resourceId,
                     initialFilePath = event.filePath,
                 ).putExtra(PlayerActivity.EXTRA_TEXT_EDIT_MODE_ON_OPEN, true)
+                onBeforeLaunchPlayer()
                 playerActivityLauncher.launch(playerIntent)
                 applyForwardTransition()
             }
@@ -144,6 +150,7 @@ class BrowseEventHandler(
                     event.resourceId,
                     initialFilePath = event.filePath,
                 ).putExtra(PlayerActivity.EXTRA_ACTIVATE_DRAW_MODE, true)
+                onBeforeLaunchPlayer()
                 playerActivityLauncher.launch(playerIntent)
                 applyForwardTransition()
             }
@@ -276,6 +283,7 @@ class BrowseEventHandler(
         filePath: String,
         detectedStereoMode: StereoMode? = null,
         enterFullscreen: Boolean = false,
+        fileFilter: FileFilter? = null,
     ): Intent = PlayerActivity.createPanelIntent(
         context = activity,
         resourceId = resourceId,
@@ -284,7 +292,9 @@ class BrowseEventHandler(
         initialFilePath = filePath,
         detectedStereoMode = detectedStereoMode,
         enterFullscreen = enterFullscreen,
-    )
+    ).apply {
+        PlayerActivity.putFileFilterExtras(this, fileFilter)
+    }
 
     /**
      * S0026: same detection priority as [shouldLaunchStandardPlayer], but returns the actual
@@ -327,10 +337,12 @@ class BrowseEventHandler(
             fileIndex = fileIndex,
             filePath = file.path,
             detectedStereoMode = detectedStereoMode,
+            fileFilter = currentState.filter,
         ).apply {
             putExtra(PlayerActivity.EXTRA_WINDOW_ID, windowId)
             addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
         }
+        onBeforeLaunchPlayer()
         activity.startActivity(intent)
     }
 

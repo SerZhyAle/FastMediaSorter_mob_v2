@@ -6,6 +6,8 @@ import com.sza.fastmediasorter.domain.identity.GoogleIdentityRepository
 import com.sza.fastmediasorter.domain.identity.GoogleScope
 import com.sza.fastmediasorter.domain.identity.IdentitySignInResult
 import com.sza.fastmediasorter.domain.identity.PrimaryGoogleAccountState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 /**
@@ -42,4 +44,12 @@ class GrantTicketDriveAccessUseCase @Inject constructor(
         val DRIVE_SCOPES: Set<GoogleScope> = GoogleDriveAuthPlugin.DRIVE_SIGN_IN_SCOPES -
             setOf(GoogleScope.EMAIL, GoogleScope.PROFILE, GoogleScope.OPENID)
     }
+}
+
+/** S5361: the e-mail of the Google account a Drive ticket goes to; null while none is signed in. */
+class ObserveTicketDriveAccountUseCase @Inject constructor(
+    private val identityRepository: GoogleIdentityRepository
+) {
+    operator fun invoke(): Flow<String?> =
+        identityRepository.state.map { (it as? PrimaryGoogleAccountState.Bound)?.account?.email }
 }

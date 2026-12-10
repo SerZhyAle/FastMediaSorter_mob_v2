@@ -40,6 +40,7 @@ import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferRequestStore
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferSource
 import com.sza.fastmediasorter.ui.browse.transfer.BrowseFileTransferTerminalEvent
 import com.sza.fastmediasorter.ui.browse.transfer.TransferDoneMessage
+import com.sza.fastmediasorter.ui.browse.transfer.TransferFailureToast
 import com.sza.fastmediasorter.ui.browse.transfer.TransferSkipSummary
 import com.sza.fastmediasorter.ui.browse.transfer.toPayload
 import com.sza.fastmediasorter.ui.browse.transfer.transferBytePercentOrNull
@@ -250,6 +251,7 @@ class BrowseFileTransferWorker @AssistedInject constructor(
         persistAndPublish(event)
         refreshResourceCounts(request, event)
         postResultNotification(request, event)
+        TransferFailureToast.showIfNotificationsBlocked(context, request, event)
         return when (event) {
             is BrowseFileTransferTerminalEvent.Success,
             is BrowseFileTransferTerminalEvent.PartialSuccess,
@@ -289,6 +291,8 @@ class BrowseFileTransferWorker @AssistedInject constructor(
         return when (fileResult) {
             is FileOperationResult.Success -> {
                 val dirOutcome = runDirectoryOperations(request)
+                val fallbackPaths = fileResult.softDeleteFallbackPaths
+                val undo = buildUndoOperation(request, fileResult.copiedFilePaths, dirOutcome, fallbackPaths.toSet())
                 if (dirOutcome.failedCount > 0) {
                     BrowseFileTransferTerminalEvent.PartialSuccess(
                         workId = id.toString(),
@@ -296,18 +300,22 @@ class BrowseFileTransferWorker @AssistedInject constructor(
                         processedCount = fileResult.processedCount + dirOutcome.succeededCount,
                         failedCount = dirOutcome.failedCount,
                         details = mergeErrorDetails(dirOutcome.errors),
-                        undoOperation = buildUndoOperation(request, fileResult.copiedFilePaths, dirOutcome),
+                        undoOperation = undo,
                         skippedCount = fileResult.skippedCount,
                         skippedNames = TransferSkipSummary.displayNames(fileResult.skippedPaths),
+                        destinationName = request.destinationName,
+                        softDeleteFallbackCount = fallbackPaths.size,
                     )
                 } else {
                     BrowseFileTransferTerminalEvent.Success(
                         workId = id.toString(),
                         operationType = request.operationType,
                         processedCount = fileResult.processedCount + dirOutcome.succeededCount,
-                        undoOperation = buildUndoOperation(request, fileResult.copiedFilePaths, dirOutcome),
+                        undoOperation = undo,
                         skippedCount = fileResult.skippedCount,
                         skippedNames = TransferSkipSummary.displayNames(fileResult.skippedPaths),
+                        destinationName = request.destinationName,
+                        softDeleteFallbackCount = fallbackPaths.size,
                     )
                 }
             }
@@ -330,6 +338,8 @@ class BrowseFileTransferWorker @AssistedInject constructor(
                     skippedNames = TransferSkipSummary.displayNames(fileResult.skippedPaths),
                     hostKeyExpected = fileResult.hostKeyMismatch()?.first,
                     hostKeyActual = fileResult.hostKeyMismatch()?.second,
+                    destinationName = request.destinationName,
+                    softDeleteFallbackCount = fileResult.softDeleteFallbackPaths.size,
                 )
             }
             is FileOperationResult.Failure -> BrowseFileTransferTerminalEvent.Failure(
@@ -339,6 +349,7 @@ class BrowseFileTransferWorker @AssistedInject constructor(
                 details = fileResult.formatArgs.firstOrNull()?.toString(),
                 hostKeyExpected = fileResult.hostKeyMismatch()?.first,
                 hostKeyActual = fileResult.hostKeyMismatch()?.second,
+                destinationName = request.destinationName,
             )
             is FileOperationResult.AuthenticationRequired -> BrowseFileTransferTerminalEvent.AuthenticationRequired(
                 workId = id.toString(),
@@ -350,6 +361,7 @@ class BrowseFileTransferWorker @AssistedInject constructor(
                 workId = id.toString(),
                 operationType = request.operationType,
                 pendingIntent = fileResult.pendingIntent,
+                grantOnly = fileResult.grantOnly,
             )
         }
     }
@@ -473,43 +485,6 @@ class BrowseFileTransferWorker @AssistedInject constructor(
                     ),
                 ),
             )
-        }
-    }
-
-    /**
-     * S1326: a reverse transfer registers no record of its own - otherwise undoing an undo would bounce
-     * the tree indefinitely - and a batch in which any folder failed offers no folder undo at all,
-     * because a half-moved tree cannot be put back by reversing the whole request.
-     */
-    private fun buildUndoOperation(
-        request: BrowseFileTransferRequest,
-        copiedFilePaths: List<String>,
-        outcome: DirectoryOutcome,
-    ): UndoOperation? {
-        if (request.isUndo) return null
-        val fileSources = request.sources.filterNot { it.isDirectory }
-        val hasFiles = fileSources.isNotEmpty() && copiedFilePaths.isNotEmpty()
-        val undoableDirectories = when {
-            outcome.failedCount > 0 -> emptyList()
-            request.operationType != FileOperationType.COPY &&
-                request.operationType != FileOperationType.MOVE -> emptyList()
-            else -> outcome.succeededSources
-        }
-        return if (hasFiles || undoableDirectories.isNotEmpty()) {
-            UndoOperation(
-                type = request.operationType,
-                sourceFiles = if (hasFiles) fileSources.map { it.path } else emptyList(),
-                destinationFolder = request.destinationPath,
-                copiedFiles = if (hasFiles) copiedFilePaths else null,
-                oldNames = null,
-                timestamp = System.currentTimeMillis(),
-                sourceDirectories = undoableDirectories,
-                copiedDirectories = undoableDirectories.map {
-                    directoryLandingPath(it, request.destinationPath)
-                },
-            )
-        } else {
-            null
         }
     }
 
@@ -787,21 +762,6 @@ class BrowseFileTransferWorker @AssistedInject constructor(
         }
     }
 
-    private data class DirectoryOutcome(
-        val succeededCount: Int = 0,
-        val failedCount: Int = 0,
-        /** Entries written inside the folders - reported so a cancelled walk can say how far it got. */
-        val entriesProcessed: Int = 0,
-        /**
-         * S2586: kept as the raw list, not as joined text - the PartialSuccess branch merges the file
-         * half's errors with these, and two texts each already capped at [MAX_ERROR_DETAILS] cannot be
-         * merged without either exceeding the cap or dropping one half.
-         */
-        val errors: List<String> = emptyList(),
-        /** S1326: source paths of the folders that fully succeeded, for the undo record. */
-        val succeededSources: List<String> = emptyList(),
-    )
-
     companion object {
         private const val CHANNEL_ID = "browse_file_transfer_channel"
         private const val NOTIF_ID_PROGRESS = NotificationIds.BROWSE_TRANSFER_PROGRESS
@@ -820,5 +780,63 @@ class BrowseFileTransferWorker @AssistedInject constructor(
             // S1861: wear:// joins the list so the paired-watch destination reaches the transport
             // branch with its scheme intact instead of being resolved as a relative directory.
             listOf("smb://", "sftp://", "ftp://", "cloud://", "content://", "wear://")
+    }
+}
+
+// Top level rather than nested: the worker sits at detekt's LargeClass ceiling.
+private data class DirectoryOutcome(
+    val succeededCount: Int = 0,
+    val failedCount: Int = 0,
+    /** Entries written inside the folders - reported so a cancelled walk can say how far it got. */
+    val entriesProcessed: Int = 0,
+    /**
+     * S2586: kept as the raw list, not as joined text - the PartialSuccess branch merges the file
+     * half's errors with these, and two texts each already capped at the worker's error-detail limit
+     * cannot be merged without either exceeding the cap or dropping one half.
+     */
+    val errors: List<String> = emptyList(),
+    /** S1326: source paths of the folders that fully succeeded, for the undo record. */
+    val succeededSources: List<String> = emptyList(),
+)
+
+/**
+ * S1326: a reverse transfer registers no record of its own - otherwise undoing an undo would bounce
+ * the tree indefinitely - and a batch in which any folder failed offers no folder undo at all,
+ * because a half-moved tree cannot be put back by reversing the whole request.
+ *
+ * [hardDeletedPaths] are files the provider could not move into the trash; they are gone for good, so
+ * an Undo record naming them would promise a restore that finds nothing.
+ */
+private fun buildUndoOperation(
+    request: BrowseFileTransferRequest,
+    copiedFilePaths: List<String>,
+    outcome: DirectoryOutcome,
+    hardDeletedPaths: Set<String> = emptySet(),
+): UndoOperation? {
+    if (request.isUndo) return null
+    val fileSources = request.sources.filter { !it.isDirectory && it.path !in hardDeletedPaths }
+    val undoableCopies = copiedFilePaths.filterNot { it in hardDeletedPaths }
+    val hasFiles = fileSources.isNotEmpty() && undoableCopies.isNotEmpty()
+    val undoableDirectories = when {
+        outcome.failedCount > 0 -> emptyList()
+        request.operationType != FileOperationType.COPY &&
+            request.operationType != FileOperationType.MOVE -> emptyList()
+        else -> outcome.succeededSources
+    }
+    return if (hasFiles || undoableDirectories.isNotEmpty()) {
+        UndoOperation(
+            type = request.operationType,
+            sourceFiles = if (hasFiles) fileSources.map { it.path } else emptyList(),
+            destinationFolder = request.destinationPath,
+            copiedFiles = if (hasFiles) undoableCopies else null,
+            oldNames = null,
+            timestamp = System.currentTimeMillis(),
+            sourceDirectories = undoableDirectories,
+            copiedDirectories = undoableDirectories.map {
+                directoryLandingPath(it, request.destinationPath)
+            },
+        )
+    } else {
+        null
     }
 }

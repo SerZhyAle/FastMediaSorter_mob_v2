@@ -13,7 +13,6 @@ import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbArg
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbExit
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbHandler
 import com.sza.fastmediasorter.domain.remotecontrol.RemoteVerbSpec
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -34,7 +33,6 @@ class PlaybackStartRemoteVerb @Inject constructor(
         if (url.isNullOrEmpty()) return RemoteCommandAnswer.badArgument()
         val title = args.get(ARG_TITLE)?.asString
         val started = starter.start(Uri.parse(url), title)
-        Timber.d("S5242: remote playback-start started=$started")
         return if (started) {
             RemoteCommandAnswer.done()
         } else {

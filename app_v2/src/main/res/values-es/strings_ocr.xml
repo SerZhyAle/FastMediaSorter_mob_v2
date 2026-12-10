@@ -12,7 +12,6 @@
     <string name="ocr_images_only">El reconocimiento óptico de caracteres (OCR) solo está disponible para imágenes.</string>
     <string name="ocr_no_text_found">No se encontró texto en la imagen.</string>
     <string name="ocr_processing">Reconociendo texto.</string>
-    <string name="ocr_requires_newer_device">El reconocimiento óptico de caracteres (OCR) no está disponible en este dispositivo. %1$s (API: %2$d). Requiere API 26+ y 3 GB o más de RAM.</string>
     <string name="ocr_result_title">Texto reconocido</string>
     <string name="ocr_unavailable_reason_os">La versión de Android es demasiado antigua.</string>
     <string name="ocr_unavailable_reason_ram">Memoria RAM insuficiente del dispositivo</string>

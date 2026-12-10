@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.domain.exchange
 import com.sza.fastmediasorter.data.notes.NoteDecode
 import com.sza.fastmediasorter.data.notes.NoteFileMapper
 import com.sza.fastmediasorter.data.notes.NoteItem
+import com.sza.fastmediasorter.data.notes.NoteKind
 import com.sza.fastmediasorter.data.notes.NotePayload
 import com.sza.fastmediasorter.data.notes.NotePayloadCodec
 import com.sza.fastmediasorter.data.notes.NotesSyncState
@@ -309,7 +310,12 @@ internal class NotesSyncRun(
                 Timber.w("Notes sync: unparsable createdAt (%s)", e.javaClass.simpleName)
                 System.currentTimeMillis()
             }
-            CaptureFileNamer.nameAt(CaptureFileNamer.CaptureKind.TEXT, NotesFolderPolicy.NOTE_EXTENSION, created)
+            val kind = if (payload.kind == NoteKind.CHECKLIST) {
+                CaptureFileNamer.CaptureKind.LIST
+            } else {
+                CaptureFileNamer.CaptureKind.TEXT
+            }
+            CaptureFileNamer.nameAt(kind, NotesFolderPolicy.NOTE_EXTENSION, created)
         } else {
             "$title.${NotesFolderPolicy.NOTE_EXTENSION}"
         }

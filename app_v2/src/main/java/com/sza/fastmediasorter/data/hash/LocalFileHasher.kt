@@ -21,8 +21,9 @@ class LocalFileHasher @Inject constructor(
         resource: MediaResource,
         maxBytes: Long
     ): String = withContext(Dispatchers.IO) {
-        val stream = if (!file.contentUri.isNullOrBlank()) {
-            context.contentResolver.openInputStream(Uri.parse(file.contentUri))
+        val resolverUri = resolverUriString(file.contentUri, file.path)
+        val stream = if (resolverUri != null) {
+            context.contentResolver.openInputStream(Uri.parse(resolverUri))
                 ?: FileInputStream(file.path)
         } else {
             FileInputStream(file.path)
@@ -31,6 +32,18 @@ class LocalFileHasher @Inject constructor(
             md5Hex(inputStream, maxBytes)
         }
     }
+}
+
+/**
+ * The Uri to open through the content resolver, or null when [path] is a plain file.
+ * A file listed from a system-picker folder carries its Uri in [path] with a blank [contentUri].
+ */
+internal fun resolverUriString(contentUri: String?, path: String): String? = when {
+    !contentUri.isNullOrBlank() -> contentUri
+    path.startsWith("content://") -> path
+    // java.io.File collapses the double slash of a Uri that passed through it.
+    path.startsWith("content:/") -> path.replaceFirst("content:/", "content://")
+    else -> null
 }
 
 /** Reads up to [maxBytes] from [stream] and returns MD5 hex digest. -1 = full stream. */

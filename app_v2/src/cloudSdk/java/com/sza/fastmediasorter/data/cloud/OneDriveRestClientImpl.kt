@@ -320,7 +320,6 @@ class OneDriveRestClientImpl @Inject constructor(
             val token = auth.accessToken ?: return@withContext CloudResult.Error(oneDriveReauthRequiredMessage())
             val resolvedParentId = resolveOrEnsureFolder(parentFolderId)
             val useSession = OneDriveRestClientUtils.shouldUseUploadSession(fileSize)
-            Timber.d("S5091: onedrive upload session=$useSession overwrite=$overwrite size=$fileSize")
             if (useSession) {
                 return@withContext transferHelper.uploadViaSession(
                     token = token,

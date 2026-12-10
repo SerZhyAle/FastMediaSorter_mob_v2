@@ -81,13 +81,13 @@
 
     <LinearLayout android:id="@+id/layoutResourceInfo" android:layout_width="@dimen/match_constraint" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="@dimen/padding_small" android:paddingEnd="@dimen/padding_small" app:layout_constraintTop_toBottomOf="@id/layoutControls" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent">
 
-        <ImageButton android:id="@+id/btnResourceAction" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginEnd="@dimen/activity_browse_btnResourceAction_layout_marginEnd" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/edit" android:padding="@dimen/activity_player_unified_btnExitPdfFullscreen_padding" android:scaleType="fitCenter" android:src="@drawable/ic_edit" android:visibility="gone" app:tint="@color/selector_themed_button_tint" tools:visibility="visible" />
+        <ImageButton android:id="@+id/btnResourceAction" android:layout_width="@dimen/touch_target_min_height" android:layout_height="@dimen/touch_target_min_height" android:minWidth="@dimen/touch_target_min_height" android:minHeight="@dimen/touch_target_min_height" android:layout_marginEnd="@dimen/activity_browse_btnResourceAction_layout_marginEnd" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/edit" android:padding="12dp" android:scaleType="centerInside" android:src="@drawable/ic_edit" android:visibility="gone" app:tint="@color/selector_themed_button_tint" tools:visibility="visible" />
 
         <TextView android:id="@+id/tvResourceInfo" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:paddingTop="@dimen/padding_small" android:paddingBottom="@dimen/padding_small" android:textSize="@dimen/text_size_small" android:textColor="@color/text_color_secondary" android:gravity="center_vertical" tools:text="Downloads • /storage/emulated/0/Download • 0 selected" />
 
     </LinearLayout>
 
-    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout android:id="@+id/swipeRefreshLayout" android:layout_width="@dimen/match_constraint" android:layout_height="0dp" app:layout_constraintTop_toBottomOf="@id/layoutResourceInfo" app:layout_constraintBottom_toTopOf="@id/layoutOperations" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent">
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout android:id="@+id/swipeRefreshLayout" android:layout_width="@dimen/match_constraint" android:layout_height="0dp" app:layout_constraintTop_toBottomOf="@id/layoutResourceInfo" app:layout_constraintBottom_toTopOf="@id/browseNowPlayingBar" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent">
 
         <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvMediaFiles" android:nextFocusUp="@id/btnBack" android:scrollbars="vertical" android:scrollbarFadeDuration="0" android:fadeScrollbars="false" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="0dp" android:clipToPadding="false" android:descendantFocusability="afterDescendants" app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" tools:listitem="@layout/item_media_file" />
 
@@ -100,6 +100,9 @@
 
     <com.sza.fastmediasorter.ui.common.widget.ActionBarView android:id="@+id/barScrollBottom" style="@style/Widget.FastMediaSorter.Bar.Action.Floating" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" android:layout_marginBottom="@dimen/margin_small" android:layout_marginEnd="@dimen/browse_scroll_strip_margin_end" android:orientation="vertical" app:abvItemBackgroundTint="@color/player_overlay_light" app:abvItemSize="@dimen/browse_scroll_button_size" app:abvItemTint="@color/browse_scroll_button_tint" app:abvPlacement="floating" app:layout_constraintBottom_toBottomOf="@id/swipeRefreshLayout" app:layout_constraintEnd_toEndOf="parent" />
 
+    <!-- S5311: background-audio now-playing bar, above the bottom panels; gone collapses it for the list. -->
+    <include android:id="@+id/browseNowPlayingBar" layout="@layout/view_mini_now_playing" android:layout_width="@dimen/match_constraint" android:layout_height="@dimen/mini_now_playing_height" android:visibility="gone" app:layout_constraintBottom_toTopOf="@id/layoutOperations" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" />
+
     <!-- S3249: operations bar at bottom - seven Action records, built by BrowseButtonSetupHelper. -->
     <com.sza.fastmediasorter.ui.common.widget.ActionBarView android:id="@+id/layoutOperations" style="@style/Widget.FastMediaSorter.Bar.Action.Bottom" android:layout_width="@dimen/match_constraint" android:layout_height="wrap_content" android:orientation="horizontal" android:padding="@dimen/control_bar_padding" android:visibility="gone" app:abvItemSize="@dimen/control_button_size" app:abvItemTint="@color/selector_themed_button_tint" app:abvPlacement="bottom" app:layout_constraintBottom_toTopOf="@id/tvTransferIndicator" app:layout_constraintEnd_toEndOf="parent" app:layout_constraintStart_toStartOf="parent" />
 
@@ -109,17 +112,19 @@
     <TextView android:id="@+id/tvFilterWarning" android:layout_width="@dimen/match_constraint" android:layout_height="wrap_content" android:background="@color/filter_warning_bg" android:padding="@dimen/padding_small" android:textSize="@dimen/text_size_small" android:textColor="@color/filter_warning_text" android:visibility="gone" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent" tools:text="⚠ Filter active: name contains 'photo', created after 01.01.2024" tools:visibility="visible" />
 
     <!-- Empty state (no files found) -->
-    <LinearLayout android:id="@+id/emptyStateView" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="@dimen/empty_state_padding" android:visibility="gone" app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent">
+    <LinearLayout android:id="@+id/emptyStateView" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:paddingHorizontal="@dimen/padding_normal" android:paddingVertical="@dimen/padding_small" android:visibility="gone" app:layout_constrainedHeight="true" app:layout_constraintTop_toTopOf="@id/swipeRefreshLayout" app:layout_constraintBottom_toBottomOf="@id/swipeRefreshLayout" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent">
 
-        <ImageView android:layout_width="@dimen/empty_state_icon_size" android:layout_height="@dimen/empty_state_icon_size" android:src="@drawable/ic_folder_open" android:contentDescription="@string/empty_folder" app:tint="@color/text_color_secondary" />
+        <ImageView android:layout_width="@dimen/browse_empty_state_icon_size" android:layout_height="@dimen/browse_empty_state_icon_size" android:src="@drawable/ic_folder_open" android:contentDescription="@null" android:importantForAccessibility="no" app:tint="@color/text_color_secondary" />
 
         <TextView android:id="@+id/tvEmptyStateMessage" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/empty_state_text_margin_top" android:text="@string/no_files_found" android:textSize="@dimen/empty_state_text_size" android:textAlignment="center" android:gravity="center" android:textColor="@color/text_color_secondary" />
 
         <TextView android:id="@+id/tvEmptyStateHint" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/dialog_slideshow_settings_btnSelectMusic_layout_marginTop" android:text="@string/empty_folder_hint" android:textSize="@dimen/activity_player_unified_audioFileName_textSize" android:textAlignment="center" android:gravity="center" android:textColor="@color/text_color_secondary" android:visibility="gone" />
+
+        <com.google.android.material.button.MaterialButton android:id="@+id/btnEmptyStateGrantAccess" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/button_margin_top_normal" android:text="@string/browse_empty_grant_access" android:focusable="true" android:clickable="true" android:visibility="gone" style="@style/Widget.FastMediaSorter.Button.Text" />
     </LinearLayout>
 
     <!-- Error state view for network errors -->
-    <LinearLayout android:id="@+id/errorStateView" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="@dimen/empty_state_padding" android:visibility="gone" app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent">
+    <LinearLayout android:id="@+id/errorStateView" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="@dimen/empty_state_padding" android:visibility="gone" app:layout_constrainedHeight="true" app:layout_constraintTop_toTopOf="@id/swipeRefreshLayout" app:layout_constraintBottom_toBottomOf="@id/swipeRefreshLayout" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent">
 
         <ImageView android:layout_width="@dimen/empty_state_icon_size" android:layout_height="@dimen/empty_state_icon_size" android:src="@drawable/ic_error_outline" android:contentDescription="@string/error" app:tint="@color/error_color" />
 
@@ -129,7 +134,7 @@
     </LinearLayout>
 
     <!-- Progress layout with STOP button -->
-    <LinearLayout android:id="@+id/layoutProgress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center" android:visibility="gone" app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent">
+    <LinearLayout android:id="@+id/layoutProgress" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center" android:visibility="gone" app:layout_constrainedHeight="true" app:layout_constraintTop_toTopOf="@id/swipeRefreshLayout" app:layout_constraintBottom_toBottomOf="@id/swipeRefreshLayout" app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent">
 
         <ProgressBar android:id="@+id/progressBar" android:layout_width="@dimen/browse_progress_bar_size" android:layout_height="@dimen/browse_progress_bar_size" android:contentDescription="@string/loading_indicator" />
 

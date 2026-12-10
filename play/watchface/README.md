@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.30 19:56</sub>
+<sub class="doc-stamp">26.12.08 21:02</sub>
 
 # Watch face - Google Play source and owner runbook
 
@@ -20,7 +20,7 @@ When the face is part of the release order, use `/skill-release-wear` Steps 3b a
 
 1. `.\a.ps1 wfr` (or `scripts/builders/build-watchface-release.ps1 -VersionName .. -VersionCode ..` from the campaign's stamp) builds `DOWNLOADS/FastMediaSorter_watchface_release.aab`, verifies the signature against `scripts/release/expected-signing-fingerprint.txt` and prints the versionCode. Nothing is bumped by hand.
 2. Confirm the face app's prerequisites under the [Play publishing procedure](../../scripts/release/README.md#google-play-publishing-procedure). Bind the AAB and `play/watchface/release-notes.txt` to `com.sza.fastmediasorter.watchface` and the verified `wear:production` track.
-3. Include changed `play/watchface/listing` content in the same edit and use one guarded commit. S4811 carries the current FMS publisher stop.
+3. Include changed `play/watchface/listing` content in the same edit and use one guarded commit.
 
 After the publishing edit ends, read the configured face tracks with `pwsh -NoProfile -File scripts/release/read-play-tracks.ps1 -Json -Package com.sza.fastmediasorter.watchface`. Confirm the review and public serving separately.
 

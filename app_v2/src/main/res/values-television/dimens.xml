@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- TV 1080p@320dpi resolves to 960x540dp (smallestWidth < 600dp), so values-sw600dp does not match.
+         Use 48dp top command-bar targets for 10-foot D-pad legibility. -->
+    <dimen name="player_cmd_button_size">48dp</dimen>
+    <dimen name="player_cmd_overflow_width">48dp</dimen>
+    <dimen name="dialog_wide_max_width">840dp</dimen>
+</resources>

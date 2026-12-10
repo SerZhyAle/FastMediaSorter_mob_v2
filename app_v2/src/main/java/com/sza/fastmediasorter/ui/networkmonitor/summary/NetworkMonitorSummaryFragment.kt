@@ -25,9 +25,10 @@ import dagger.hilt.android.AndroidEntryPoint
 /**
  * S1433: the Monitor's first screen - the active connection above a grid of section tiles.
  *
- * Every tile states its availability in words as well as by position, because strategic criterion 2 owes the
- * user the difference between "no Bluetooth radio here" and "you declined the permission", and a colour alone
- * cannot say which (nor be read at all by someone who cannot distinguish it).
+ * A tile whose section is not available says why in words, because strategic criterion 2 owes the user the
+ * difference between "no Bluetooth radio here" and "you declined the permission", and a colour alone cannot
+ * say which (nor be read at all by someone who cannot distinguish it). A working section adds no status line:
+ * the same "Available" under every tile told the user nothing.
  */
 @AndroidEntryPoint
 class NetworkMonitorSummaryFragment : Fragment() {
@@ -71,9 +72,10 @@ class NetworkMonitorSummaryFragment : Fragment() {
 
     private fun render(state: NetworkMonitorSummaryUiState) {
         renderActiveCard(state)
-        val statusViews = tileStatusViews()
-        statusViews.forEach { (section, view) ->
-            view.setText(state.sections[section].toStatusRes())
+        tileStatusViews().forEach { (section, view) ->
+            val availability = state.sections[section]
+            view.setText(availability.toStatusRes())
+            view.isVisible = availability != SectionAvailability.Available
         }
         renderFacts(state)
     }

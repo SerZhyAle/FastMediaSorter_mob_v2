@@ -1,8 +1,8 @@
-<sub class="doc-stamp">26.12.05 19:04</sub>
+<sub class="doc-stamp">26.12.10 07:29</sub>
 
 # Security posture - what this app can touch and what it can send
 
-**Last reconciled:** 2026-12-02
+**Last reconciled:** 2026-12-10
 **Contract:** canon `rules/SECURITY_AND_PRIVACY.md` section 7 (the permission and network-surface inventories).
 **Checked by:** `scripts/quality/assert-security-posture.ps1`, run in the release scope (`scripts/quality/assert-release-scope-gates.ps1`, step 0.4 of `/spec-prerelease`).
 
@@ -33,6 +33,7 @@ the request itself.
 | `android.permission.ACCESS_FINE_LOCATION` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | launcher speed, altitude, compass-altitude and trip gadgets; Network Monitor GNSS section and Wi-Fi section (SSID/BSSID); phone and watch Tourist dashboard precise GPS and GNSS; watch satellite section | `perm_rationale_location`, `perm_rationale_location_extended` | yes |
 | `android.permission.ACCESS_LOCAL_NETWORK` | `app_v2/src/main` | standard, noLegal, photos, legacy, vr, foss | SMB, SFTP, FTP and DLNA resources and their discovery | `perm_rationale_access_local_network` | yes |
 | `android.permission.ACCESS_NETWORK_STATE` | `app_v2/src/main` | all seven | connectivity checks before a network resource or a stream is opened | `-` | no |
+| `android.permission.ACCESS_NOTIFICATION_POLICY` | `app_v2/src/main` | all seven | remote-control `device dnd-set` verb, available only after the person grants notification policy access on its system screen; the app opens no screen for it | `-` | no |
 | `android.permission.ACCESS_WIFI_STATE` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | Network Monitor Wi-Fi section; companion discovery | `-` | no |
 | `android.permission.ACTIVITY_RECOGNITION` | `app_v2/src/noLegal`, `wear/src/noLegal` | noLegal, `wear:noLegal` | launcher steps gadget (S1614 moved it off the store flavors) | `perm_rationale_activity_recognition` | yes |
 | `android.permission.BLUETOOTH` | `app_v2/src/networkMonitor`, `wear/src/main` | standard, noLegal, both watch flavors | Network Monitor Bluetooth section (API <= 30) | `-` | no |
@@ -57,7 +58,7 @@ the request itself.
 | `android.permission.MANAGE_MEDIA` | `app_v2/src/main` | all seven | media moves and deletions without a per-operation system confirmation | `perm_rationale_manage_media` | yes, on a system screen |
 | `android.permission.NEARBY_WIFI_DEVICES` | `app_v2/src/networkMonitor`, `wear/src/main` | standard, noLegal, both watch flavors | Wi-Fi scanning in the Monitor; watch stream transport | `perm_rationale_nearby_wifi_devices` | yes |
 | `android.permission.POST_NOTIFICATIONS` | `app_v2/src/main`, `app_v2/src/screenCapture`, `wear/src/main` | all seven, both watch flavors (`wear:standard`, `wear:noLegal`) | playback, transfer, recording and capture progress notifications with their stop controls; on the watch also the running stopwatch's ongoing activity (S3555) | `perm_rationale_post_notifications` | yes |
-| `android.permission.READ_CONTACTS` | `app_v2/src/main`, `app_v2/src/standardNoContacts` (removal overlay) | noLegal, standard unless the Play rollback switch `fms.readContacts=off` strips it (S4030) | pinned-contact name and photo on the launcher and the chat lookup of a new messenger shortcut; declared to Google Play in `store_assets/PLAY_CONTACTS_DECLARATION.md` | `perm_rationale_read_contacts` | yes |
+| `android.permission.READ_CONTACTS` | `app_v2/src/main`, `app_v2/src/standardNoContacts` (removal overlay) | noLegal; stripped from standard while the Play rollback switch `fms.readContacts=off` is set (S4030, set since 2026-12-10 by S5364) | pinned-contact name and photo on the launcher and the chat lookup of a new messenger shortcut; the Play declaration and its verdict are in `store_assets/PLAY_CONTACTS_DECLARATION.md` | `perm_rationale_read_contacts` | yes |
 | `android.permission.READ_EXTERNAL_STORAGE` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | media library scan and browse (API <= 32) | `perm_rationale_read_external_storage` | yes |
 | `android.permission.READ_MEDIA_AUDIO` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | the same access split by media type (API 33+) | `perm_rationale_read_external_storage` | yes |
 | `android.permission.READ_MEDIA_IMAGES` | `app_v2/src/main`, `wear/src/main` | all seven, both watch flavors | the same access split by media type (API 33+) | `perm_rationale_read_external_storage` | yes |
@@ -73,6 +74,7 @@ the request itself.
 | `android.permission.VIBRATE` | `app_v2/src/main`, `wear/src/main` | all seven, `wear:standard`, `wear:noLegal` | haptic feedback on pairing and beam success | `-` | no |
 | `android.permission.WAKE_LOCK` | `app_v2/src/main`, `wear/src/main` | all seven, `wear:standard`, `wear:noLegal` | background work and playback holding the CPU awake | `-` | no |
 | `android.permission.WRITE_EXTERNAL_STORAGE` | `app_v2/src/main` | all seven | moving and deleting sorted files (API <= 28) | `perm_rationale_read_external_storage` | yes |
+| `android.permission.WRITE_SETTINGS` | `app_v2/src/main` | all seven | brightness gesture action (the grant dialog precedes the system screen) and remote-control `device brightness-set` verb | `perm_rationale_write_settings` | yes, on a system screen |
 | `com.android.alarm.permission.SET_ALARM` | `wear/src/main` | `wear:standard`, `wear:noLegal` | the face slot's Timer and Alarms zones open the system alarm screens (S5209) | `-` | no |
 | `com.oculus.permission.HAND_TRACKING` | `app_v2/src/vr` | vr, noLegal | hand tracking in the immersive browse surfaces | `-` | no |
 

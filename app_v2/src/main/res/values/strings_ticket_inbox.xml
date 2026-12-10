@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ticket_inbox_row_title">File a ticket</string>
-    <string name="ticket_inbox_row_subtitle">Send a task with a voice note, screenshots and logs to the SZA ticket inbox on your Google Drive</string>
+    <string name="ticket_inbox_row_subtitle">Send yourself a task with a voice note, screenshots and logs - it reaches your computer through your Google Drive</string>
     <string name="ticket_inbox_text_hint">What needs to be done</string>
     <string name="ticket_inbox_project_label">Project</string>
     <string name="ticket_inbox_project_none">No project - sort it on the PC</string>
@@ -67,4 +67,7 @@
     <string name="ticket_inbox_direct_reason_guest">A guest account cannot send direct tickets. Sign in with your own account or pick another destination.</string>
     <string name="ticket_inbox_direct_reason_unavailable">Could not reach the exchange server - check your connection and try again later.</string>
     <string name="ticket_inbox_refusal_expired">the ticket expired before the computer opened it - tap Resend to send a new one</string>
+    <string name="ticket_inbox_intro">A task for yourself: it is delivered to your computer. To write to someone else, use Send feedback.</string>
+    <string name="ticket_inbox_account">Google account: %1$s</string>
+    <string name="ticket_inbox_account_none">No Google account is signed in yet. The ticket waits on this phone until you allow access to Google Drive.</string>
 </resources>

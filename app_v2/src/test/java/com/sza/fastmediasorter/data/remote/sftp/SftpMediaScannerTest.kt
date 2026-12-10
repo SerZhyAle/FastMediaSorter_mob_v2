@@ -9,6 +9,7 @@ import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.usecase.SizeFilter
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
@@ -131,6 +132,29 @@ class SftpMediaScannerTest {
         )
         val result = scanner.scanFolder("sftp://host:22/dir", imageTypes, filter, "cred", true, false, null)
         assertEquals(listOf("big.jpg"), result.map { it.name })
+    }
+
+    @Test
+    fun `getFileCount without size bounds reuses a scan the size filter emptied`() = runTest {
+        coEvery { sftpClient.listFiles(any(), any(), any(), any()) } returns Result.success(
+            listOf(listing("/dir/a.jpg", size = 50L), listing("/dir/b.jpg", size = 60L))
+        )
+        val unbounded = SizeFilter(
+            imageSizeMin = 0L,
+            imageSizeMax = Long.MAX_VALUE,
+            videoSizeMin = 0L,
+            videoSizeMax = Long.MAX_VALUE,
+            audioSizeMin = 0L,
+            audioSizeMax = Long.MAX_VALUE
+        )
+        val bounded = unbounded.copy(imageSizeMin = 1_000L)
+
+        val result = scanner.scanFolder("sftp://host:22/dir", imageTypes, bounded, "cred", true, false, null)
+        val hidden = scanner.getFileCount("sftp://host:22/dir", imageTypes, unbounded, "cred", true, false)
+
+        assertEquals(emptyList<Any>(), result)
+        assertEquals(2, hidden)
+        coVerify(exactly = 1) { sftpClient.listFiles(any(), any(), any(), any()) }
     }
 
     @Test

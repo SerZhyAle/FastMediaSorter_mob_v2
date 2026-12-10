@@ -57,6 +57,8 @@ if (-not (Test-Path -LiteralPath $inventoryLib)) {
     exit 2
 }
 . $inventoryLib
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts/utils/ticket-id-grammar.ps1')
+$ticketPrefixRx = Get-TicketIdPrefixRegex -RepoRoot $repoRoot
 
 $target = if ($Root) { $Root } else { Join-Path $repoRoot 'temp' }
 if (-not (Test-Path -LiteralPath $target -PathType Container)) {
@@ -85,7 +87,7 @@ foreach ($entry in Get-ChildItem -LiteralPath $target -Force) {
         # Judged by name only. Whether the ticket is still live is archive-temp.ps1's question,
         # because only a consumer that MOVES things needs to know; a scratch directory is a legal
         # inhabitant of the root either way.
-        if ($name -match '^S\d{4}') { $counts['ticket-scratch']++; continue }
+        if ($ticketPrefixRx.IsMatch($name)) { $counts['ticket-scratch']++; continue }
         $findings.Add("$name/ - unaccounted directory. Declare it in scripts/utils/temp-root-inventory.ps1 with the writer that creates it, or move its contents under temp/Sxxxx/ or temp/scratch/.")
         continue
     }
@@ -98,7 +100,7 @@ foreach ($entry in Get-ChildItem -LiteralPath $target -Force) {
     if ($matched) { $counts['declared-file']++; continue }
     # A ticket-shaped name earns the extra clause, because that shape is the one a reader is most
     # likely to believe is legal: temp/S3030/ is, temp/S3030_notes.txt never was.
-    $hint = if ($name -match '^S\d{4}') {
+    $hint = if ($ticketPrefixRx.IsMatch($name)) {
         'a ticket-shaped FILE is not ticket scratch - only a DIRECTORY is'
     } else {
         'nothing in the repository writes this name'

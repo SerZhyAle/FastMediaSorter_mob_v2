@@ -16,7 +16,6 @@ import com.sza.fastmediasorter.databinding.LauncherTaskbarBinding
 import com.sza.fastmediasorter.domain.model.launcher.LauncherCellCommand
 import com.sza.fastmediasorter.utils.collectOnLifecycle
 import kotlinx.coroutines.flow.Flow
-import timber.log.Timber
 
 /**
  * S0404: owns the taskbar's two icon strips and the visibility of its three configurable blocks.
@@ -141,7 +140,6 @@ class LauncherTaskbarManager(
      * and scroll horizontally on the grid.
      */
     private fun submitRecents(icons: List<LauncherTaskbarIcon>) {
-        Timber.d("S5257: recents submit %d", icons.size)
         recentsAdapter.submitIcons(icons)
     }
 

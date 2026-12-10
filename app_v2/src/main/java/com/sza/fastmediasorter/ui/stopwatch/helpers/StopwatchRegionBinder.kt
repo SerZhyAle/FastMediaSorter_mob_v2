@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.stopwatch.helpers
 
+import android.graphics.Typeface
 import android.view.View
 import androidx.core.view.isVisible
 import com.sza.fastmediasorter.R
@@ -83,6 +84,10 @@ class StopwatchRegionBinder(
         region.root.contentDescription = label
         region.stopwatchRegionReading.text = StopwatchTimeFormatter.format(participant.elapsedAt(nowMillis))
         region.stopwatchRegionLaps.text = lapText(region, participant)
+        // Columns of times only line up in a fixed-pitch face; the empty-state sentence is prose and
+        // would be the one monospace string on a screen that is otherwise proportional.
+        region.stopwatchRegionLaps.typeface =
+            if (participant.laps.isEmpty()) Typeface.DEFAULT else Typeface.MONOSPACE
 
         val running = participant.running
         region.btnStopwatchRegionPrimary.setText(
@@ -94,18 +99,25 @@ class StopwatchRegionBinder(
         region.btnStopwatchRegionSecondary.isEnabled = participant.hasProgress
     }
 
-    /** Newest split first, so the one just recorded is readable without scrolling the list. */
+    /**
+     * Newest lap first, so the one just recorded is readable without scrolling the list. Each line
+     * carries the running total and, after a `+`, the time since the previous lap - the number a
+     * runner actually compares between laps.
+     */
     private fun lapText(region: ViewStopwatchRegionBinding, participant: StopwatchParticipant): CharSequence {
         val context = region.root.context
         if (participant.laps.isEmpty()) {
             return context.getString(R.string.stopwatch_laps_empty)
         }
-        return participant.laps.asReversed().joinToString(separator = "\n") { lap ->
+        val laps = participant.laps
+        return laps.indices.reversed().joinToString(separator = "\n") { index ->
+            val lap = laps[index]
+            val previousAt = if (index > 0) laps[index - 1].atElapsedMillis else 0L
             context.getString(
                 R.string.stopwatch_lap_line,
                 lap.ordinal,
                 StopwatchTimeFormatter.format(lap.atElapsedMillis),
-            )
+            ) + SPLIT_SEPARATOR + StopwatchTimeFormatter.format(lap.atElapsedMillis - previousAt)
         }
     }
 
@@ -192,8 +204,19 @@ class StopwatchRegionBinder(
         binding.btnStopwatchSettings.nextFocusUpId = afterRegions
     }
 
+    /**
+     * Re-runs the focus walk when something that sits in the chain changes visibility without a state
+     * change - the volume row appears once a track is chosen, and [bind] may not run again while the
+     * stopwatch is stopped.
+     */
+    fun refreshFocusChain(participantCount: Int) {
+        applyFocusChain(participantCount)
+    }
+
     companion object {
         /** No region owns the key: the caller must let it through instead of guessing a participant. */
         const val NO_REGION = -1
+
+        private const val SPLIT_SEPARATOR = "  +"
     }
 }

@@ -153,7 +153,7 @@
 
                 <LinearLayout
                     style="@style/Widget.FastMediaSorter.NetworkMonitor.TileContent"
-                    android:padding="@dimen/margin_normal">
+                    android:padding="@dimen/network_monitor_tile_padding">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -201,7 +201,7 @@
 
                 <LinearLayout
                     style="@style/Widget.FastMediaSorter.NetworkMonitor.TileContent"
-                    android:padding="@dimen/margin_normal">
+                    android:padding="@dimen/network_monitor_tile_padding">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -250,7 +250,7 @@
 
                 <LinearLayout
                     style="@style/Widget.FastMediaSorter.NetworkMonitor.TileContent"
-                    android:padding="@dimen/margin_normal">
+                    android:padding="@dimen/network_monitor_tile_padding">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -299,7 +299,7 @@
 
                 <LinearLayout
                     style="@style/Widget.FastMediaSorter.NetworkMonitor.TileContent"
-                    android:padding="@dimen/margin_normal">
+                    android:padding="@dimen/network_monitor_tile_padding">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -348,7 +348,7 @@
 
                 <LinearLayout
                     style="@style/Widget.FastMediaSorter.NetworkMonitor.TileContent"
-                    android:padding="@dimen/margin_normal">
+                    android:padding="@dimen/network_monitor_tile_padding">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -397,7 +397,7 @@
 
                 <LinearLayout
                     style="@style/Widget.FastMediaSorter.NetworkMonitor.TileContent"
-                    android:padding="@dimen/margin_normal">
+                    android:padding="@dimen/network_monitor_tile_padding">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -445,7 +445,7 @@
 
                 <LinearLayout
                     style="@style/Widget.FastMediaSorter.NetworkMonitor.TileContent"
-                    android:padding="@dimen/margin_normal">
+                    android:padding="@dimen/network_monitor_tile_padding">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -493,7 +493,7 @@
 
                 <LinearLayout
                     style="@style/Widget.FastMediaSorter.NetworkMonitor.TileContent"
-                    android:padding="@dimen/margin_normal">
+                    android:padding="@dimen/network_monitor_tile_padding">
 
                     <LinearLayout
                         android:layout_width="match_parent"

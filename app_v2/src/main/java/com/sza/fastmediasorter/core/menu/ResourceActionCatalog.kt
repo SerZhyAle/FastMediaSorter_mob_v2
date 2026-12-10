@@ -59,7 +59,9 @@ enum class ResourceMenuAction(
         R.drawable.ic_move_to_bottom,
         R.id.action_move_to_bottom,
     ),
-    DELETE(R.string.delete, R.drawable.ic_delete, R.id.action_delete),
+
+    // Removes the list entry only, so neither the caption nor the icon may read as deleting files.
+    DELETE(R.string.remove_resource, R.drawable.ic_remove_circle_outline, R.id.action_delete),
     OPEN_IN_SEPARATE_WINDOW(
         R.string.action_open_in_separate_window,
         R.drawable.ic_open_in_browse,

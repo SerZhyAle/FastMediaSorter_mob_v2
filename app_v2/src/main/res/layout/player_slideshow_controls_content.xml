@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S5338: photo slideshow controls. Inflated from slideshowControlsStub on the first photo show;
+     the root is not clickable so taps outside the row and badge still reach the touch zones. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/slideshowControlsRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clickable="false"
+    android:focusable="false"
+    android:elevation="@dimen/elevation_player_overlay">
+
+    <LinearLayout
+        android:id="@+id/slideshowControlsRow"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="@dimen/player_epub_button_margin_top"
+        android:background="@drawable/bg_rounded_badge"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <ImageButton
+            android:id="@+id/btnSlideshowPrev"
+            style="@style/Widget.FastMediaSorter.Button.Icon.Overlay"
+            android:layout_width="@dimen/token_touch_target_min"
+            android:layout_height="@dimen/token_touch_target_min"
+            android:contentDescription="@string/previous_item"
+            android:nextFocusRight="@id/btnSlideshowPauseResume"
+            android:src="@drawable/ic_skip_previous"
+            app:tint="@color/white" />
+
+        <ImageButton
+            android:id="@+id/btnSlideshowPauseResume"
+            style="@style/Widget.FastMediaSorter.Button.Icon.Overlay"
+            android:layout_width="@dimen/token_touch_target_min"
+            android:layout_height="@dimen/token_touch_target_min"
+            android:contentDescription="@string/slideshow_pause"
+            android:nextFocusLeft="@id/btnSlideshowPrev"
+            android:nextFocusRight="@id/btnSlideshowNext"
+            android:src="@drawable/ic_pause"
+            app:tint="@color/white" />
+
+        <ImageButton
+            android:id="@+id/btnSlideshowNext"
+            style="@style/Widget.FastMediaSorter.Button.Icon.Overlay"
+            android:layout_width="@dimen/token_touch_target_min"
+            android:layout_height="@dimen/token_touch_target_min"
+            android:contentDescription="@string/next_item"
+            android:nextFocusLeft="@id/btnSlideshowPauseResume"
+            android:nextFocusRight="@id/btnSlideshowStop"
+            android:src="@drawable/ic_skip_next"
+            app:tint="@color/white" />
+
+        <ImageButton
+            android:id="@+id/btnSlideshowStop"
+            style="@style/Widget.FastMediaSorter.Button.Icon.Overlay"
+            android:layout_width="@dimen/token_touch_target_min"
+            android:layout_height="@dimen/token_touch_target_min"
+            android:contentDescription="@string/slideshow_stop"
+            android:nextFocusLeft="@id/btnSlideshowNext"
+            android:nextFocusRight="@id/btnSlideshowSettings"
+            android:src="@drawable/ic_stop"
+            app:tint="@color/white" />
+
+        <ImageButton
+            android:id="@+id/btnSlideshowSettings"
+            style="@style/Widget.FastMediaSorter.Button.Icon.Overlay"
+            android:layout_width="@dimen/token_touch_target_min"
+            android:layout_height="@dimen/token_touch_target_min"
+            android:contentDescription="@string/slideshow_settings"
+            android:nextFocusLeft="@id/btnSlideshowStop"
+            android:src="@drawable/ic_settings"
+            app:tint="@color/white" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/ivSlideshowState"
+        android:layout_width="@dimen/token_touch_target_min"
+        android:layout_height="@dimen/token_touch_target_min"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="@dimen/player_epub_button_margin_end"
+        android:layout_marginBottom="@dimen/player_epub_button_margin_top"
+        android:background="@drawable/bg_circle_dark"
+        android:contentDescription="@string/slideshow_status_running"
+        android:padding="@dimen/player_epub_button_padding"
+        android:src="@drawable/ic_slideshow"
+        android:visibility="gone"
+        app:tint="@color/white" />
+</FrameLayout>

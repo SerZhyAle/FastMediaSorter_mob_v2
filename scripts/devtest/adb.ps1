@@ -16,11 +16,11 @@
     devices              list online devices with model + Android version (no selection needed)
     props                selected device: model, Android release, SDK, density, wm size
     current              focused activity / package on the selected device
-    launch               start the app (debug build: explicit component, bypassing the LeakCanary
-                         launcher trap). Resolves the watch's own activity automatically when the
-                         selected device reports watch characteristics and -Module was not given;
-                         an EXPLICIT -Module that conflicts with the device is refused, mirroring
-                         install's guard (S2992)
+    launch               start the app (debug build: explicit component with MAIN/LAUNCHER, bypassing the
+                         LeakCanary launcher trap while matching an icon cold start). Resolves the
+                         watch's own activity automatically when the selected device reports watch
+                         characteristics and -Module was not given; an EXPLICIT -Module that
+                         conflicts with the device is refused, mirroring install's guard (S2992)
     stop                 force-stop the app
     logcat-clear         empty the device logcat buffer (alias: log-clear). Touches no app state
     wipe-data            DESTRUCTIVE: pm clear (app data, runtime grants and onboarding gone).
@@ -37,34 +37,32 @@
     log                  the app's own log lines: every line whose pid belongs to an app
                          process, plus every line whose text names the package. -Tail N
                          (default 200), -Grep <regex>; full capture also to temp/scratch/
-    tap                  input tap -X <x> -Y <y>
+    tap                  input tap -X <x> -Y <y> (or 800 ms long press with -LongPress)
     swipe                input swipe from -X,-Y to -X2,-Y2 over -Duration ms (default 300).
                          A scroll is a swipe: this is how a list moves under uidump/tap-label
     uidump               dump the uiautomator node tree, save the XML, and print every node that
                          carries text or a content-description with its resource-id, its bounds and
-                         its tap point. -Grep <regex> filters by label OR resource-id; -Ids also
-                         lists the nodes named by an id alone (-Json: file, nodes[]). A refused
-                         dump is retried and the read repeats until two consecutive trees agree,
-                         so the listing describes the current screen even where the accessibility
-                         tree lags it by seconds (S3238; tap-id and tap-label read the same way).
-                         A screen carrying a live readout cannot be dumped by uiautomator; with the
-                         Android CLI installed it is read through `android layout --no-idle`
-                         instead (S4901), otherwise refused after one retry (S3289 - exit code 7)
+                         its tap point, plus a FOCUSED line when a node is focused. -Grep <regex>
+                         filters by label OR resource-id; -Ids also lists nodes named by id alone;
+                         -NoIdle tries `android layout --no-idle` first (-Json: file, nodes[], focused)
     tap-id               locate a node by its resource-id and tap the centre of its bounds:
-                         -ResourceId <short-or-full> [-Exact] [-Index N]. PREFER THIS over tap-label:
-                         a label is translated and an id is not, so a label-aimed call passes on the
-                         locale it was written on and returns 8 everywhere else (S1879). A centre
-                         under the open soft keyboard is refused the same way, nothing tapped (S4290)
-    tap-label            find a node by its text or content-description and tap the centre of its
-                         bounds: -Label <substring> [-Exact] [-Index N]. Tapping a label instead of
+                         -ResourceId <short-or-full> [-Exact] [-Index N] [-Near <label>] [-LongPress]
+                         [-NoIdle]. PREFER THIS over tap-label: a label is translated and an id is
+                         not, so a label-aimed call passes on the locale it was written on and
+                         returns 8 everywhere else (S1879). A centre under the open soft keyboard is
+                         refused the same way, nothing tapped (S4290)
+    tap-label            find a node by its text or content-description (ignoring invisible
+                         zero-width chars) and tap the centre of its bounds: -Label <substring>
+                         [-Exact] [-Index N] [-LongPress] [-NoIdle]. Tapping a label instead of
                          a remembered coordinate is what survives a list that scrolled (S1847).
                          Right where there is no id to aim at - most of Compose on the watch.
                          A centre under the open soft keyboard is refused as tap-id is (S4302)
     set-text             replace the value of an input field: -ResourceId <short-or-full> -Text <s>
-                         [-Exact] [-Index N]. Taps the node, erases what it holds whatever the
-                         cursor position, types -Text, then re-reads the tree and compares the
-                         node's text with -Text (exit 14 on a mismatch). ASCII only - `input text`
-                         cannot type anything else, so a non-ASCII value is refused before the tap
+                         [-Exact] [-Index N]. Taps the node, erases what it holds (Ctrl+A + DEL
+                         with directional DEL/FORWARD_DEL fallback), types -Text, then re-reads
+                         the tree and compares the node's text with -Text (exit 14 on a mismatch).
+                         ASCII only - `input text` cannot type anything else, so a non-ASCII value
+                         is refused before the tap
     clip-check          report content that leaves the physical display shape. The shape is READ
                          FROM THE DEVICE (mRoundedCorners), so a round watch and a rounded-corner
                          phone use one rule and neither is hardcoded. -Strict also fails on CLIPPED
@@ -79,7 +77,8 @@
     animations-off       set the window, transition and animator animation scales to 0 - the cure for an
                          idle-state refusal caused by an animation. The originals go into the device state
                          journal, so state-check restores them. A physical device needs -Yes (exit 11)
-    state-begin          open an on-device run: put back whatever an earlier run left in the journal,
+    state-begin          open an on-device run: put back whatever an earlier run left in the journal
+                         (unless -KeepRotation skips rotation keys and carries their originals forward),
                          then snapshot wm density, wm size, font_scale and declared settings DataStores
                          into temp/DEVICE.STATE/<serial>.json, or avd-<name>.json for an emulator
                          (S3201, S4304)
@@ -100,6 +99,17 @@
     shell                arbitrary passthrough: -Cmd "<adb shell command>". A command that changes
                          `wm density`, `wm size` or a `settings` value records the original in the
                          device state journal first (S3201)
+    hid-attach           register a virtual input device: -Kind gamepad|keyboard (uinput; the gamepad
+                         arrives as SOURCE_GAMEPAD, the keyboard as an external alphabetic one). A
+                         physical device needs -Yes (exit 11) (S5391)
+    hid-press            press a key on it: -Kind <k> -Key <name|code:N> [-LongPress] [-Repeat N].
+                         gamepad: A, B, X, Y, L1, R1, L2, R2, SELECT, START, MODE, THUMBL, THUMBR,
+                         DPAD_UP/DOWN/LEFT/RIGHT. keyboard: letters, digits, ENTER, SPACE, F1..F10
+    hid-detach           remove it again (-Kind <k>, or both when omitted)
+    hid-builtin-off      EMULATOR ONLY, userdebug image: remove the built-in keyboards and restart the
+                         framework, so attaching and detaching the virtual keyboard flips
+                         Configuration.keyboard between qwerty and nokeys. Run it BEFORE hid-attach
+    hid-builtin-on       EMULATOR ONLY: reboot, which brings the built-in keyboards back
 
   Watch test parameters (S3201): `launch -GeometryMode <ORIGINAL|STORE> -ScreenDp <n>` starts the watch
   debug build with one-launch parameters that draw the other geometry or a smaller glass without
@@ -194,7 +204,9 @@
         photographing this frame sees a cut edge", which is the criterion Play actually applied
         when it rejected 26090503 on `Watch shapes` a second time
    11 - `font-scale` / `animations-off`: refused to change a physical device's system setting without
-        -Yes. WHICH devices may be changed at all is docs/DEVICE_FLEET.md, never this script
+        -Yes. `hid-attach`: the same refusal for adding an input device. `hid-builtin-off` /
+        `hid-builtin-on`: the device is not an emulator, with or without -Yes. WHICH devices may be
+        changed at all is docs/DEVICE_FLEET.md, never this script
    12 - `rotary`: the selected device is not a watch, so it has no rotary encoder and NOTHING was
         sent. Distinct from 3 because "you did not say which device" and "you named one that cannot
         answer this verb" call for different next moves
@@ -317,6 +329,7 @@ param(
     [string]$Text,
     [string]$Key,
     # key: send the press with FLAG_LONG_PRESS (`input keyevent --longpress`).
+    # tap / tap-id / tap-label: send an 800 ms stationary swipe instead of a short tap.
     [switch]$LongPress,
     [string]$Cmd,
     [string]$Remote,
@@ -331,6 +344,14 @@ param(
     # tap-id / set-text: the resource-id to match. Accepts the short name a layout writes (`rowExport`) or the
     # full package-qualified value; unlike a label it does not change with the app locale (S1879).
     [string]$ResourceId,
+    # tap-id: pick the match closest to a node whose text/content-desc matches this label.
+    [string]$Near,
+    # uidump / tap-id / tap-label: prefer `android layout --no-idle` first to avoid the 10 s
+    # uiautomator idle timeout on screens with live playback or animations.
+    [switch]$NoIdle,
+    # state-begin: preserve any pre-existing system rotation keys instead of restoring them as leftovers,
+    # carrying their recorded originals into the new journal so state-check still restores them at end.
+    [switch]$KeepRotation,
     # uidump: also list the nodes named ONLY by a resource-id. Off by default - a real screen carries
     # dozens of them, and burying the labels is how this verb stops being readable.
     [switch]$Ids,
@@ -362,7 +383,10 @@ param(
     [string]$GeometryMode,
     [int]$ScreenDp,
     # state-check: report drift without putting anything back.
-    [switch]$NoRestore
+    [switch]$NoRestore,
+    # hid-attach / hid-press / hid-detach: which virtual input device (S5391).
+    [ValidateSet('gamepad', 'keyboard')]
+    [string]$Kind
 )
 
 $ErrorActionPreference = 'Stop'
@@ -391,6 +415,7 @@ $WEAR_MAIN_ACTIVITY = 'com.sza.fastmediasorter.wear.MainActivity'
 . (Join-Path $PSScriptRoot 'lib/device-store-paths.ps1')
 . (Join-Path $PSScriptRoot 'lib/device-state-journal.ps1')
 . (Join-Path $PSScriptRoot 'lib/animation-scales.ps1')
+. (Join-Path $PSScriptRoot 'lib/virtual-hid.ps1')
 
 # ---------- result shape ----------
 
@@ -564,7 +589,7 @@ function Invoke-Adb {
 # so the caller can report the device instead of hanging on it. Stdout is read asynchronously: a
 # synchronous read after WaitForExit deadlocks once the output fills the pipe buffer.
 function Invoke-AdbBounded {
-    param([string]$Id, [string[]]$AdbArgs, [int]$TimeoutMs)
+    param([string]$Id, [string[]]$AdbArgs, [int]$TimeoutMs, [switch]$IncludeStderr)
     $psi = [System.Diagnostics.ProcessStartInfo]::new($adb)
     foreach ($a in @('-s', $Id) + $AdbArgs) { $psi.ArgumentList.Add($a) }
     $psi.RedirectStandardOutput = $true
@@ -573,7 +598,7 @@ function Invoke-AdbBounded {
     $psi.CreateNoWindow = $true
     $proc = [System.Diagnostics.Process]::Start($psi)
     $stdout = $proc.StandardOutput.ReadToEndAsync()
-    $null = $proc.StandardError.ReadToEndAsync()
+    $stderr = $proc.StandardError.ReadToEndAsync()
     if (-not $proc.WaitForExit($TimeoutMs)) {
         try { $proc.Kill($true) } catch [System.InvalidOperationException] { <# exited between the timeout and the kill #> }
         return $null
@@ -581,6 +606,10 @@ function Invoke-AdbBounded {
     # An adb server auto-started by this call inherits the pipe and keeps it open (S1633), so the
     # read is bounded too; the client has already exited, and what it printed is in the buffer.
     if (-not $stdout.Wait(2000)) { return '' }
+    if ($IncludeStderr) {
+        $errText = if ($stderr.Wait(500)) { $stderr.Result } else { '' }
+        if ($errText) { return ($stdout.Result + "`n" + $errText) }
+    }
     return $stdout.Result
 }
 
@@ -885,151 +914,8 @@ function Remove-StateJournal {
 }
 
 # ---------- uiautomator node tree ----------
-
-# Dump the node tree and bring it back as parsed XML. The remote path never crosses bash, which is
-# the same reason pull/push live in this script at all (S1578) - MSYS rewrites /sdcard/x into a path
-# inside the Git installation, and adb then reports a missing remote object.
-# S3238: on the Samsung fleet one dump is not a verdict. `uiautomator dump` refuses while it cannot
-# reach an idle UI ('could not get idle state'), and the tree it does produce can lag the glass by
-# seconds, so a tap aimed from a stale tree hits a screen that is gone. The dump call is therefore
-# retried a bounded number of times, and -Stable re-dumps until two consecutive reads agree, which is
-# what makes a single uidump / tap-id / tap-label answer describe the screen the caller is looking at.
-#
-# S3289 measured what that idle wait actually is and split the refusal in two. The dump calls
-# UiAutomation.waitForIdle with a 500 ms quiet window and a 10 s budget; idle means no accessibility
-# event of ANY type from ANY package reached the connection, and the command exposes no flag to
-# shorten or skip it (`uiautomator help` lists only --verbose and --compressed). Two regimes follow,
-# and they need different budgets:
-#   transient - a window settling after a tap. Measured on RFCR110NBQJ: 2 refusals in 15 calls, the
-#               next call through, so the state lives ~22 s. One retry clears it.
-#   permanent - a window carrying a live readout. The same phone's player emits a content-change
-#               event every 100-101 ms while a stream plays, which is ViewRootImpl's own coalescing
-#               floor, so the 500 ms of quiet never arrives and the screen is undumpable for as long
-#               as the readout runs. Retrying cannot help, and each refused attempt blocks for the
-#               full 10 s budget (measured 11.10 s and 11.09 s), so three attempts burn ~35 s to
-#               learn nothing.
-# The idle refusal is therefore capped at one retry; every other failure answer keeps the full
-# budget, because those are cheap and a different cause. The cure is app-side (S3293), and the one
-# uiautomator-free tree source was measured unusable in S3289 - see dev/REFUTED_APPROACHES.md.
-$script:UiTreeIdleRefusal = 'could not get idle state'
-$script:UiTreeIdleAttempts = 2
-
-# Why a refused dump is not something to wait out, in the words the caller needs at the moment of
-# refusal. Kept beside the constants above so the two never drift.
-function Get-UiTreeIdleRefusalText {
-    param([int]$Attempts, [string]$LastOut)
-    return ("uiautomator refused with 'could not get idle state' in $Attempts attempt(s); last answer was: " +
-        "$($LastOut.Trim()). The dump waits for 500 ms with no accessibility event anywhere on the device " +
-        "(budget 10 s) and has no flag to shorten or skip that wait. A window carrying a live readout - the " +
-        "player while audio plays, the broadcast screen while broadcasting - emits a content-change event about " +
-        "every 100 ms and never leaves that gap, so this screen will not dump however long you wait (S3289, " +
-        "measured on RFCR110NBQJ). What works instead: install the Android CLI (winget install --id " +
-        "Google.AndroidCLI) - this wrapper then reads the screen through `android layout --no-idle` (S4901); " +
-        "`shot` for a screenshot; this same screen once the readout stops. The app-side cure is S3293, and " +
-        "dumpsys was measured unusable as a second tree source (dev/REFUTED_APPROACHES.md)")
-}
-
-# Single-attempt UI tree read. Fast stream path uses `exec-out uiautomator dump /dev/tty` (1 adb
-# round-trip, no intermediate /sdcard file, no separate pull/rm commands). Falls back to the classic
-# /sdcard file dump if exec-out produces no XML or is unsupported by the platform (S3536).
-function Read-UiTreeOnce {
-    param([string]$Id, [string]$RemotePath)
-    $raw = Invoke-Adb $Id @('exec-out', 'uiautomator', 'dump', '/dev/tty') -AllowFail
-    $str = ($raw -join "`n")
-    if ($str -match '(?s)(<\?xml.*?</hierarchy>)') {
-        return @{ ok = $true; xml = $Matches[1]; idleRefusal = $false; raw = $str }
-    }
-    if ($str -match $script:UiTreeIdleRefusal) {
-        $viaCli = Read-UiTreeViaAndroidCli -Id $Id
-        if ($viaCli) { return $viaCli }
-        return @{ ok = $false; xml = $null; idleRefusal = $true; raw = $str }
-    }
-    # Fallback file path if exec-out produced no XML or was rejected by platform
-    Invoke-Adb $Id @('shell', 'rm', '-f', $RemotePath) -AllowFail | Out-Null
-    $dumpOut = (Invoke-Adb $Id @('shell', 'uiautomator', 'dump', $RemotePath) -AllowFail) -join ' '
-    if ($dumpOut -match $script:UiTreeIdleRefusal) {
-        $viaCli = Read-UiTreeViaAndroidCli -Id $Id
-        if ($viaCli) { return $viaCli }
-        return @{ ok = $false; xml = $null; idleRefusal = $true; raw = $dumpOut }
-    }
-    if ($dumpOut -match 'dumped to') {
-        $tempLocal = [System.IO.Path]::GetTempFileName()
-        try {
-            Invoke-Adb $Id @('pull', $RemotePath, $tempLocal) -AllowFail | Out-Null
-            Invoke-Adb $Id @('shell', 'rm', '-f', $RemotePath) -AllowFail | Out-Null
-            if (Test-Path -LiteralPath $tempLocal -PathType Leaf) {
-                $fileXml = Get-Content -LiteralPath $tempLocal -Raw -Encoding UTF8
-                return @{ ok = $true; xml = $fileXml; idleRefusal = $false; raw = $dumpOut }
-            }
-        } finally {
-            Remove-Item -LiteralPath $tempLocal -Force -ErrorAction SilentlyContinue
-        }
-    }
-    return @{ ok = $false; xml = $null; idleRefusal = $false; raw = $dumpOut }
-}
-
-function Get-UiTree {
-    param([string]$Id, [string]$Destination, [int]$Attempts = 3, [switch]$Stable)
-    $remote = '/sdcard/_fms_tree.xml'
-    $retryDelayMs = 800
-    $stableDelayMs = 400
-    $sawIdleRefusal = $false
-    $budget = $Attempts
-    $firstRead = $null
-
-    for ($attempt = 1; $attempt -le $budget; $attempt++) {
-        $firstRead = Read-UiTreeOnce -Id $Id -RemotePath $remote
-        if ($firstRead.ok) { break }
-        if ($firstRead.idleRefusal) {
-            $sawIdleRefusal = $true
-            if ($budget -gt $script:UiTreeIdleAttempts) { $budget = $script:UiTreeIdleAttempts }
-        }
-        if ($attempt -lt $budget) { Start-Sleep -Milliseconds ($retryDelayMs * $attempt) }
-    }
-
-    if ($null -eq $firstRead -or -not $firstRead.ok) {
-        $lastOut = if ($firstRead) { $firstRead.raw } else { '' }
-        if ($sawIdleRefusal) { Fail 7 ((Get-UiTreeIdleRefusalText -Attempts $budget -LastOut $lastOut) + "`n" + (Get-AnimationsOffHint -Id $Id)) }
-        Fail 7 ("uiautomator produced no tree in $budget attempt(s); last answer was: $($lastOut.Trim()). It " +
-            "refuses while the window is still animating - let the screen settle and re-run")
-    }
-
-    $previous = $firstRead.xml
-    Set-Content -LiteralPath $Destination -Value $previous -NoNewline -Encoding UTF8
-
-    # A CLI tree skips the agreement re-reads: they exist for uiautomator's accessibility lag, and on
-    # the window that sent us to the CLI each re-read pays the 10 s idle refusal again before falling
-    # back, while its live readout guarantees two trees never agree (measured 38.7 s for one uidump).
-    if (-not $Stable -or $firstRead.source -eq 'android-cli') {
-        if ($firstRead.source -eq 'android-cli') {
-            Write-Host "NOTE uiautomator could not idle on $Id - tree read through android layout --no-idle (S4901)" -ForegroundColor Yellow
-        }
-        try { return [xml]$previous } catch { Fail 7 "the node tree at $Destination is not valid XML: $($_.Exception.Message)" }
-    }
-
-    # Stable read: re-dump until two consecutive trees agree. A lagging tree stays self-consistent
-    # only until the accessibility layer catches up, so agreement across a pause is the cheapest
-    # signal that the read now describes the glass (S3238).
-    $settled = $false
-    $wentNonIdle = $false
-    for ($read = 2; $read -le $Attempts; $read++) {
-        Start-Sleep -Milliseconds $stableDelayMs
-        $nextRead = Read-UiTreeOnce -Id $Id -RemotePath $remote
-        if ($nextRead.idleRefusal) { $wentNonIdle = $true; break }
-        if (-not $nextRead.ok) { continue }
-        $current = $nextRead.xml
-        if ($current -eq $previous) { $settled = $true; break }
-        $previous = $current
-    }
-    Set-Content -LiteralPath $Destination -Value $previous -NoNewline -Encoding UTF8
-    if ($wentNonIdle) {
-        Write-Host ("NOTE the screen stopped idling before the read could be confirmed on $Id - the listing is " +
-            "the first tree and may lag the screen (S3289: a live readout blocks every further dump)") -ForegroundColor Yellow
-    } elseif (-not $settled) {
-        Write-Host "NOTE the tree did not settle after $Attempts reads on $Id - the listing may lag the screen" -ForegroundColor Yellow
-    }
-    try { return [xml]$previous } catch { Fail 7 "the node tree at $Destination is not valid XML: $($_.Exception.Message)" }
-}
+# Read-UiTreeOnce / Get-UiTree / Get-UiTreeIdleRefusalText live in lib/android-cli-layout.ps1
+# (dot-sourced above) to keep this entry point under the 2000-line ceiling.
 
 # Flatten the tree in document order, carrying down whether an ANCESTOR is scrollable. That flag is
 # what separates "cut by the list it lives in" from "cut by the layout" in clip-check, and document
@@ -1079,7 +965,7 @@ try {
 switch ($Verb.ToLowerInvariant()) {
 
     'help' {
-        if ($Json) { Emit-Ok @{ verbs = 'help,devices,props,current,launch,stop,logcat-clear,wipe-data,install,uninstall,shot,uidump,clip-check,log,tap,tap-id,tap-label,set-text,swipe,text,key,prefs,pull,push,shell,font-scale,animations-off,state-begin,state-check' } }
+        if ($Json) { Emit-Ok @{ verbs = 'help,devices,props,current,launch,stop,logcat-clear,wipe-data,install,uninstall,shot,uidump,clip-check,log,tap,tap-id,tap-label,set-text,swipe,text,key,prefs,pull,push,shell,font-scale,animations-off,state-begin,state-check,hid-attach,hid-press,hid-detach,hid-builtin-off,hid-builtin-on' } }
         Write-Host "adb.ps1 - ad-hoc device swiss-army" -ForegroundColor Cyan
         Write-Host "Usage: pwsh -NoProfile -File scripts/devtest/adb.ps1 <verb> [options]" -ForegroundColor Gray
         Write-Host ""
@@ -1094,16 +980,20 @@ switch ($Verb.ToLowerInvariant()) {
         Write-Host "  uninstall  DESTRUCTIVE uninstall resolved package - needs -Yes" -ForegroundColor Yellow
         Write-Host "  shot       screenshot to temp/scratch/" -ForegroundColor White
         Write-Host "  log        logcat -d app tail (-Tail N, -Grep regex)" -ForegroundColor White
-        Write-Host "  uidump     dump the UI node tree: labels, ids, bounds, tap points (-Grep regex, -Ids)" -ForegroundColor White
-        Write-Host "  tap-id     tap a node by its resource-id: -ResourceId <s> [-Exact] [-Index N] - preferred" -ForegroundColor White
-        Write-Host "  tap-label  tap a node by its text/content-desc: -Label <s> [-Exact] [-Index N]" -ForegroundColor White
+        Write-Host "  uidump     dump the UI node tree: labels, ids, bounds, tap points, focus (-Grep, -Ids, -NoIdle)" -ForegroundColor White
+        Write-Host "  tap-id     tap a node by resource-id: -ResourceId <s> [-Exact] [-Index N] [-Near <s>] [-LongPress] [-NoIdle]" -ForegroundColor White
+        Write-Host "  tap-label  tap a node by text/content-desc: -Label <s> [-Exact] [-Index N] [-LongPress] [-NoIdle]" -ForegroundColor White
         Write-Host "  set-text   replace a field's value by resource-id and read it back: -ResourceId <s> -Text <s>" -ForegroundColor White
         Write-Host "  clip-check report content leaving the display shape (read from the device); -Strict fails on CLIPPED" -ForegroundColor White
         Write-Host "  font-scale read the system font scale, or set it with -Scale <n> (1.0 = default)" -ForegroundColor White
         Write-Host "  animations-off  zero the animation scales (journalled; a physical device needs -Yes)" -ForegroundColor White
-        Write-Host "  state-begin  open a device run: restore leftovers, snapshot device + declared app settings" -ForegroundColor White
+        Write-Host "  state-begin  open a device run: restore leftovers, snapshot device + declared app settings [-KeepRotation]" -ForegroundColor White
         Write-Host "  state-check  close a device run: restore drift, one RESTORED line each (-NoRestore = report)" -ForegroundColor White
-        Write-Host "  tap        input tap -X <x> -Y <y>" -ForegroundColor White
+        Write-Host "  hid-attach virtual input device: -Kind gamepad|keyboard (physical device needs -Yes)" -ForegroundColor White
+        Write-Host "  hid-press  press a key on it: -Kind <k> -Key <name|code:N> [-LongPress] [-Repeat N]" -ForegroundColor White
+        Write-Host "  hid-detach remove it (-Kind <k>, or both)" -ForegroundColor White
+        Write-Host "  hid-builtin-off / hid-builtin-on  emulator: hide (framework restart) / restore (reboot) built-in keyboards" -ForegroundColor White
+        Write-Host "  tap        input tap -X <x> -Y <y> [-LongPress]" -ForegroundColor White
         Write-Host "  swipe      input swipe -X <x> -Y <y> -X2 <x> -Y2 <y> [-Duration ms]" -ForegroundColor White
         Write-Host "  text       input text -Text <string>" -ForegroundColor White
         Write-Host "  key        input keyevent -Key <name-or-code> [-LongPress] [-Repeat N]" -ForegroundColor White
@@ -1190,7 +1080,7 @@ switch ($Verb.ToLowerInvariant()) {
         $script:result.device = $id; $script:result.package = $pkg
         # Explicit component avoids the debug LeakCanary launcher pre-empting the app launcher.
         $activity = Resolve-Activity $id
-        $startArgs = @('shell', 'am', 'start', '-n', "$pkg/$activity")
+        $startArgs = @('shell', 'am', 'start', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER', '-n', "$pkg/$activity")
         $hasScreenDp = $PSBoundParameters.ContainsKey('ScreenDp')
         if ($GeometryMode -or $hasScreenDp) {
             if ($activity -ne $WEAR_MAIN_ACTIVITY) {
@@ -1477,9 +1367,13 @@ switch ($Verb.ToLowerInvariant()) {
         if (-not $PSBoundParameters.ContainsKey('X') -or -not $PSBoundParameters.ContainsKey('Y')) {
             Fail 1 "tap needs -X <x> -Y <y>"
         }
-        Invoke-Adb $id @('shell', 'input', 'tap', "$X", "$Y") | Out-Null
-        if ($Json) { Emit-Ok @{ id = $id; x = $X; y = $Y } }
-        Write-Host "TAP ($X,$Y) on $id" -ForegroundColor Green
+        if ($LongPress) {
+            Invoke-Adb $id @('shell', 'input', 'swipe', "$X", "$Y", "$X", "$Y", '800') | Out-Null
+        } else {
+            Invoke-Adb $id @('shell', 'input', 'tap', "$X", "$Y") | Out-Null
+        }
+        if ($Json) { Emit-Ok @{ id = $id; x = $X; y = $Y; longPress = [bool]$LongPress } }
+        Write-Host ("TAP{0} ({1},{2}) on {3}" -f $(if ($LongPress) { ' (long press)' } else { '' }), $X, $Y, $id) -ForegroundColor Green
         exit 0
     }
 
@@ -1520,21 +1414,30 @@ switch ($Verb.ToLowerInvariant()) {
         $id = Select-Device
         $script:result.device = $id
         $file  = Join-Path (Get-TempDir) ("uitree_$($id -replace '[^A-Za-z0-9_.-]', '_')_$(Get-Stamp).xml")
-        $nodes = @(Get-UiNodes (Get-UiTree $id $file -Stable))
-        $layout = Get-ScreenLayoutSignature $nodes
+        $allNodes = @(Get-UiNodes (Get-UiTree $id $file -Stable -NoIdle:$NoIdle))
+        $focusedNodes = @($allNodes | Where-Object { $_.focused })
+        $layout = Get-ScreenLayoutSignature $allNodes
         $window = Get-FocusedWindowName ((Invoke-Adb $id @('shell', 'dumpsys', 'window') -AllowFail) -join "`n")
-        if (-not $Ids) { $nodes = @($nodes | Where-Object { $_.labelled }) }
+        $nodes = if (-not $Ids) { @($allNodes | Where-Object { $_.labelled }) } else { $allNodes }
         # -Grep spans the identifier too, so the same regex serves both ways of naming a target.
         if ($Grep) { $nodes = @($nodes | Where-Object { $_.label -match $Grep -or $_.resId -match $Grep }) }
-        if ($Json) { Emit-Ok @{ id = $id; file = $file; count = $nodes.Count; nodes = @($nodes); window = $window; layout = $layout } }
+        $focusedSummary = @($focusedNodes | ForEach-Object {
+            [ordered]@{ resId = $_.resId; resIdShort = $_.resIdShort; label = $_.label; bounds = "$($_.x1),$($_.y1)..$($_.x2),$($_.y2)" }
+        })
+        if ($Json) { Emit-Ok @{ id = $id; file = $file; count = $nodes.Count; nodes = @($nodes); focused = $focusedSummary; window = $window; layout = $layout } }
         Write-Host "TREE $file" -ForegroundColor Green
         Write-Output "WINDOW $window"
         Write-Output "LAYOUT $layout"
+        foreach ($fn in $focusedNodes) {
+            $fId = if ($fn.resIdShort) { $fn.resIdShort } else { '(no-id)' }
+            Write-Output ("FOCUSED {0} '{1}' {2},{3}..{4},{5}" -f $fId, $fn.label.Replace("`n", ' '), $fn.x1, $fn.y1, $fn.x2, $fn.y2)
+        }
         foreach ($n in $nodes) {
             # The label is the product of this verb, so it goes to the success stream and survives a
             # redirect; the file path and the count are decoration and stay on information (S1183).
-            Write-Output ("{0,-40} {1,-4} {2,-28} tap {3},{4}   bounds {5},{6}..{7},{8}" -f `
-                $n.label.Replace("`n", ' '), $n.source, $n.resIdShort, $n.tapX, $n.tapY, $n.x1, $n.y1, $n.x2, $n.y2)
+            $state = "$(if ($n.focused) { ' [focused]' })$(if ($n.checked) { ' [checked]' })"
+            Write-Output ("{0,-40} {1,-4} {2,-28} tap {3},{4}   bounds {5},{6}..{7},{8}{9}" -f `
+                $n.label.Replace("`n", ' '), $n.source, $n.resIdShort, $n.tapX, $n.tapY, $n.x1, $n.y1, $n.x2, $n.y2, $state)
         }
         $filterNote = if ($Grep) { " matching '$Grep'" } else { '' }
         $kindNote   = if ($Ids) { 'named' } else { 'labelled' }
@@ -1552,7 +1455,7 @@ switch ($Verb.ToLowerInvariant()) {
         $id = Select-Device
         $script:result.device = $id
         $file  = Join-Path (Get-TempDir) ("uitree_$($id -replace '[^A-Za-z0-9_.-]', '_')_$(Get-Stamp).xml")
-        $nodes = @(Get-UiNodes (Get-UiTree $id $file -Stable))
+        $nodes = @(Get-UiNodes (Get-UiTree $id $file -Stable -NoIdle:$NoIdle))
         $hits  = @(Select-UiNodesById $nodes $ResourceId -Exact:$Exact)
         $slivers = @($hits | Where-Object { -not (Test-UiNodeTappable $_) })
         $hits  = @($hits | Where-Object { Test-UiNodeTappable $_ })
@@ -1561,6 +1464,13 @@ switch ($Verb.ToLowerInvariant()) {
         }
         if ($hits.Count -eq 0) {
             Fail 8 "no visible node carries the resource-id '$ResourceId' - nothing was tapped. The tree is at $file; run 'uidump -Ids' and match an id from ITS output. Causes, commonest first: this node carries no resource-id at all (TabLayout tabs carry none - reach those with tap-label), the list needs scrolling, the screen is still animating"
+        }
+        if ($Near) {
+            $nearHit = Select-UiNodeNearLabel -Nodes $nodes -Hits $hits -Near $Near -Exact:$Exact
+            if ($null -eq $nearHit) {
+                Fail 8 "no visible '$ResourceId' node sits near '$Near' - nothing was tapped. The tree is at $file"
+            }
+            $hits = @($nearHit)
         }
         if ($Index -lt 1 -or $Index -gt $hits.Count) {
             Fail 1 "-Index $Index is out of range: '$ResourceId' matches $($hits.Count) node(s)"
@@ -1574,9 +1484,14 @@ switch ($Verb.ToLowerInvariant()) {
         if (Test-PointUnderImeRegion -X $hit.tapX -Y $hit.tapY -Region $ime) {
             Fail 8 "the centre of '$($hit.resId)' ($($hit.tapX),$($hit.tapY)) lies under the soft keyboard (input method $($ime.package)) - nothing was tapped. Hide the keyboard (adb.ps1 key -Key BACK) and run tap-id again; the tree is at $file"
         }
-        Invoke-Adb $id @('shell', 'input', 'tap', "$($hit.tapX)", "$($hit.tapY)") | Out-Null
-        if ($Json) { Emit-Ok @{ id = $id; resourceId = $hit.resId; label = $hit.label; x = $hit.tapX; y = $hit.tapY; matches = $hits.Count; file = $file } }
-        Write-Host ("TAP-ID '{0}' at {1},{2} on {3}" -f $hit.resId, $hit.tapX, $hit.tapY, $id) -ForegroundColor Green
+        if ($LongPress) {
+            Invoke-Adb $id @('shell', 'input', 'swipe', "$($hit.tapX)", "$($hit.tapY)", "$($hit.tapX)", "$($hit.tapY)", '800') | Out-Null
+        } else {
+            Invoke-Adb $id @('shell', 'input', 'tap', "$($hit.tapX)", "$($hit.tapY)") | Out-Null
+        }
+        if ($Json) { Emit-Ok @{ id = $id; resourceId = $hit.resId; label = $hit.label; x = $hit.tapX; y = $hit.tapY; matches = $hits.Count; longPress = [bool]$LongPress; file = $file } }
+        $lpNote = if ($LongPress) { ' (long press)' } else { '' }
+        Write-Host ("TAP-ID '{0}'{1} at {2},{3} on {4}" -f $hit.resId, $lpNote, $hit.tapX, $hit.tapY, $id) -ForegroundColor Green
         if ($hits.Count -gt 1) {
             Write-Host ("     {0} nodes match this id; tapped #{1}. Pass -Index to choose another, or -Exact so one name is not read as the start of another." -f $hits.Count, $Index) -ForegroundColor Yellow
         }
@@ -1587,11 +1502,14 @@ switch ($Verb.ToLowerInvariant()) {
         $id = Select-Device
         $script:result.device = $id
         if (-not $Label) { Fail 1 "tap-label needs -Label <text-or-content-desc> (add -Exact for a whole-value match)" }
+        $normLabel = Remove-InvisibleChars $Label
         $file  = Join-Path (Get-TempDir) ("uitree_$($id -replace '[^A-Za-z0-9_.-]', '_')_$(Get-Stamp).xml")
-        $nodes = @(Get-UiNodes (Get-UiTree $id $file -Stable))
+        $nodes = @(Get-UiNodes (Get-UiTree $id $file -Stable -NoIdle:$NoIdle))
         $hits  = @($nodes | Where-Object {
-            if ($Exact) { $_.text -eq $Label -or $_.desc -eq $Label }
-            else { $_.text -like "*$Label*" -or $_.desc -like "*$Label*" }
+            $t = Remove-InvisibleChars $_.text
+            $d = Remove-InvisibleChars $_.desc
+            if ($Exact) { $t -eq $normLabel -or $d -eq $normLabel }
+            else { $t -like "*$normLabel*" -or $d -like "*$normLabel*" }
         })
         $slivers = @($hits | Where-Object { -not (Test-UiNodeTappable $_) })
         $hits  = @($hits | Where-Object { Test-UiNodeTappable $_ })
@@ -1611,9 +1529,14 @@ switch ($Verb.ToLowerInvariant()) {
         if (Test-PointUnderImeRegion -X $hit.tapX -Y $hit.tapY -Region $ime) {
             Fail 8 "the centre of '$($hit.label.Replace("`n", ' '))' ($($hit.tapX),$($hit.tapY)) lies under the soft keyboard (input method $($ime.package)) - nothing was tapped. Hide the keyboard (adb.ps1 key -Key BACK) and run tap-label again; the tree is at $file"
         }
-        Invoke-Adb $id @('shell', 'input', 'tap', "$($hit.tapX)", "$($hit.tapY)") | Out-Null
-        if ($Json) { Emit-Ok @{ id = $id; label = $hit.label; source = $hit.source; x = $hit.tapX; y = $hit.tapY; matches = $hits.Count; file = $file } }
-        Write-Host ("TAP-LABEL '{0}' ({1}) at {2},{3} on {4}" -f $hit.label.Replace("`n", ' '), $hit.source, $hit.tapX, $hit.tapY, $id) -ForegroundColor Green
+        if ($LongPress) {
+            Invoke-Adb $id @('shell', 'input', 'swipe', "$($hit.tapX)", "$($hit.tapY)", "$($hit.tapX)", "$($hit.tapY)", '800') | Out-Null
+        } else {
+            Invoke-Adb $id @('shell', 'input', 'tap', "$($hit.tapX)", "$($hit.tapY)") | Out-Null
+        }
+        if ($Json) { Emit-Ok @{ id = $id; label = $hit.label; source = $hit.source; x = $hit.tapX; y = $hit.tapY; matches = $hits.Count; longPress = [bool]$LongPress; file = $file } }
+        $lpNote = if ($LongPress) { ' (long press)' } else { '' }
+        Write-Host ("TAP-LABEL '{0}' ({1}){2} at {3},{4} on {5}" -f $hit.label.Replace("`n", ' '), $hit.source, $lpNote, $hit.tapX, $hit.tapY, $id) -ForegroundColor Green
         if ($hits.Count -gt 1) {
             Write-Host ("     {0} nodes carry this label; tapped #{1}. Pass -Index to choose another, or -Exact to narrow." -f $hits.Count, $Index) -ForegroundColor Yellow
         }
@@ -1641,22 +1564,41 @@ switch ($Verb.ToLowerInvariant()) {
         }
         $hit = $hits[$Index - 1]
         Invoke-Adb $id @('shell', 'input', 'tap', "$($hit.tapX)", "$($hit.tapY)") | Out-Null
-        Start-Sleep -Milliseconds 300
-        # The tap puts the cursor wherever it landed, so erase in BOTH directions: DEL clears what is
-        # before the cursor, FORWARD_DEL what is after it. One `input keyevent` call carries them all.
-        $eraseCount = $hit.text.Length + 1
-        $eraseArgs = @('shell', 'input', 'keyevent') + @(1..$eraseCount | ForEach-Object { '67' }) +
-            @(1..$eraseCount | ForEach-Object { '112' })
-        Invoke-Adb $id $eraseArgs | Out-Null
+        Start-Sleep -Milliseconds 450
+        # An empty field hands erase keys on to the screen's shortcuts (select all, then "Delete 9 files?"),
+        # and the tree reads a hint as if it were the value. A typed marker settles both: once it is in,
+        # the field holds exactly what it reads, so every delete that follows has a character to consume.
+        Invoke-Adb $id @('shell', 'input', 'text', '0') | Out-Null
+        Start-Sleep -Milliseconds 350
+        $probeFile = Join-Path (Get-TempDir) ("uitree_$($id -replace '[^A-Za-z0-9_.-]', '_')_$(Get-Stamp)_probe.xml")
+        $probeNodes = @(Get-UiNodes (Get-UiTree $id $probeFile -Stable))
+        $probed = @(Select-UiNodesById $probeNodes $ResourceId -Exact:$Exact)
+        $screenText = { param($nodes) (@($nodes | ForEach-Object { $_.text } | Where-Object { $_ }) | Select-Object -First 6) -join "' | '" }
+        if ($probed.Count -lt $Index) {
+            Fail 14 "tapped '$($hit.resId)' and typed one probe character, but the node is gone from the re-read tree at $probeFile - nothing was erased. The screen now reads: '$(& $screenText $probeNodes)'"
+        }
+        $held = [string]$probed[$Index - 1].text
+        if ($held -ceq [string]$hit.text -and $held) {
+            Fail 14 ("'$($hit.resId)' still reads '$held' after a probe character was typed, so its value cannot be told " +
+                "from its hint - nothing was erased (tree at $probeFile). The field rejects digits or is full, or the " +
+                "id names a container rather than the EditText inside it")
+        }
+        if ($held) {
+            $eraseArgs = @('shell', 'input', 'keyevent', '123') + @(1..$held.Length | ForEach-Object { '67' })
+            Invoke-Adb $id $eraseArgs | Out-Null
+        }
+        $erased = [Math]::Max($held.Length - 1, 0)
+        Start-Sleep -Milliseconds 150
         # adb joins its arguments into one device-shell command line, so the value is single-quoted for
         # that shell; `input text` itself reads %s as a space.
         $quoted = "'" + (($Text -replace ' ', '%s') -replace "'", "'\''") + "'"
         Invoke-Adb $id @('shell', 'input', 'text', $quoted) | Out-Null
-        Start-Sleep -Milliseconds 300
+        Start-Sleep -Milliseconds 350
         $readFile = Join-Path (Get-TempDir) ("uitree_$($id -replace '[^A-Za-z0-9_.-]', '_')_$(Get-Stamp)_readback.xml")
-        $after = @(Select-UiNodesById @(Get-UiNodes (Get-UiTree $id $readFile -Stable)) $ResourceId -Exact:$Exact)
+        $afterNodes = @(Get-UiNodes (Get-UiTree $id $readFile -Stable))
+        $after = @(Select-UiNodesById $afterNodes $ResourceId -Exact:$Exact)
         if ($after.Count -lt $Index) {
-            Fail 14 "typed '$Text' into '$($hit.resId)', but the node is gone from the re-read tree at $readFile - the field may have closed its screen or scrolled away. Re-check it before relying on the value"
+            Fail 14 "typed '$Text' into '$($hit.resId)', but the node is gone from the re-read tree at $readFile - the field may have closed its screen, scrolled away or sit behind a dialog. The screen now reads: '$(& $screenText $afterNodes)'"
         }
         $readBack = $after[$Index - 1].text
         if ($readBack -cne $Text) {
@@ -1664,8 +1606,8 @@ switch ($Verb.ToLowerInvariant()) {
                 "causes: the id names a container (a TextInputLayout) rather than the EditText inside it - aim at the " +
                 "inner id from 'uidump -Ids'; a password field reads back masked; the field reformats its input")
         }
-        if ($Json) { Emit-Ok @{ id = $id; resourceId = $hit.resId; text = $Text; readBack = $readBack; erased = $hit.text.Length; x = $hit.tapX; y = $hit.tapY; matches = $hits.Count; file = $readFile } }
-        Write-Host ("SET-TEXT '{0}' = '{1}' (read back; erased {2} char(s)) on {3}" -f $hit.resId, $readBack, $hit.text.Length, $id) -ForegroundColor Green
+        if ($Json) { Emit-Ok @{ id = $id; resourceId = $hit.resId; text = $Text; readBack = $readBack; erased = $erased; x = $hit.tapX; y = $hit.tapY; matches = $hits.Count; file = $readFile } }
+        Write-Host ("SET-TEXT '{0}' = '{1}' (read back; erased {2} char(s)) on {3}" -f $hit.resId, $readBack, $erased, $id) -ForegroundColor Green
         if ($hits.Count -gt 1) {
             Write-Host ("     {0} nodes match this id; used #{1}. Pass -Index to choose another, or -Exact to narrow." -f $hits.Count, $Index) -ForegroundColor Yellow
         }
@@ -1892,9 +1834,11 @@ switch ($Verb.ToLowerInvariant()) {
         # call that rewrites /sdcard into a Windows path from a POSIX-style shell (S2602).
         $isDirectory = Test-Path -Path $Local -PathType Container
         Invoke-Adb $id @('push', $Local, $Remote) | Out-Null
-        $kind = if ($isDirectory) { 'directory' } else { 'file' }
-        if ($Json) { Emit-Ok @{ id = $id; local = $Local; remote = $Remote; kind = $kind } }
-        Write-Host "PUSHED $kind $Local -> $Remote on $id" -ForegroundColor Green
+        # Not $kind: variable names are case-insensitive, so it would assign the ValidateSet-bound
+        # -Kind parameter (gamepad|keyboard) and throw on 'directory'.
+        $pushedKind = if ($isDirectory) { 'directory' } else { 'file' }
+        if ($Json) { Emit-Ok @{ id = $id; local = $Local; remote = $Remote; kind = $pushedKind } }
+        Write-Host "PUSHED $pushedKind $Local -> $Remote on $id" -ForegroundColor Green
         exit 0
     }
 
@@ -1919,11 +1863,29 @@ switch ($Verb.ToLowerInvariant()) {
         $id = Select-Device
         $script:result.device = $id
         $path = Get-StateJournalPath $id
+        $preservedRotation = [ordered]@{}
+        if ($KeepRotation) {
+            $existing = Read-DeviceStateJournal -Path $path
+            if ($null -ne $existing -and $existing.entries) {
+                $rotChanged = $false
+                foreach ($rotKey in @('settings.system.accelerometer_rotation', 'settings.system.user_rotation')) {
+                    if ($existing.entries.Contains($rotKey)) {
+                        $preservedRotation[$rotKey] = $existing.entries[$rotKey].original
+                        $existing.entries.Remove($rotKey)
+                        $rotChanged = $true
+                    }
+                }
+                if ($rotChanged) { Write-DeviceStateJournal -Path $path -Journal $existing }
+            }
+        }
         # A journal already here is a run that never closed. Its originals are the owner's real values,
         # so they go back before a new snapshot could record the leftovers as originals.
         $leftover = @(Invoke-StateRestore -Id $id -Path $path)
         Remove-StateJournal -Path $path
         $journal = New-DeviceStateJournal -Serial (Get-StateSerial $id)
+        foreach ($rotKey in $preservedRotation.Keys) {
+            Add-DeviceStateOriginal -Journal $journal -Key $rotKey -Original $preservedRotation[$rotKey] | Out-Null
+        }
         foreach ($key in @('wm.density', 'wm.size', 'settings.system.font_scale')) {
             Add-DeviceStateOriginal -Journal $journal -Key $key -Original (Read-StateScalar $id $key) | Out-Null
         }
@@ -1978,6 +1940,16 @@ switch ($Verb.ToLowerInvariant()) {
         if ($Json) { Emit-Ok @{ id = $id; journal = $path; hadJournal = $hadJournal; restored = $drift } }
         $note = if ($hadJournal) { '' } else { ' (no journal - nothing was recorded)' }
         Write-Host "STATE CHECK $($drift.Count) restored on $id$note" -ForegroundColor Green
+        exit 0
+    }
+
+    { $_ -in 'hid-attach', 'hid-press', 'hid-detach', 'hid-builtin-off', 'hid-builtin-on' } {
+        $hidVerb = $_
+        $id = Select-Device
+        $script:result.device = $id
+        $hid = Invoke-VirtualHidVerb -Verb $hidVerb -Id $id -Kind $Kind -Key $Key -Repeat $Repeat -LongPress:$LongPress -Confirmed:$Yes
+        if ($Json) { Emit-Ok $hid.data }
+        Write-Host $hid.line -ForegroundColor Green
         exit 0
     }
 

@@ -15,6 +15,7 @@ import androidx.work.WorkManager
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.domain.model.ScheduledOperation
 import com.sza.fastmediasorter.domain.model.computeNextRunAt
+import com.sza.fastmediasorter.domain.model.realignedToClock
 import com.sza.fastmediasorter.domain.repository.ScheduledOperationRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -43,7 +44,8 @@ import javax.inject.Singleton
 class WorkManagerScheduler @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val scheduledOperationRepository: ScheduledOperationRepository,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val scheduledSlotZoneManager: ScheduledSlotZoneManager,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val followingSwitch = AtomicBoolean(false)
@@ -293,17 +295,37 @@ class WorkManagerScheduler @Inject constructor(
 
     /**
      * Re-schedule all enabled operations from the DB.
-     * Called on BOOT_COMPLETED and on app start if the feature is enabled.
+     * Called on BOOT_COMPLETED, on app start if the feature is enabled, and after a device clock change.
+     *
+     * Each stored slot is first checked against the clock, because the process may have missed the
+     * change (a force-stopped app receives no broadcast).
+     *
+     * @param keepRunning leaves a running operation alone: replacing its work would cancel it
+     *   mid-transfer, and its own finish queues the next slot.
      */
-    suspend fun rescheduleAll() {
+    suspend fun rescheduleAll(keepRunning: Boolean = false) {
         try {
+            scheduledSlotZoneManager.moveSlotsToCurrentZone()
             val ops = scheduledOperationRepository.getAllEnabled()
-            ops.forEach { scheduleOperation(it) }
+            val now = System.currentTimeMillis()
+            ops.forEach { stored ->
+                if (keepRunning && isOperationRunning(stored.id)) return@forEach
+                val aligned = stored.realignedToClock(now)
+                if (aligned != stored) scheduledOperationRepository.update(aligned)
+                scheduleOperation(aligned)
+            }
             Timber.i("WorkManagerScheduler: rescheduled ${ops.size} scheduled operations")
         } catch (e: Exception) {
+            e.rethrowIfCancellation()
             Timber.e(e, "WorkManagerScheduler: rescheduleAll failed")
         }
     }
+
+    private suspend fun isOperationRunning(operationId: Long): Boolean =
+        WorkManager.getInstance(context)
+            .getWorkInfosForUniqueWorkFlow("sched_op_$operationId")
+            .first()
+            .any { it.state == WorkInfo.State.RUNNING }
 
     /**
      * Run every enabled operation once, as a single serialized WorkManager chain so at most one

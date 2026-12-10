@@ -136,7 +136,7 @@
                     android:id="@+id/headerBroadcast"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:csh_icon="@drawable/ic_microphone"
+                    app:csh_icon="@drawable/ic_live_broadcast"
                     app:csh_title="@string/settings_broadcast_section" />
 
                 <FrameLayout android:id="@+id/containerBroadcast" android:layout_width="match_parent" android:layout_height="wrap_content" />

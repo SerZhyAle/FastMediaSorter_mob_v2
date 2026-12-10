@@ -158,11 +158,12 @@
 <li><b>Clear entry</b> <a href="calculator.html#clear-entry">Calculator</a></li>
 <li><b>Clear log</b> <a href="scheduled-operations.html#history-clear">Scheduled file operations</a></li>
 <li><b>Clear play marks</b> <a href="settings-media.html#clear-play-marks">Settings: Media</a></li>
+<li><b>Clear streams database</b> <a href="settings-media.html#clear-streams-database">Settings: Media</a></li>
 <li><b>Clear the counter history?</b> <a href="tourist-counter.html#confirm-clear">Counter</a></li>
 <li><b>Clock</b> <a href="front-flashlight.html#clock">Front flashlight</a>, <a href="water-flashlight.html#clock">Water flashlight</a></li>
 <li><b>Close</b> <a href="launch-panel.html#close">Quick launch</a>, <a href="camera-capture.html#close">Camera</a>, <a href="camera-ocr-translate.html#close">Camera OCR translation</a></li>
 <li><b>Close mirror</b> <a href="mirror.html#close">Mirror</a></li>
-<li><b>Cloud Storage</b> <a href="add-resource.html#type-cloud">Add Resource</a></li>
+<li><b>Cloud storage</b> <a href="settings-general.html#cloud">Settings: General</a>, <a href="welcome.html#cloud">Welcome wizard</a>, <a href="add-resource.html#type-cloud">Add Resource</a></li>
 <li><b>Color palette</b> <a href="front-flashlight.html#picker-palette">Front flashlight</a></li>
 <li><b>Color theme</b> <a href="settings-general.html#color-theme">Settings: General</a></li>
 <li><b>Command groups</b> <a href="keybinding-remap.html#groups">Controls &amp; Keybindings</a></li>
@@ -224,7 +225,7 @@
 <li><b>Divide</b> <a href="calculator.html#divide">Calculator</a></li>
 <li><b>Documents</b> <a href="welcome.html#documents">Welcome wizard</a></li>
 <li><b>Download incoming links</b> <a href="settings-operations.html#link-autodownload">Settings: Management</a></li>
-<li><b>Downloadable Extensions</b> <a href="settings-general.html#extensions">Settings: General</a></li>
+<li><b>Downloadable Extensions</b> <a href="settings-general.html#extensions">Settings: General</a>, <a href="settings-media.html#ocr-translation-downloads">Settings: Media</a></li>
 <li><b>Duplicate groups</b> <a href="duplicates.html#groups">Duplicates</a></li>
 <li><b>Duplicates</b> <a href="duplicates.html">Duplicates</a></li>
 <li><b>Dynamic Background Extension</b> <a href="settings-media.html#dynamic-background">Settings: Media</a></li>
@@ -268,6 +269,7 @@
 <li><b>Favorites</b> <a href="main.html#favorites">Resource list</a></li>
 <li><b>Feedback guard</b> <a href="settings-media.html#feedback-guard">Settings: Media</a></li>
 <li><b>Feedback warning</b> <a href="broadcast.html#feedback">Broadcast control</a></li>
+<li><b>File a ticket</b> <a href="settings-general.html#file-ticket">Settings: General</a></li>
 <li><b>File browser</b> <a href="browse.html">File browser</a></li>
 <li><b>File Information</b> <a href="player.html#info">Player</a></li>
 <li><b>File row with checkbox</b> <a href="duplicates.html#file-row">Duplicates</a></li>
@@ -313,13 +315,11 @@
 <li><b>Icons</b> <a href="resource-editor.html#icon-sheet-grid">Edit Resource</a></li>
 <li><b>Images</b> <a href="welcome.html#default-images">Welcome wizard</a></li>
 <li><b>Import by barcode</b> <a href="add-resource.html#import-barcode">Add Resource</a></li>
-<li><b>Import catalog</b> <a href="streams.html#import-catalog">Streams</a></li>
+<li><b>Import channel list</b> <a href="streams.html#empty-import">Streams</a></li>
 <li><b>Import from file</b> <a href="add-resource.html#import-file">Add Resource</a></li>
 <li><b>Import from URL</b> <a href="streams.html#menu-import-url">Streams</a></li>
-<li><b>Import list</b> <a href="streams.html#empty-import">Streams</a></li>
 <li><b>Import Settings from File</b> <a href="settings-general.html#import-settings">Settings: General</a></li>
 <li><b>Import stream (QR / file)</b> <a href="streams.html#menu-import-broadcast">Streams</a></li>
-<li><b>In cloud resources</b> <a href="settings-general.html#cloud">Settings: General</a>, <a href="welcome.html#cloud">Welcome wizard</a></li>
 <li><b>Internet</b> <a href="network-monitor.html#tile-internet">Network Monitor</a></li>
 <li><b>IP or host name</b> <a href="network-monitor.html#tools-host">Network Monitor</a></li>
 <li><b>Issue a pairing code</b> <a href="my-devices.html#devices-pairing">Media Exchange Server: My devices</a></li>
@@ -343,8 +343,8 @@
 <li><b>Load images at full resolution</b> <a href="settings-media.html#full-size-images">Settings: Media</a></li>
 <li><b>Local Folder</b> <a href="add-resource.html#type-local">Add Resource</a></li>
 <li><b>Local IP</b> <a href="network-monitor.html#local-ip">Network Monitor</a></li>
-<li><b>Local network (Ethernet) SMB</b> <a href="settings-general.html#smb">Settings: General</a>, <a href="welcome.html#smb">Welcome wizard</a></li>
-<li><b>Locked. Use the buttons</b> <a href="water-flashlight.html#locked-hint">Water flashlight</a></li>
+<li><b>Local network (SMB)</b> <a href="settings-general.html#smb">Settings: General</a>, <a href="welcome.html#smb">Welcome wizard</a></li>
+<li><b>Locked. To exit, hold a volume key for 1.5 seconds or press it 3 times fast</b> <a href="water-flashlight.html#locked-hint">Water flashlight</a></li>
 <li><b>Login</b> <a href="my-devices.html#signin-login">Media Exchange Server: My devices</a></li>
 <li><b>Make outgoing</b> <a href="my-devices.html#menu-make-outgoing">Media Exchange Server: My devices</a></li>
 <li><b>Manage scheduled operations</b> <a href="settings-operations.html#manage-scheduled">Settings: Management</a></li>
@@ -395,7 +395,6 @@
 <li><b>No text found in image</b> <a href="camera-ocr-translate.html#empty-message">Camera OCR translation</a></li>
 <li><b>Note</b> <a href="stopwatch.html#res-note">Stopwatch</a></li>
 <li><b>Notes</b> <a href="notes.html">Notes</a></li>
-<li><b>OCR &amp; translation downloads</b> <a href="settings-media.html#ocr-translation-downloads">Settings: Media</a></li>
 <li><b>OCR language</b> <a href="camera-ocr-translate.html#crop-source-lang">Camera OCR translation</a></li>
 <li><b>OK</b> <a href="front-flashlight.html#picker-ok">Front flashlight</a>, <a href="tourist-counter.html#start-ok">Counter</a></li>
 <li><b>Only OCR (no translation)</b> <a href="camera-ocr-translate.html#d-ocr-only">Camera OCR translation</a></li>
@@ -432,7 +431,7 @@
 <li><b>Pinned</b> <a href="streams.html#pinned-header">Streams</a></li>
 <li><b>Play</b> <a href="browse.html#play">File browser</a></li>
 <li><b>Play casts at once</b> <a href="settings-media.html#cast-play-at-once">Settings: Media</a></li>
-<li><b>Play music during slideshow</b> <a href="settings-media.html#slideshow-music">Settings: Media</a></li>
+<li><b>Play music during slideshow</b> <a href="settings-playback.html#slideshow-music">Settings: Player</a></li>
 <li><b>Play music while it runs</b> <a href="stopwatch.html#set-music">Stopwatch</a></li>
 <li><b>Play Random</b> <a href="browse.html#play-random">File browser</a></li>
 <li><b>Play video/audio in slideshow to end</b> <a href="settings-playback.html#play-to-end">Settings: Player</a></li>

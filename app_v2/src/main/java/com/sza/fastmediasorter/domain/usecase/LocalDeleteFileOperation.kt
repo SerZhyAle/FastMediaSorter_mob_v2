@@ -6,7 +6,6 @@ import android.os.Build
 import com.sza.fastmediasorter.data.transfer.BaseFileOperationHandler
 import com.sza.fastmediasorter.data.transfer.FileOperationStrategy
 import com.sza.fastmediasorter.data.transfer.strategy.LocalOperationStrategy
-import com.sza.fastmediasorter.data.transfer.strategy.SafOperationStrategy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -16,7 +15,7 @@ internal class LocalDeleteFileOperation(
     private val context: Context,
     private val cloudFileOperationHandler: com.sza.fastmediasorter.data.cloud.CloudFileOperationHandler,
     private val localOperationStrategy: LocalOperationStrategy,
-    private val safOperationStrategy: FileOperationStrategy = SafOperationStrategy(context),
+    private val safOperationStrategy: FileOperationStrategy,
 ) {
     // Order matters: the local strategy refuses content:/ by design, so a document-tree path (a folder
     // added through the system picker) reaches the SAF strategy only because it comes second.

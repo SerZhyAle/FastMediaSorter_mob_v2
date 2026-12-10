@@ -45,7 +45,7 @@
             android:ellipsize="end"
             android:gravity="center"
             android:hyphenationFrequency="none"
-            android:maxLines="2"
+            android:lines="2"
             android:textColor="?attr/colorOnSurface"
             android:textSize="13sp"
             tools:text="Calculator" />

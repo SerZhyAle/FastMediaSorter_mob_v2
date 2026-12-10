@@ -29,7 +29,7 @@ class PdfPageAdapter(
     private val rendererWrapper: PdfRendererWrapper,
     private val bitmapCache: PdfBitmapCache,
     private val coroutineScope: CoroutineScope,
-    private val renderWidth: Int,
+    private var renderWidth: Int,
     private val pageViewListener: PageViewListener? = null,
 ) : RecyclerView.Adapter<PdfPageAdapter.PageViewHolder>() {
 
@@ -45,6 +45,7 @@ class PdfPageAdapter(
         val imageView: ImageView = itemView.findViewById(R.id.ivPdfPage)
         val progressBar: ProgressBar = itemView.findViewById(R.id.pbPdfPageLoading)
         var renderJob: Job? = null
+        var shownPage: Int = RecyclerView.NO_POSITION
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PageViewHolder {
@@ -63,26 +64,35 @@ class PdfPageAdapter(
             holder.imageView.colorFilter = colorFilter
             holder.progressBar.visibility = View.GONE
             holder.imageView.visibility = View.VISIBLE
+            holder.shownPage = position
             pageViewListener?.onPageViewShown(holder.imageView, position)
             return
         }
 
-        holder.progressBar.visibility = View.VISIBLE
-        holder.imageView.visibility = View.INVISIBLE
+        // A zoom re-render rebinds the same holder: keep the softer page on screen until the
+        // sharper one arrives instead of blanking every visible page.
+        if (holder.shownPage != position || holder.imageView.drawable == null) {
+            holder.progressBar.visibility = View.VISIBLE
+            holder.imageView.visibility = View.INVISIBLE
+        }
 
+        val width = renderWidth
         holder.renderJob = coroutineScope.launch(Dispatchers.IO) {
-            val bitmap = rendererWrapper.renderPage(position, renderWidth)
+            val bitmap = rendererWrapper.renderPage(position, width)
             withContext(Dispatchers.Main) {
-                if (bitmap != null && holder.bindingAdapterPosition == position) {
-                    bitmapCache.put(position, bitmap)
+                // A bitmap rendered for a superseded width must not land in the cache.
+                val fresh = bitmap?.takeIf { width == renderWidth }
+                if (fresh != null && holder.bindingAdapterPosition == position) {
+                    bitmapCache.put(position, fresh)
                     holder.imageView.setImageBitmap(bitmap)
                     holder.imageView.colorFilter = colorFilter
                     holder.progressBar.visibility = View.GONE
                     holder.imageView.visibility = View.VISIBLE
+                    holder.shownPage = position
                     pageViewListener?.onPageViewShown(holder.imageView, position)
-                } else if (bitmap != null) {
+                } else if (fresh != null) {
                     // ViewHolder was recycled, cache bitmap for later
-                    bitmapCache.put(position, bitmap)
+                    bitmapCache.put(position, fresh)
                 }
             }
         }
@@ -103,6 +113,7 @@ class PdfPageAdapter(
         holder.renderJob = null
         pageViewListener?.onPageViewRecycled(holder.imageView)
         holder.imageView.setImageBitmap(null)
+        holder.shownPage = RecyclerView.NO_POSITION
     }
 
     override fun getItemCount(): Int = rendererWrapper.pageCount
@@ -121,5 +132,20 @@ class PdfPageAdapter(
     fun invalidateCache() {
         bitmapCache.clear()
         notifyItemRangeChanged(0, itemCount)
+    }
+
+    /**
+     * Re-render every page at [width] pixels. The payload keeps the change on the bound holders,
+     * so the default item animator does not swap in blank holders for a cross-fade.
+     */
+    fun setRenderWidth(width: Int) {
+        if (width == renderWidth) return
+        renderWidth = width
+        bitmapCache.clear()
+        notifyItemRangeChanged(0, itemCount, PAYLOAD_RERENDER)
+    }
+
+    private companion object {
+        const val PAYLOAD_RERENDER = "rerender"
     }
 }

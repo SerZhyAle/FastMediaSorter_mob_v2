@@ -26,7 +26,7 @@ steps:
 
       There are two more ways to reach the same screen:
 
-      * **Settings**, the **Media** tab, the **Translation, digitization (OCR)** section, the row **OCR & translation downloads**.
+      * **Settings**, the **Media** tab, the **Translation, digitization (OCR)** section, the row **Downloadable Extensions**.
       * The page about features in the [first-launch wizard](page:getting-started.welcome-and-setup).
 
     image_bookmark:
@@ -130,6 +130,6 @@ next_recipes:
     description: Pick one of thirteen languages and switch between metric and US units.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.10 01:13</sub>
 
 [Extensions](term:extension) are optional parts of Fast Media Sorter & Organizer that you download only when you need them: text recognition, extra audio formats, background videos and stream catalogs. This page shows how to download, update and delete them.

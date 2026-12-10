@@ -12,7 +12,6 @@
     <string name="ocr_images_only">OCR শুধুমাত্র ছবির জন্য উপলব্ধ।</string>
     <string name="ocr_no_text_found">ছবিতে কোনো লেখা পাওয়া যায়নি</string>
     <string name="ocr_processing">পাঠ্য শনাক্তকরণ..</string>
-    <string name="ocr_requires_newer_device">এই ডিভাইসে OCR উপলব্ধ নেই। %1$s (API: %2$d)। API 26+ এবং 3GB+ RAM প্রয়োজন।</string>
     <string name="ocr_result_title">স্বীকৃত পাঠ্য</string>
     <string name="ocr_unavailable_reason_os">অ্যান্ড্রয়েড সংস্করণটি অনেক পুরানো</string>
     <string name="ocr_unavailable_reason_ram">ডিভাইসের র‍্যাম অপর্যাপ্ত।</string>

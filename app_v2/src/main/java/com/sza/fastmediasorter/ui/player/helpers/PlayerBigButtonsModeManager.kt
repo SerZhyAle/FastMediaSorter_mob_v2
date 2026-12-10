@@ -27,6 +27,7 @@ import com.sza.fastmediasorter.ui.common.widget.measurePopupContentWidth
 class PlayerBigButtonsModeManager(private val context: Context) {
     private companion object {
         const val DISABLED_REASON_MAX_LINES = 3
+        val NAVIGATION_BUTTON_IDS = setOf(R.id.btnPreviousCmd, R.id.btnRandomCmd, R.id.btnNextCmd)
     }
 
     private data class SavedButtonState(
@@ -77,8 +78,10 @@ class PlayerBigButtonsModeManager(private val context: Context) {
         panelParams.height = buttonHeight
         topCommandPanel.layoutParams = panelParams
 
-        val allButtons = (visibleButtons + listOfNotNull(overflowButton))
-            .distinctBy { it.id }
+        val allButtons = orderForPanelDirection(
+            buttons = (visibleButtons + listOfNotNull(overflowButton)).distinctBy { it.id },
+            isRtl = topCommandPanel.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        )
 
         for (button in allButtons) {
             if (button.id == View.NO_ID) continue
@@ -372,6 +375,16 @@ class PlayerBigButtonsModeManager(private val context: Context) {
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Media navigation stays left-to-right in RTL locales, but the flattened slots sit directly in the
+     * mirrored panel, so the navigation buttons trade places among themselves to cancel the mirroring.
+     */
+    private fun orderForPanelDirection(buttons: List<View>, isRtl: Boolean): List<View> {
+        if (!isRtl) return buttons
+        val reversed = buttons.filter { it.id in NAVIGATION_BUTTON_IDS }.asReversed().iterator()
+        return buttons.map { if (it.id in NAVIGATION_BUTTON_IDS) reversed.next() else it }
+    }
 
     private fun rememberAndHideIntermediateTopPanelContainer(
         topCommandPanel: LinearLayout,

@@ -64,7 +64,6 @@ internal class ExternalControlViewModel @Inject constructor(
     /** Default class modes only, as the per-device checkbox grants; no risky class becomes "Always allow". */
     fun grantAll() = write(LISTENING) {
         val value = state.value
-        Timber.d("S5231: allow all devices, listed=${value.directory.devices.size}")
         if (!value.listening) return@write
         val granted = value.grants.mapTo(HashSet()) { it.deviceId }
         value.directory.devices
@@ -73,7 +72,6 @@ internal class ExternalControlViewModel @Inject constructor(
     }
 
     fun setClass(deviceId: String, risk: RemoteRiskClass, mode: RemoteConsentMode?) = write(deviceId) {
-        Timber.d("S5231: dropdown class choice $risk -> $mode")
         if (state.value.listening && state.value.directory.devices.any { it.deviceId == deviceId }) {
             if (mode == null) manage.denyClass(deviceId, risk) else manage.setMode(deviceId, risk, mode)
         }

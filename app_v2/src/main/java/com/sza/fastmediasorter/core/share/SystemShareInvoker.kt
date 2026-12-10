@@ -118,6 +118,7 @@ object SystemShareInvoker {
         when (payload) {
             is SharePayload.Text -> {
                 type = "text/plain"
+                payload.subject?.takeIf { it.isNotBlank() }?.let { putExtra(Intent.EXTRA_SUBJECT, it) }
                 putExtra(Intent.EXTRA_TEXT, payload.content)
                 payload.streamUri?.let { putExtra(Intent.EXTRA_STREAM, it) }
                 if (payload.grantReadPermission) addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

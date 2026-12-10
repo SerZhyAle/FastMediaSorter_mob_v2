@@ -5,7 +5,6 @@
     <string name="image_and_animation_size_limit">حدود حجم الصور والرسوم المتحركة</string>
     <string name="image_color_space_label">مساحة اللون: %1$s</string>
     <string name="image_edit_adjustments">التعديلات</string>
-    <string name="image_edit_apply_adjustments">تطبيق التعديلات</string>
     <string name="image_edit_brightness">السطوع</string>
     <string name="image_edit_contrast">التباين</string>
     <string name="image_edit_filters">الفلاتر</string>

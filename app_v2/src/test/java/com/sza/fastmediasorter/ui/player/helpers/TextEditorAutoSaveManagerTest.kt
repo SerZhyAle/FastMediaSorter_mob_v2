@@ -2,8 +2,13 @@ package com.sza.fastmediasorter.ui.player.helpers
 
 import android.content.Context
 import android.widget.EditText
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -64,5 +69,40 @@ class TextEditorAutoSaveManagerTest {
 
         assertFalse(manager.hasDraft(first))
         assertTrue(manager.hasDraft(second))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `flushNow persists draft even when stopAutoSave follows immediately`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val context: Context = RuntimeEnvironment.getApplication()
+        val editor = EditText(context)
+        val source = "/sdcard/flush_test.txt"
+        val manager = TextEditorAutoSaveManager(tempDir, this, ioDispatcher = dispatcher)
+
+        manager.startAutoSave(editor, source)
+        manager.flushNow("saved on pause")
+        manager.stopAutoSave()
+        advanceUntilIdle()
+
+        assertEquals("saved on pause", manager.restoreDraft(source))
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `onTextChanged saves draft after debounce window`() = runTest {
+        val dispatcher = StandardTestDispatcher(testScheduler)
+        val context: Context = RuntimeEnvironment.getApplication()
+        val editor = EditText(context)
+        val source = "/sdcard/debounce_test.txt"
+        val manager = TextEditorAutoSaveManager(tempDir, this, ioDispatcher = dispatcher)
+
+        manager.startAutoSave(editor, source)
+        manager.onTextChanged("typed note")
+        advanceTimeBy(1_100L)
+        manager.stopAutoSave()
+        advanceUntilIdle()
+
+        assertEquals("typed note", manager.restoreDraft(source))
     }
 }

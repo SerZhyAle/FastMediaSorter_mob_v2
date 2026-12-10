@@ -16,7 +16,7 @@
 
         <TextView
             style="@style/Widget.FastMediaSorter.NetworkMonitor.SectionHeading"
-            android:drawableStart="@drawable/ic_internet"
+            android:drawableStart="@drawable/ic_speed"
             android:text="@string/network_monitor_section_resource_speed" />
 
         <com.google.android.material.card.MaterialCardView
@@ -111,7 +111,7 @@
 
                     <TextView
                         style="@style/Widget.FastMediaSorter.NetworkMonitor.RowLabel"
-                        android:text="@string/network_monitor_traffic_down_label" />
+                        android:text="@string/network_monitor_speed_download_label" />
 
                     <TextView
                         android:id="@+id/speedDownValue"
@@ -123,7 +123,7 @@
 
                     <TextView
                         style="@style/Widget.FastMediaSorter.NetworkMonitor.RowLabel"
-                        android:text="@string/network_monitor_traffic_up_label" />
+                        android:text="@string/network_monitor_speed_upload_label" />
 
                     <TextView
                         android:id="@+id/speedUpValue"

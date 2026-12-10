@@ -64,5 +64,5 @@ class StandaloneFileOpsCallbacks(
     val updateAudioMediaItem: (Uri) -> Unit,
     val batchDeleteLauncher: ActivityResultLauncher<IntentSenderRequest>,
     val recoverableDeleteLauncher: ActivityResultLauncher<IntentSenderRequest>,
-    val onPickCustomFolderForCopy: () -> Unit = {},
+    val onPickCustomFolderForCopy: (MediaFile) -> Unit = {},
 )

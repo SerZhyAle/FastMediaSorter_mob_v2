@@ -64,6 +64,21 @@ class ResolveScanFilterUseCase @Inject constructor(
     )
 
     /**
+     * Same type set, all size bounds lifted (min = 0, max = Long.MAX_VALUE). Lets Browse detect
+     * files hidden by minimum thresholds (e.g. default 100 KB video minimum) as well as maximums.
+     */
+    fun withoutSizeBounds(filter: ScanFilter): ScanFilter = filter.copy(
+        sizeFilter = filter.sizeFilter.copy(
+            imageSizeMin = 0L,
+            imageSizeMax = Long.MAX_VALUE,
+            videoSizeMin = 0L,
+            videoSizeMax = Long.MAX_VALUE,
+            audioSizeMin = 0L,
+            audioSizeMax = Long.MAX_VALUE
+        )
+    )
+
+    /**
      * Same size filter, the global media-type switches lifted. S1696: distinguishes "this resource
      * holds nothing" from "a media type the user switched off in settings removed everything" - the
      * intersection in [invoke] discards which types were dropped, so nothing downstream could name

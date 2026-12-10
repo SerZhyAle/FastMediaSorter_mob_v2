@@ -150,6 +150,21 @@ object MediaTypeUtils {
     fun getBrowsableMediaType(mimeType: String?, fileName: String): MediaType? =
         if (isBrowsingJunk(fileName)) null else getMediaTypeFromMimeOrExtension(mimeType, fileName)
 
+    /** True when the effective scan set reflects "All files" mode (binary types included). */
+    fun isAllFilesTypeSet(supportedTypes: Set<MediaType>): Boolean =
+        MediaType.BINARY_OTHER in supportedTypes
+
+    /** Browsing classification that honours [isAllFilesMode] for unknown/extensionless files. */
+    fun getBrowsableMediaTypeForAllFiles(
+        mimeType: String?,
+        fileName: String,
+        isAllFilesMode: Boolean
+    ): MediaType? = when {
+        isBrowsingJunk(fileName) -> null
+        else -> getMediaTypeFromMimeOrExtension(mimeType, fileName)
+            ?: getMediaTypeForAllFiles(fileName, isAllFilesMode)
+    }
+
     fun officeMimeTypeForFileName(fileName: String): String? {
         val extension = fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
         if (extension !in OfficeDocumentFamilyCatalog.extensionToFamily) return null

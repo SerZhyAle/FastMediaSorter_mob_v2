@@ -20,6 +20,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -60,6 +61,7 @@ class FileOperationUseCaseTest {
         useCase = FileOperationUseCase(
             context, smbHandler, sftpHandler, ftpHandler, cloudHandler, localStrategy,
             mockk(relaxed = true), reachabilityChecker, mockk(relaxed = true), wearTransferRepository,
+            mockk(relaxed = true),
         )
     }
 
@@ -89,6 +91,29 @@ class FileOperationUseCaseTest {
 
         assertEquals(expected, result)
         coVerify { cloudHandler.executeCopy(any(), any()) }
+    }
+
+    @Test
+    fun `move progress counts files in start order when source indexes arrive out of order`() = runTest {
+        val operation = FileOperation.Move(
+            sources = listOf(netFile("cloud://x/first"), netFile("cloud://x/second")),
+            destination = netFile("cloud://x/dest"),
+            overwrite = true,
+        )
+        coEvery { cloudHandler.executeMove(operation, any()) } coAnswers {
+            val callback = checkNotNull(secondArg<ByteProgressCallback?>())
+            callback.onFileStarted(2, "second", 2)
+            callback.onFileCompleted(0L)
+            callback.onFileStarted(1, "first", 2)
+            callback.onFileCompleted(0L)
+            FileOperationResult.Success(2, operation)
+        }
+
+        val progress = useCase.executeWithProgress(operation).toList()
+            .filterIsInstance<FileOperationProgress.Processing>()
+
+        assertEquals(listOf(0, 0, 1, 1), progress.map { it.currentIndex })
+        assertEquals(listOf(2, 2, 2, 2), progress.map { it.totalFiles })
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.ui.browse
 import android.content.Context
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.di.UnitSystemEntryPoint
+import com.sza.fastmediasorter.core.format.BidiText
 import com.sza.fastmediasorter.core.util.formatFileSize
 import com.sza.fastmediasorter.core.util.formatMediaDuration
 import com.sza.fastmediasorter.domain.model.MediaFile
@@ -35,16 +36,38 @@ object AdapterFileInfoFormatter {
      * American order and a 12-hour clock under imperial (S2795). The pattern is no longer chosen here:
      * a row that picks its own would drift from the same value shown in a dialog beside it.
      */
-    fun formatTimestamp(context: Context, millis: Long): String {
+    fun formatTimestamp(context: Context, millis: Long): String = formatMoment(context, Quantity.DateTime(millis))
+
+    /** Short date (no time) in the user's measurement system for compact grid tile metadata. */
+    fun formatShortDate(context: Context, millis: Long): String = formatMoment(context, Quantity.Date(millis))
+
+    private fun formatMoment(context: Context, moment: Quantity): String {
         val entryPoint = seam(context)
-        return entryPoint.quantityFormatter()
-            .format(Quantity.DateTime(millis), entryPoint.unitSystemProvider().value)
+        val text = entryPoint.quantityFormatter().format(moment, entryPoint.unitSystemProvider().value)
+        return BidiText.forceLtrNumbers(text)
+    }
+
+    /** Compact single-line metadata for grid tiles: item count for folders, size and short date for files. */
+    fun buildGridMetaLine(context: Context, file: MediaFile): String {
+        if (file.isDirectory) {
+            val count = file.childCount ?: 0
+            return if (count == 0) {
+                context.getString(R.string.empty_folder)
+            } else {
+                context.resources.getQuantityString(R.plurals.folder_item_count_plural, count, count)
+            }
+        }
+        val sizeSegment = if (file.size > 0) formatFileSize(context, file.size) else null
+        val dateMillis = file.exifDateTime ?: file.createdDate.takeIf { it > 0L }
+        val dateSegment = dateMillis?.let { formatShortDate(context, it) }
+        return BidiText.joinSegments(listOfNotNull(sizeSegment, dateSegment))
     }
 
     /**
      * A file name with line-break opportunities after `_`, `-` and every `.` but the last, so a name with no
      * space breaks at a separator instead of one character before the extension ("..133936.jp" / "g").
-     * The last dot is skipped to keep the extension attached to the final chunk.
+     * The last dot is skipped to keep the extension attached to the final chunk. A right-to-left name is
+     * additionally isolated so that chunk stays at the end (S5410).
      */
     fun buildWrappableFileName(name: String): String {
         val lastDot = name.lastIndexOf('.')
@@ -55,7 +78,7 @@ object AdapterFileInfoFormatter {
             val hasNext = index < name.lastIndex
             if (isSeparator && hasNext && !name[index + 1].isWhitespace()) out.append(ZERO_WIDTH_SPACE)
         }
-        return out.toString()
+        return BidiText.isolateFileName(out.toString())
     }
 
     /** "Artist - Title" for the top line in audio-only mode. Falls back to filename if metadata absent. */
@@ -64,7 +87,7 @@ object AdapterFileInfoFormatter {
             !file.artist.isNullOrBlank() && !file.title.isNullOrBlank() -> "${file.artist} - ${file.title}"
             !file.artist.isNullOrBlank() -> file.artist
             !file.title.isNullOrBlank() -> file.title
-            else -> file.name
+            else -> BidiText.isolateFileName(file.name)
         }
         // Guard against invisible characters from malformed ID3 tags (BOM, NUL, etc.)
         val trimmed = result.trim()
@@ -74,7 +97,7 @@ object AdapterFileInfoFormatter {
                     "artist.codes=${file.artist?.map { it.code }?.take(8)} | " +
                     "title.codes=${file.title?.map { it.code }?.take(8)}"
             )
-            return file.name
+            return BidiText.isolateFileName(file.name)
         }
         return result
     }
@@ -84,7 +107,7 @@ object AdapterFileInfoFormatter {
         val size = if (file.size > 0) formatFileSize(context, file.size) else null
         val date = if (file.createdDate > 0) formatTimestamp(context, file.createdDate) else null
         val duration = formatDuration(file.duration)
-        return listOfNotNull(size, date, duration).joinToString(" • ")
+        return BidiText.joinSegments(listOfNotNull(size, date, duration))
     }
 
     /** Rich info line: resolution/duration for media, item count for folders, size+date otherwise. */
@@ -101,6 +124,7 @@ object AdapterFileInfoFormatter {
         val legacyInfo = buildLegacyFileInfo(context, file)
         // S0210: trailing size segment for rich rows; hidden when size unknown (FTP, partial metadata).
         val sizeSegment = if (file.size > 0) formatFileSize(context, file.size) else null
+        val dateSegment = file.createdDate.takeIf { it > 0L }?.let { formatTimestamp(context, it) }
 
         return when (file.type) {
             MediaType.AUDIO -> {
@@ -112,25 +136,26 @@ object AdapterFileInfoFormatter {
                         !file.artist.isNullOrBlank() -> file.artist
                         else -> file.title ?: file.name
                     }
-                    listOfNotNull(audioTitle, duration, sizeSegment).joinToString(" • ")
+                    BidiText.joinSegments(listOfNotNull(audioTitle, duration, sizeSegment, dateSegment))
                 } else {
-                    // legacyInfo already contains size - do not append sizeSegment here to avoid duplication.
-                    if (duration != null) "$legacyInfo • $duration" else legacyInfo
+                    // legacyInfo already contains size and date - do not duplicate them here.
+                    if (duration != null) BidiText.joinSegments(listOf(duration, legacyInfo)) else legacyInfo
                 }
             }
 
             MediaType.VIDEO -> {
                 val resolution = if (file.width != null && file.height != null) "${file.width}x${file.height}" else null
                 val duration = formatDuration(file.duration)
-                val parts = listOfNotNull(resolution, duration, sizeSegment)
-                if (parts.isNotEmpty()) parts.joinToString(" • ") else legacyInfo
+                val parts = listOfNotNull(resolution, duration, sizeSegment, dateSegment)
+                if (parts.isNotEmpty()) BidiText.joinSegments(parts) else legacyInfo
             }
 
             MediaType.IMAGE, MediaType.GIF -> {
                 val resolution = if (file.width != null && file.height != null) "${file.width}x${file.height}" else null
-                val dateTaken = file.exifDateTime?.let { formatTimestamp(context, it) }
-                val parts = listOfNotNull(resolution, dateTaken, sizeSegment)
-                if (parts.isNotEmpty()) parts.joinToString(" • ") else legacyInfo
+                val imageDateMillis = file.exifDateTime ?: file.createdDate.takeIf { it > 0L }
+                val dateTaken = imageDateMillis?.let { formatTimestamp(context, it) }
+                val parts = listOfNotNull(resolution, sizeSegment, dateTaken)
+                if (parts.isNotEmpty()) BidiText.joinSegments(parts) else legacyInfo
             }
 
             else -> legacyInfo
@@ -141,7 +166,7 @@ object AdapterFileInfoFormatter {
         // Hide invalid FTP metadata (size=0 or date=1970-01-01)
         val size = if (file.size > 0) formatFileSize(context, file.size) else "-"
         val date = if (file.createdDate > 0) formatTimestamp(context, file.createdDate) else "-"
-        return "$size • $date"
+        return BidiText.joinSegments(listOf(size, date))
     }
 
     private fun formatDuration(durationMs: Long?): String? = formatMediaDuration(durationMs)

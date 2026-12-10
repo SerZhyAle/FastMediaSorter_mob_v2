@@ -99,6 +99,8 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/fixed-input-scope.ps1')
 
 $repoRoot = if ($RepoRoot) { $RepoRoot } else { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) }
+. (Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'scripts/utils/ticket-id-grammar.ps1')
+$script:RuleDigestTicketRx = Get-TicketIdTokenRegex -RepoRoot $repoRoot
 
 # The role table. Adding an agent-rules file is one line here plus a role decision;
 # dev/RULE_AND_SKILL_AUTHORING.md carries the prose the roles mean.
@@ -150,8 +152,9 @@ function Get-ClosingGateLabelTokens([string] $text) {
         # the first '**' that closes it, so the bullet's prose is never read.
         if ($line -notmatch '^-\s+\*\*(?<label>.+?)\*\*') { continue }
         $label = $matches['label']
-        foreach ($m in [regex]::Matches($label, 'S\d{4}')) {
-            if (-not $map.Contains($m.Value)) { $map[$m.Value] = $label }
+        foreach ($m in $script:RuleDigestTicketRx.Matches($label)) {
+            $tid = $m.Groups['id'].Value
+            if (-not $map.Contains($tid)) { $map[$tid] = $label }
         }
     }
     if (-not $sectionSeen) { return $null }

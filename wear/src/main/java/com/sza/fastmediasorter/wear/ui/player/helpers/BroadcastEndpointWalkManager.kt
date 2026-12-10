@@ -101,6 +101,7 @@ class BroadcastEndpointWalkManager(
 
     private suspend fun askAfterEnd(route: WearBroadcastRoute, failure: WearStreamFailure) {
         val answer = walkEndpoints.afterEnd(route.record)
+        Timber.d("S4874: wear walk after play ran out, after-end answer=%s", answer)
         Timber.i("BroadcastEndpointWalkManager: walk after play ran out, after-end answer %s", answer)
         when (answer) {
             WearAfterEndAnswer.ENDED -> onExhausted(WearStreamFailure.ENDED)

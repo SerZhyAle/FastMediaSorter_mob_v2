@@ -73,13 +73,11 @@ class AudioStandaloneActivity :
 
     // S0612: custom-path («..») destination for Copy/Move. The manager keeps the pending operation in
     // saved state, so a tree picked after process death is still copied or moved into.
-    private val customPathPicker = StandaloneCustomPathPickManager(this, { viewModel.state }) { op, treeUri, label ->
-        if (op == com.sza.fastmediasorter.domain.model.FileOperationType.MOVE) {
-            fileOperations.moveCurrentFileToPath(treeUri, label)
-        } else {
-            fileOperations.copyCurrentFileToPath(treeUri, label)
+    private val customPathPicker =
+        StandaloneCustomPathPickManager(this, { viewModel.state }) { op, source, treeUri, label ->
+            val isMove = op == com.sza.fastmediasorter.domain.model.FileOperationType.MOVE
+            fileOperations.transferToPath(source, treeUri, label, isMove)
         }
-    }
 
     // S1329: the repositories, use cases and network collaborators this host used to field-inject now live
     // behind the factory, which builds each manager itself (Rule 3). The lazy-instantiation property the old
@@ -153,8 +151,8 @@ class AudioStandaloneActivity :
                 updateAudioMediaItem = { newUri -> viewManager.updateAudioMediaItem(newUri) },
                 batchDeleteLauncher = batchDeleteLauncher,
                 recoverableDeleteLauncher = recoverableDeleteLauncher,
-                onPickCustomFolderForCopy = {
-                    customPathPicker.launch(com.sza.fastmediasorter.domain.model.FileOperationType.COPY)
+                onPickCustomFolderForCopy = { file ->
+                    customPathPicker.launch(com.sza.fastmediasorter.domain.model.FileOperationType.COPY, file)
                 },
             ),
         )
@@ -173,7 +171,7 @@ class AudioStandaloneActivity :
                 override fun onCustomPathPickerRequested(
                     operationType: com.sza.fastmediasorter.domain.model.FileOperationType
                 ) {
-                    customPathPicker.launch(operationType)
+                    customPathPicker.launch(operationType, viewModel.state.value.mediaFile)
                 }
                 override fun getCurrentResourceId(): Long = -1L
                 override fun getCurrentFilePath(): String? = viewModel.state.value.mediaFile?.path
@@ -194,6 +192,9 @@ class AudioStandaloneActivity :
 
     // This activity owns its insets handling - skip global edge-to-edge.
     override fun shouldEnableEdgeToEdge(): Boolean = false
+
+    // Keep the audio wave backdrop full-bleed on TV.
+    override val applyTvOverscanSafeArea: Boolean = false
 
     override fun getInitialFocusView(): View = binding.btnBack
 
@@ -358,7 +359,9 @@ class AudioStandaloneActivity :
     // S0393: reapply window insets after rotation (configChanges -> no recreate), ported from legacy.
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
-        binding.topCommandPanel.post { binding.topCommandPanel.requestApplyInsets() }
+        // Captured before post: the runnable may run after onDestroy, where reading binding throws.
+        val commandPanel = binding.topCommandPanel
+        commandPanel.post { commandPanel.requestApplyInsets() }
     }
 
     private fun setupWindowAndInsets() {
@@ -391,7 +394,9 @@ class AudioStandaloneActivity :
                 insets
             }
         }
-        binding.topCommandPanel.post { binding.topCommandPanel.requestApplyInsets() }
+        // Captured before post: the runnable may run after onDestroy, where reading binding throws.
+        val commandPanel = binding.topCommandPanel
+        commandPanel.post { commandPanel.requestApplyInsets() }
     }
 
     private fun setupCloseButton() {

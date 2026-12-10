@@ -2550,7 +2550,7 @@
       "transitive": false,
       "via": null,
       "bundled": true,
-      "note": "Built from Media3 1.11.0 decoder_av1 sources (Apache-2.0) with dav1d 1.5.1 (BSD-2-Clause) and cpu_features (Apache-2.0) by scripts/builders/build-dav1d-av1.sh."
+      "note": "Built from Media3 1.11.1 decoder_av1 sources (Apache-2.0) with dav1d 1.5.1 (BSD-2-Clause) and cpu_features (Apache-2.0) by scripts/builders/build-dav1d-av1.sh."
     },
     {
       "coordinate": "local:fms-ffmpeg-dts",

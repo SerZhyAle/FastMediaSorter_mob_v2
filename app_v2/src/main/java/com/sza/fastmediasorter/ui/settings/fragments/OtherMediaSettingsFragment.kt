@@ -76,12 +76,10 @@ class OtherMediaSettingsFragment : BaseSettingsFragment() {
                 com.sza.fastmediasorter.core.util.DeviceCapabilities.OcrUnavailableReason.DEVICE_TOO_WEAK ->
                     com.sza.fastmediasorter.R.string.ocr_unavailable_reason_ram
             }
-            binding.tvOcrSummary.text = getString(
-                com.sza.fastmediasorter.R.string.ocr_requires_newer_device,
-                getString(reasonStringRes),
-                support.apiLevel
-            )
+            binding.tvOcrSummary.setText(reasonStringRes)
             binding.tvOcrSummary.alpha = 1.0f
+            // Translation stays usable without OCR, so its row says what is left of it on this device.
+            binding.rowEnableTranslation.setSubtitle(R.string.setting_translation_desc_without_ocr)
 
             // Force-disable OCR in settings only if the device truly can't run it
             val current = viewModel.settings.value

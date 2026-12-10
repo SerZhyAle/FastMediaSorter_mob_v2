@@ -27,9 +27,7 @@ import javax.inject.Singleton
  *    `PlaybackSettingsFragment` show the rotation rows only when an accelerometer is present.
  *  - `rowCameraOcrTranslationEnabled` / `rowCameraOcrOnly` - `OperationsSettingsFragment` shows the
  *    camera-OCR rows only when [DeviceCapabilities.isOcrSupported] (RAM + API floor for ML Kit).
- *  - `rowOcrFontSize` / `rowOcrFontFamily`
- *    (S0603) - `OtherMediaSettingsFragment` force-disables the OCR toggle when OCR is unsupported,
- *    so these in-app OCR pickers can never be revealed on such a device.
+ *    The font rows are not in this list: subtitles, EPUB books and lyrics read them without OCR.
  *
  * No `BuildConfig` is read (Rule 14): the signals are pure device/OS facts. Transient action
  * buttons whose absence is dominated by runtime permission state (the notification-permission
@@ -66,11 +64,9 @@ class SettingsSearchDeviceFeatureGate @Inject constructor(
         ): Boolean = when (key) {
             "rowEnablePip", "rowStreamsEnablePip" -> supportsPictureInPicture
             "rowFollowSystemRotation", "rowFollowSystemRotationPlayer" -> hasAccelerometer
-            // Camera-OCR rows + the in-app OCR pickers (S0603): on a device that fails
-            // DeviceCapabilities.isOcrSupported the OCR toggle is force-disabled, so these spinners
-            // can never be revealed - GONE in UI, dead in search. Mirror the device gate.
-            "rowCameraOcrTranslationEnabled", "rowCameraOcrOnly",
-            "rowOcrFontSize", "rowOcrFontFamily" -> supportsOcr
+            // On a device that fails DeviceCapabilities.isOcrSupported these rows are GONE in the UI,
+            // so indexing them would produce dead search results.
+            "rowCameraOcrTranslationEnabled", "rowCameraOcrOnly" -> supportsOcr
             else -> true
         }
     }

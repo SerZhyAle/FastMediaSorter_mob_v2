@@ -11,11 +11,12 @@ import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
+import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
+import com.sza.fastmediasorter.data.transfer.writeSynced
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import kotlin.math.sqrt
 
@@ -137,7 +138,7 @@ object PdfExportHelper {
             val target = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, contentValues)
             uri = target
             val written = target?.let {
-                resolver.openOutputStream(it)?.use { out ->
+                resolver.openSyncedOutputStream(it, "w")?.use { out ->
                     bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
                 }
             } ?: false
@@ -162,7 +163,7 @@ object PdfExportHelper {
         val exportDir = File(downloadsDir, subPath).also { it.mkdirs() }
         val outFile = File(exportDir, fileName)
 
-        val written = FileOutputStream(outFile).use { out ->
+        val written = outFile.writeSynced { out ->
             bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, out)
         }
         if (!written) {

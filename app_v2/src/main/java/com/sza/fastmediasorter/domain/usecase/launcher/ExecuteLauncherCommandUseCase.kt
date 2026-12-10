@@ -294,7 +294,6 @@ class ExecuteLauncherCommandUseCase @Inject constructor(
      * stored cell can express - under the same task policy as every stored command.
      */
     fun startTarget(intent: Intent): Boolean {
-        Timber.d("S5257: startTarget %s", intent.component ?: intent.action)
         return startIntent(intent)
     }
 

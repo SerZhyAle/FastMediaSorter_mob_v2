@@ -1,9 +1,11 @@
 package com.sza.fastmediasorter
 
+import android.app.Activity
 import android.app.Application
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.os.Build
+import android.os.Bundle
 import android.os.StrictMode
 import androidx.core.os.ConfigurationCompat
 import androidx.hilt.work.HiltWorkerFactory
@@ -314,6 +316,13 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
         androidx.media3.common.util.Log.setLogger(media3Logger)
         Timber.i("FastMediaSorterApp: media3 OOM-safe logger installed")
 
+        // Every startup step below opens the database or writes files; on a full partition each one
+        // crashes the process, so the app runs nothing more and MainActivity shows the storage-full screen.
+        if (com.sza.fastmediasorter.core.storage.StorageFullGate.probe(this)) {
+            Timber.w("FastMediaSorterApp: storage full, startup work skipped")
+            return
+        }
+
         // S0869: warm-open Room off the main thread at the very start of onCreate. The first .get()
         // runs provideAppDatabase() - SQLite open + the full 1..38 migration ladder - so doing that
         // dereference here on Dispatchers.IO keeps it off MainActivity's main-thread ViewModel-
@@ -432,6 +441,7 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
         registerActivityLifecycleCallbacks(
             com.sza.fastmediasorter.core.ui.focus.FocusDecorationActivityCallbacks(),
         )
+        registerActivityLifecycleCallbacks(blankMsalRedirectFinisher)
         // S0195: SMB / protocol-neutral lifecycle observers are now registered lazily by
         // NetworkLifecycleBootstrapper on first remote use - formerly attached eagerly here.
 
@@ -1069,4 +1079,29 @@ open class FastMediaSorterApp : Application(), Configuration.Provider {
             else -> value.toString()
         }
     }
+}
+
+// Matched by name because not every flavor links MSAL.
+private const val MSAL_REDIRECT_ACTIVITY = "com.microsoft.identity.client.BrowserTabActivity"
+
+// MSAL's exported redirect activity returns from onCreate without finish() when the intent carries
+// no data, so any installed app could leave an empty window on top of this one.
+private val blankMsalRedirectFinisher = object : Application.ActivityLifecycleCallbacks {
+    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+        if (activity.javaClass.name == MSAL_REDIRECT_ACTIVITY && activity.intent?.dataString.isNullOrEmpty()) {
+            activity.finish()
+        }
+    }
+
+    override fun onActivityStarted(activity: Activity) = Unit
+
+    override fun onActivityResumed(activity: Activity) = Unit
+
+    override fun onActivityPaused(activity: Activity) = Unit
+
+    override fun onActivityStopped(activity: Activity) = Unit
+
+    override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+
+    override fun onActivityDestroyed(activity: Activity) = Unit
 }

@@ -30,6 +30,12 @@
         <item quantity="many">Перемещаем %1$d файлов из %2$s..</item>
         <item quantity="other">Перемещаем %1$d файлов из %2$s..</item>
     </plurals>
+    <plurals name="confirm_move_files_to_plural">
+        <item quantity="one">Переместить %1$d файл в %2$s?</item>
+        <item quantity="few">Переместить %1$d файла в %2$s?</item>
+        <item quantity="many">Переместить %1$d файлов в %2$s?</item>
+        <item quantity="other">Переместить %1$d файлов в %2$s?</item>
+    </plurals>
     <plurals name="renaming_n_files_from_folder_plural">
         <item quantity="one">Переименовываем %1$d файл из %2$s..</item>
         <item quantity="few">Переименовываем %1$d файла из %2$s..</item>
@@ -77,5 +83,17 @@
         <item quantity="few">Удалить %1$d папки и всё их содержимое? Они будут перемещены в корзину, а не удалены окончательно.</item>
         <item quantity="many">Удалить %1$d папок и всё их содержимое? Они будут перемещены в корзину, а не удалены окончательно.</item>
         <item quantity="other">Удалить %1$d папок и всё их содержимое? Они будут перемещены в корзину, а не удалены окончательно.</item>
+    </plurals>
+    <plurals name="browse_hidden_by_size_filter">
+        <item quantity="one">%1$d файл скрыт лимитом размера (Настройки > Медиа)</item>
+        <item quantity="few">%1$d файла скрыты лимитом размера (Настройки > Медиа)</item>
+        <item quantity="many">%1$d файлов скрыто лимитом размера (Настройки > Медиа)</item>
+        <item quantity="other">%1$d файлов скрыто лимитом размера (Настройки > Медиа)</item>
+    </plurals>
+    <plurals name="staging_hidden_by_size_filter">
+        <item quantity="one">%1$d скрыт лимитом размера</item>
+        <item quantity="few">%1$d скрыты лимитом размера</item>
+        <item quantity="many">%1$d скрыто лимитом размера</item>
+        <item quantity="other">%1$d скрыто лимитом размера</item>
     </plurals>
 </resources>

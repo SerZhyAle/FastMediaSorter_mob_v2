@@ -77,6 +77,11 @@ class SendToBottomSheet : BaseAppBottomSheet() {
             return
         }
 
+        // A multi-selection has no single name to show; displayName would describe only one of the files.
+        val fileName = currentContent.displayName?.takeIf { it.isNotBlank() && currentContent.uris.size == 1 }
+        binding.tvSendToFileName.isVisible = fileName != null
+        binding.tvSendToFileName.text = fileName
+
         val receivers = menuManager.receiversFor(requireActivity(), currentContent, currentSettings)
         val adapter = ReceiverAdapter(receivers, currentContent)
         binding.rvSendToReceivers.layoutManager = LinearLayoutManager(requireContext())

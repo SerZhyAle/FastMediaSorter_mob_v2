@@ -1,5 +1,6 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
+import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
 import android.view.Gravity
@@ -9,6 +10,8 @@ import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.ImageView
 import androidx.appcompat.content.res.AppCompatResources
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.core.widget.doOnTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -206,6 +209,23 @@ class BrowseButtonSetupHelper(
 
     /** True while the live search overlay is open. */
     fun isSearchActive(): Boolean = binding.layoutSearch.visibility == View.VISIBLE
+
+    /**
+     * Hides the soft keyboard and clears search field focus without closing the search bar or
+     * clearing the query, so returning from Player keeps results visible instead of covered by IME.
+     */
+    fun dismissSearchKeyboard() {
+        if (!isSearchActive()) return
+        val context = binding.root.context
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.hideSoftInputFromWindow(binding.etSearchQuery.windowToken, 0)
+        (context as? Activity)?.window?.let { window ->
+            WindowCompat.getInsetsController(window, binding.etSearchQuery).hide(WindowInsetsCompat.Type.ime())
+        }
+        if (binding.etSearchQuery.hasFocus()) {
+            binding.etSearchQuery.clearFocus()
+        }
+    }
 
     /**
      * Closes the search overlay if it is open, clearing its query (S2171 §3.3: search does not

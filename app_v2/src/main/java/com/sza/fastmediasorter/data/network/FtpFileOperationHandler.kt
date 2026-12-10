@@ -11,6 +11,7 @@ import com.sza.fastmediasorter.data.transfer.AtomicFileOperationStrategy
 import com.sza.fastmediasorter.data.transfer.BaseFileOperationHandler
 import com.sza.fastmediasorter.data.transfer.FileExistsException
 import com.sza.fastmediasorter.data.transfer.FileOperationStrategy
+import com.sza.fastmediasorter.data.transfer.SyncedFileOutputStream
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationClassifier
 import com.sza.fastmediasorter.data.transfer.local.LocalDestinationWriter
 import com.sza.fastmediasorter.data.transfer.strategy.FtpOperationStrategy
@@ -277,19 +278,20 @@ class FtpFileOperationHandler @Inject constructor(
         // Use file output stream directly to avoid OOM with large files
         val connectionInfo = parseFtpPath(ftpPath) ?: return null
         return try {
-            localFile.outputStream().use { outputStream ->
-                val downloadResult = ftpClient.downloadFileWithNewConnection(
+            val downloadResult = SyncedFileOutputStream(localFile).use { outputStream ->
+                ftpClient.downloadFileWithNewConnection(
                     connectionInfo.host, connectionInfo.port,
                     connectionInfo.username, connectionInfo.password,
                     connectionInfo.remotePath, outputStream
                 )
-                if (downloadResult.isSuccess) {
-                    MediaStoreNotifier.notifyFile(context, localFile.absolutePath, "ftp-download")
-                    localFile
-                } else {
-                    localFile.delete()
-                    null
-                }
+            }
+            // Judged after close(): the sync that proves the bytes landed runs there.
+            if (downloadResult.isSuccess) {
+                MediaStoreNotifier.notifyFile(context, localFile.absolutePath, "ftp-download")
+                localFile
+            } else {
+                localFile.delete()
+                null
             }
         } catch (e: Exception) {
             e.rethrowIfCancellation()

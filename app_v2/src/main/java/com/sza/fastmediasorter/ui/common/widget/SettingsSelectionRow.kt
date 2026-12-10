@@ -254,8 +254,7 @@ class SettingsSelectionRow @JvmOverloads constructor(
         }
         if (textGroupHugged == true) capHuggedTextGroup(widthMeasureSpec)
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-        // A navigation-mode row drops its minimum height, yet the help target needs the full 48 dp
-        // inside the row bounds (S5185 ADR-5).
+        // The help target needs the full 48 dp inside the row bounds (S5185 ADR-5).
         val floor = helpTarget.heightFloor()
         if (measuredHeight < floor) {
             setMeasuredDimension(measuredWidth, resolveSize(floor, heightMeasureSpec))
@@ -315,9 +314,9 @@ class SettingsSelectionRow @JvmOverloads constructor(
      */
     private fun shouldStackValue(widthMeasureSpec: Int): Boolean {
         if (valueView.visibility == View.GONE || labelColumnWidthPx > 0) return false
-        val gap = resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)
+        val gap = resources.getDimensionPixelSize(R.dimen.settings_value_gap)
         val content = MeasureSpec.getSize(widthMeasureSpec) - paddingStart - paddingEnd
-        val besideRoom = content - widthBesideTextGroup() - measureLabelNaturalWidth() - gap
+        val besideRoom = content - widthBesideTextGroup() - measureTitleClusterNaturalWidth() - gap
         val text = valueView.text ?: ""
         val natural = ceil(valueView.paint.measureText(text, 0, text.length)).toInt() +
             valueView.compoundPaddingLeft + valueView.compoundPaddingRight
@@ -335,7 +334,7 @@ class SettingsSelectionRow @JvmOverloads constructor(
         valueStacked = stacked
         binding.ssrTitleLine.orientation = if (stacked) VERTICAL else HORIZONTAL
         valueView.updateLayoutParams<LinearLayout.LayoutParams> {
-            marginStart = if (stacked) 0 else resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)
+            marginStart = if (stacked) 0 else resources.getDimensionPixelSize(R.dimen.settings_value_gap)
         }
         applyTextGroupWidth()
         binding.ssrTitleLineSpacer.visibility = if (textGroupHugged == true || stacked) View.GONE else View.VISIBLE
@@ -383,19 +382,22 @@ class SettingsSelectionRow @JvmOverloads constructor(
 
     /**
      * Collapses the row to hug its content: the text group stops stretching so the chevron sits
-     * right after the value, and the tall touch-target band is dropped. Used for dense landscape
-     * rows where the default full-width layout wastes vertical space (S0618 follow-up).
+     * right after the value. Used for dense landscape rows (S0618 follow-up), which still keep a
+     * full touch target instead of the taller wide-screen band (S5359).
      */
     private fun applyInlineLayout() {
-        minimumHeight = 0
+        minimumHeight = resources.getDimensionPixelSize(R.dimen.touch_target_min_height)
         collapseContentToLeft()
     }
 
-    /**
-     * Natural width of the title plus its help icon, measured unconstrained so an already applied
-     * column width is never fed back to [SettingsValueRowGroup].
-     */
-    override fun measureLabelNaturalWidth(): Int {
+    private fun iconSlotWidth(): Int = if (iconView.visibility == View.VISIBLE) {
+        resources.getDimensionPixelSize(R.dimen.settings_help_icon_size) +
+            resources.getDimensionPixelSize(R.dimen.settings_help_icon_margin)
+    } else {
+        0
+    }
+
+    private fun measureTitleClusterNaturalWidth(): Int {
         val unbounded = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         titleView.measure(unbounded, unbounded)
         var width = titleView.measuredWidth
@@ -407,6 +409,13 @@ class SettingsSelectionRow @JvmOverloads constructor(
     }
 
     /**
+     * Natural width of the leading icon, title and help icon, measured unconstrained so an already
+     * applied column width is never fed back to [SettingsValueRowGroup]. Including the icon slot
+     * keeps values aligned with [SettingsDropdownRow], whose icon lives inside its title cluster.
+     */
+    override fun measureLabelNaturalWidth(): Int = iconSlotWidth() + measureTitleClusterNaturalWidth()
+
+    /**
      * Width of the value plus the trailing chevron and their gaps - what the row needs to the right
      * of its label column.
      */
@@ -415,7 +424,8 @@ class SettingsSelectionRow @JvmOverloads constructor(
         var width = resources.getDimensionPixelSize(R.dimen.margin_medium)
         if (valueView.visibility != View.GONE) {
             valueView.measure(unbounded, unbounded)
-            width += valueView.measuredWidth
+            width += resources.getDimensionPixelSize(R.dimen.settings_value_gap) +
+                valueView.measuredWidth
         }
         if (chevronView.visibility != View.GONE) {
             width += resources.getDimensionPixelSize(R.dimen.settings_help_icon_size) +
@@ -436,8 +446,10 @@ class SettingsSelectionRow @JvmOverloads constructor(
         labelColumnWidthPx = widthPx
         titleView.maxLines = if (column) 1 else Int.MAX_VALUE
         titleView.ellipsize = if (column) TextUtils.TruncateAt.END else null
+        // The leading icon sits outside ssr_titleCluster, so subtract its slot from the shared width.
+        val clusterWidth = (widthPx - iconSlotWidth()).coerceAtLeast(0)
         binding.ssrTitleCluster.updateLayoutParams<LinearLayout.LayoutParams> {
-            width = if (column) widthPx else LayoutParams.WRAP_CONTENT
+            width = if (column) clusterWidth else LayoutParams.WRAP_CONTENT
             weight = 0f
             marginEnd = if (column) resources.getDimensionPixelSize(R.dimen.margin_medium) else 0
         }
@@ -446,8 +458,8 @@ class SettingsSelectionRow @JvmOverloads constructor(
     /**
      * S0644: pins the trailing chevron right after the text by collapsing the text group so it stops
      * stretching to the full row width. Kept separate from [applyInlineLayout] so the value-row
-     * etalon can hug content to the left without also dropping the tall touch-target band that
-     * [applyInlineLayout] removes for dense landscape / navigation rows.
+     * etalon can hug content to the left without also shrinking its touch-target band to the
+     * minimum that [applyInlineLayout] sets for dense landscape / navigation rows.
      */
     private fun collapseContentToLeft() {
         hugContentRequested = true

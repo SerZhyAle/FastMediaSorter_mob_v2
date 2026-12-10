@@ -6,7 +6,6 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketProject
 import com.sza.fastmediasorter.domain.repository.TicketChannelPutOutcome
 import com.sza.fastmediasorter.domain.repository.TicketChannelRemote
 import com.sza.fastmediasorter.domain.repository.TicketChannelResultOutcome
-import timber.log.Timber
 import java.io.File
 import java.io.IOException
 
@@ -39,7 +38,6 @@ class ExchangeTicketInboxDataSource(
 
     /** Reads the server stage and opened verdict for [packetId] as a [TicketInboxVerdict]. */
     suspend fun readVerdict(packetId: String): TicketInboxVerdict {
-        Timber.d("S4806: direct readVerdict packetId=%s", packetId)
         return when (val outcome = remote.readResult(packetId)) {
             is TicketChannelResultOutcome.Answered -> TicketInboxVerdict.Done(outcome.result)
             is TicketChannelResultOutcome.Refused -> TicketInboxVerdict.Failed(outcome.refusal)

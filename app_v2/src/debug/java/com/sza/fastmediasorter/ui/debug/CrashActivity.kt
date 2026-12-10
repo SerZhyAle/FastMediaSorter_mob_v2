@@ -15,6 +15,7 @@ import androidx.core.view.updatePadding
 import com.google.android.material.button.MaterialButton
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.LocaleHelper
+import com.sza.fastmediasorter.ui.main.helpers.MainResumePlaybackHelper
 
 class CrashActivity : AppCompatActivity() {
     // S2930: BaseActivity is generic over a ViewBinding, so the locale wrapper is applied directly here.
@@ -59,6 +60,7 @@ class CrashActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btnRestartApp).setOnClickListener {
             val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
             if (launchIntent != null) {
+                launchIntent.putExtra(MainResumePlaybackHelper.EXTRA_SKIP_RESUME, true)
                 launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 startActivity(launchIntent)
             }

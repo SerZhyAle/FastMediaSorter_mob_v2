@@ -1,12 +1,17 @@
 package com.sza.fastmediasorter.ui.settings.ticket
 
+import android.content.Context
+import android.text.format.Formatter
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.ItemTicketRowBinding
+import com.sza.fastmediasorter.domain.model.ticket.TicketAttachmentRole
+import com.sza.fastmediasorter.domain.ticket.TicketAttachmentSource
 
 /** S4554/S5090: one composer row - an attachment or an outbox packet; [removeLabel] is its TalkBack action. */
 data class TicketRow(
@@ -17,6 +22,12 @@ data class TicketRow(
     val retryLabel: String? = null,
     val restoreLabel: String? = null
 )
+
+/** S5361: what the diagnostic archive holds and its size; null for every other attachment. */
+fun TicketAttachmentSource.logArchiveSubtitle(context: Context): String? =
+    sizeBytes?.takeIf { role == TicketAttachmentRole.LOG }?.let { size ->
+        context.getString(R.string.feedback_logs_contents, Formatter.formatShortFileSize(context, size))
+    }
 
 /** S4554/S5090: the attachment list and the outbox list of the ticket composer. */
 class TicketRowAdapter(

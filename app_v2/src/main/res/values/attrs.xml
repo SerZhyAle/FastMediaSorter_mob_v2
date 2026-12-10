@@ -31,6 +31,7 @@
     <declare-styleable name="StandardToolbar">
         <attr name="stbTitleIcon" format="reference" />
         <attr name="stbTitleIconTint" format="color|reference" />
+        <attr name="stbPrimarySurface" format="boolean" />
     </declare-styleable>
 
     <declare-styleable name="CollapsibleSectionHeader">

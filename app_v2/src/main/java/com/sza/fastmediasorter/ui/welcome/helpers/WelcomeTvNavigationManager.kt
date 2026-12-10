@@ -1,10 +1,14 @@
 package com.sza.fastmediasorter.ui.welcome.helpers
 
+import android.graphics.Rect
 import android.view.FocusFinder
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ScrollView
 import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.RecyclerView
+import androidx.viewpager2.widget.ViewPager2
 import com.sza.fastmediasorter.databinding.ActivityWelcomeBinding
 
 /**
@@ -87,7 +91,7 @@ class WelcomeTvNavigationManager(
 
         when {
             inPage -> {
-                val next = FocusFinder.getInstance().findNextFocus(page, focused, direction)
+                val next = findNextVerticalInPage(page, focused, direction)
                 if (next != null && next !== focused) {
                     next.requestFocus()
                 } else if (direction == View.FOCUS_DOWN) {
@@ -101,12 +105,7 @@ class WelcomeTvNavigationManager(
             inBar -> if (direction == View.FOCUS_UP) {
                 // From the bar, UP re-enters the page on a real control (last focusable for a natural
                 // "come back to where you were near the bottom" feel), else stays put.
-                val target = currentPageGroup()?.let { p ->
-                    val list = ArrayList<View>()
-                    p.addFocusables(list, View.FOCUS_FORWARD)
-                    list.lastOrNull { it.isShown && it.isFocusable }
-                }
-                target?.requestFocus()
+                lastPageFocusable()?.requestFocus()
             }
             // Focus on the pager container: pull it onto a real control instead of leaving it stranded.
             else -> enterPageFromContainer()
@@ -189,7 +188,16 @@ class WelcomeTvNavigationManager(
         val page = currentPageGroup() ?: return null
         val candidates = ArrayList<View>()
         page.addFocusables(candidates, View.FOCUS_FORWARD)
-        return candidates.firstOrNull { it.isShown && it.isFocusable }
+        return candidates.firstOrNull { it.isShown && it.isFocusable && !isScrollContainer(it) }
+            ?: candidates.firstOrNull { it.isShown && it.isFocusable }
+    }
+
+    private fun lastPageFocusable(): View? {
+        val page = currentPageGroup() ?: return null
+        val candidates = ArrayList<View>()
+        page.addFocusables(candidates, View.FOCUS_FORWARD)
+        return candidates.lastOrNull { it.isShown && it.isFocusable && !isScrollContainer(it) }
+            ?: candidates.lastOrNull { it.isShown && it.isFocusable }
     }
 
     /**
@@ -226,6 +234,47 @@ class WelcomeTvNavigationManager(
         list.add(binding.btnWelcomeHelp)
         currentPageGroup()?.addFocusables(list, View.FOCUS_FORWARD)
         binding.layoutBottomNav.addFocusables(list, View.FOCUS_FORWARD)
-        return list.filter { it.isShown && it.isFocusable }
+        return list.filter { it.isShown && it.isFocusable && !isScrollContainer(it) }
     }
+
+    /**
+     * Vertical search inside a RecyclerView column must not jump laterally to a sibling column in a
+     * two-column landscape page; reaching the bottom of a column exits to the bottom bar instead.
+     */
+    private fun findNextVerticalInPage(page: ViewGroup, focused: View, direction: Int): View? {
+        val hostRv = findAncestorRecyclerView(focused, page)
+        return if (hostRv != null) {
+            val insideRv = FocusFinder.getInstance().findNextFocus(hostRv, focused, direction)
+            if (insideRv != null && insideRv !== focused) {
+                insideRv
+            } else {
+                FocusFinder.getInstance().findNextFocus(page, focused, direction)
+                    ?.takeIf { !isScrollContainer(it) && horizontallyOverlaps(hostRv, it) }
+            }
+        } else {
+            FocusFinder.getInstance().findNextFocus(page, focused, direction)
+                ?.takeIf { !isScrollContainer(it) }
+        }
+    }
+
+    private fun findAncestorRecyclerView(view: View, stopAt: ViewGroup): RecyclerView? {
+        var parent = view.parent
+        while (parent != null && parent !== stopAt) {
+            if (parent is RecyclerView) return parent
+            parent = parent.parent
+        }
+        return null
+    }
+
+    private fun horizontallyOverlaps(first: View, second: View): Boolean {
+        val firstRect = Rect()
+        val secondRect = Rect()
+        if (!first.getGlobalVisibleRect(firstRect) || !second.getGlobalVisibleRect(secondRect)) {
+            return true
+        }
+        return firstRect.left < secondRect.right && secondRect.left < firstRect.right
+    }
+
+    private fun isScrollContainer(view: View): Boolean =
+        view is ScrollView || view is NestedScrollView || view is RecyclerView || view is ViewPager2
 }

@@ -4,8 +4,8 @@
 
 .DESCRIPTION
     The source of truth is the code, never memory:
-    - every <activity> of app_v2/src/main/AndroidManifest.xml (aliases are not activities), minus the
-      explicit exclusion list below;
+    - every <activity> of app_v2/src/main/AndroidManifest.xml (aliases are not activities), minus
+      tools:node="remove" entries (they delete a library activity) and the explicit exclusion list below;
     - every Kotlin class under app_v2/src/main/java that extends DialogFragment, BottomSheetDialogFragment,
       AppCompatDialogFragment or the project's BaseAppBottomSheet;
     - every layout file dialog_*.xml and fragment_*.xml under app_v2/src/main/res/layout*, unless a file that
@@ -82,7 +82,7 @@ function Get-HelpSurfaces {
     $seen = [System.Collections.Generic.HashSet[string]]::new()
 
     $manifestText = [IO.File]::ReadAllText($manifest)
-    foreach ($m in [regex]::Matches($manifestText, '<activity\s+android:name="([^"]+)"')) {
+    foreach ($m in [regex]::Matches($manifestText, '<activity\s+android:name="([^"]+)"(?![^>]*\btools:node="remove")')) {
         $id = ($m.Groups[1].Value -split '\.')[-1]
         if ($script:HelpSurfaceExclusions -contains $id) { continue }
         if ($seen.Add($id)) {

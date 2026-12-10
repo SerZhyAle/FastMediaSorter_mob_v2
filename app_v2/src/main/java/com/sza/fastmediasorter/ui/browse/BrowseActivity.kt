@@ -10,6 +10,7 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.os.Trace
 import android.view.KeyEvent
+import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -433,6 +434,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
         com.sza.fastmediasorter.ui.browse.managers.BrowseEdgeToEdgeHelper.apply(binding)
         com.sza.fastmediasorter.utils.GlideCacheStats.reset()
         com.sza.fastmediasorter.ui.browse.helpers.BrowseHelpEntryManager.bindHeaderButton(this, binding.btnHelpHeader)
+        lifecycle.addObserver(browseHostFactory.createNowPlayingBarManager(this, binding.browseNowPlayingBar))
         restitchBrowseControlChain()
         passwordManager = ResourcePasswordManager(context = this, layoutInflater = layoutInflater)
         Timber.d("showVideoThumbnails initialized: $showVideoThumbnails")
@@ -492,20 +494,12 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
             this,
             object : androidx.activity.OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
-                    // S2171 §3.2/§11.6: Back/Escape closes live search before navigating up.
+                    // S2171 §3.2/§11.6: Back/Escape closes live search, else drops a selection, else navigates up.
                     // This single callback is also reached from KEYCODE_ESCAPE (via
                     // KeyboardNavigationManager's InputAction.ExitSurface -> activity.onBackPressed())
                     // and from the gamepad Back action, so no separate key handler is needed.
-                    if (::initializer.isInitialized && initializer.buttonSetupHelper.closeSearchIfActive()) {
-                        return
-                    }
-                    if (viewModel.canNavigateUp()) {
-                        if (viewModel.state.value.resource?.isAudioOnly() != true) viewModel.inlineStop()
-                        if (viewModel.navigateUp()) {
-                            Timber.d("Navigated back to parent folder")
-                            return
-                        }
-                    }
+                    val closed = ::initializer.isInitialized && initializer.buttonSetupHelper.closeSearchIfActive()
+                    if (closed || viewModel.consumeBack()) return
                     viewModel.clearResumeState()
                     BrowseExitManager.finish(this@BrowseActivity)
                 }
@@ -514,10 +508,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
 
         binding.btnBack.setOnClickListener {
             UserActionLogger.logButtonClick("Back", "BrowseActivity")
-            if (viewModel.canNavigateUp()) {
-                if (viewModel.state.value.resource?.isAudioOnly() != true) viewModel.inlineStop()
-                if (viewModel.navigateUp()) return@setOnClickListener
-            }
+            if (viewModel.consumeBack()) return@setOnClickListener
             viewModel.clearResumeState()
             BrowseExitManager.finish(this)
             applyBackTransition()
@@ -636,7 +627,10 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        return if (::initializer.isInitialized) {
+        // An empty EditText leaves DEL and Ctrl+A unconsumed, so they reach this fallback; while a text
+        // field has focus the browser keyboard manager must not claim them (dispatchKeyEvent applies the same guard).
+        // BACK is never offered to it: its map turns BACK into a bare folder step that skips the back callback.
+        return if (keyCode != KeyEvent.KEYCODE_BACK && currentFocus !is EditText && ::initializer.isInitialized) {
             initializer.keyboardNavigationManager.handleKeyDown(keyCode, event) || super.onKeyDown(keyCode, event)
         } else {
             super.onKeyDown(keyCode, event)
@@ -659,7 +653,9 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
         // A/B/X/Y/Start/L1/R1 are intercepted here via GamepadInputManager.
         val action = gamepadInputManager.handleKeyEvent(event, InputSurface.BROWSER)
         if (action is GamepadAction.BrowserAction && routeBrowserGamepadAction(action)) return true
-        if (event.action == KeyEvent.ACTION_DOWN) {
+        // A focused text field owns the keyboard: its Backspace, Delete, arrows, Enter and letters
+        // must reach the field, not the browser command bindings (DEL deletes files, F toggles favourite).
+        if (event.action == KeyEvent.ACTION_DOWN && currentFocus !is EditText) {
             val commandId = keyBindingManager.resolveKeyAction(event.keyCode, event.metaState, InputSurface.BROWSER)
             if (commandId != null && routeBrowserCommandId(commandId)) return true
         }
@@ -702,6 +698,7 @@ class BrowseActivity : BaseActivity<ActivityBrowseBinding>(), SourcePinProofHost
         if (isFirstResume) {
             isFirstResume = false
         } else {
+            initializer.buttonSetupHelper.dismissSearchKeyboard()
             // S3779: destinations may have been edited elsewhere while paused - drop the cached
             // answer so the next state emission re-checks them.
             viewModel.invalidateDestinationsCheck()

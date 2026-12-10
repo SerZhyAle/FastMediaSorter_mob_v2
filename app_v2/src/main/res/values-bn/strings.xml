@@ -221,7 +221,6 @@
     <string name="reset_settings_title">সব সেটিংস পুনঃস্থাপন করবেন?</string>
     <string name="reset_settings_message">এতে সব সেটিংস তাদের ডিফল্ট মানে ফিরে যাবে। আপনার উৎস ও গন্তব্যগুলো অক্ষত থাকবে। চালিয়ে যাবেন?</string>
     <string name="reset_settings_success">সেটিংস সফলভাবে ডিফল্টে পুনঃস্থাপন করা হয়েছে</string>
-    <string name="setup_content_first_toast">প্রথমে কনটেন্ট সেটআপ করুন..</string>
     <string name="prevent_sleep">স্লিপ প্রতিরোধ করুন</string>
     <string name="pref_disable_animations_title">অ্যানিমেশন অক্ষম করুন</string>
     <string name="pref_disable_animations_desc">ভিজ্যুয়াল ট্রানজিশন এবং আলংকারিক অ্যানিমেশন বন্ধ করুন</string>
@@ -239,7 +238,6 @@
     <string name="confirm_move_safe_mode">সরানোর আগে নিশ্চিত করুন</string>
     <string name="confirm_delete_title">ফাইল মুছে ফেলবেন?</string>
     <string name="confirm_move_title">ফাইল সরাবেন?</string>
-    <string name="confirm_move_message">%1$d টি ফাইল %2$s-এ সরাবেন?</string>
     <string name="user_guide">ব্যবহারকারী নির্দেশিকা</string>
     <string name="how_to_guides">হাউ-টু নির্দেশিকা</string>
     <string name="open_welcome_tutorial">স্বাগত টিউটোরিয়াল</string>
@@ -567,7 +565,6 @@
     <string name="menu_compress_copy">সংকুচিত কপি</string>
     <string name="dialog_crop_filename_hint">ফাইলের নাম</string>
     <string name="crop_save_to_downloads_note">শুধু-পঠনযোগ্য উৎস - ফাইলটি ডাউনলোডে সংরক্ষিত হবে</string>
-    <string name="crop_file_created">ফাইল %s তৈরি হয়েছে</string>
     <string name="crop_error_outside_image">ক্রপ নির্বাচন ছবির অংশের বাইরে। ঠিক করে আবার চেষ্টা করুন।</string>
     <string name="crop_failed">ছবিটি ক্রপ করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="crop_to_file_failed">ক্রপ করা কপিটি সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।</string>
@@ -957,19 +954,7 @@
     <string name="toast_delete_cancelled">মোছার কাজ বাতিল করা হয়েছে</string>
     <string name="toast_unexpected_result">অপ্রত্যাশিত ফলাফল</string>
     <string name="error_deletion_failed">মুছে ফেলা ব্যর্থ হয়েছে</string>
-    <string name="toast_filter_applied">ফিল্টার সফলভাবে প্রয়োগ করা হয়েছে</string>
-    <string name="toast_filter_failed">সেই ফিল্টারটি প্রয়োগ করা যায়নি। আবার চেষ্টা করুন।</string>
-    <string name="toast_adjustments_applied">পরিবর্তনগুলি সফলভাবে প্রয়োগ করা হয়েছে</string>
-    <string name="toast_adjustments_failed">সেই পরিবর্তনগুলি প্রয়োগ করা যায়নি। আবার চেষ্টা করুন।</string>
-    <string name="toast_image_rotated">ছবি সফলভাবে ঘোরানো হয়েছে</string>
-    <string name="toast_rotate_failed">ছবিটি ঘোরানো যায়নি। আবার চেষ্টা করুন।</string>
-    <string name="toast_image_flipped">ছবি সফলভাবে ফ্লিপ করা হয়েছে</string>
-    <string name="toast_flip_failed">ছবিটি ফ্লিপ করা যায়নি। আবার চেষ্টা করুন।</string>
     <string name="toast_filter_active">ফিল্টার সক্রিয়..</string>
-    <string name="progress_applying_filter">ফিল্টার প্রয়োগ করা হচ্ছে।</string>
-    <string name="progress_applying_adjustments">সমন্বয় প্রয়োগ করা হচ্ছে।</string>
-    <string name="progress_rotating_image">ঘূর্ণায়মান ছবি..</string>
-    <string name="progress_flipping_image">ছবি উল্টানো হচ্ছে %1$s..</string>
     <string name="toast_no_files_to_play">চালানোর জন্য কোনো ফাইল নেই</string>
     <string name="toast_resource_not_loaded">রিসোর্স লোড করা হয়নি</string>
     <string name="at_least_one_media_type_required">অন্তত একটি মিডিয়া টাইপ নির্বাচন করতে হবে।</string>
@@ -1566,7 +1551,7 @@
     <string name="ext_ocr_engines_title">OCR ইঞ্জিন</string>
     <string name="ext_ocr_engines_desc">ছবি ও নথি থেকে অফলাইনে লেখা পড়ার জন্য Tesseract নেটিভ শনাক্তকরণ লাইব্রেরি চালু করে।</string>
     <string name="ext_translation_title">অনুবাদ মডিউল</string>
-    <string name="ext_translation_desc">সমর্থিত ভাষাগুলোর মধ্যে লেখা অনুবাদ করতে অফলাইন ML Kit অনুবাদক ও ভাষা শনাক্তকারী চালু করে।</string>
+    <string name="ext_translation_desc">সমর্থিত ভাষাগুলোর মধ্যে লেখা অনুবাদ করতে অফলাইন অনুবাদ ও ভাষা শনাক্তকরণ চালু করে।</string>
     <string name="ext_audio_viz_title">অডিও দৃশ্যরূপ</string>
     <string name="ext_audio_viz_desc">অডিও ফাইল চালানোর সময় প্লেয়ারে পটভূমির ভিডিও লুপ করে চালানো চালু করে।</string>
     <string name="ext_ffmpeg_dts_title">FFmpeg DTS ডিকোডার</string>
@@ -1589,7 +1574,6 @@
     <string name="sftp_host_key_fingerprint_helper">এটি শুধুমাত্র তখনই ব্যবহার করুন যখন আপনি সার্ভারকে পিন করতে এবং সার্ভার ছদ্মবেশ থেকে রক্ষা করতে চান। ফরম্যাট: SHA256:..</string>
     <string name="ext_section_ocr_translation">অনুবাদ ও OCR শনাক্তকরণ</string>
     <string name="ext_section_media_playback">মিডিয়া প্লেব্যাক</string>
-    <string name="ext_shortcut_packs_title">OCR ও অনুবাদ ডাউনলোড</string>
     <string name="ext_shortcut_packs_desc">OCR ও অনুবাদ প্যাক ইনস্টল করতে ডাউনলোডযোগ্য এক্সটেনশন খুলুন</string>
     <string name="download_runner_notif_channel_name">উপাদান ডাউনলোড</string>
     <string name="download_runner_notif_title_running">%s ডাউনলোড হচ্ছে</string>
@@ -1759,7 +1743,7 @@
     <string name="statistics_report_unknown">অজানা</string>
     <string name="error_dialog_report_to_author">লেখকের কাছে ক্র্যাশ রিপোর্ট ইমেইল করুন</string>
     <string name="crash_report_email_subject">Fast Media Sorter &amp; Organizer ক্র্যাশ রিপোর্ট</string>
-    <string name="crash_report_email_body_intro">সমস্যাটি ঘটার সময় আপনি কী করছিলেন, অনুগ্রহ করে তা বর্ণনা করুন। প্রযুক্তিগত বিবরণ এবং অ্যাপ লগ নিচে সংযুক্ত করা হলো।</string>
+    <string name="crash_report_email_body_intro">প্রযুক্তিগত বিবরণ এবং অ্যাপ লগ সংযুক্ত করা হয়েছে।</string>
     <string name="crash_prompt_title">ক্র্যাশ রিপোর্ট পাঠাবেন?</string>
     <string name="crash_prompt_message">গতবার অ্যাপটি অপ্রত্যাশিতভাবে বন্ধ হয়ে গিয়েছিল। অ্যাপ লগ সহ একটি ক্র্যাশ রিপোর্ট কি লেখকের কাছে পাঠাবেন?</string>
     <string name="crash_prompt_send">রিপোর্ট পাঠান</string>
@@ -1804,7 +1788,6 @@
     <string name="streams_error_unsupported_in_build">এই অ্যাপ সংস্করণে এই স্ট্রিম প্রকার সমর্থিত নয়।</string>
     <string name="streams_title">স্ট্রিম</string>
     <string name="streams_add">স্ট্রিম যোগ করুন</string>
-    <string name="streams_import">তালিকা আমদানি</string>
     <string name="streams_refresh">চ্যানেলের অবস্থা রিফ্রেশ করুন</string>
     <string name="streams_pin_to_top">উপরে পিন করুন</string>
     <string name="streams_remove">সরান</string>
@@ -1818,7 +1801,6 @@
     <string name="streams_stop">থামান</string>
     <string name="streams_import_done">%1$d টি স্ট্রিম আমদানি করা হয়েছে</string>
     <string name="settings_streams_summary">ইন্টারনেটের অডিও, ভিডিও ও RTSP স্ট্রিম খুলুন।</string>
-    <string name="streams_import_choose_title">তালিকা আমদানি</string>
     <string name="streams_import_catalog">ক্যাটালগ আমদানি করুন</string>
     <string name="streams_import_from_url">URL থেকে আমদানি</string>
     <string name="streams_catalog_updated">ক্যাটালগ: +%1$d নতুন, %2$d আপডেট, %3$d সরানো</string>
@@ -2153,7 +2135,7 @@
     <string name="gesture_action_explain_toggle_split_screen">স্প্লিট-স্ক্রিন মোড চালু বা বন্ধ করে।</string>
     <string name="gesture_action_explain_previous_app">সাম্প্রতিক অ্যাপের ওভারভিউ খোলে।</string>
     <string name="gesture_write_settings_title">উজ্জ্বলতা নিয়ন্ত্রণের অনুমতি দিন</string>
-    <string name="gesture_write_settings_message">অঙ্গভঙ্গি দিয়ে পর্দার উজ্জ্বলতা বদলাতে এই অ্যাপকে সিস্টেম সেটিংস পরিবর্তনের অনুমতি দিন।</string>
+    <string name="perm_rationale_write_settings">অঙ্গভঙ্গি দিয়ে পর্দার উজ্জ্বলতা বদলাতে এই অ্যাপকে সিস্টেম সেটিংস পরিবর্তনের অনুমতি দিন।</string>
     <string name="transfer_destination_unreachable">গন্তব্য সার্ভার নাগালের বাইরে - স্থানান্তর বাতিল করা হয়েছে</string>
     <string name="rotate_content_90_title">90° ঘোরান</string>
     <string name="rotate_content_90_desc">ফ্রেমটি ঘড়ির কাঁটার দিকে ৯০ ডিগ্রি ঘোরান।</string>
@@ -2709,7 +2691,6 @@
     <string name="network_monitor_actions_heading">চেক</string>
     <string name="network_monitor_target_label">কী পরীক্ষা করতে হবে</string>
     <string name="network_monitor_target_internet">ইন্টারনেট</string>
-    <string name="network_monitor_range_heading">স্ক্যান করার জন্য অ্যাড্রেস রেঞ্জ - এই ডিভাইস সাবনেটটি স্ক্যান করতে খালি রাখুন</string>
     <string name="network_monitor_range_first_hint">থেকে</string>
     <string name="network_monitor_action_check_resource">নির্বাচিত সম্পদটি যাচাই করুন</string>
     <string name="network_monitor_action_scan_subnet">স্থানীয় নেটওয়ার্ক স্ক্যান করুন</string>
@@ -2721,10 +2702,6 @@
     <string name="network_monitor_running_scan_subnet">নেটওয়ার্ক স্ক্যান করা হচ্ছে।</string>
     <string name="network_monitor_running_external_ip">বাহ্যিক ঠিকানা জানতে চাওয়া হচ্ছে।</string>
     <string name="network_monitor_running_speed_test">গতি পরিমাপ করা হচ্ছে।</string>
-    <string name="network_monitor_warn_speed_test_title">এটি ট্র্যাফিক ব্যবহার করবে</string>
-    <string name="network_monitor_warn_speed_test_message">স্পিড টেস্টটি মোট প্রায় ২০ এমবি ডেটা ডাউনলোড ও আপলোড করে। মোবাইল প্ল্যানে এই ট্র্যাফিকের জন্য বিল করা হয়। আপনি যেকোনো সময় এটি বন্ধ করতে পারেন।</string>
-    <string name="network_monitor_warn_subnet_title">এটি আপনার স্থানীয় নেটওয়ার্ক পরীক্ষা করবে</string>
-    <string name="network_monitor_warn_subnet_message">এই স্ক্যানটি আপনার লোকাল নেটওয়ার্কের অ্যাড্রেসগুলোর সাথে যোগাযোগ করে দেখে যে কোনগুলো সাড়া দেয়। এর মাধ্যমে নেটওয়ার্ক থেকে কোনো কিছুই বাইরে যায় না, কিন্তু কিছু অফিস ও ক্যাম্পাস নেটওয়ার্ক এই ধরনের স্ক্যানকে অনাকাঙ্ক্ষিত হিসেবে গণ্য করে। আপনি যেকোনো সময় এটি বন্ধ করতে পারেন।</string>
     <string name="network_monitor_warn_external_ip_title">আপনার ঠিকানা অন্য একটি পরিষেবাতে চলে যায়।</string>
     <string name="network_monitor_warn_external_ip_message">আপনার বাহ্যিক ঠিকানা জানার জন্য অ্যাপটি ইন্টারনেটে একটি পাবলিক সার্ভিসকে অনুরোধ করে, এবং সেই সার্ভিসটি তার পাঠানো ঠিকানাটি দেখতে পায়। ঠিকানাটি শুধুমাত্র এখানেই দেখানো হয় - এটি পরিমাপের ইতিহাসে কখনও লেখা হয় না।</string>
     <string name="network_monitor_warn_metered_title">এই নেটওয়ার্ক ট্র্যাফিকের জন্য চার্জ করে।</string>
@@ -3229,7 +3206,6 @@
     <string name="widget_network_monitor_indicator_hotspot_state">হটস্পট</string>
     <string name="widget_network_monitor_indicator_hotspot_enabled">হটস্পট: চালু</string>
     <string name="widget_network_monitor_indicator_hotspot_disabled">হটস্পট: বন্ধ</string>
-    <string name="widget_network_monitor_indicator_hotspot_unknown">হটস্পট: নির্ধারিত নয়</string>
     <string name="mirror_title">আয়না</string>
     <string name="mirror_settings_row_title">আয়না</string>
     <string name="mirror_settings_row_summary">আপনার মুখ আলোকিত করতে উজ্জ্বল ক্ষেত্রসহ সামনের ক্যামেরা</string>
@@ -3494,7 +3470,7 @@
     <string name="tourist_tile_weather">আবহাওয়া</string>
     <string name="tourist_tile_dew_point">শিশিরাঙ্ক</string>
     <string name="tourist_action_reset_tile">রিসেট</string>
-    <string name="tourist_detail_speed">সর্বোচ্চ: %1$.1f %2$s • ট্রিপ: %3$.2f %4$s</string>
+    <string name="tourist_detail_speed">সর্বোচ্চ: %1$.1f %2$s • ট্রিপ: %3$s %4$s</string>
     <string name="tourist_detail_altitude">MSL / GPS উচ্চতা</string>
     <string name="tourist_detail_coordinates">WGS84 • Lat, Lon</string>
     <string name="tourist_detail_steps">সেশন পদক্ষেপ কাউন্টার</string>
@@ -3777,7 +3753,6 @@
     <string name="player_audio_channel_stereo">স্টেরিও</string>
     <string name="player_track_unsupported_marker">%1$s ⚠ অসমর্থিত</string>
     <string name="system_info_save_failed">সিস্টেমের তথ্য ডাউনলোডে সংরক্ষণ করা যায়নি</string>
-    <string name="player_destination_fallback">অন্য একটি ফোল্ডার</string>
     <string name="msg_gif_changing_speed">গতি পরিবর্তন হচ্ছে..</string>
     <string name="msg_gif_saving_first_frame">প্রথম ফ্রেম সংরক্ষণ হচ্ছে..</string>
     <string name="sos_watch_start_channel">ঘড়িতে SOS শুরু হয়েছে</string>

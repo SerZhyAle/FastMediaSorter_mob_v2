@@ -2,6 +2,7 @@ package com.sza.fastmediasorter.ui.settings.helpers
 
 import android.content.Context
 import android.net.Uri
+import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
 import com.sza.fastmediasorter.domain.model.transfer.TransferDataKind
 import com.sza.fastmediasorter.domain.port.StagedFileTransferPort
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
@@ -61,7 +62,7 @@ class StagedFileTransferAdapter @Inject constructor(
         withContext(Dispatchers.IO) {
             runCatching {
                 // "wt" truncates: without it a shorter export leaves the tail of the previous one.
-                context.contentResolver.openOutputStream(target, "wt")?.use { it.write(bytes) }
+                context.contentResolver.openSyncedOutputStream(target, "wt")?.use { it.write(bytes) }
                     ?: return@runCatching false
                 true
             }.onFailure { Timber.e(it, "Writing a transfer document failed") }.getOrDefault(false)

@@ -123,15 +123,15 @@
 
                 <ImageButton
                     android:id="@+id/btnFavorite"
-                    android:layout_width="@dimen/item_icon_size_small"
-                    android:layout_height="@dimen/item_icon_size_small"
+                    android:layout_width="@dimen/browse_grid_favorite_button_size"
+                    android:layout_height="@dimen/browse_grid_favorite_button_size"
                     android:layout_gravity="top|end"
                     android:layout_margin="0dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:contentDescription="@string/favorite"
                     android:focusable="true"
-                    android:padding="0dp"
+                    android:padding="14dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_star_outline" />
 
@@ -145,12 +145,12 @@
 
                 <ImageButton
                     android:id="@+id/btnOverflowMenu"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="@dimen/browse_grid_overflow_button_size"
+                    android:layout_height="@dimen/browse_grid_overflow_button_size"
                     android:layout_gravity="bottom|end"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/overflow_menu"
-                    android:padding="6dp"
+                    android:padding="12dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_more_vert"
                     android:visibility="gone"
@@ -169,6 +169,17 @@
                 android:maxLines="3"
                 android:textSize="@dimen/item_detail_text_size"
                 tools:text="IMG_20231106_123456.jpg" />
+
+            <TextView
+                android:id="@+id/tvFileMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="@dimen/item_detail_text_size_tiny"
+                tools:text="7.8 MB • 2026-12-09" />
 
         </LinearLayout>
 

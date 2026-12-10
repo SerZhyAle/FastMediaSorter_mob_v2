@@ -28,11 +28,15 @@
         android:layout_weight="1"
         android:fillViewport="true">
 
+        <!-- S5358: margins sit here because the root's padding is replaced by the window insets and the
+             fullscreen picture must stay unframed. The end padding keeps rows clear of the Help button. -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingStart="@dimen/padding_normal"
+            android:paddingEnd="@dimen/broadcast_control_help_reserve">
 
             <TextView
                 android:id="@+id/tvControlTitle"
@@ -122,6 +126,100 @@
                     app:sdr_title="@string/broadcast_entry_lens_label"
                     app:sdr_valueAsText="true" />
 
+                <!-- S5358: the idle start actions sit above the settings card and wrap side by side, so a phone
+                     on its side shows them without scrolling. -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_small">
+
+                    <androidx.constraintlayout.helper.widget.Flow
+                        android:id="@+id/flowIdleActions"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        app:constraint_referenced_ids="btnStartBroadcast,btnPrepareBroadcastLink,btnBroadcastFile,btnBroadcastScreen"
+                        app:flow_wrapMode="chain"
+                        app:flow_horizontalStyle="packed"
+                        app:flow_horizontalBias="0"
+                        app:flow_verticalAlign="top"
+                        app:flow_horizontalGap="@dimen/token_spacing_8"
+                        app:flow_verticalGap="@dimen/token_spacing_8"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintBottom_toBottomOf="parent" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnStartBroadcast"
+                        style="@style/Widget.FastMediaSorter.Button.Filled"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="@dimen/touch_target_min_height"
+                        android:focusable="true"
+                        android:clickable="true"
+                        android:text="@string/broadcast_entry_start"
+                        app:icon="@drawable/ic_live_broadcast" />
+
+                    <!-- S4247, owner decision В5: a link handed out before the start, right after "Start" -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPrepareBroadcastLink"
+                        style="@style/Widget.FastMediaSorter.Button.Tonal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="@dimen/touch_target_min_height"
+                        android:focusable="true"
+                        android:clickable="true"
+                        android:text="@string/broadcast_prepared_action" />
+
+                    <!-- S4234: BROADCAST A STORED FILE - the picker hands the uri to the controller -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnBroadcastFile"
+                        style="@style/Widget.FastMediaSorter.Button.Tonal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="@dimen/touch_target_min_height"
+                        android:focusable="true"
+                        android:clickable="true"
+                        android:text="@string/broadcast_control_file_action"
+                        android:visibility="gone" />
+
+                    <!-- S4233: BROADCAST THE PHONE SCREEN - the platform consent result goes to the controller -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnBroadcastScreen"
+                        style="@style/Widget.FastMediaSorter.Button.Tonal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="@dimen/touch_target_min_height"
+                        android:focusable="true"
+                        android:clickable="true"
+                        android:text="@string/broadcast_control_screen_action"
+                        android:visibility="gone" />
+                </androidx.constraintlayout.widget.ConstraintLayout>
+
+                <LinearLayout
+                    android:id="@+id/layoutPreparedLinks"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/margin_small"
+                    android:orientation="vertical"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <TextView
+                        android:id="@+id/tvPreparedLinksTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/broadcast_prepared_list_title"
+                        android:textAppearance="?attr/textAppearanceTitleSmall"
+                        android:textColor="?attr/colorOnSurface" />
+
+                    <LinearLayout
+                        android:id="@+id/containerPreparedLinks"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+
                 <!-- BROADCAST SETTINGS CARD -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardBroadcastSettings"
@@ -137,85 +235,6 @@
 
             </com.sza.fastmediasorter.ui.common.widget.SettingsValueRowGroup>
 
-            <!-- START BROADCAST ACTION (IDLE STATE) -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnStartBroadcast"
-                style="@style/Widget.FastMediaSorter.Button.Filled"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginBottom="@dimen/margin_small"
-                android:minHeight="@dimen/touch_target_min_height"
-                android:focusable="true"
-                android:clickable="true"
-                android:text="@string/broadcast_entry_start"
-                app:icon="@drawable/ic_live_broadcast" />
-
-            <!-- S4247, owner decision В5: a link handed out before the start, right under "Start" (IDLE STATE) -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnPrepareBroadcastLink"
-                style="@style/Widget.FastMediaSorter.Button.Tonal"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginBottom="@dimen/margin_small"
-                android:minHeight="@dimen/touch_target_min_height"
-                android:focusable="true"
-                android:clickable="true"
-                android:text="@string/broadcast_prepared_action" />
-
-            <LinearLayout
-                android:id="@+id/layoutPreparedLinks"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/margin_small"
-                android:orientation="vertical"
-                android:visibility="gone"
-                tools:visibility="visible">
-
-                <TextView
-                    android:id="@+id/tvPreparedLinksTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/broadcast_prepared_list_title"
-                    android:textAppearance="?attr/textAppearanceTitleSmall"
-                    android:textColor="?attr/colorOnSurface" />
-
-                <LinearLayout
-                    android:id="@+id/containerPreparedLinks"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-            </LinearLayout>
-
-            <!-- S4234: BROADCAST A STORED FILE (IDLE STATE) - the picker hands the uri to the controller -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnBroadcastFile"
-                style="@style/Widget.FastMediaSorter.Button.Tonal"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginBottom="@dimen/margin_small"
-                android:minHeight="@dimen/touch_target_min_height"
-                android:focusable="true"
-                android:clickable="true"
-                android:text="@string/broadcast_control_file_action"
-                android:visibility="gone" />
-
-            <!-- S4233: BROADCAST THE PHONE SCREEN (IDLE STATE) - the platform consent result goes to the controller -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnBroadcastScreen"
-                style="@style/Widget.FastMediaSorter.Button.Tonal"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginBottom="@dimen/margin_normal"
-                android:minHeight="@dimen/touch_target_min_height"
-                android:focusable="true"
-                android:clickable="true"
-                android:text="@string/broadcast_control_screen_action"
-                android:visibility="gone" />
-
             <!-- S4273: SITE-STRUCTURE 0.2 item E - the page of going on air, visible before the broadcast starts. -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnBroadcastPortalStart"
@@ -228,7 +247,7 @@
                 android:focusable="true"
                 android:clickable="true"
                 android:text="@string/exchange_portal_link_broadcast_start"
-                app:icon="@drawable/ic_live_broadcast" />
+                app:icon="@drawable/ic_open_in_new" />
 
             <!-- LIVE STREAM CONTROLS CONTAINER -->
             <LinearLayout

@@ -93,7 +93,7 @@ class GoogleDriveHttpClient @Inject constructor(
                 }
             } catch (e: Exception) {
                 e.rethrowIfCancellation()
-                Timber.e(e, "Request failed: $method ${redactUrlForLog(url)}")
+                logDriveFailure(e, "Request failed: $method ${redactUrlForLog(url)}")
                 ApiResponse(isSuccess = false, data = null, errorMessage = e.message, httpCode = null)
             } finally {
                 connection?.disconnect()

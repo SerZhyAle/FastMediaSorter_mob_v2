@@ -192,6 +192,9 @@ class MirrorActivity : BaseActivity<ActivityMirrorBinding>() {
             // untransformed one and the toggle un-mirrors it. Written to the host, never to the
             // PreviewView, whose scaleX belongs to the session manager's soft zoom.
             binding.mirrorPreviewFlipHost.scaleX = if (flipped) NORMAL_SCALE else FLIP_SCALE
+            // The button is the only place the state is visible: the preview alone cannot tell the user
+            // which way the image currently runs.
+            binding.btnMirrorFlip.isSelected = flipped
         }
         collectOnLifecycle(viewModel.zoomRatio) {
             zoomManager.showActive(it)

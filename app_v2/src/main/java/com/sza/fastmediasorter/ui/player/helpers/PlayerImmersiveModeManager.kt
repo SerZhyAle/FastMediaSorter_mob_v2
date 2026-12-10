@@ -14,11 +14,18 @@ class PlayerImmersiveModeManager(
     private val safeViews: PlayerBindingSafeViews
 ) {
 
-    fun apply(mode: com.sza.fastmediasorter.ui.player.state.PlayerImageEditMode) {
-        if (mode == PlayerImageEditMode.NONE) {
-            exit()
-        } else {
+    // Seeded from state because a layout rebind recreates this manager while an edit mode may be on.
+    private var editModeApplied = activity.viewModel.state.value.imageEditMode != PlayerImageEditMode.NONE
+
+    fun apply(mode: PlayerImageEditMode) {
+        if (mode != PlayerImageEditMode.NONE) {
+            editModeApplied = true
             enter()
+        } else if (editModeApplied) {
+            // The observer replays NONE on every return to the screen; leaving a mode that was never
+            // entered would overwrite the user's full-screen choice.
+            editModeApplied = false
+            exit()
         }
     }
 

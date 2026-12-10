@@ -12,7 +12,6 @@
     <string name="ocr_images_only">تتوفر تقنية التعرف الضوئي على الأحرف (OCR) للصور فقط.</string>
     <string name="ocr_no_text_found">لم يتم العثور على نص في الصورة</string>
     <string name="ocr_processing">التعرف على النص..</string>
-    <string name="ocr_requires_newer_device">خاصية التعرف الضوئي على الأحرف غير متوفرة على هذا الجهاز. %1$s (API: %2$d). يتطلب واجهة برمجة تطبيقات 26 أو أحدث وذاكرة وصول عشوائي 3 جيجابايت أو أكثر.</string>
     <string name="ocr_result_title">نص معترف به</string>
     <string name="ocr_unavailable_reason_os">إصدار أندرويد قديم جدًا</string>
     <string name="ocr_unavailable_reason_ram">ذاكرة الوصول العشوائي للجهاز غير كافية</string>

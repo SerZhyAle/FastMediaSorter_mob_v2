@@ -81,8 +81,8 @@
     <string name="delete_old_files">Удалить старые файлы</string>
     <string name="delete_permanently">Удалить безвозвратно</string>
     <string name="delete_permission_denied">Нет разрешения на удаление этого файла</string>
-    <string name="delete_resource_message">Вы уверены, что хотите удалить %1$s?</string>
-    <string name="delete_resource_title">Удалить ресурс</string>
+    <string name="delete_resource_message">«%1$s» исчезнет из списка. Файлы в папке останутся на месте.</string>
+    <string name="delete_resource_title">Убрать из списка?</string>
     <string name="delete_trash_unavailable_fallback_to_hard_delete">Корзина недоступна для части файлов - удалены без возможности восстановления.</string>
     <string name="deleted_n_file_s">Удалено %1$d файл(ов)</string>
     <string name="deleted_n_files">Удалили %1$d файлов.</string>
@@ -153,4 +153,11 @@
     <string name="restore_error_snapshot">Не получилось сначала сохранить текущие настройки, поэтому ничего не изменилось. Освободите место и попробуйте ещё раз.</string>
     <string name="restore_error_rollback">Изменение не удалось, часть настроек могла измениться. Чтобы вернуть их, выберите при импорте настройки до последнего восстановления.</string>
     <string name="restore_preview_secrets_excluded">Не восстанавливаются: пароли сетевых ресурсов, SSH-ключи, авторизации на сайтах и PIN-коды источников. Введите их заново; защищённый источник остаётся запертым, пока не задан его PIN.</string>
+    <string name="delete_file_confirm">Удалить «%1$s»? Это нельзя отменить.</string>
+    <string name="delete_file_trash_confirm">Удалить «%1$s»? Файл будет перемещён в корзину, а не удалён окончательно.</string>
+    <string name="rename_pattern_label">Шаблон имени (необязательно)</string>
+    <string name="rename_pattern_helper">{name} - старое имя, {n} - номер, {nnn} - 001. Расширение сохраняется.</string>
+    <string name="addresource_connection_auth_failed">Сервер не принял вход. Проверьте имя пользователя и пароль или ключ.</string>
+    <string name="addresource_connection_unreachable">Сервер недоступен. Проверьте адрес и порт и убедитесь, что сервер включён.</string>
+    <string name="addresource_connection_host_not_found">Сервер с таким именем не найден. Проверьте, правильно ли написан адрес.</string>
 </resources>

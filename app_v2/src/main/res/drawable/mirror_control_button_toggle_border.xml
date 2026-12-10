@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- S5328: ring of a two-state mirror control. Same oval and stroke as mirror_control_button_border; the
+     selected state fills the circle with the ring colour so "on" reads at a glance on both the white
+     glow field and the black root, where a tint change alone would not. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape android:shape="oval">
+            <solid android:color="@color/mirror_control_border_color" />
+            <stroke
+                android:width="3dp"
+                android:color="@color/mirror_control_border_color" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/mirror_zoom_preset_body" />
+            <stroke
+                android:width="3dp"
+                android:color="@color/mirror_control_border_color" />
+        </shape>
+    </item>
+</selector>

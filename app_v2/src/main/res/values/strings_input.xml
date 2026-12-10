@@ -52,6 +52,33 @@
     <string name="keybinding_input_mod_alt">Alt</string>
     <string name="keybinding_input_mod_ctrl">Ctrl</string>
     <string name="keybinding_input_mod_shift">Shift</string>
+    <string name="keycode_move_home" translatable="false">Home</string>
+    <string name="keycode_move_end" translatable="false">End</string>
+    <string name="keycode_page_up" translatable="false">Page Up</string>
+    <string name="keycode_page_down" translatable="false">Page Down</string>
+    <string name="keycode_escape" translatable="false">Esc</string>
+    <string name="keycode_backspace" translatable="false">Backspace</string>
+    <string name="keycode_delete" translatable="false">Delete</string>
+    <string name="keycode_enter" translatable="false">Enter</string>
+    <string name="keycode_tab" translatable="false">Tab</string>
+    <string name="keycode_space">Space</string>
+    <string name="keycode_menu">Menu</string>
+    <string name="keycode_info">Info</string>
+    <string name="keycode_bookmark">Bookmark</string>
+    <string name="keycode_channel_up">Channel up</string>
+    <string name="keycode_channel_down">Channel down</string>
+    <string name="keycode_media_play_pause">Play/Pause</string>
+    <string name="keycode_media_play">Play</string>
+    <string name="keycode_media_pause">Pause</string>
+    <string name="keycode_media_stop">Stop</string>
+    <string name="keycode_media_next">Next track</string>
+    <string name="keycode_media_previous">Previous track</string>
+    <string name="keycode_media_rewind">Rewind</string>
+    <string name="keycode_media_fast_forward">Fast forward</string>
+    <string name="keycode_prog_red">Red button</string>
+    <string name="keycode_prog_green">Green button</string>
+    <string name="keycode_prog_yellow">Yellow button</string>
+    <string name="keycode_prog_blue">Blue button</string>
     <string name="keybinding_input_mouse_back">Mouse Back</string>
     <string name="keybinding_input_mouse_forward">Mouse Forward</string>
     <string name="keybinding_input_mouse_left">LMB</string>
@@ -159,7 +186,7 @@
     <string name="kbm_help_empty">No shortcuts are registered for this screen yet.</string>
     <string name="kbm_help_global_escape">Cancel, clear selection, close dialog</string>
     <string name="kbm_help_global_exit">Exit current screen</string>
-    <string name="kbm_help_global_f1">Show this help</string>
+    <string name="kbm_help_global_f1">Open help for this screen</string>
     <string name="kbm_help_global_search">Search / filter</string>
     <string name="kbm_help_global_tab">Move focus forward / backward</string>
     <string name="kbm_help_global_undo_redo">Undo / redo</string>

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Shared helpers of the site-address tooling: the redirect manifest, the forwarder page it produces and
     the sets of pages the site publishes (S4097).
@@ -9,6 +9,9 @@
     compares against come from one function. Returns values and never exits.
 #>
 Set-StrictMode -Version Latest
+
+$script:SiteAddressesRepoRoot = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $PSScriptRoot))
+. (Join-Path $script:SiteAddressesRepoRoot 'scripts/utils/ticket-id-grammar.ps1')
 
 $script:SiteBaseUrl = 'https://serzhyale.github.io/FastMediaSorter_mob_v2'
 $script:ForwarderMarkerRegex = '<meta\s+name="fms-forwarder"\s+content="(moved|retired)"'
@@ -53,7 +56,10 @@ function Test-RedirectRecord {
         if ($Record.to_path -eq $Record.from_path) { $errors.Add('to_path equals from_path') }
     }
     if ([string]::IsNullOrWhiteSpace($Record.reason)) { $errors.Add('reason is empty') }
-    if ($Record.ticket -notmatch '^S\d{4}$') { $errors.Add("ticket '$($Record.ticket)' is not an Sxxxx id") }
+    $grammarRoot = if ($env:SZA_PROJECT_ROOT) { $env:SZA_PROJECT_ROOT } else { $script:SiteAddressesRepoRoot }
+    if (-not (Test-TicketId -Id ([string]$Record.ticket) -RepoRoot $grammarRoot)) {
+        $errors.Add("ticket '$($Record.ticket)' is not a $(Get-TicketIdDisplay -RepoRoot $grammarRoot) id")
+    }
     if ($Record.date -notmatch '^\d{4}-\d{2}-\d{2}$') { $errors.Add("date '$($Record.date)' is not yyyy-MM-dd") }
     return , $errors
 }

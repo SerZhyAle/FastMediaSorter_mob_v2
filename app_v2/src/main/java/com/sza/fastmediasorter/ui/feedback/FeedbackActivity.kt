@@ -20,6 +20,7 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.theme.ColorThemePrefs
 import com.sza.fastmediasorter.core.util.LocaleHelper
 import com.sza.fastmediasorter.databinding.ActivityFeedbackBinding
+import com.sza.fastmediasorter.ui.common.helpers.DraftExitConfirmManager
 import com.sza.fastmediasorter.ui.feedback.helpers.FeedbackFolderPanelManager
 import com.sza.fastmediasorter.ui.feedback.helpers.FeedbackImageInputManager
 import com.sza.fastmediasorter.ui.feedback.helpers.FeedbackSendToManager
@@ -27,6 +28,7 @@ import com.sza.fastmediasorter.ui.settings.ticket.TicketRow
 import com.sza.fastmediasorter.ui.settings.ticket.TicketRowAdapter
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketAttachmentPickerManager
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketVoiceRecordManager
+import com.sza.fastmediasorter.ui.settings.ticket.logArchiveSubtitle
 import com.sza.fastmediasorter.ui.share.SendToMenuManager
 import com.sza.fastmediasorter.utils.applySystemBarAndKeyboardInsetPadding
 import com.sza.fastmediasorter.utils.collectOnLifecycle
@@ -93,7 +95,9 @@ class FeedbackActivity : AppCompatActivity() {
         val attachments = TicketRowAdapter { row -> viewModel.removeAttachment(row.id) }
         inputs.feedbackAttachmentList.layoutManager = LinearLayoutManager(this)
         inputs.feedbackAttachmentList.adapter = attachments
-        binding.feedbackToolbar.setNavigationOnClickListener { finish() }
+        val exit = DraftExitConfirmManager(this, ::hasDraft)
+        exit.interceptBack()
+        binding.feedbackToolbar.setNavigationOnClickListener { exit.leave() }
         inputs.feedbackPasteButton.setOnClickListener { pasteImage() }
         inputs.feedbackPickButton.setOnClickListener {
             pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
@@ -121,11 +125,12 @@ class FeedbackActivity : AppCompatActivity() {
                     TicketRow(
                         id = source.uri,
                         title = source.displayName,
-                        subtitle = null,
+                        subtitle = source.logArchiveSubtitle(this),
                         removeLabel = getString(R.string.feedback_remove_attachment, source.displayName),
                     )
                 },
             )
+            inputs.feedbackAttachmentsEmpty.isVisible = state.attachments.isEmpty()
             inputs.feedbackSendButton.isEnabled = !state.busy
             inputs.feedbackLogsButton.isEnabled = !state.busy && !state.buildingLogs
             state.notice?.let { notice ->
@@ -150,6 +155,11 @@ class FeedbackActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         pendingPhoto?.let { outState.putString(KEY_PENDING_PHOTO, it.absolutePath) }
     }
+
+    private fun hasDraft(): Boolean =
+        !binding.feedbackTextInput.text.isNullOrBlank() ||
+            viewModel.state.value.attachments.isNotEmpty() ||
+            voice.isRecording
 
     private fun pasteImage() {
         lifecycleScope.launch {
@@ -204,6 +214,8 @@ class FeedbackActivity : AppCompatActivity() {
         val inputs = binding.feedbackInputs
         inputs.feedbackRecordingText.isVisible = recording
         val label = getString(if (recording) R.string.feedback_stop_voice else R.string.feedback_record_voice)
+        inputs.feedbackVoiceButton.setIconResource(if (recording) R.drawable.ic_stop else R.drawable.ic_microphone)
+        inputs.feedbackVoiceButton.setText(if (recording) R.string.stop else R.string.ticket_inbox_voice_caption)
         inputs.feedbackVoiceButton.contentDescription = label
         TooltipCompat.setTooltipText(inputs.feedbackVoiceButton, label)
     }

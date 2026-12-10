@@ -74,6 +74,8 @@ Set-StrictMode -Version Latest
 # second name that would only look separate.
 if (-not $repoRoot) {
     $repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+. (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
+$ticketNoteRx = [regex]::new('^Ticket:\s+' + (Get-TicketIdFragment -RepoRoot $repoRoot))
 }
 # Normalised because a relative or trailing-separator root handed in by a test would throw off the
 # Substring that turns each scanned file into a repo-relative path.
@@ -810,7 +812,7 @@ foreach ($verdict in $verdicts) {
         $suppressedCount++
         # A justification that opens with an owning ticket records a live defect instead of excusing it,
         # so a green run has to say how many of those it is still carrying.
-        if ($exemptions[$key] -match '^Ticket: S\d{4}') { $trackedCount++ }
+        if ($ticketNoteRx.IsMatch($exemptions[$key])) { $trackedCount++ }
     }
 }
 foreach ($point in ($points | Where-Object { $_.durable -and -not $_.resolved })) {
@@ -818,7 +820,7 @@ foreach ($point in ($points | Where-Object { $_.durable -and -not $_.resolved })
     if (-not $usedKeys.ContainsKey($point.file)) {
         $usedKeys[$point.file] = $true
         $suppressedCount++
-        if ($exemptions[$point.file] -match '^Ticket: S\d{4}') { $trackedCount++ }
+        if ($ticketNoteRx.IsMatch($exemptions[$point.file])) { $trackedCount++ }
     }
 }
 

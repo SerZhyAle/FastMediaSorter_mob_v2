@@ -13,6 +13,7 @@ import com.sza.fastmediasorter.core.compat.ChromeOsCompat
 import com.sza.fastmediasorter.core.util.PermissionHelper
 import com.sza.fastmediasorter.core.util.SettingsIntentLauncher
 import com.sza.fastmediasorter.core.util.StoragePermissionRule
+import com.sza.fastmediasorter.ui.common.dialog.keepActionRowWhole
 import com.sza.fastmediasorter.ui.common.permissions.permissionRationaleNamed
 import com.sza.fastmediasorter.util.showBoundToHost
 import timber.log.Timber
@@ -37,6 +38,10 @@ class MainStoragePermissionsHelper(
     private var rationaleDialog: AlertDialog? = null
 
     fun hasFullLocalPermissions(): Boolean = PermissionHelper.checkStoragePermissions(activity)
+
+    fun openAllFilesAccessSettings() {
+        launchStoragePermissionFlow()
+    }
 
     fun checkLocalPermissionsOnStartup() {
         if (ChromeOsCompat.isChromeOs(activity)) {
@@ -84,6 +89,7 @@ class MainStoragePermissionsHelper(
             .setCancelable(true)
             .setOnDismissListener { rationaleDialog = null }
             .showBoundToHost(activity)
+        rationaleDialog?.keepActionRowWhole()
     }
 
     /**

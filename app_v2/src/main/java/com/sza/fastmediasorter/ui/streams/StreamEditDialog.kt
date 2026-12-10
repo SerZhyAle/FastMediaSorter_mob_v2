@@ -1,5 +1,7 @@
 package com.sza.fastmediasorter.ui.streams
 
+import android.content.Context
+import android.content.res.Configuration
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.isVisible
@@ -14,6 +16,19 @@ import com.sza.fastmediasorter.ui.common.help.DialogHelpEntryManager
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
 import com.sza.fastmediasorter.util.showBoundToHost
 import kotlinx.coroutines.launch
+
+/**
+ * S5357: Material keeps 80dp above and below a dialog, which on a landscape phone cuts the fields and
+ * pushes the buttons under the keyboard. Portrait keeps the theme's own insets.
+ */
+internal fun MaterialAlertDialogBuilder.fitShortScreen(context: Context): MaterialAlertDialogBuilder {
+    if (context.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+        val inset = context.resources.getDimensionPixelSize(R.dimen.margin_small)
+        setBackgroundInsetTop(inset)
+        setBackgroundInsetBottom(inset)
+    }
+    return this
+}
 
 /**
  * S1500: the one edit-a-channel dialog, raised from wherever a channel can be edited.
@@ -85,6 +100,7 @@ object StreamEditDialog {
             writeTrackPreference = bindTrackPreference(activity, binding, stored, callbacks.writeTrackPreference)
         }
         val dialog = MaterialAlertDialogBuilder(activity)
+            .fitShortScreen(activity)
             .setTitle(R.string.streams_edit_dialog_title)
             .setView(binding.root)
             .setPositiveButton(R.string.ok) { _, _ ->

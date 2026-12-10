@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.core.orientation.isShortLandscape
 import com.sza.fastmediasorter.core.orientation.isWideLayout
 import com.sza.fastmediasorter.databinding.ActivityMainBinding
 import com.sza.fastmediasorter.domain.model.MediaResource
@@ -47,6 +48,10 @@ class MainLayoutChromeManager(
 
     private var gridSpacingDecoration: RecyclerView.ItemDecoration? = null
     private var compactElementsEnabled = false
+
+    // S5331: kept apart from the effective value so a rotation back to portrait restores what the user chose.
+    private var userCompactElements = false
+    private var shortLandscape = false
 
     // S4792: starts at the adapter's own default (inline); the settings collector overwrites it on the first
     // emission, so a fresh install in overflow mode rebuilds the span once.
@@ -92,7 +97,9 @@ class MainLayoutChromeManager(
     fun updateToolbarButtonLabels(config: Configuration) {
         val isWide = config.isWideLayout()
         Timber.d("updateToolbarButtonLabels: isWide=$isWide")
+        shortLandscape = config.isShortLandscape()
         applyCommandBarMetrics()
+        applyToolbarSizing()
         applyLabels(isWide)
         applyControlBarOverflow()
     }
@@ -411,7 +418,8 @@ class MainLayoutChromeManager(
         } else {
             // Phone portrait: list
             if (binding.rvResources.layoutManager !is LinearLayoutManager ||
-                binding.rvResources.layoutManager is GridLayoutManager) {
+                binding.rvResources.layoutManager is GridLayoutManager
+            ) {
                 binding.rvResources.layoutManager = LinearLayoutManager(activity)
             }
         }
@@ -442,8 +450,16 @@ class MainLayoutChromeManager(
         return capped
     }
 
-    /** Compact mode: zero vertical padding + reduced button height. Normal mode: dimen-based values. */
+    /** Stores the user's compact preference; a short landscape window is compact whatever it says (S5331). */
     fun applyCompactToolbar(compact: Boolean) {
+        userCompactElements = compact
+        applyToolbarSizing()
+        applyControlBarOverflow()
+    }
+
+    /** Compact mode: zero vertical padding + reduced button height. Normal mode: dimen-based values. */
+    private fun applyToolbarSizing() {
+        val compact = userCompactElements || shortLandscape
         compactElementsEnabled = compact
         val res = activity.resources
         val barPad = if (compact) 0 else res.getDimensionPixelSize(R.dimen.control_bar_padding)
@@ -472,7 +488,6 @@ class MainLayoutChromeManager(
             }
         }
         binding.layoutControlButtons.requestLayout()
-        applyControlBarOverflow()
     }
 
     /** Apply or remove inter-item spacing decoration for the resource grid. */
@@ -533,10 +548,35 @@ class MainLayoutChromeManager(
             val next = if (i < candidates.lastIndex) candidates[i + 1].id else View.NO_ID
             view.nextFocusLeftId = prev
             view.nextFocusRightId = next
+            // Vertical moves are resolved live across visible bands so intermediate panels are never skipped.
+            view.nextFocusDownId = View.NO_ID
         }
-        // A chip landing at the end must not swallow the vertical exit the last command used to own.
-        candidates.last().nextFocusDownId = R.id.tabResourceTypes
     }
+
+    /**
+     * Move D-pad focus one visible vertical band up or down across main-screen chrome
+     * (toolbar, collapsed chips, programs, streams, resource tabs, recording indicator,
+     * first-run Add folder card, content area, stream mini control).
+     */
+    fun moveVerticalBandFocus(currentFocus: View?, direction: Int): Boolean {
+        val target = currentFocus?.let { focused ->
+            val bands = visibleVerticalBands(binding)
+            val currentIndex = bands.indexOfFirst { (container, _) -> isDescendantOrSelf(focused, container) }
+            val nextIndex = when (direction) {
+                View.FOCUS_DOWN -> currentIndex + 1
+                View.FOCUS_UP -> currentIndex - 1
+                else -> -1
+            }
+            if (currentIndex >= 0 && nextIndex in bands.indices) bands[nextIndex].second() else null
+        }
+        return target?.requestFocus() == true
+    }
+
+    /** Move D-pad focus from the top row of the resource list to the nearest visible band above it. */
+    fun focusBandAboveResources(): Boolean = moveVerticalBandFocus(binding.rvResources, View.FOCUS_UP)
+
+    /** Move D-pad focus from the bottom row of the resource list to the nearest visible band below it. */
+    fun focusBandBelowResources(): Boolean = moveVerticalBandFocus(binding.rvResources, View.FOCUS_DOWN)
 
     /**
      * RecyclerView bottom inset so the list ends at the top of the nav bar. The list is clipped to that
@@ -587,10 +627,8 @@ class MainLayoutChromeManager(
     fun updateMediaTypeLegend(resources: List<MediaResource>) {
         val usedTypes = LinkedHashSet<MediaType>()
         resources.forEach { resource ->
-            if (resource.id != FAVORITES_ENTRY_ID &&
-                ResourceAdapter.usesLetterBadges(resource.supportedMediaTypes, resource.allFiles)
-            ) {
-                usedTypes.addAll(resource.supportedMediaTypes)
+            if (resource.id != FAVORITES_ENTRY_ID) {
+                usedTypes.addAll(ResourceAdapter.letterBadgeTypes(activity, resource))
             }
         }
         val wasVisible = binding.tvMediaTypeLegend.isVisible
@@ -653,4 +691,133 @@ internal fun mediaTypeLabelRes(type: MediaType): Int? = when (type) {
     MediaType.EPUB -> R.string.media_type_epub
     MediaType.OFFICE_DOCUMENT -> R.string.media_type_office_documents
     else -> null
+}
+
+private fun visibleVerticalBands(binding: ActivityMainBinding): List<Pair<View, () -> View?>> = buildList {
+    addIfPresent(binding.layoutControlButtons) { firstVisibleControlBarView(binding) }
+    addIfPresent(binding.mainCollapsedPanelsRow) { firstVisibleCollapsedChip(binding) }
+    addIfPresent(binding.mainProgramsPanel.root) { firstVisibleProgramsPanelView(binding) }
+    addIfPresent(binding.mainStreamsPanel.root) { firstVisibleStreamsPanelView(binding) }
+    addIfPresent(binding.tabResourceTypes) { activeResourceTabView(binding) }
+    addIfPresent(binding.recordingIndicatorContainer.root) { firstVisibleRecordingView(binding) }
+    addIfPresent(binding.mainFirstRunHints.cardFirstStepHint) { firstVisibleAddFolderView(binding) }
+    appendContentBand(binding, this)
+    if (binding.mainStreamMiniControl.isVisible && binding.btnMainMiniPlayStop.isVisible) {
+        add(binding.mainStreamMiniControl to { binding.btnMainMiniPlayStop })
+    }
+}
+
+private fun MutableList<Pair<View, () -> View?>>.addIfPresent(container: View, target: () -> View?) {
+    if (target() != null) add(container to target)
+}
+
+private fun firstVisibleControlBarView(binding: ActivityMainBinding): View? = listOf(
+    binding.btnExit,
+    binding.btnAddResource,
+    binding.btnFilter,
+    binding.btnRefresh,
+    binding.btnMainDropdownMenu,
+    binding.btnSettings,
+    binding.btnToggleView,
+    binding.btnFavorites,
+    binding.btnHelp,
+    binding.btnStartPlayer
+).firstOrNull { it.isVisible && it.isFocusable }
+
+private fun firstVisibleCollapsedChip(binding: ActivityMainBinding): View? = listOf(
+    binding.chipProgramsCollapsed,
+    binding.chipStreamsCollapsed,
+    binding.chipFilterCollapsed
+).firstOrNull { it.parent === binding.mainCollapsedPanelsRow && it.isVisible && it.isFocusable }
+
+private fun firstVisibleProgramsPanelView(binding: ActivityMainBinding): View? {
+    val panel = binding.mainProgramsPanel
+    val visible = panel.root.isVisible && panel.programsPanelContent.isVisible
+    return if (!visible) {
+        null
+    } else {
+        panel.btnProgramsPanelMenu.takeIf { it.isVisible && it.isFocusable }
+            ?: (0 until panel.programsPanelItems.childCount)
+                .map { panel.programsPanelItems.getChildAt(it) }
+                .firstOrNull { it.isVisible && it.isFocusable }
+    }
+}
+
+private fun firstVisibleStreamsPanelView(binding: ActivityMainBinding): View? {
+    val panel = binding.mainStreamsPanel
+    val visible = panel.root.isVisible && panel.streamsPanelContent.isVisible
+    return if (visible) panel.btnStreamsPanelEntry.takeIf { it.isVisible && it.isFocusable } else null
+}
+
+private fun activeResourceTabView(binding: ActivityMainBinding): View? {
+    val tabs = binding.tabResourceTypes
+    val strip = if (tabs.isVisible && tabs.tabCount > 0) tabs.getChildAt(0) as? ViewGroup else null
+    return strip?.takeIf { it.childCount > 0 }?.let { tabStrip ->
+        val selected = tabs.selectedTabPosition.coerceIn(0, tabStrip.childCount - 1)
+        tabStrip.getChildAt(selected)?.takeIf { it.isVisible && it.isFocusable }
+            ?: (0 until tabStrip.childCount)
+                .map { tabStrip.getChildAt(it) }
+                .firstOrNull { it.isVisible && it.isFocusable }
+    }
+}
+
+private fun firstVisibleRecordingView(binding: ActivityMainBinding): View? {
+    val rec = binding.recordingIndicatorContainer
+    return if (!rec.root.isVisible) {
+        null
+    } else {
+        listOf(
+            rec.recordingIndicatorPauseResume,
+            rec.recordingIndicatorStop,
+            rec.recordingIndicatorCancel
+        ).firstOrNull { it.isVisible && it.isFocusable }
+    }
+}
+
+private fun firstVisibleAddFolderView(binding: ActivityMainBinding): View? {
+    val hints = binding.mainFirstRunHints
+    return hints.btnFirstStepAdd.takeIf { hints.cardFirstStepHint.isVisible && it.isVisible && it.isFocusable }
+}
+
+private fun appendContentBand(
+    binding: ActivityMainBinding,
+    bands: MutableList<Pair<View, () -> View?>>
+) {
+    val tableContainer = binding.root.findViewById<View>(R.id.layoutResourceTable)
+    val tableHeader = binding.root.findViewById<View>(R.id.btnResourceTableSortName)
+    when {
+        tableContainer?.isVisible == true && tableHeader?.isFocusable == true -> {
+            bands += tableContainer to { tableHeader }
+        }
+        firstVisibleResourceView(binding) != null -> {
+            bands += binding.rvResources to { firstVisibleResourceView(binding) }
+        }
+        binding.emptyStateView.isVisible -> {
+            bands += binding.emptyStateView to { binding.emptyStateView }
+        }
+        binding.errorStateView.isVisible -> {
+            bands += binding.errorStateView to { binding.btnRetry }
+        }
+    }
+}
+
+private fun firstVisibleResourceView(binding: ActivityMainBinding): View? {
+    val rv = binding.rvResources
+    val hasItems = rv.isVisible && (rv.adapter?.itemCount ?: 0) > 0
+    return if (!hasItems) {
+        null
+    } else {
+        val firstPos = (rv.layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition()
+            ?.takeIf { it >= 0 } ?: 0
+        rv.findViewHolderForAdapterPosition(firstPos)?.itemView ?: rv.getChildAt(0)
+    }
+}
+
+private fun isDescendantOrSelf(view: View, container: View): Boolean {
+    var current: View? = view
+    while (current != null) {
+        if (current === container) return true
+        current = current.parent as? View
+    }
+    return false
 }

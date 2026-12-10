@@ -12,7 +12,6 @@
     <string name="ocr_images_only">OCR技术仅适用于图像。</string>
     <string name="ocr_no_text_found">图片中未找到文本</string>
     <string name="ocr_processing">识别文本..</string>
-    <string name="ocr_requires_newer_device">此设备不支持 OCR 功能。%1$s（API：%2$d）。需要 API 26 或更高版本以及 3GB 或更高内存。</string>
     <string name="ocr_result_title">识别文本</string>
     <string name="ocr_unavailable_reason_os">Android 版本太旧了</string>
     <string name="ocr_unavailable_reason_ram">设备内存不足</string>

@@ -1,13 +1,10 @@
 package com.sza.fastmediasorter.ui.player
 
-import com.sza.fastmediasorter.domain.usecase.AdjustImageUseCase
-import com.sza.fastmediasorter.domain.usecase.ApplyImageFilterUseCase
+import com.sza.fastmediasorter.domain.usecase.ApplyImageEditPlanUseCase
 import com.sza.fastmediasorter.domain.usecase.ChangeGifSpeedUseCase
 import com.sza.fastmediasorter.domain.usecase.ExtractGifFramesUseCase
-import com.sza.fastmediasorter.domain.usecase.FlipImageUseCase
 import com.sza.fastmediasorter.domain.usecase.MergeDrawOverlayUseCase
 import com.sza.fastmediasorter.domain.usecase.NetworkImageEditUseCase
-import com.sza.fastmediasorter.domain.usecase.RotateImageUseCase
 import com.sza.fastmediasorter.domain.usecase.SaveGifFirstFrameUseCase
 import javax.inject.Inject
 
@@ -24,11 +21,8 @@ import javax.inject.Inject
  * scoping, and the factory must not outlive the host that asked for it.
  */
 class ImageEditFactory @Inject constructor(
-    val rotateImage: RotateImageUseCase,
-    val flipImage: FlipImageUseCase,
+    val applyImageEditPlan: ApplyImageEditPlanUseCase,
     val networkImageEdit: NetworkImageEditUseCase,
-    val applyImageFilter: ApplyImageFilterUseCase,
-    val adjustImage: AdjustImageUseCase,
     val mergeDrawOverlay: MergeDrawOverlayUseCase,
     val extractGifFrames: ExtractGifFramesUseCase,
     val saveGifFirstFrame: SaveGifFirstFrameUseCase,

@@ -3,7 +3,6 @@
     <string name="image_and_animation_size_limit">Ограничения размера изображений и анимации</string>
     <string name="image_color_space_label">Цветовое пространство: %1$s</string>
     <string name="image_edit_adjustments">Настройки</string>
-    <string name="image_edit_apply_adjustments">Применить настройки</string>
     <string name="image_edit_brightness">Яркость</string>
     <string name="image_edit_contrast">Контраст</string>
     <string name="image_edit_filters">Фильтры</string>

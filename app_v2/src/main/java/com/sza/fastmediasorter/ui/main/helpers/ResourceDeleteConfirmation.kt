@@ -28,7 +28,7 @@ object ResourceDeleteConfirmation {
         )
             .setTitle(R.string.delete_resource_title)
             .setMessage(activity.getString(R.string.delete_resource_message, resourceName))
-            .setPositiveButton(R.string.delete) { _, _ -> onConfirm() }
+            .setPositiveButton(R.string.remove_resource) { _, _ -> onConfirm() }
             .setNegativeButton(R.string.cancel, null)
             .showBoundToHost(activity)
     }

@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.viewModels
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.databinding.FragmentSettingsStreamsBinding
@@ -19,6 +20,7 @@ import com.sza.fastmediasorter.domain.model.StreamTrackLanguage
 import com.sza.fastmediasorter.domain.model.StreamsCatalogRefreshPolicy
 import com.sza.fastmediasorter.ui.settings.SettingsOptionLabels
 import com.sza.fastmediasorter.ui.settings.SettingsViewModel
+import com.sza.fastmediasorter.ui.settings.StreamsSettingsViewModel
 import com.sza.fastmediasorter.ui.streams.StreamsActivity
 import com.sza.fastmediasorter.util.showBoundTo
 import com.sza.fastmediasorter.utils.collectOnLifecycle
@@ -35,6 +37,7 @@ class StreamsSettingsFragment : BaseSettingsFragment() {
     private val binding get() = _binding!!
 
     private val viewModel: SettingsViewModel by activityViewModels()
+    private val streamsViewModel: StreamsSettingsViewModel by viewModels()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -112,6 +115,7 @@ class StreamsSettingsFragment : BaseSettingsFragment() {
         }
 
         binding.btnClearPlayStatuses.setOnClickListener { confirmClearPlayStatuses() }
+        binding.btnClearStreamsDatabase.setOnClickListener { confirmClearStreamsDatabase() }
 
         collectOnLifecycle(viewModel.settings) { settings: AppSettings ->
             setSwitchChecked(binding.rowEnableStreams, settings.enableStreams)
@@ -136,6 +140,7 @@ class StreamsSettingsFragment : BaseSettingsFragment() {
             binding.streamsDefaultsGroup.visibility = sectionVisibility
             binding.btnClearPlayStatuses.visibility = sectionVisibility
             binding.btnStreams.visibility = sectionVisibility
+            binding.btnClearStreamsDatabase.visibility = sectionVisibility
         }
         // Opens the Streams screen to manage sources when the feature is enabled.
         binding.btnStreams.setOnClickListener {
@@ -157,6 +162,24 @@ class StreamsSettingsFragment : BaseSettingsFragment() {
                     R.string.settings_streams_clear_statuses_done,
                     Toast.LENGTH_SHORT,
                 ).show()
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .showBoundTo(this@StreamsSettingsFragment)
+    }
+
+    private fun confirmClearStreamsDatabase() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.settings_streams_clear_database_confirm_title)
+            .setMessage(R.string.settings_streams_clear_database_confirm_message)
+            .setPositiveButton(R.string.settings_streams_clear_database) { _, _ ->
+                val appContext = requireContext().applicationContext
+                streamsViewModel.clearStreamsDatabase { removed ->
+                    Toast.makeText(
+                        appContext,
+                        appContext.getString(R.string.settings_streams_clear_database_done, removed),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
             }
             .setNegativeButton(R.string.cancel, null)
             .showBoundTo(this@StreamsSettingsFragment)

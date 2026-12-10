@@ -12,7 +12,6 @@
     <string name="ocr_images_only">OCR सुविधा केवल छवियों के लिए उपलब्ध है।</string>
     <string name="ocr_no_text_found">छवि में कोई पाठ नहीं मिला</string>
     <string name="ocr_processing">पाठ को पहचानना..</string>
-    <string name="ocr_requires_newer_device">इस डिवाइस पर OCR उपलब्ध नहीं है। %1$s (API: %2$d)। इसके लिए API 26+ और 3GB+ RAM की आवश्यकता है।</string>
     <string name="ocr_result_title">मान्यता प्राप्त पाठ</string>
     <string name="ocr_unavailable_reason_os">एंड्रॉइड का संस्करण बहुत पुराना है।</string>
     <string name="ocr_unavailable_reason_ram">डिवाइस में पर्याप्त रैम नहीं है</string>

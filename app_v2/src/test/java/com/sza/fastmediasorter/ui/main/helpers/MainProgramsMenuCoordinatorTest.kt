@@ -76,6 +76,24 @@ class MainProgramsMenuCoordinatorTest {
     }
 
     @Test
+    fun `the hint row and Help sort after every registry row and the hint is no sub-program`() {
+        val lastRegistryOrder = SubProgramCatalog.all().maxOf { MainProgramsMenuOrder.menuOrderFor(it) }
+
+        assertTrue(
+            "the hint row sorts after every registry row",
+            MainProgramsMenuOrder.MENU_ORDER_MORE_PROGRAMS > lastRegistryOrder,
+        )
+        assertTrue(
+            "Help is the last row, after the hint",
+            MainProgramsMenuOrder.MENU_ORDER_HELP > MainProgramsMenuOrder.MENU_ORDER_MORE_PROGRAMS,
+        )
+        assertNull(
+            "the hint row's id must not resolve to a program, or a tap would be reported as a launch",
+            MainProgramsMenuCoordinator.routeKeyForItemId(MainProgramsMenuCoordinator.MENU_ITEM_MORE_PROGRAMS),
+        )
+    }
+
+    @Test
     fun `remove acts on the item's own off-switch and its own title`() {
         MainProgramsMenuCoordinator.visibleSubPrograms(gate()).forEach { entry ->
             val itemId = MainProgramsMenuCoordinator.menuItemIdFor(entry.routeKey)!!

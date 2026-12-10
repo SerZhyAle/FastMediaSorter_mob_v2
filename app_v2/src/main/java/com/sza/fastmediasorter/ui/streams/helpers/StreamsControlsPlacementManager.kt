@@ -41,6 +41,7 @@ class StreamsControlsPlacementManager(
     private val belowParent: ViewGroup? = controls.parent as? ViewGroup
     private val belowIndex: Int = belowParent?.indexOfChild(controls) ?: -1
     private val portraitSearchBoxColor: Int = searchField.boxBackgroundColor
+    private val portraitBoxStrokeColor: Int = searchField.boxStrokeColor
     private val filterButton: MaterialButton? = controls.findViewById(R.id.btnFilter)
     private val sortButton: MaterialButton? = controls.findViewById(R.id.btnSort)
     private val portraitIconTint: ColorStateList? = filterButton?.iconTint
@@ -48,6 +49,9 @@ class StreamsControlsPlacementManager(
     fun applyForOrientation(isLandscape: Boolean) {
         val targetParent: ViewGroup = if (isLandscape) headerHost else (belowParent ?: return)
         if (controls.parent !== targetParent) {
+            // Detaching controls clears focus from whichever button held it; restore non-search focus
+            // after reparenting so focus does not drop onto etSearch and pop open the soft keyboard.
+            val focusedBefore = controls.findFocus()
             (controls.parent as? ViewGroup)?.removeView(controls)
             if (isLandscape) {
                 // Wrap so the toolbar title stays visible left of the group.
@@ -71,6 +75,9 @@ class StreamsControlsPlacementManager(
             }
             applySearchFieldStyle(isLandscape)
             applyIconTint(isLandscape)
+            if (focusedBefore != null && focusedBefore !== searchField.editText) {
+                focusedBefore.requestFocus()
+            }
         }
         headerHost.isVisible = isLandscape
         onOrientationApplied(isLandscape)
@@ -83,10 +90,17 @@ class StreamsControlsPlacementManager(
             lp.weight = 0f
             searchField.boxBackgroundColor =
                 MaterialColors.getColor(searchField, com.google.android.material.R.attr.colorSurface)
+            // Keep the focused outline high-contrast against the primary-colored toolbar.
+            searchField.setBoxStrokeColorStateList(
+                ColorStateList.valueOf(
+                    MaterialColors.getColor(searchField, com.google.android.material.R.attr.colorOnPrimary)
+                )
+            )
         } else {
             lp.width = 0
             lp.weight = 1f
             searchField.boxBackgroundColor = portraitSearchBoxColor
+            searchField.boxStrokeColor = portraitBoxStrokeColor
         }
         searchField.layoutParams = lp
     }

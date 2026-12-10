@@ -12,7 +12,9 @@ data class TicketAttachmentSource(
     val uri: String,
     val displayName: String,
     val mimeType: String,
-    val role: TicketAttachmentRole
+    val role: TicketAttachmentRole,
+    /** S5361: known only for an archive the app built itself, so the form can say how big it is. */
+    val sizeBytes: Long? = null
 )
 
 /** S4554: what the owner composed - text, attachments and the target project, null for triage. */

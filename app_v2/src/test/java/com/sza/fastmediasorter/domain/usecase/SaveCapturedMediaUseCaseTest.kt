@@ -40,7 +40,15 @@ class SaveCapturedMediaUseCaseTest {
     private val resources = FakeResourceRepository()
     private val network = mockk<NetworkStateMonitor> { every { canReach(any()) } returns true }
     private val transfer = mockk<UnifiedFileOperationHandler>()
-    private val useCase = SaveCapturedMediaUseCase(saver, settings, resources, network, transfer)
+    private val refreshCounts = mockk<RefreshResourceFileCountsUseCase>(relaxed = true)
+    private val useCase = SaveCapturedMediaUseCase(
+        saver,
+        settings,
+        resources,
+        network,
+        transfer,
+        dagger.Lazy { refreshCounts },
+    )
 
     private val triedTargets = mutableListOf<CameraCaptureTarget>()
     private var chosenFolderRefuses = false
@@ -76,6 +84,7 @@ class SaveCapturedMediaUseCaseTest {
         assertNull(saved.fallback)
         assertEquals("$LOCAL_PATH/${temp.name}", saved.openableLocation)
         assertEquals(chosen.name, useCase.firstTargetName(isVideo = false))
+        coVerify(exactly = 1) { refreshCounts.refreshLocalAndVirtualCounts(listOf("$LOCAL_PATH/${temp.name}")) }
     }
 
     @Test

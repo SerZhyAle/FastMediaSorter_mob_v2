@@ -221,7 +221,6 @@
     <string name="reset_settings_title">重置所有设置吗？</string>
     <string name="reset_settings_message">这会把所有设置恢复为默认值。您的资源和目标位置会保留。要继续吗？</string>
     <string name="reset_settings_success">设置已成功恢复为默认值</string>
-    <string name="setup_content_first_toast">请先设置内容..</string>
     <string name="prevent_sleep">阻止息屏</string>
     <string name="pref_disable_animations_title">禁用动画</string>
     <string name="pref_disable_animations_desc">关闭视觉过渡和装饰动画</string>
@@ -239,7 +238,6 @@
     <string name="confirm_move_safe_mode">移动前确认</string>
     <string name="confirm_delete_title">删除文件？</string>
     <string name="confirm_move_title">移动文件？</string>
-    <string name="confirm_move_message">将 %1$d 个文件移动到 %2$s？</string>
     <string name="user_guide">用户指南</string>
     <string name="how_to_guides">操作指南</string>
     <string name="open_welcome_tutorial">欢迎教程</string>
@@ -567,7 +565,6 @@
     <string name="menu_compress_copy">压缩副本</string>
     <string name="dialog_crop_filename_hint">文件名</string>
     <string name="crop_save_to_downloads_note">只读来源 - 文件将保存到“下载”</string>
-    <string name="crop_file_created">已创建文件 %s</string>
     <string name="crop_error_outside_image">裁剪选区超出图片范围，请调整后重试。</string>
     <string name="crop_failed">无法裁剪图片，请再试一次。</string>
     <string name="crop_to_file_failed">无法保存裁剪后的副本，请再试一次。</string>
@@ -957,19 +954,7 @@
     <string name="toast_delete_cancelled">删除操作已取消</string>
     <string name="toast_unexpected_result">意外结果</string>
     <string name="error_deletion_failed">删除失败</string>
-    <string name="toast_filter_applied">筛选已成功应用</string>
-    <string name="toast_filter_failed">无法应用该筛选，再试一次。</string>
-    <string name="toast_adjustments_applied">调整已成功应用</string>
-    <string name="toast_adjustments_failed">无法应用这些调整，再试一次。</string>
-    <string name="toast_image_rotated">图片已成功旋转</string>
-    <string name="toast_rotate_failed">无法旋转图片，再试一次。</string>
-    <string name="toast_image_flipped">图片已成功翻转</string>
-    <string name="toast_flip_failed">无法翻转图片，再试一次。</string>
     <string name="toast_filter_active">筛选生效中..</string>
-    <string name="progress_applying_filter">应用筛选条件..</string>
-    <string name="progress_applying_adjustments">正在进行调整..</string>
-    <string name="progress_rotating_image">图片正在旋转..</string>
-    <string name="progress_flipping_image">翻转图像 %1$s..</string>
     <string name="toast_no_files_to_play">没有可播放的文件</string>
     <string name="toast_resource_not_loaded">资源未加载</string>
     <string name="at_least_one_media_type_required">必须至少选择一种媒体类型。</string>
@@ -1566,7 +1551,7 @@
     <string name="ext_ocr_engines_title">OCR 引擎</string>
     <string name="ext_ocr_engines_desc">启用 Tesseract 本地识别库，离线解析图片和文档中的文字。</string>
     <string name="ext_translation_title">翻译模块</string>
-    <string name="ext_translation_desc">启用离线 ML Kit 翻译器和语言识别器，在支持的语言之间翻译文字。</string>
+    <string name="ext_translation_desc">启用离线翻译和语言识别，在支持的语言之间翻译文字。</string>
     <string name="ext_audio_viz_title">音频可视化</string>
     <string name="ext_audio_viz_desc">播放音频文件时，在播放器中启用循环播放的背景视频。</string>
     <string name="ext_ffmpeg_dts_title">FFmpeg DTS 解码器</string>
@@ -1589,7 +1574,6 @@
     <string name="sftp_host_key_fingerprint_helper">仅当您想要锁定服务器并防止服务器冒充时才使用此功能。格式：SHA256:..</string>
     <string name="ext_section_ocr_translation">翻译与 OCR 识别</string>
     <string name="ext_section_media_playback">媒体播放</string>
-    <string name="ext_shortcut_packs_title">OCR 与翻译下载包</string>
     <string name="ext_shortcut_packs_desc">打开可下载扩展以安装 OCR 和翻译包</string>
     <string name="download_runner_notif_channel_name">元素下载</string>
     <string name="download_runner_notif_title_running">正在下载 %s</string>
@@ -1759,7 +1743,7 @@
     <string name="statistics_report_unknown">未知</string>
     <string name="error_dialog_report_to_author">将崩溃报告通过邮件发送给作者</string>
     <string name="crash_report_email_subject">Fast Media Sorter &amp; Organizer 崩溃报告</string>
-    <string name="crash_report_email_body_intro">请描述一下问题发生时您正在进行的操作。技术细节和应用程序日志附在下方。</string>
+    <string name="crash_report_email_body_intro">已附上技术详情和应用日志。</string>
     <string name="crash_prompt_title">发送崩溃报告？</string>
     <string name="crash_prompt_message">上次应用意外关闭。请将崩溃报告和应用日志发送给开发者。</string>
     <string name="crash_prompt_send">发送报告</string>
@@ -1804,7 +1788,6 @@
     <string name="streams_error_unsupported_in_build">此应用版本不支持该流类型。</string>
     <string name="streams_title">流媒体</string>
     <string name="streams_add">添加流</string>
-    <string name="streams_import">导入列表</string>
     <string name="streams_refresh">刷新频道状态</string>
     <string name="streams_pin_to_top">置顶</string>
     <string name="streams_remove">移除</string>
@@ -1818,7 +1801,6 @@
     <string name="streams_stop">停止</string>
     <string name="streams_import_done">已导入 %1$d 个流</string>
     <string name="settings_streams_summary">打开互联网音频、视频和 RTSP 流。</string>
-    <string name="streams_import_choose_title">导入列表</string>
     <string name="streams_import_catalog">导入目录</string>
     <string name="streams_import_from_url">从网址导入</string>
     <string name="streams_catalog_updated">目录：新增 %1$d 个，更新 %2$d 个，移除 %3$d 个</string>
@@ -2153,7 +2135,7 @@
     <string name="gesture_action_explain_toggle_split_screen">切换分屏模式。</string>
     <string name="gesture_action_explain_previous_app">打开最近任务概览。</string>
     <string name="gesture_write_settings_title">允许控制亮度</string>
-    <string name="gesture_write_settings_message">若要用手势更改屏幕亮度，请允许此应用修改系统设置。</string>
+    <string name="perm_rationale_write_settings">若要用手势更改屏幕亮度，请允许此应用修改系统设置。</string>
     <string name="transfer_destination_unreachable">目标服务器无法访问 - 传输已中止</string>
     <string name="rotate_content_90_title">旋转 90°</string>
     <string name="rotate_content_90_desc">将框架顺时针旋转 90 度。</string>
@@ -2709,7 +2691,6 @@
     <string name="network_monitor_actions_heading">检查</string>
     <string name="network_monitor_target_label">需要检查什么</string>
     <string name="network_monitor_target_internet">互联网</string>
-    <string name="network_monitor_range_heading">要扫描的地址范围 - 留空则扫描此设备子网</string>
     <string name="network_monitor_range_first_hint">从</string>
     <string name="network_monitor_action_check_resource">检查所选资源</string>
     <string name="network_monitor_action_scan_subnet">扫描本地网络</string>
@@ -2721,10 +2702,6 @@
     <string name="network_monitor_running_scan_subnet">正在扫描网络..</string>
     <string name="network_monitor_running_external_ip">正在请求外部地址。</string>
     <string name="network_monitor_running_speed_test">测量速度..</string>
-    <string name="network_monitor_warn_speed_test_title">这将利用交通流量</string>
-    <string name="network_monitor_warn_speed_test_message">速度测试总共会消耗大约 20 MB 的下载和上传流量。如果您使用移动套餐，这部分流量会产生费用。您可以随时停止测试。</string>
-    <string name="network_monitor_warn_subnet_title">这将探测您的本地网络</string>
-    <string name="network_monitor_warn_subnet_message">扫描程序会联系本地网络中的地址，查看哪些地址会响应。所有数据都不会离开网络，但某些办公网络和校园网络会将此类扫描视为恶意活动。您可以随时停止扫描。</string>
     <string name="network_monitor_warn_external_ip_title">您的地址将发送到另一个服务机构</string>
     <string name="network_monitor_warn_external_ip_message">为了获取您的外部地址，该应用会向互联网上的公共服务发出请求，该服务会获取您返回的地址。该地址仅在此处显示，不会写入测量历史记录。</string>
     <string name="network_monitor_warn_metered_title">该网络会对流量收费</string>
@@ -3226,7 +3203,6 @@
     <string name="widget_network_monitor_indicator_hotspot_state">热点</string>
     <string name="widget_network_monitor_indicator_hotspot_enabled">热点：开启</string>
     <string name="widget_network_monitor_indicator_hotspot_disabled">热点：关闭</string>
-    <string name="widget_network_monitor_indicator_hotspot_unknown">热点：未确定</string>
     <string name="mirror_title">镜子</string>
     <string name="mirror_settings_row_title">镜子</string>
     <string name="mirror_settings_row_summary">前置摄像头，配明亮光场照亮面部</string>
@@ -3491,7 +3467,7 @@
     <string name="tourist_tile_weather">天气</string>
     <string name="tourist_tile_dew_point">露点</string>
     <string name="tourist_action_reset_tile">重置</string>
-    <string name="tourist_detail_speed">最高: %1$.1f %2$s • 行程: %3$.2f %4$s</string>
+    <string name="tourist_detail_speed">最高: %1$.1f %2$s • 行程: %3$s %4$s</string>
     <string name="tourist_detail_altitude">MSL / GPS 海拔</string>
     <string name="tourist_detail_coordinates">WGS84 • Lat, Lon</string>
     <string name="tourist_detail_steps">会话步数计数器</string>
@@ -3774,7 +3750,6 @@
     <string name="player_audio_channel_stereo">立体声</string>
     <string name="player_track_unsupported_marker">%1$s ⚠ 不支持</string>
     <string name="system_info_save_failed">无法将系统信息保存到“下载”文件夹</string>
-    <string name="player_destination_fallback">另一个文件夹</string>
     <string name="msg_gif_changing_speed">正在更改速度..</string>
     <string name="msg_gif_saving_first_frame">正在保存第一帧..</string>
     <string name="sos_watch_start_channel">手表上已启动 SOS</string>

@@ -73,6 +73,7 @@ class FeedbackFolderPanelManager(
                     setDropDownViewResource(AndroidR.layout.simple_spinner_dropdown_item)
                 }
         }
+        row.feedbackFolderAddHint.isVisible = choice.folders.isEmpty() && !choice.directAvailable
         val index = destinations.indexOf(selected).coerceAtLeast(0)
         if (row.feedbackFolderSpinner.selectedItemPosition != index) {
             row.feedbackFolderSpinner.setSelection(index, false)

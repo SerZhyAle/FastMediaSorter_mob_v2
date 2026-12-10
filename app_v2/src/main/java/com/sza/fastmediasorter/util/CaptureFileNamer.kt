@@ -22,6 +22,7 @@ class CaptureFileNamer {
         VIDEO_FRAME("video_frame"),
         DRAWING("drawing"),
         TEXT("text"),
+        LIST("list"),
         OCR_TEXT("ocr_text"),
         TRANSLATION("translation"),
         BROADCAST("broadcast"),
@@ -64,7 +65,24 @@ class CaptureFileNamer {
         @PublishedApi
         internal val ORDINAL_SUFFIX = Regex(""" \((\d+)\)$""")
 
+        private val AUTO_TIMESTAMP_BODY = Regex("""^\d{6}_\d{6}(?:[_. ].*)?$""")
+
         val shared = CaptureFileNamer()
+
+        /**
+         * Replaces the auto-generated [from] prefix with [to] when [fileName] matches
+         * `<from.prefix>_<yyMMdd>_<HHmmss>...`; user-chosen names and other prefixes stay intact.
+         */
+        fun replaceAutoPrefix(fileName: String, from: CaptureKind, to: CaptureKind): String {
+            val expectedPrefix = "${from.prefix}_"
+            if (!fileName.startsWith(expectedPrefix)) return fileName
+            val remainder = fileName.removePrefix(expectedPrefix)
+            return if (AUTO_TIMESTAMP_BODY.matches(remainder)) {
+                "${to.prefix}_$remainder"
+            } else {
+                fileName
+            }
+        }
 
         /**
          * The rule 3 name for [timestampMillis] that leaves [allocate]'s ordinals untouched: for a name

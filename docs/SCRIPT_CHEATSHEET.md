@@ -967,9 +967,9 @@ Compiles the Media3 AV1 extension Java sources for the S1059 native AAR builder.
 scripts/builders/compile-av1-classes.ps1
   Compiles the Media3 AV1 extension Java sources for the S1059 native AAR builder.
   Params:
-    -Media3Dir             [String] = '$HOME/media3-1.11.0'
+    -Media3Dir             [String] = ''
     -CompileSdk            [String] = 'android-37.0'
-    -Media3Version         [String] = '1.11.0'
+    -Media3Version         [String] = '1.11.1'
   Exit: 0 staged; 1 JDK, android.jar or a media3 artifact is missing; 2 the media3 checkout or its AV1 sources are unavailable; 3 javac failed; 4 jar creation or staging failed
 ```
 
@@ -1091,10 +1091,10 @@ publish-libvlc-so.ps1
 scripts/builders/publish-libvlc-so.ps1
   publish-libvlc-so.ps1
   Params:
-    -Version         [String] = '3.7.5'
+    -Version         [String] = '3.7.8'
     -Abi             [String] = 'arm64-v8a'
     -Tag             [String] = 'delivery-so-v1'
-    -Rev             [String] = 'v1'
+    -Rev             [String] = 'v2'
     -WhatIf          [SwitchParameter]
 ```
 
@@ -9680,6 +9680,7 @@ scripts/spec_catalog/spec-next-preflight.ps1
     -Claim                     [SwitchParameter]
     -ClaimAs                   [String] = ''
     -Reason                    [String] = 'spec-next-preflight'
+    -RankProjection            [SwitchParameter]
     -AdditionalExclude         [String[]] = @()
     -Help                      [SwitchParameter]
 ```
@@ -10070,6 +10071,7 @@ scripts/streams/collect-stream-candidates.ps1
     -ExistingCsv                      [String] = 'delivery/stream-catalog/streams.csv'
     -OutDir                           [String] = 'temp'
     -CatalogLivenessReport            [String] = 'temp/stream-catalog-liveness.csv'
+    -PruneFromReport                  [String] = ''
     -ProviderLossShare                [Double] = 0.35
     -ProviderLossMin                  [Int32] = 50
     -AllowProviderLoss                [SwitchParameter]
@@ -11560,6 +11562,15 @@ scripts/utils/test-agent-lock-queue.ps1
   Exit: 0 - every assertion ran and passed; the sandbox is deleted.; 1 - at least one assertion failed; the sandbox is kept for inspection and its path is printed.; 2 - the sandbox could not be prepared, or its isolation could not be confirmed (some paths.*
 ```
 
+### ticket-id-grammar.ps1
+Shared reader for the repository's ticket-id grammar in .sza-profile.json (S4689).
+
+```
+scripts/utils/ticket-id-grammar.ps1
+  Shared reader for the repository's ticket-id grammar in .sza-profile.json (S4689).
+  (no param block)
+```
+
 ### wait-for-lock-turn.ps1
 Take a place in a lock's queue, block until it is this session's turn, then EXIT.
 
@@ -12015,6 +12026,18 @@ scripts/utils/start-detached.tests/Run-Tests.ps1
   Regression suite for scripts/utils/start-detached.ps1 (S2400).
   (no param block)
   Exit: 0 all cases pass.; 1 at least one case failed.
+```
+
+## scripts\utils\ticket-id-grammar.tests
+
+### Run-Tests.ps1
+Regression suite for the profile-driven ticket-id grammar helpers and consumers (S4689).
+
+```
+scripts/utils/ticket-id-grammar.tests/Run-Tests.ps1
+  Regression suite for the profile-driven ticket-id grammar helpers and consumers (S4689).
+  (no param block)
+  Exit: 0 - all cases passed.; 1 - one or more assertions failed.; 2 - cannot verify (required scripts or Python interpreter missing).
 ```
 
 ## scripts\utils\watch-agent-progress.tests

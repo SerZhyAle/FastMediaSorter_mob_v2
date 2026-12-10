@@ -18,12 +18,16 @@ sealed interface SystemInfoListItem {
         @DrawableRes val iconRes: Int?,
     ) : SystemInfoListItem
 
-    /** [isShaded] marks every second row of a group so adjacent rows do not read as one block. */
+    /**
+     * [isShaded] marks every second row of a group so adjacent rows do not read as one block.
+     * [opensBatteryRuntime] turns the row's tap into the Battery runtime dialog; copy moves to long press.
+     */
     data class Field(
         val sectionKey: String,
         val label: String,
         val value: String,
         val isShaded: Boolean,
+        val opensBatteryRuntime: Boolean = false,
     ) : SystemInfoListItem
 
     data class EmptyState(

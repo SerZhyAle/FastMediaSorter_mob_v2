@@ -68,6 +68,19 @@ class NotesRowActionManager(
         )
     }
 
+    /** Confirm before discarding an unsaved note draft so an accidental tap cannot lose text. */
+    fun confirmDiscardDraft(onDiscardConfirmed: () -> Unit) {
+        hideSearchKeyboard()
+        AppDialog.destructive(
+            owner = activity,
+            context = activity,
+            title = activity.getString(R.string.notes_unsaved_draft_discard_title),
+            message = activity.getString(R.string.notes_unsaved_draft_discard_confirm),
+            confirmLabel = activity.getString(R.string.notes_unsaved_draft_discard),
+            onConfirm = onDiscardConfirmed,
+        )
+    }
+
     private fun share(note: NoteSummary) {
         hideSearchKeyboard()
         activity.lifecycleScope.launch {

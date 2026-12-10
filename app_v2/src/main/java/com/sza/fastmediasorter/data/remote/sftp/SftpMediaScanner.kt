@@ -30,6 +30,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -47,6 +48,10 @@ class SftpMediaScanner @Inject constructor(
 
     private val listingCache = CloudListingPageCache()
 
+    // Browse explains a folder emptied by the size filter by counting it again without size bounds.
+    // Over SFTP that was a second full walk, and the screen claimed "nothing here" until it ended.
+    private val emptiedBySize = AtomicReference<Pair<CloudListingPageCache.Key, Int>?>(null)
+
     override suspend fun scanFolder(
         path: String,
         supportedTypes: Set<MediaType>,
@@ -59,6 +64,8 @@ class SftpMediaScanner @Inject constructor(
         if (!PermissionHelper.hasLocalNetworkPermission(context)) {
             throw LocalNetworkPermissionDeniedException()
         }
+        // A scan that fails must not leave the previous walk's count to explain it.
+        emptiedBySize.set(null)
         try {
             // Parse path format: sftp://server:port/remotePath
             val connectionInfo = parseSftpPath(path, credentialsId) ?: run {
@@ -97,6 +104,7 @@ class SftpMediaScanner @Inject constructor(
             // When all 7 media types are supported (allFiles mode), treat unknown files as TEXT
             val isAllFilesMode = supportedTypes.size >= 7
             var processedCount = 0
+            var sizeRejectedCount = 0
             val mediaFiles = mutableListOf<MediaFile>()
             for (listing in filesResult.getOrNull() ?: emptyList()) {
                 // Extract just the filename from the full path
@@ -160,6 +168,7 @@ class SftpMediaScanner @Inject constructor(
                             MediaType.BINARY_ARCHIVE, MediaType.BINARY_DISK, MediaType.BINARY_EXECUTABLE, MediaType.BINARY_OTHER -> true
                         }
                         if (!passesFilter) {
+                            sizeRejectedCount++
                             continue
                         }
                     }
@@ -189,6 +198,9 @@ class SftpMediaScanner @Inject constructor(
                 }
             }
 
+            if (mediaFiles.isEmpty() && sizeRejectedCount > 0) {
+                emptiedBySize.set(countKey(path, supportedTypes, scanSubdirectories) to sizeRejectedCount)
+            }
             mediaFiles
         } catch (e: CancellationException) {
             Timber.d("SFTP scan cancelled for path: $path")
@@ -364,13 +376,11 @@ class SftpMediaScanner @Inject constructor(
     ): Int = withContext(Dispatchers.IO) {
         try {
             // A count asked right beside a listing of the same folder is answered from that listing.
-            val page = scanPage(
+            // A page of exactly COUNT_LIMIT files means there are likely more (shown as ">1000").
+            takeEmptiedScanCount(path, supportedTypes, sizeFilter, scanSubdirectories) ?: scanPage(
                 path, supportedTypes, sizeFilter, offset = 0, limit = COUNT_LIMIT, credentialsId,
                 scanSubdirectories, showHiddenFiles, reuseMaxAgeMs = COUNT_REUSE_MAX_AGE_MS
-            )
-            // If we got exactly 1000 files, there are likely more (return 1000 to show ">1000")
-            // If we got less, that's the actual count
-            page.files.size
+            ).files.size
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -378,6 +388,33 @@ class SftpMediaScanner @Inject constructor(
             0
         }
     }
+
+    /**
+     * Answers a count without size bounds from the last [scanFolder] of the same folder when the size
+     * filter left it with nothing; null when that scan cannot answer. Handed out once, so a later
+     * request reads the server again.
+     */
+    private fun takeEmptiedScanCount(
+        path: String,
+        supportedTypes: Set<MediaType>,
+        sizeFilter: SizeFilter?,
+        scanSubdirectories: Boolean
+    ): Int? {
+        val remembered = emptiedBySize.get() ?: return null
+        val answers = (sizeFilter == null || sizeFilter == UNBOUNDED_SIZE) &&
+            remembered.first == countKey(path, supportedTypes, scanSubdirectories)
+        return if (answers && emptiedBySize.compareAndSet(remembered, null)) remembered.second else null
+    }
+
+    // Hidden-file visibility is fixed in the key: a count request does not carry the choice the scan applied.
+    private fun countKey(path: String, supportedTypes: Set<MediaType>, scanSubdirectories: Boolean) =
+        CloudListingPageCache.Key(
+            path,
+            supportedTypes,
+            sizeFilter = null,
+            scanSubdirectories = scanSubdirectories,
+            showHiddenFiles = false
+        )
 
     override suspend fun listDirectoryContents(
         path: String,
@@ -663,5 +700,13 @@ class SftpMediaScanner @Inject constructor(
         const val PAGE_REUSE_MAX_AGE_MS = 5L * 60L * 1000L
         const val COUNT_REUSE_MAX_AGE_MS = 30L * 1000L
         const val COUNT_LIMIT = 1000
+        val UNBOUNDED_SIZE = SizeFilter(
+            imageSizeMin = 0L,
+            imageSizeMax = Long.MAX_VALUE,
+            videoSizeMin = 0L,
+            videoSizeMax = Long.MAX_VALUE,
+            audioSizeMin = 0L,
+            audioSizeMax = Long.MAX_VALUE
+        )
     }
 }

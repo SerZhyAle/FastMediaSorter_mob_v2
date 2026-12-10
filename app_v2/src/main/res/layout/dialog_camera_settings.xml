@@ -54,6 +54,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/margin_small"
+                android:minHeight="@dimen/touch_target_min_height"
                 app:sdr_valueAsText="true"
                 app:sdr_title="@string/camera_setting_timer" />
 
@@ -69,6 +70,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/margin_small"
+                android:minHeight="@dimen/touch_target_min_height"
                 app:sdr_valueAsText="true"
                 app:sdr_title="@string/camera_setting_aspect" />
 
@@ -77,6 +79,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/margin_small"
+                android:minHeight="@dimen/touch_target_min_height"
                 app:sdr_valueAsText="true"
                 app:sdr_title="@string/camera_setting_resolution" />
 
@@ -97,7 +100,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/camera_setting_exposure"
-                        android:textStyle="bold" />
+                        android:textSize="@dimen/toggler_title_text_size" />
 
                     <TextView
                         android:id="@+id/tvCameraExposureValue"
@@ -118,6 +121,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="@dimen/margin_small"
+                android:minHeight="@dimen/touch_target_min_height"
                 app:sdr_valueAsText="true"
                 app:sdr_title="@string/camera_setting_white_balance" />
 
@@ -145,7 +149,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/camera_setting_iso"
-                        android:textStyle="bold" />
+                        android:textSize="@dimen/toggler_title_text_size" />
 
                     <TextView
                         android:id="@+id/tvCameraIsoValue"
@@ -178,7 +182,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/camera_setting_shutter"
-                        android:textStyle="bold" />
+                        android:textSize="@dimen/toggler_title_text_size" />
 
                     <TextView
                         android:id="@+id/tvCameraShutterValue"

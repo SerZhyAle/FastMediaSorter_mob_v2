@@ -47,7 +47,6 @@ class DriveCommandIntake @Inject constructor(
         val isOurs = manifest.payloadKind == CrossDevicePayloadKind.COMMAND_REQUEST &&
             ReceiveCrossDevicePacketUseCase.isTargetedAt(manifest, self)
         if (!isOurs || handled.putIfAbsent(entry.packetId, serverNowMs) != null) return
-        Timber.d("S5240: Drive COMMAND_REQUEST taken by the target")
         runCatching { answer(entry, manifest, self) }
             .onFailure { error ->
                 error.rethrowIfCancellation()

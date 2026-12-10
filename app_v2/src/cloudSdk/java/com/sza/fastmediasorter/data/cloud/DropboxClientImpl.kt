@@ -702,7 +702,6 @@ class DropboxClientImpl @Inject constructor(
                 val parentPath = normalizeDropboxPath(parentFolderId)
                 val filePath = if (parentPath.isEmpty()) "/$fileName" else "$parentPath/$fileName"
                 val writeMode = if (overwrite) WriteMode.OVERWRITE else WriteMode.ADD
-                Timber.d("S5091: dropbox upload overwrite=$overwrite path=$filePath")
 
                 // No withRetry: a failed attempt has already consumed part of the caller's stream,
                 // so a retry would fail or corrupt the stream; non-overwriting uses WriteMode.ADD.

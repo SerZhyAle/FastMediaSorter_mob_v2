@@ -15,6 +15,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.updatePadding
 import androidx.viewbinding.ViewBinding
 import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.BuildConfig
@@ -30,10 +31,12 @@ import com.sza.fastmediasorter.domain.model.AppSettings
 import com.sza.fastmediasorter.ui.common.ActivityMouseDispatchHelper
 import com.sza.fastmediasorter.ui.common.backgroundop.BackgroundOperationBarAttachManager
 import com.sza.fastmediasorter.ui.common.backgroundop.BackgroundOperationTrackManager
+import com.sza.fastmediasorter.ui.common.findBoundedScrollTarget
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
 import com.sza.fastmediasorter.ui.common.input.FocusTargetResolver
 import com.sza.fastmediasorter.ui.common.input.UiSurface
 import com.sza.fastmediasorter.utils.collectOnLifecycle
+import com.sza.fastmediasorter.utils.tvOverscanInsets
 import kotlinx.coroutines.flow.Flow
 import timber.log.Timber
 import javax.inject.Inject
@@ -134,6 +137,14 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
     protected open fun shouldEnableEdgeToEdge(): Boolean = true
 
     /**
+     * S5296: override to false on full-bleed surfaces (media players or screens with a full-bleed
+     * backdrop that apply [tvOverscanInsets] directly to interactive chrome). On TV devices every
+     * other screen gets 5% overscan safe-area padding on [binding.root] so controls stay out of
+     * the cropped edge band.
+     */
+    protected open val applyTvOverscanSafeArea: Boolean = true
+
+    /**
      * Override to keep the S1398 background-operation bar off a screen that already shows the
      * progress of a background operation by other means.
      */
@@ -165,6 +176,7 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
 
         _binding = getViewBinding()
         setContentView(binding.root)
+        applyTvOverscanSafeAreaIfNeeded(binding.root)
 
         // Apply keep screen awake from the cached decision, then keep it in sync with settings.
         applyKeepScreenAwake()
@@ -247,7 +259,19 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
         val rebuilt = getViewBinding()
         _binding = rebuilt
         setContentView(rebuilt.root)
+        applyTvOverscanSafeAreaIfNeeded(rebuilt.root)
         return rebuilt
+    }
+
+    private fun applyTvOverscanSafeAreaIfNeeded(root: View) {
+        if (!applyTvOverscanSafeArea || !isTvDevice()) return
+        val overscan = tvOverscanInsets(isTv = true)
+        root.updatePadding(
+            left = root.paddingLeft + overscan.left,
+            top = root.paddingTop + overscan.top,
+            right = root.paddingRight + overscan.right,
+            bottom = root.paddingBottom + overscan.bottom,
+        )
     }
 
     override fun onResume() {
@@ -445,9 +469,10 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
         return when (val intent = gamepadNavigationTranslator.translate(event)) {
             is GamepadNavIntent.FocusMove -> moveFocusForGamepad(intent.direction)
             is GamepadNavIntent.Scroll -> {
-                val target = getGamepadScrollTargetView() ?: return false
-                target.scrollBy(intent.dx, intent.dy)
-                true
+                val container = getGamepadScrollTargetView() ?: return false
+                val target = findBoundedScrollTarget(container, intent.dx, intent.dy)
+                target?.scrollBy(intent.dx, intent.dy)
+                target != null
             }
             null -> false
         }
@@ -606,13 +631,15 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
     /**
      * Page-jump on an unconsumed gamepad shoulder button. Default page-scrolls
      * [getGamepadScrollTargetView] by roughly one viewport; pager/tab screens override for true
-     * page/tab change. Returns false (no scroll target) so the key falls through unchanged. S0508.
+     * page/tab change. Returns false (nothing can scroll that way) so the key falls through
+     * unchanged. S0508.
      */
     protected open fun onGamepadPageJump(forward: Boolean): Boolean {
-        val target = getGamepadScrollTargetView() ?: return false
-        val page = target.height.takeIf { it > 0 } ?: return false
-        target.scrollBy(0, if (forward) page else -page)
-        return true
+        val container = getGamepadScrollTargetView() ?: return false
+        val delta = if (forward) container.height else -container.height
+        val target = findBoundedScrollTarget(container, 0, delta)
+        target?.scrollBy(0, delta)
+        return target != null
     }
 
     /**

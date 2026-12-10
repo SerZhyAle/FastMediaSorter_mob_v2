@@ -40,6 +40,7 @@ class CaptureFileNamerTest {
             CaptureKind.VIDEO_FRAME to "video_frame_260821_123456.jpg",
             CaptureKind.DRAWING to "drawing_260821_123456.jpg",
             CaptureKind.TEXT to "text_260821_123456.txt",
+            CaptureKind.LIST to "list_260821_123456.txt",
             CaptureKind.OCR_TEXT to "ocr_text_260821_123456.txt",
             CaptureKind.TRANSLATION to "translation_260821_123456.txt",
             CaptureKind.BROADCAST to "broadcast_260821_123456.fmsbcast",
@@ -122,6 +123,26 @@ class CaptureFileNamerTest {
     @Test
     fun `nextFreeName handles a name without extension`() {
         assertEquals("notes (2)", CaptureFileNamer.nextFreeName("notes") { it == "notes" })
+    }
+
+    @Test
+    fun `replaceAutoPrefix rewrites auto-named text note to list and keeps custom names`() {
+        assertEquals(
+            "list_260821_123456.txt",
+            CaptureFileNamer.replaceAutoPrefix("text_260821_123456.txt", CaptureKind.TEXT, CaptureKind.LIST),
+        )
+        assertEquals(
+            "list_260821_123456 (2).txt",
+            CaptureFileNamer.replaceAutoPrefix("text_260821_123456 (2).txt", CaptureKind.TEXT, CaptureKind.LIST),
+        )
+        assertEquals(
+            "text_custom_note.txt",
+            CaptureFileNamer.replaceAutoPrefix("text_custom_note.txt", CaptureKind.TEXT, CaptureKind.LIST),
+        )
+        assertEquals(
+            "shopping.txt",
+            CaptureFileNamer.replaceAutoPrefix("shopping.txt", CaptureKind.TEXT, CaptureKind.LIST),
+        )
     }
 
     private companion object {

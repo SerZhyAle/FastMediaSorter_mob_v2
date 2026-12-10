@@ -35,6 +35,7 @@ import com.sza.fastmediasorter.domain.usecase.GetResourcesUseCase
 import com.sza.fastmediasorter.domain.usecase.GetResumeStateUseCase
 import com.sza.fastmediasorter.domain.usecase.MaterializeFavoritesUseCase
 import com.sza.fastmediasorter.domain.usecase.MediaScannerFactory
+import com.sza.fastmediasorter.domain.usecase.RefreshResourceFileCountsUseCase
 import com.sza.fastmediasorter.domain.usecase.SaveResumeStateUseCase
 import com.sza.fastmediasorter.domain.usecase.SmbOperationsUseCase
 import com.sza.fastmediasorter.domain.usecase.SyncMediaStoreUseCase
@@ -69,6 +70,7 @@ class BrowseCleanupUseCases @Inject constructor(
     val cleanupOrphanedTempFilesUseCase: CleanupOrphanedTempFilesUseCase,
     val deleteDirectoriesUseCase: DeleteDirectoriesUseCase,
     val browseTransferCoordinator: BrowseFileTransferCoordinator,
+    val refreshResourceFileCountsUseCase: RefreshResourceFileCountsUseCase,
 )
 
 /** Scan -> cache -> enrich -> sync listing pipeline for the visible file list. */

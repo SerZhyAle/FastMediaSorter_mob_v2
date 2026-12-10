@@ -40,6 +40,32 @@ if ($Archived -and -not [string]::IsNullOrWhiteSpace($Id)) {
 }
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$grammarLib = Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1'
+if (Test-Path -LiteralPath $grammarLib) {
+    . $grammarLib
+}
+$hasGrammarHelper = [bool](Get-Command Test-TicketId -ErrorAction SilentlyContinue)
+$inlineIdPatterns = @('^S\d{4}$')
+if (-not $hasGrammarHelper) {
+    $profilePath = Join-Path $repoRoot '.sza-profile.json'
+    if (Test-Path -LiteralPath $profilePath -PathType Leaf) {
+        try {
+            $prof = Get-Content -LiteralPath $profilePath -Raw -Encoding utf8 | ConvertFrom-Json
+            if ($prof.PSObject.Properties['grammar'] -and $null -ne $prof.grammar) {
+                $loaded = [System.Collections.Generic.List[string]]::new()
+                if ($prof.grammar.PSObject.Properties['ticketIdPattern'] -and $prof.grammar.ticketIdPattern) {
+                    [void]$loaded.Add([string]$prof.grammar.ticketIdPattern)
+                }
+                if ($prof.grammar.PSObject.Properties['legacyTicketIdPatterns'] -and $null -ne $prof.grammar.legacyTicketIdPatterns) {
+                    foreach ($lp in @($prof.grammar.legacyTicketIdPatterns)) {
+                        if ($lp -and -not $loaded.Contains([string]$lp)) { [void]$loaded.Add([string]$lp) }
+                    }
+                }
+                if ($loaded.Count -gt 0) { $inlineIdPatterns = $loaded.ToArray() }
+            }
+        } catch { }
+    }
+}
 $ids = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 if ($Archived) {
     $archivePath = Join-Path $repoRoot 'PLAN/spec-catalog-archive.jsonl'
@@ -53,7 +79,12 @@ if ($Archived) {
     foreach ($candidate in ($Id -split ',')) {
         $ticketId = $candidate.Trim()
         if ($ticketId -eq '') { continue }
-        if ($ticketId -notmatch '^S\d{4}$') { throw "Invalid ticket id '$ticketId'." }
+        $isValidId = if ($hasGrammarHelper) {
+            Test-TicketId -Id $ticketId -RepoRoot $repoRoot
+        } else {
+            @($inlineIdPatterns | Where-Object { $ticketId -match $_ }).Count -gt 0
+        }
+        if (-not $isValidId) { throw "Invalid ticket id '$ticketId'." }
         [void] $ids.Add($ticketId)
     }
 }
@@ -83,7 +114,12 @@ if (-not $Force) {
     }
 }
 
-$probeStartPattern = [regex]'(?:timber\.log\.)?Timber\.d\(\s*"(?<id>S\d{4}):'
+$probeStartPattern = if ($hasGrammarHelper) {
+    Get-TicketIdProbeStartRegex -RepoRoot $repoRoot
+} else {
+    $inlineFrag = ($inlineIdPatterns | ForEach-Object { (($_ -replace '^\^', '') -replace '\$$', '') }) -join '|'
+    [regex]("(?:timber\.log\.)?Timber\.d\(\s*`"(?<id>(?:$inlineFrag)):")
+}
 $timberCallPattern = [regex]'(?<![A-Za-z0-9_.])(?:timber\.log\.)?Timber\.'
 $timberImportPattern = [regex]'(?m)^\s*import timber\.log\.Timber\r?\n'
 # One key level of nested parentheses covers `LaunchedEffect(list.size)` and `LaunchedEffect(f(x))`.

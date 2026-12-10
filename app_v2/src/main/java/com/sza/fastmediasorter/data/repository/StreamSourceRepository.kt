@@ -324,6 +324,18 @@ class StreamSourceRepository @Inject constructor(
         }
 
     /**
+     * Removes every stream channel and its companion user state and quality memory atomically so no
+     * orphaned pins, play outcomes, or learned quality rungs linger after a full streams DB wipe.
+     */
+    suspend fun deleteAll(): Int =
+        db.withTransaction {
+            val removed = dao.deleteAll()
+            streamUserStateDao.deleteAll()
+            streamQualityMemoryDao.deleteAll()
+            removed
+        }
+
+    /**
      * S1511: the rung this channel last settled on, keyed by normalized address so it survives the catalog
      * re-import that reissues the row id (strategic ADR-5). The caller normalizes; this only reads.
      */

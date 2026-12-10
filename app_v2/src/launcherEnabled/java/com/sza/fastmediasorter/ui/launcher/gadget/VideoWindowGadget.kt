@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.FrameLayout
 import androidx.core.view.isVisible
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.sza.fastmediasorter.R
@@ -60,11 +61,19 @@ private class VideoWindowGadgetView(
      */
     private var player: ExoPlayer? = null
 
+    private val errorListener = object : Player.Listener {
+        override fun onPlayerError(error: PlaybackException) {
+            release()
+            showMessage()
+        }
+    }
+
     init {
-        binding.mediaVideoWindowTitle.setOnClickListener {
+        val openVideo = View.OnClickListener {
             resourceId?.let { host.run(LauncherCellCommand.Resource(it, LauncherResourceMode.PLAY)) }
         }
-        binding.mediaVideoWindowPlayer.setOnClickListener { toggle() }
+        binding.mediaVideoWindowTitle.setOnClickListener(openVideo)
+        binding.mediaVideoWindowPlayer.setOnClickListener(openVideo)
     }
 
     override suspend fun CoroutineScope.onActive() {
@@ -102,6 +111,7 @@ private class VideoWindowGadgetView(
     private fun start(source: Uri) {
         val exo = ExoPlayer.Builder(context).build()
         player = exo
+        exo.addListener(errorListener)
         binding.mediaVideoWindowPlayer.player = exo
         exo.setMediaItem(MediaItem.fromUri(source))
         exo.repeatMode = Player.REPEAT_MODE_ONE
@@ -109,11 +119,6 @@ private class VideoWindowGadgetView(
         exo.volume = 0f
         exo.playWhenReady = true
         exo.prepare()
-    }
-
-    private fun toggle() {
-        val exo = player ?: return
-        exo.playWhenReady = !exo.playWhenReady
     }
 
     override fun onDetachedFromWindow() {
@@ -124,6 +129,7 @@ private class VideoWindowGadgetView(
     /** Idempotent: the scope's exit and a detach can both reach it, in either order. */
     private fun release() {
         binding.mediaVideoWindowPlayer.player = null
+        player?.removeListener(errorListener)
         player?.release()
         player = null
     }

@@ -393,11 +393,8 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
             ftpClient = activity.ftpClientLazy,
             credentialsRepository = activity.playerHostFactory.credentialsRepository,
             unifiedCache = activity.unifiedCacheLazy,
-            rotateImageUseCase = activity.imageEditFactory.rotateImage,
-            flipImageUseCase = activity.imageEditFactory.flipImage,
+            applyImageEditPlanUseCase = activity.imageEditFactory.applyImageEditPlan,
             networkImageEditUseCase = activity.imageEditFactory.networkImageEdit,
-            applyImageFilterUseCase = activity.imageEditFactory.applyImageFilter,
-            adjustImageUseCase = activity.imageEditFactory.adjustImage,
             extractGifFramesUseCase = activity.imageEditFactory.extractGifFrames,
             saveGifFirstFrameUseCase = activity.imageEditFactory.saveGifFirstFrame,
             changeGifSpeedUseCase = activity.imageEditFactory.changeGifSpeed,
@@ -482,6 +479,7 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
             mediaCapabilities = activity.mediaCapabilities,
             bigButtonsMode = bigButtonsMode,
             allowVrLaunch = { activity.playerVrLaunchManager?.isOverflowEntryVisible() == true },
+            isTvMode = { activity.isTvExperience() },
         )
         activity.commandPanelController.updateOrientation(activity.resources.configuration)
     }
@@ -585,7 +583,12 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
             lifecycleScope = activity.lifecycleScope,
             settingsRepository = activity.playerHostFactory.settingsRepository,
             searchLyricsUseCase = activity.playerHostFactory.searchLyrics,
-            getTranslationSessionSettings = { activity.translationSessionSettings }
+            getTranslationSessionSettings = { activity.translationSessionSettings },
+            syncedSource = LyricsManager.SyncedLyricsSource(
+                readFile = { activity.networkFileManager.prepareFileForRead(it) },
+                positionMs = { activity.activityBinding.playerView.player?.currentPosition },
+                lifecycleOwner = activity,
+            ),
         )
 
         activity.translationButtonManager = TranslationButtonManager(
@@ -940,6 +943,9 @@ internal class PlayerManagerInitializer(private val activity: PlayerActivity) {
                 // (S1115), but in PiP it is redundant - the system's own PiP controls expand and close
                 // the window - and it covers a large part of the small window.
                 activity.safeViews.btnDocumentFullscreenExit,
+                // S5427: the first-run touch-zone hint is a full-window scrim, and no touch reaches a PiP
+                // window, so it cannot be dismissed there - hide it with the rest of the chrome instead.
+                activity.safeViews.firstRunHintOverlay,
             ),
             getPlayer = { activity.videoPlayerManager.getPlayer() },
             onPlay = {

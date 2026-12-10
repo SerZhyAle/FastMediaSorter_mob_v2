@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.24 14:14</sub>
+<sub class="doc-stamp">26.12.08 21:02</sub>
 
 # Play Console Operator Checklist - S0135
 
@@ -10,7 +10,7 @@ Check each item only after the change is confirmed in the Console UI.
 Apply the [Play publishing procedure](../scripts/release/README.md#google-play-publishing-procedure)
 before opening a publishing edit. Verify the exact app, accepted artifact history, required
 declarations and an eligible client. Check the entire app's review and pending batch before each
-commit. The legacy FMS clients omit the mandatory guard. S4811 carries the update.
+commit. The local FMS publishers send `ERROR_IF_IN_REVIEW` in both commit modes and stage all tracks and changed listing material for one application in one edit (live-verified in S4811, lifting the S4809 hold).
 
 ## A. Listing Texts (every locale the app declares)
 

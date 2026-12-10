@@ -6,12 +6,14 @@ import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.di.ApplicationScope
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.ui.BaseViewModel
+import com.sza.fastmediasorter.data.model.DeviceProfileType
 import com.sza.fastmediasorter.domain.model.HostPort
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.model.ResourceProfile
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.model.StorageVolumeInfo
+import com.sza.fastmediasorter.domain.repository.DeviceProfileRepository
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
@@ -30,7 +32,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -48,6 +54,7 @@ data class AddResourceState(
     val foundNetworkHosts: List<NetworkHost> = emptyList(),
     val foundShares: List<String> = emptyList(),
     val isScanningShares: Boolean = false,
+    val sizeFilteredOutByPath: Map<String, Int> = emptyMap(),
     /** The tunnel candidate of the last scanned `FMSSFTP2` code; saved as an alternate path of the SFTP resource. */
     val sftpPairingTunnel: HostPort? = null
 )
@@ -144,8 +151,22 @@ class AddResourceViewModel @Inject constructor(
     // of the host, and Rule 14 keeps the flavor question out of `src/main` altogether.
     private val wearWatchMediaScanner: WearWatchMediaScanner,
     // S2034: shared with the companion window's add-or-open button, so both surfaces write one shape.
-    private val ensureWatchResourceUseCase: EnsureWatchResourceUseCase
+    private val ensureWatchResourceUseCase: EnsureWatchResourceUseCase,
+    deviceProfileRepository: DeviceProfileRepository
 ) : BaseViewModel<AddResourceState, AddResourceEvent>() {
+
+    companion object {
+        private const val PROFILE_FLOW_STOP_TIMEOUT_MS = 5_000L
+    }
+
+    /** True while the stored device profile is TV / media box, used to hide phone-only resource types. */
+    val isTvProfile: StateFlow<Boolean> = deviceProfileRepository.getCurrentProfile()
+        .map { it.type == DeviceProfileType.TV_MEDIA_BOX }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(PROFILE_FLOW_STOP_TIMEOUT_MS),
+            initialValue = false,
+        )
 
     override fun getInitialState() = AddResourceState()
 

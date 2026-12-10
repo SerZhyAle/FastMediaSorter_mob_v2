@@ -16,6 +16,24 @@ internal object TransferDoneMessage {
         else -> context.resources.getQuantityString(R.plurals.copied_n_files_plural, count, count)
     }
 
+    fun format(
+        context: Context,
+        operationType: FileOperationType,
+        count: Int,
+        destinationName: String?,
+    ): String {
+        val dest = destinationName?.takeIf { it.isNotBlank() } ?: return format(context, operationType, count)
+        return when (operationType) {
+            FileOperationType.COPY -> if (count == 1) {
+                context.getString(R.string.msg_copy_success, dest)
+            } else {
+                context.getString(R.string.msg_copy_success_count, count, dest)
+            }
+            FileOperationType.MOVE -> movedTo(context, count, dest)
+            else -> format(context, operationType, count)
+        }
+    }
+
     fun movedTo(context: Context, count: Int, destination: String): String =
         context.resources.getQuantityString(R.plurals.msg_move_success_count_plural, count, count, destination)
 }

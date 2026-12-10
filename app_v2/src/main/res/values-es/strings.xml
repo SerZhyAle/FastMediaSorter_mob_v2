@@ -222,7 +222,6 @@
     <string name="reset_settings_title">¿Restablecer todos los ajustes?</string>
     <string name="reset_settings_message">Se restablecerán todos los ajustes a sus valores predeterminados. Sus recursos y destinos se conservarán. ¿Continuar?</string>
     <string name="reset_settings_success">Los ajustes se han restablecido a los valores predeterminados</string>
-    <string name="setup_content_first_toast">Configura primero el contenido..</string>
     <string name="prevent_sleep">Evitar la suspensión</string>
     <string name="pref_disable_animations_title">Deshabilitar animaciones</string>
     <string name="pref_disable_animations_desc">Desactiva la transición visual y las animaciones decorativas.</string>
@@ -240,7 +239,6 @@
     <string name="confirm_move_safe_mode">Confirmar antes de mover</string>
     <string name="confirm_delete_title">¿Eliminar archivos?</string>
     <string name="confirm_move_title">¿Mover archivos?</string>
-    <string name="confirm_move_message">¿Mover %1$d archivo(s) a %2$s?</string>
     <string name="user_guide">Guía del usuario</string>
     <string name="how_to_guides">Guías prácticas</string>
     <string name="open_welcome_tutorial">Tutorial de bienvenida</string>
@@ -568,7 +566,6 @@
     <string name="menu_compress_copy">Copia comprimida</string>
     <string name="dialog_crop_filename_hint">Nombre del archivo</string>
     <string name="crop_save_to_downloads_note">Origen de solo lectura - el archivo se guardará en Descargas</string>
-    <string name="crop_file_created">Archivo %s creado</string>
     <string name="crop_error_outside_image">La selección de recorte está fuera del área de la imagen. Ajústala e inténtalo de nuevo.</string>
     <string name="crop_failed">No se pudo recortar la imagen. Inténtalo de nuevo.</string>
     <string name="crop_to_file_failed">No se pudo guardar la copia recortada. Inténtalo de nuevo.</string>
@@ -958,19 +955,7 @@
     <string name="toast_delete_cancelled">Operación de eliminar cancelada</string>
     <string name="toast_unexpected_result">Resultado inesperado</string>
     <string name="error_deletion_failed">Error al eliminar</string>
-    <string name="toast_filter_applied">Filtro aplicado correctamente</string>
-    <string name="toast_filter_failed">No se pudo aplicar ese filtro. Inténtalo de nuevo.</string>
-    <string name="toast_adjustments_applied">Ajustes aplicados correctamente</string>
-    <string name="toast_adjustments_failed">No se pudieron aplicar esos ajustes. Inténtalo de nuevo.</string>
-    <string name="toast_image_rotated">Imagen girada correctamente</string>
-    <string name="toast_rotate_failed">No se pudo girar la imagen. Inténtalo de nuevo.</string>
-    <string name="toast_image_flipped">Imagen volteada correctamente</string>
-    <string name="toast_flip_failed">No se pudo voltear la imagen. Inténtalo de nuevo.</string>
     <string name="toast_filter_active">Filtro activo..</string>
-    <string name="progress_applying_filter">Aplicando filtro..</string>
-    <string name="progress_applying_adjustments">Aplicando ajustes.</string>
-    <string name="progress_rotating_image">Imagen giratoria.</string>
-    <string name="progress_flipping_image">Volteando la imagen %1$s..</string>
     <string name="toast_no_files_to_play">No hay archivos para reproducir</string>
     <string name="toast_resource_not_loaded">Recurso no cargado</string>
     <string name="at_least_one_media_type_required">Se debe seleccionar al menos un tipo de medio.</string>
@@ -1572,7 +1557,7 @@
     <string name="ext_ocr_engines_title">Motores de OCR</string>
     <string name="ext_ocr_engines_desc">Activa la biblioteca nativa de reconocimiento Tesseract para extraer texto de imágenes y documentos sin conexión.</string>
     <string name="ext_translation_title">Módulo de traducción</string>
-    <string name="ext_translation_desc">Activa el traductor y el identificador de idioma de ML Kit sin conexión para traducir texto entre los idiomas admitidos.</string>
+    <string name="ext_translation_desc">Activa la traducción y la identificación de idioma sin conexión para traducir texto entre los idiomas admitidos.</string>
     <string name="ext_audio_viz_title">Visualizaciones de audio</string>
     <string name="ext_audio_viz_desc">Activa los vídeos de fondo en bucle en el reproductor durante la reproducción de archivos de audio.</string>
     <string name="ext_ffmpeg_dts_title">Decodificador FFmpeg DTS</string>
@@ -1595,7 +1580,6 @@
     <string name="sftp_host_key_fingerprint_helper">Utilice esto únicamente si desea fijar el servidor y protegerse contra la suplantación de identidad del servidor. Formato: SHA256:..</string>
     <string name="ext_section_ocr_translation">Traducción y reconocimiento OCR</string>
     <string name="ext_section_media_playback">Reproducción multimedia</string>
-    <string name="ext_shortcut_packs_title">Descargas de OCR y traducción</string>
     <string name="ext_shortcut_packs_desc">Abrir las extensiones descargables para instalar paquetes de OCR y traducción</string>
     <string name="download_runner_notif_channel_name">Descargas de elementos</string>
     <string name="download_runner_notif_title_running">Descargando %s</string>
@@ -1765,7 +1749,7 @@
     <string name="statistics_report_unknown">desconocido</string>
     <string name="error_dialog_report_to_author">Enviar el informe de fallos al autor por correo</string>
     <string name="crash_report_email_subject">Informe de fallos de Fast Media Sorter &amp; Organizer</string>
-    <string name="crash_report_email_body_intro">Por favor, describa qué estaba haciendo cuando ocurrió el problema. Los detalles técnicos y el registro de la aplicación se adjuntan a continuación.</string>
+    <string name="crash_report_email_body_intro">Se adjuntan los detalles técnicos y el registro de la aplicación.</string>
     <string name="crash_prompt_title">¿Enviar informe de error?</string>
     <string name="crash_prompt_message">La aplicación se cerró inesperadamente la última vez. ¿Podrías enviar un informe de error con el registro de la aplicación al autor?</string>
     <string name="crash_prompt_send">Enviar informe</string>
@@ -1810,7 +1794,6 @@
     <string name="streams_error_unsupported_in_build">Este tipo de emisión no es compatible con esta versión de la aplicación.</string>
     <string name="streams_title">Emisiones</string>
     <string name="streams_add">Añadir emisión</string>
-    <string name="streams_import">Importar lista</string>
     <string name="streams_refresh">Actualizar estado de los canales</string>
     <string name="streams_pin_to_top">Fijar arriba</string>
     <string name="streams_remove">Quitar</string>
@@ -1824,7 +1807,6 @@
     <string name="streams_stop">Detener</string>
     <string name="streams_import_done">%1$d emisiones importadas</string>
     <string name="settings_streams_summary">Abra emisiones de audio, vídeo y RTSP de internet.</string>
-    <string name="streams_import_choose_title">Importar lista</string>
     <string name="streams_import_catalog">Importar catálogo</string>
     <string name="streams_import_from_url">Importar desde URL</string>
     <string name="streams_catalog_updated">Catálogo: +%1$d nuevas, %2$d actualizadas, %3$d eliminadas</string>
@@ -2159,7 +2141,7 @@
     <string name="gesture_action_explain_toggle_split_screen">Activa o desactiva el modo de pantalla dividida.</string>
     <string name="gesture_action_explain_previous_app">Abre la vista de aplicaciones recientes.</string>
     <string name="gesture_write_settings_title">Permitir el control del brillo</string>
-    <string name="gesture_write_settings_message">Para cambiar el brillo de la pantalla con un gesto, permite que esta aplicación modifique los ajustes del sistema.</string>
+    <string name="perm_rationale_write_settings">Para cambiar el brillo de la pantalla con un gesto, permite que esta aplicación modifique los ajustes del sistema.</string>
     <string name="transfer_destination_unreachable">El servidor de destino no está disponible; la transferencia ha sido abortada.</string>
     <string name="rotate_content_90_title">Rotar 90°</string>
     <string name="rotate_content_90_desc">Gire el marco 90 grados en el sentido de las agujas del reloj.</string>
@@ -2715,7 +2697,6 @@
     <string name="network_monitor_actions_heading">Comprobaciones</string>
     <string name="network_monitor_target_label">Qué comprobar</string>
     <string name="network_monitor_target_internet">La Internet</string>
-    <string name="network_monitor_range_heading">Rango de direcciones a escanear: déjelo vacío para escanear esta subred del dispositivo.</string>
     <string name="network_monitor_range_first_hint">De</string>
     <string name="network_monitor_action_check_resource">Compruebe el recurso seleccionado</string>
     <string name="network_monitor_action_scan_subnet">Escanee la red local</string>
@@ -2727,10 +2708,6 @@
     <string name="network_monitor_running_scan_subnet">Escaneando la red..</string>
     <string name="network_monitor_running_external_ip">Solicitando la dirección externa.</string>
     <string name="network_monitor_running_speed_test">Midiendo la velocidad.</string>
-    <string name="network_monitor_warn_speed_test_title">Esto utilizará el tráfico</string>
-    <string name="network_monitor_warn_speed_test_message">La prueba de velocidad descarga y sube aproximadamente 20 MB en total. Este tráfico se factura en los planes móviles. Puedes detenerla cuando quieras.</string>
-    <string name="network_monitor_warn_subnet_title">Esto sondeará su red local.</string>
-    <string name="network_monitor_warn_subnet_message">El escaneo contacta direcciones en tu red local para ver cuáles responden. No se envía nada fuera de la red, pero algunas redes de oficinas y campus consideran este escaneo como no deseado. Puedes detenerlo en cualquier momento.</string>
     <string name="network_monitor_warn_external_ip_title">Tu dirección va a otro servicio</string>
     <string name="network_monitor_warn_external_ip_message">Para conocer tu dirección externa, la aplicación consulta un servicio público de internet, y dicho servicio recibe la dirección que le proporciona. Esta dirección solo se muestra aquí; nunca se guarda en el historial de mediciones.</string>
     <string name="network_monitor_warn_metered_title">Esta red cobra por el tráfico</string>
@@ -3235,7 +3212,6 @@
     <string name="widget_network_monitor_indicator_hotspot_state">Punto de acceso</string>
     <string name="widget_network_monitor_indicator_hotspot_enabled">Punto de acceso: activado</string>
     <string name="widget_network_monitor_indicator_hotspot_disabled">Punto de acceso: desactivado</string>
-    <string name="widget_network_monitor_indicator_hotspot_unknown">Punto de acceso: sin determinar</string>
     <string name="mirror_title">Espejo</string>
     <string name="mirror_settings_row_title">Espejo</string>
     <string name="mirror_settings_row_summary">Cámara frontal con un campo brillante para iluminar su cara</string>
@@ -3500,7 +3476,7 @@
     <string name="tourist_tile_weather">Tiempo</string>
     <string name="tourist_tile_dew_point">Punto de rocío</string>
     <string name="tourist_action_reset_tile">Restablecer</string>
-    <string name="tourist_detail_speed">Máx.: %1$.1f %2$s • Recorrido: %3$.2f %4$s</string>
+    <string name="tourist_detail_speed">Máx.: %1$.1f %2$s • Recorrido: %3$s %4$s</string>
     <string name="tourist_detail_altitude">Altitud MSL / GPS</string>
     <string name="tourist_detail_coordinates">WGS84 • Lat, Lon</string>
     <string name="tourist_detail_steps">Contador de pasos de la sesión</string>
@@ -3781,7 +3757,6 @@
     <string name="player_audio_channel_stereo">Estéreo</string>
     <string name="player_track_unsupported_marker">%1$s ⚠ No compatible</string>
     <string name="system_info_save_failed">No se pudo guardar la información del sistema en Descargas</string>
-    <string name="player_destination_fallback">otra carpeta</string>
     <string name="msg_gif_changing_speed">Cambiando velocidad..</string>
     <string name="msg_gif_saving_first_frame">Guardando primer fotograma..</string>
     <string name="sos_watch_start_channel">SOS iniciado en el reloj</string>

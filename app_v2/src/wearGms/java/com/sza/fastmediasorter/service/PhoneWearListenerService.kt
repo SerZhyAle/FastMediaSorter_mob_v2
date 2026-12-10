@@ -149,6 +149,14 @@ class PhoneWearListenerService : WearableListenerService() {
     @ApplicationScope
     lateinit var applicationScope: CoroutineScope
 
+    // The Data Layer only binds this service (WearableListenerService handles no start command), so a
+    // start carries no work whatever action it names - but a foreground start must still be answered.
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Timber.d("S5460: start command received, action=${intent?.action}")
+        WearListenerStartGuard.answerAndStop(this, startId)
+        return START_NOT_STICKY
+    }
+
     override fun onMessageReceived(event: MessageEvent) {
         when (event.path) {
             WearDataLayerPaths.NETWORK_SOURCES_REQUEST -> handleSyncRequest()
@@ -183,7 +191,7 @@ class PhoneWearListenerService : WearableListenerService() {
             WearDataLayerPaths.LOG_REPORT_REQUEST ->
                 handleLogReport(event.sourceNodeId, event.data)
             WearDataLayerPaths.SYSTEM_INFO_REPORT ->
-                handleSystemInfoReport(event.sourceNodeId, event.data)
+                applicationScope.launch { wearSystemInfoReportReceiver.handle(event.sourceNodeId, event.data) }
             // Launched inline rather than through a handler of its own: this class sits on detekt's
             // function ceiling, and the receiver is what the branch would delegate to anyway.
             WearDataLayerPaths.CLIPBOARD_TEXT_FROM_WATCH ->
@@ -557,12 +565,6 @@ class PhoneWearListenerService : WearableListenerService() {
     private fun handleLogReport(nodeId: String, data: ByteArray) {
         applicationScope.launch {
             wearLogReportReceiver.handle(nodeId, data)
-        }
-    }
-
-    private fun handleSystemInfoReport(nodeId: String, data: ByteArray) {
-        applicationScope.launch {
-            wearSystemInfoReportReceiver.handle(nodeId, data)
         }
     }
 

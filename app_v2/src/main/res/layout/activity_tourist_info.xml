@@ -147,11 +147,12 @@
                 android:layout_marginTop="@dimen/margin_normal"
                 android:layout_marginBottom="@dimen/margin_medium">
 
+                <!-- Horizontal gravity only: a vertical one on the row switches baseline alignment off. -->
                 <LinearLayout
                     android:id="@+id/layoutHeroTextMetrics"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
+                    android:gravity="center_horizontal"
                     android:orientation="horizontal">
 
                     <TextView
@@ -168,8 +169,6 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="@dimen/margin_medium"
-                        android:layout_marginBottom="@dimen/margin_medium"
-                        android:layout_gravity="bottom"
                         android:textAppearance="?attr/textAppearanceTitleMedium"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         tools:text="km/h" />

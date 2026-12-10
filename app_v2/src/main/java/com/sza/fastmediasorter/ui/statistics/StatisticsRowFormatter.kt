@@ -42,21 +42,24 @@ object StatisticsRowFormatter {
     fun formatBytes(context: Context, value: Long): String = formatFileSize(context, value)
 
     /**
-     * Compact duration. Above an hour -> "Hh Mm" (e.g. "12h 30m"); below -> "Mm Ss" (e.g. "4m 05s").
-     * Sub-second input still renders "0m 00s" so a non-zero counter never collapses to an empty cell.
+     * Compact duration. Above an hour -> "Hh Mm" (e.g. "12h 30m"); above a minute -> "Mm Ss"
+     * (e.g. "4m 5s", or "4m" on the exact minute); below -> "Ss", so zero renders "0s" rather than
+     * an empty cell.
      */
     fun formatDuration(context: Context, millis: Long): String {
         val totalSeconds = TimeUnit.MILLISECONDS.toSeconds(millis)
         val hours = totalSeconds / 3600
         val minutes = (totalSeconds % 3600) / 60
         val seconds = totalSeconds % 60
-        val hourUnit = context.getString(R.string.statistics_unit_hours_short)
-        val minuteUnit = context.getString(R.string.statistics_unit_minutes_short)
-        val secondUnit = context.getString(R.string.statistics_unit_seconds_short)
-        return if (hours > 0) {
-            String.format(Locale.getDefault(), "%d%s %d%s", hours, hourUnit, minutes, minuteUnit)
-        } else {
-            String.format(Locale.getDefault(), "%d%s %02d%s", minutes, minuteUnit, seconds, secondUnit)
+        fun part(value: Long, unitRes: Int): String =
+            String.format(Locale.getDefault(), "%d%s", value, context.getString(unitRes))
+        return when {
+            hours > 0 -> part(hours, R.string.statistics_unit_hours_short) + " " +
+                part(minutes, R.string.statistics_unit_minutes_short)
+            minutes == 0L -> part(seconds, R.string.statistics_unit_seconds_short)
+            seconds == 0L -> part(minutes, R.string.statistics_unit_minutes_short)
+            else -> part(minutes, R.string.statistics_unit_minutes_short) + " " +
+                part(seconds, R.string.statistics_unit_seconds_short)
         }
     }
 

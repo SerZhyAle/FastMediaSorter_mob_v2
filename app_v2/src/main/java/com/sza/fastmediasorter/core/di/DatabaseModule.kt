@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.core.di
 import android.content.Context
 import androidx.room.Room
 import com.sza.fastmediasorter.core.db.DatabaseResetNotice
+import com.sza.fastmediasorter.core.storage.StorageFullGate
 import com.sza.fastmediasorter.core.util.CachedMediaMetadataExtractor
 import com.sza.fastmediasorter.data.local.db.AppDatabase
 import com.sza.fastmediasorter.data.local.db.AppLaunchPanelTileDao
@@ -91,6 +92,14 @@ object DatabaseModule {
             // A full disk, a lock or an unopenable file says nothing about the data: wiping it would
             // turn a transient failure into permanent loss. Rethrowing leaves the file for the next launch.
             if (!DatabaseResetNotice.isResettableOpenFailure(e)) {
+                // Rethrowing here kills Application injection on every launch while the disk stays full.
+                // The unopened instance lets the process reach the storage-full screen; the gate keeps
+                // startup work and MainActivity from querying it, and Room opens it lazily once space is back.
+                if (StorageFullGate.isStorageExhausted(context, e)) {
+                    StorageFullGate.activate("database open failed: ${e.javaClass.simpleName}")
+                    Timber.e(e, "Database open failed on exhausted storage, deferring open")
+                    return buildDatabase(context)
+                }
                 Timber.e(e, "Database open failed with a non-schema error, keeping the database")
                 throw e
             }

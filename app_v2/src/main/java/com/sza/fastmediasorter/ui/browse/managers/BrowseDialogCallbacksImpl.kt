@@ -11,7 +11,6 @@ import com.sza.fastmediasorter.domain.model.SortMode
 import com.sza.fastmediasorter.domain.model.UndoOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationUseCase
 import com.sza.fastmediasorter.ui.browse.BrowseViewModel
-import java.io.File
 
 /**
  * Implements [BrowseDialogHelper.DialogCallbacks] by delegating to [viewModel] and
@@ -93,10 +92,6 @@ class BrowseDialogCallbacksImpl(
 
     override fun setIgnoringFileChanges(ignoring: Boolean) {
         viewModel.setIgnoringFileChanges(ignoring)
-    }
-
-    override fun createMediaFileFromFile(file: File): MediaFile {
-        return viewModel.createMediaFileFromFile(file)
     }
 
     override fun getFileOperationUseCase(): FileOperationUseCase {

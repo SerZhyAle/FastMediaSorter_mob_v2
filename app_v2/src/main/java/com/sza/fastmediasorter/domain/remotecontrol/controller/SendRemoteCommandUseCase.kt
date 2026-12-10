@@ -48,7 +48,6 @@ class SendRemoteCommandUseCase @Inject constructor(
     operator fun invoke(order: RemoteCommandOrder): Deferred<RemoteSendOutcome> = scope.async {
         val requestId = UUID.randomUUID().toString()
         val now = System.currentTimeMillis()
-        Timber.d("S5232: sending verb=${order.verb}")
         sent.add(
             RemoteSentCommand(
                 requestId = requestId,
@@ -64,7 +63,6 @@ class SendRemoteCommandUseCase @Inject constructor(
         )
         val outcome = exchange(requestId, order, now)
         val (status, reason) = recordOf(outcome)
-        Timber.d("S5232: verb=${order.verb} ended status=$status reason=$reason")
         sent.resolve(requestId, status, reason)
         outcome
     }

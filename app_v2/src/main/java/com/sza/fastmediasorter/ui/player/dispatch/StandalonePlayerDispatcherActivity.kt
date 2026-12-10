@@ -86,7 +86,14 @@ class StandalonePlayerDispatcherActivity : ComponentActivity() {
             data = uri
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        startActivity(forward)
+        // The source may revoke its grant before this forward, or the item may be gone: the platform then
+        // refuses FLAG_GRANT_READ_URI_PERMISSION for a URI this process holds no grant on.
+        try {
+            startActivity(forward)
+        } catch (e: SecurityException) {
+            Timber.w(e, "Dispatcher: no read grant for $uri, nothing to forward")
+            Toast.makeText(this, R.string.error_opening_file_simple, Toast.LENGTH_SHORT).show()
+        }
         finish()
     }
 

@@ -23,7 +23,7 @@ steps:
     id: switch-on
     title: Check that statistics are collected
     text: |
-      Open **[Settings](term:settings)**, the **General** tab, and find **Statistics collection** in **Background sync, network and cache**. It is on after installation, with the note **Collected on your device. Nothing is sent automatically.** You can also turn it on or off on the first-run setup page - see [Welcome and first setup](page:getting-started.welcome-and-setup).
+      Open **[Settings](term:settings)**, the **General** tab, and find **Statistics collection** in **Statistics and debug logs**. It is on after installation, with the note **Collected on your device. Nothing is sent automatically.** You can also turn it on or off on the first-run setup page - see [Welcome and first setup](page:getting-started.welcome-and-setup).
 
       Turning the switch off erases the detailed counters at once. Three facts are always kept, even with the switch off: how many times the app was launched, the date of the first launch and the version you first installed.
     image_bookmark:
@@ -33,7 +33,7 @@ steps:
       alt: The General tab of Settings with the Statistics collection switch turned on and the Statistics row below it
       caption: "Statistics collection and the Statistics row."
       title: "Screenshot: Statistics switch"
-      desc: Settings, General tab, Background sync, network and cache group, Statistics collection on, Statistics row visible, portrait.
+      desc: Settings, General tab, Statistics and debug logs group, Statistics collection on, Statistics row visible, portrait.
   - number: 2
     id: open
     title: Open the Statistics screen
@@ -116,6 +116,6 @@ next_recipes:
     description: Switch on the lights, the mirror, the SOS signal and the other programs.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.10 06:51</sub>
 
 Fast Media Sorter & Organizer keeps a private tally of what you do with it: files sorted and deleted, photos taken, videos watched, documents read. This page shows where to switch the tally on or off, how to read the Statistics screen, and how to save the summary or send it to the author yourself.

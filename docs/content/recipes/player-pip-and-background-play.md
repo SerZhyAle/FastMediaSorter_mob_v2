@@ -66,7 +66,7 @@ steps:
 
       The [watch app](term:watch-app) also has its own player for files on the watch and on the phone:
 
-      - The controls fit the round screen and scroll into view, so none of them is cut off. **Favorite** and the screen-off button share the second row.
+      - The controls fit the round screen and scroll into view, so none of them is cut off. On larger watches **Favorite** sits on the second row beside **Back** and **more**; on compact watches **Favorite** and **Screen off** sit inside **more** (both sit on the rows in **Original layout**).
       - Turning the bezel moves through the current track; in the audio player it changes the volume with a short readout on screen, and a position bar you can drag shows where you are.
       - Shuffle is remembered after the watch restarts.
       - The screen-off button blanks the display while the sound keeps playing.
@@ -77,10 +77,10 @@ steps:
       shot_id: player.wear-player-controls
       device_profile: wear-round
       screen_state: wear-video-player-controls
-      alt: The watch player on a round screen with the playback row, the Favorite button and the screen-off button
+      alt: The watch player on a small round screen with the playback row (progress ring around Pause), Back, and More actions
       caption: "The watch player keeps every control reachable on a round screen."
       title: "Screenshot: Watch player controls"
-      desc: Wear round screen, media player with playback row and secondary row visible.
+      desc: Wear small-round screen, audio player with playback row (progress ring) and secondary row (Back and More actions) visible.
 outcome: |
   Your video keeps going in a small window while you do something else, the sound behaves the way you chose when you leave the player, other apps get a quiet moment when they need it, and your watch shows either its own player or nothing at all - your choice.
 tips:
@@ -105,6 +105,6 @@ next_recipes:
     description: Play and control music from your Wear OS watch.
 ---
 
-<sub class="doc-stamp">26.10.07 01:10</sub>
+<sub class="doc-stamp">26.12.08 07:25</sub>
 
 Keep a video going in a small floating window, choose what happens to the sound when you leave the player, and decide how the phone player and your watch work together.

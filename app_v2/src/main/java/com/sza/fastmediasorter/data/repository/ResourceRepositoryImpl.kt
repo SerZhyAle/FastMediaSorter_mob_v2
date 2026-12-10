@@ -1,11 +1,13 @@
 package com.sza.fastmediasorter.data.repository
 
 import androidx.sqlite.db.SimpleSQLiteQuery
+import com.sza.fastmediasorter.data.local.LocalMediaScanner
 import com.sza.fastmediasorter.data.local.db.ResourceDao
 import com.sza.fastmediasorter.data.local.db.ResourceEntity
 import com.sza.fastmediasorter.data.remote.exchange.ExchangeResourcePinStore
 import com.sza.fastmediasorter.data.repository.wear.WearResourceStampStore
 import com.sza.fastmediasorter.domain.model.ExchangeBinding
+import com.sza.fastmediasorter.domain.model.FolderUnavailableException
 import com.sza.fastmediasorter.domain.model.HostPort
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
@@ -43,6 +45,7 @@ class ResourceRepositoryImpl @Inject constructor(
     private val wearResourceStampStore: WearResourceStampStore,
     // DEVICE-EXCHANGE 17 item AI: a removed resource takes its cached PIN with it.
     private val exchangePins: ExchangeResourcePinStore,
+    private val localMediaScanner: dagger.Lazy<LocalMediaScanner>,
 ) : ResourceRepository {
 
     override fun getAllResources(): Flow<List<MediaResource>> {
@@ -419,8 +422,7 @@ class ResourceRepositoryImpl @Inject constructor(
     override suspend fun testConnection(resource: MediaResource): Result<String> {
         return when (resource.type) {
             ResourceType.LOCAL -> {
-                // Local resources don't need connection testing
-                Result.success("Local resource - no connection test needed")
+                testLocalFolder(resource)
             }
             ResourceType.SMB -> {
                 testSmbConnection(resource)
@@ -447,6 +449,15 @@ class ResourceRepositoryImpl @Inject constructor(
                     Result.failure(IllegalStateException("No paired watch is currently connected"))
                 }
             }
+        }
+    }
+
+    /** Success here clears the stored unavailable mark on a list refresh, so a lost folder must fail. */
+    private suspend fun testLocalFolder(resource: MediaResource): Result<String> = withContext(Dispatchers.IO) {
+        if (localMediaScanner.get().isFolderReachable(resource.path)) {
+            Result.success("Local resource - folder answers")
+        } else {
+            Result.failure(FolderUnavailableException(resource.path))
         }
     }
 

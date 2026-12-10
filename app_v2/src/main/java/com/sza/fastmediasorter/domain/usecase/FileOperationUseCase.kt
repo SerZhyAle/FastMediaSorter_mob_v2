@@ -15,6 +15,8 @@ import com.sza.fastmediasorter.data.network.FtpFileOperationHandler
 import com.sza.fastmediasorter.data.network.SftpFileOperationHandler
 import com.sza.fastmediasorter.data.network.SmbFileOperationHandler
 import com.sza.fastmediasorter.data.transfer.strategy.LocalOperationStrategy
+import com.sza.fastmediasorter.data.transfer.strategy.SafOperationStrategy
+import com.sza.fastmediasorter.data.transfer.trash.SafTrashManager
 import com.sza.fastmediasorter.data.transfer.trash.TrashFolderContract
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.repository.WearFileTransferRepository
@@ -24,6 +26,7 @@ import com.sza.fastmediasorter.domain.stats.StatsMediaType
 import com.sza.fastmediasorter.domain.stats.StatsSink
 import com.sza.fastmediasorter.domain.transfer.TransferProgressReporter
 import com.sza.fastmediasorter.domain.transfer.WearWatchFileOperation
+import com.sza.fastmediasorter.utils.SafHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
@@ -34,7 +37,6 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.util.UUID
-import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 
 sealed class FileOperation {
@@ -93,10 +95,17 @@ sealed class FileOperationResult {
     data class AuthenticationRequired(val provider: String, val message: String) : FileOperationResult()
 
     /**
-     * Batch delete permission required (Android 11+)
-     * Contains PendingIntent to request user permission for batch delete
+     * User consent required; [pendingIntent] asks for it.
+     *
+     * [grantOnly] is true for the API 29 recoverable consent, which grants access and changes
+     * nothing, so the caller has to run the operation again. A createDeleteRequest consent
+     * (Android 11+) deletes the files itself.
      */
-    data class PermissionRequired(val pendingIntent: PendingIntent, val fileUris: List<Uri>) : FileOperationResult()
+    data class PermissionRequired(
+        val pendingIntent: PendingIntent,
+        val fileUris: List<Uri>,
+        val grantOnly: Boolean = false,
+    ) : FileOperationResult()
 }
 
 /**
@@ -139,9 +148,15 @@ class FileOperationUseCase @Inject constructor(
     // S1861: the interface, never the wearGms class - this file is in src/main, where rule 14
     // forbids a build-variant check; the inert twin is bound in the wearStub source set.
     private val wearFileTransferRepository: WearFileTransferRepository,
+    private val safTrashManager: SafTrashManager,
 ) {
 
-    private val deleteOp = LocalDeleteFileOperation(context, cloudFileOperationHandler, localOperationStrategy)
+    private val deleteOp = LocalDeleteFileOperation(
+        context,
+        cloudFileOperationHandler,
+        localOperationStrategy,
+        SafOperationStrategy(context, safTrashManager),
+    )
     private val copyOp = LocalCopyFileOperation(context) { path -> scanNewFile(path) }
     private val moveOp = LocalMoveFileOperation(
         context,
@@ -152,9 +167,41 @@ class FileOperationUseCase @Inject constructor(
     private val renameOp = LocalRenameFileOperation(context) { path -> scanNewFile(path) }
     private val wearOp = WearWatchFileOperation(context, wearFileTransferRepository)
 
-    /** Soft-delete undo entry point for UI readers, which must not import the trash contract directly. */
-    fun findTrashedCopy(originalFile: File, operationTimestampMs: Long): File? =
-        TrashFolderContract.findTrashedCopy(originalFile, operationTimestampMs)
+    /**
+     * Soft-delete undo for Browse and the player: moves [originalPath] back from the trash snapshot of
+     * the delete that happened at [operationTimestampMs]. A file that took the original name since the
+     * delete is never overwritten. Document-tree paths restore through their provider (S5317).
+     */
+    suspend fun restoreTrashedFile(originalPath: String, operationTimestampMs: Long): TrashRestoreOutcome =
+        if (SafHelper.isContentUri(originalPath)) {
+            when (val result = safTrashManager.restore(originalPath, operationTimestampMs)) {
+                is SafTrashManager.RestoreResult.Restored ->
+                    TrashRestoreOutcome.Restored(result.restoredPath, isLocalFile = false)
+                SafTrashManager.RestoreResult.NotFound -> TrashRestoreOutcome.NotFound
+                SafTrashManager.RestoreResult.TargetOccupied -> TrashRestoreOutcome.TargetOccupied
+                SafTrashManager.RestoreResult.Failed -> TrashRestoreOutcome.Failed
+            }
+        } else {
+            restoreLocalTrashedFile(File(originalPath), operationTimestampMs)
+        }
+
+    private suspend fun restoreLocalTrashedFile(
+        originalFile: File,
+        operationTimestampMs: Long,
+    ): TrashRestoreOutcome =
+        withContext(Dispatchers.IO) {
+            val trashedFile = TrashFolderContract.findTrashedCopy(originalFile, operationTimestampMs)
+            when {
+                trashedFile == null -> TrashRestoreOutcome.NotFound
+                // renameTo would replace a file that took the name after the delete.
+                originalFile.exists() -> TrashRestoreOutcome.TargetOccupied
+                !trashedFile.renameTo(originalFile) -> TrashRestoreOutcome.Failed
+                else -> {
+                    trashedFile.parentFile?.takeIf { it.listFiles()?.isEmpty() == true }?.delete()
+                    TrashRestoreOutcome.Restored(originalFile.absolutePath, true)
+                }
+            }
+        }
     private fun scanNewFile(path: String) {
         com.sza.fastmediasorter.utils.MediaStoreNotifier.notifyFile(context, path, "file-operation")
     }
@@ -191,92 +238,74 @@ class FileOperationUseCase @Inject constructor(
 
             send(FileOperationProgress.Starting(operation, totalFiles, totalOperationBytes))
 
-            // Update current file tracking based on operation type
-            var currentFileIndex = 1
+            var startedFiles = 0
             var currentFileName = when (operation) {
                 is FileOperation.Copy -> operation.sources.firstOrNull()?.name ?: ""
                 is FileOperation.Move -> operation.sources.firstOrNull()?.name ?: ""
                 is FileOperation.Delete -> operation.files.firstOrNull()?.name ?: ""
                 is FileOperation.Rename -> operation.file.name
             }
+            var startedPrefixBytes = 0L
+            var completedFileBytes = 0L
+            val progressMutex = Mutex()
 
-            // Create progress callback that sends to channel (thread-safe). The callback object is
-            // shared by every task an operation launches, so all state is either atomic or
-            // mutex-guarded. Completed bytes come from two sources: a monotone base raised by
-            // onFileStarted to the prefix of started files (the sequential contract every
-            // single-threaded handler relies on), and a completion counter raised by
-            // onFileCompleted (the precise signal parallel execution needs). The display takes
-            // the max: sequential operations get exactly the previous behavior, parallel ones run
-            // at most a few in-flight files ahead and never past the total.
-            val startedPrefixBytes = AtomicLong(0L)
-            val completedFileBytes = AtomicLong(0L)
-            val currentFileMutex = Mutex()
+            // Publish under the same lock as the update so an older snapshot cannot overtake a newer one.
+            fun publishProgress(
+                completedOperationBytes: Long,
+                bytesTransferred: Long = 0L,
+                totalBytes: Long = 0L,
+                speedBytesPerSecond: Long = 0L,
+            ) {
+                trySend(
+                    FileOperationProgress.Processing(
+                        currentFile = currentFileName,
+                        currentIndex = (startedFiles - 1).coerceAtLeast(0),
+                        totalFiles = totalFiles,
+                        bytesTransferred = bytesTransferred,
+                        totalBytes = totalBytes,
+                        speedBytesPerSecond = speedBytesPerSecond,
+                        completedOperationBytes = completedOperationBytes,
+                    )
+                )
+            }
+
             val progressCallback = object : ByteProgressCallback {
                 override suspend fun onProgress(bytesTransferred: Long, totalBytes: Long, speedBytesPerSecond: Long) {
-                    val (currentFile, currentIndex) = currentFileMutex.withLock { currentFileName to currentFileIndex }
-                    val completedOperationBytes =
-                        maxOf(startedPrefixBytes.get(), completedFileBytes.get()) + bytesTransferred
-                    val report = transferProgressReporter.report(
-                        operationId = progressOperationId,
-                        bytesTransferred = completedOperationBytes,
-                        totalBytes = totalOperationBytes,
-                        consumerKey = IN_PROCESS_CONSUMER,
-                        minimumPublishIntervalMs = NO_THROTTLE_MS,
-                        forcePublish = true,
-                    )
-                    // Use trySend to avoid blocking if channel is full
-                    trySend(
-                        FileOperationProgress.Processing(
-                            currentFile = currentFile,
-                            currentIndex = currentIndex - 1,
-                            totalFiles = totalFiles,
-                            bytesTransferred = bytesTransferred,
-                            totalBytes = totalBytes,
-                            speedBytesPerSecond = report.speedBytesPerSecond,
-                            completedOperationBytes = completedOperationBytes
+                    progressMutex.withLock {
+                        val completedOperationBytes = maxOf(startedPrefixBytes, completedFileBytes) + bytesTransferred
+                        val report = transferProgressReporter.report(
+                            operationId = progressOperationId,
+                            bytesTransferred = completedOperationBytes,
+                            totalBytes = totalOperationBytes,
+                            consumerKey = IN_PROCESS_CONSUMER,
+                            minimumPublishIntervalMs = NO_THROTTLE_MS,
+                            forcePublish = true,
                         )
-                    )
+                        publishProgress(
+                            completedOperationBytes,
+                            bytesTransferred,
+                            totalBytes,
+                            report.speedBytesPerSecond,
+                        )
+                    }
                 }
 
                 override suspend fun onFileStarted(index: Int, fileName: String, total: Int) {
-                    currentFileMutex.withLock {
-                        currentFileIndex = index
+                    progressMutex.withLock {
+                        // Parallel handlers can start files out of source order.
+                        startedFiles++
                         currentFileName = fileName
+                        // Sequential handlers rely on the source prefix because they omit completion callbacks.
+                        startedPrefixBytes = maxOf(startedPrefixBytes, fileSizes.take(index - 1).sum())
+                        publishProgress(maxOf(startedPrefixBytes, completedFileBytes))
                     }
-                    // Raise the base to the prefix of started files, monotonically: sequential
-                    // handlers never call onFileCompleted, so this alone reproduces their
-                    // accumulated-bytes behavior exactly.
-                    startedPrefixBytes.accumulateAndGet(fileSizes.take(index - 1).sum()) { current, update ->
-                        maxOf(current, update)
-                    }
-                    // Send an immediate Processing update so the dialog shows the new file
-                    trySend(
-                        FileOperationProgress.Processing(
-                            currentFile = fileName,
-                            currentIndex = index - 1,
-                            totalFiles = total,
-                            bytesTransferred = 0L,
-                            totalBytes = 0L,
-                            speedBytesPerSecond = 0L,
-                            completedOperationBytes = maxOf(startedPrefixBytes.get(), completedFileBytes.get())
-                        )
-                    )
                 }
 
                 override suspend fun onFileCompleted(fileSize: Long) {
-                    val completedOperationBytes = completedFileBytes.addAndGet(fileSize)
-                    val (currentFile, currentIndex) = currentFileMutex.withLock { currentFileName to currentFileIndex }
-                    trySend(
-                        FileOperationProgress.Processing(
-                            currentFile = currentFile,
-                            currentIndex = currentIndex - 1,
-                            totalFiles = totalFiles,
-                            bytesTransferred = 0L,
-                            totalBytes = 0L,
-                            speedBytesPerSecond = 0L,
-                            completedOperationBytes = maxOf(startedPrefixBytes.get(), completedOperationBytes)
-                        )
-                    )
+                    progressMutex.withLock {
+                        completedFileBytes += fileSize
+                        publishProgress(maxOf(startedPrefixBytes, completedFileBytes))
+                    }
                 }
             }
 
@@ -508,7 +537,7 @@ class FileOperationUseCase @Inject constructor(
             e.rethrowIfCancellation()
             e.recoverableSecurityActionIntent()?.let { actionIntent ->
                 StructuredLogger.i("RecoverableSecurityException caught")
-                return FileOperationResult.PermissionRequired(actionIntent, emptyList())
+                return FileOperationResult.PermissionRequired(actionIntent, emptyList(), grantOnly = true)
             }
             StructuredLogger.e(e, "EXCEPTION in executeInternal")
             return FileOperationResult.Failure("${e.javaClass.simpleName}: ${e.message}")
@@ -650,4 +679,15 @@ class FileOperationUseCase @Inject constructor(
         const val FTP_DEFAULT_PORT = 21
         const val DESTINATION_PROBE_TIMEOUT_MS = 3000
     }
+}
+
+/**
+ * What a soft-delete undo did with one file; [Restored.isLocalFile] tells a caller whether it can build
+ * a list row from a `File`.
+ */
+sealed interface TrashRestoreOutcome {
+    data class Restored(val restoredPath: String, val isLocalFile: Boolean) : TrashRestoreOutcome
+    data object NotFound : TrashRestoreOutcome
+    data object TargetOccupied : TrashRestoreOutcome
+    data object Failed : TrashRestoreOutcome
 }

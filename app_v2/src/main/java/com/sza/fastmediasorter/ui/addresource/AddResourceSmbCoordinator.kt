@@ -52,7 +52,7 @@ internal class AddResourceSmbCoordinator(
             }.onFailure { e ->
                 Timber.e(e, "SMB connection test failed")
                 bridge.emit(AddResourceEvent.ShowTestResult(
-                    context.getString(R.string.addresource_connection_failed),
+                    context.getString(ConnectionTestFailureResolver.resolve(e)),
                     isSuccess = false
                 ))
             }

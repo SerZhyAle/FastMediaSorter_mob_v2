@@ -75,8 +75,17 @@ class KeybindingRowLabelFormatterTest {
             "gamepad" to listOf(InputTrigger.GamepadButton(KeyEvent.KEYCODE_BUTTON_A)),
             "vr" to listOf(InputTrigger.VrEvent(0)),
         )
-        assertEquals("⌨ SPACE | 🎮 A | VR 0", formatter.formatRowBindings(mixed))
+        assertEquals("⌨ Space | 🎮 A | VR 0", formatter.formatRowBindings(mixed))
         assertEquals("-", formatter.formatRowBindings(emptyMap()))
+    }
+
+    @Test
+    fun `keys are named for people instead of by their platform constant`() {
+        assertEquals("End", formatter.format(InputTrigger.Key(KeyEvent.KEYCODE_MOVE_END)))
+        assertEquals("→", formatter.format(InputTrigger.Key(KeyEvent.KEYCODE_DPAD_RIGHT)))
+        assertEquals("Rewind", formatter.format(InputTrigger.Key(KeyEvent.KEYCODE_MEDIA_REWIND)))
+        assertEquals("Y", formatter.format(InputTrigger.Key(KeyEvent.KEYCODE_Y)))
+        assertEquals("Volume Up", formatter.format(InputTrigger.Key(KeyEvent.KEYCODE_VOLUME_UP)))
     }
 
     @Test

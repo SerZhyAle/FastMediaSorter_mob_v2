@@ -238,7 +238,8 @@ class GetMediaFilesUseCase @Inject constructor(
         StructuredLogger.d("Got scanner", "scannerType" to scanner.javaClass.simpleName)
         
         // Apply flavor-specific media type restrictions
-        val flavorFilteredTypes = applyFlavorMediaTypeRestrictions(resource.supportedMediaTypes)
+        val requestedTypes = if (resource.allFiles) MediaType.entries.toSet() else resource.supportedMediaTypes
+        val flavorFilteredTypes = applyFlavorMediaTypeRestrictions(requestedTypes)
         StructuredLogger.d("Calling scanner", "types" to flavorFilteredTypes.map { it.name })
         
         // Check if we can skip the scan (A5-T2, A5-T3)

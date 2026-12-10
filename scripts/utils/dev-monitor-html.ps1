@@ -46,6 +46,8 @@
     Exit codes: none - library.
 #>
 
+. (Join-Path $PSScriptRoot 'ticket-id-grammar.ps1')
+
 function ConvertTo-DevMonitorDataScript {
     param([Parameter(Mandatory)]$Snapshot)
     $json = $Snapshot | ConvertTo-Json -Depth 8 -Compress
@@ -389,7 +391,7 @@ tr:hover td{background:#0d1117}
     arr(s.agents).forEach(function (a) { claim(a.lease, a.name, 'agent row carries this lease'); });
     arr(s.agents).forEach(function (a) { claim(a.lastTicket, a.name, 'last agent to write about the ticket - the lease is held by nobody'); });
     function ticketFromReason(reason) {
-      var found = String(reason || '').match(/\bS\d{4}\b/);
+      var found = String(reason || '').match(/\b(?:__TICKET_ID_FRAGMENT__)\b/);
       return found ? found[0] : '';
     }
     // The session id travels with the name so a lock row joins by eye with its roster row above -
@@ -915,7 +917,8 @@ tr:hover td{background:#0d1117}
   setInterval(tickHeader, 1000);
 })();
 '@
-    $js = $js.Replace('__INTERVAL__', "$interval").Replace('__STAMP__', ($Stamp -replace "[^A-Za-z0-9:.\-TZ]", ''))
+    $ticketFragment = (Get-TicketIdFragment) -replace '/', '\/'
+    $js = $js.Replace('__INTERVAL__', "$interval").Replace('__STAMP__', ($Stamp -replace "[^A-Za-z0-9:.\-TZ]", '')).Replace('__TICKET_ID_FRAGMENT__', $ticketFragment)
 
     $body = @'
 <h1>dev monitor</h1>

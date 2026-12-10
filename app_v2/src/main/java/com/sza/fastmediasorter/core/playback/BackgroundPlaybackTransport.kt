@@ -3,7 +3,6 @@ package com.sza.fastmediasorter.core.playback
 import android.content.Context
 import android.content.Intent
 import com.sza.fastmediasorter.ui.player.AudioPlaybackService
-import timber.log.Timber
 
 /**
  * Drives the audio service's widget commands for a caller below the screen layer - a remote command -
@@ -21,7 +20,6 @@ object BackgroundPlaybackTransport {
     fun previous(context: Context) = send(context, AudioPlaybackService.WIDGET_COMMAND_PREVIOUS)
 
     private fun send(context: Context, command: String) {
-        Timber.d("S5242: remote transport $command running=${AudioPlaybackService.isRunning}")
         if (!AudioPlaybackService.isRunning) return
         context.startService(
             Intent(context, AudioPlaybackService::class.java).apply {

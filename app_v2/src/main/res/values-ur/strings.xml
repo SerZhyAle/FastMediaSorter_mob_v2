@@ -119,10 +119,10 @@
     <string name="virtual_all_docs">تمام دستاویزات</string>
     <string name="resource_name_downloads">ڈاؤن لوڈز</string>
     <string name="virtual_comment_recent">حال ہی میں کھولی گئی مقامی میڈیا فائلیں</string>
-    <string name="virtual_comment_all_music">مقامی آڈیو فائلیں (mp3, flac, ogg, aac..)</string>
-    <string name="virtual_comment_all_video">مقامی ویڈیو فائلیں (mp4, mkv, mov, wmv..)</string>
+    <string name="virtual_comment_all_music">مقامی آڈیو فائلیں (\u2066mp3, flac, ogg, aac..\u2069)</string>
+    <string name="virtual_comment_all_video">مقامی ویڈیو فائلیں (\u2066mp4, mkv, mov, wmv..\u2069)</string>
     <string name="virtual_comment_camera_photos">آلے کے کیمرے کی تصاویر اور ویڈیوز</string>
-    <string name="virtual_comment_all_images">مقامی تصویری فائلیں (jpg, png, gif, webp..)</string>
+    <string name="virtual_comment_all_images">مقامی تصویری فائلیں (\u2066jpg, png, gif, webp..\u2069)</string>
     <string name="virtual_comment_all_docs">مقامی دستاویزات (PDF, EPUB, text, Office)</string>
     <string name="special_virtual_folders">ورچوئل وسائل</string>
     <string name="virtual_resource_already_added">پہلے سے شامل ہے</string>
@@ -221,7 +221,6 @@
     <string name="reset_settings_title">تمام ترتیبات دوبارہ ترتیب دیں؟</string>
     <string name="reset_settings_message">اس سے تمام ترتیبات ان کی طے شدہ اقدار پر واپس آ جائیں گی۔ آپ کے ذرائع اور منزلیں محفوظ رہیں گی۔ جاری رکھیں؟</string>
     <string name="reset_settings_success">ترتیبات کامیابی سے طے شدہ اقدار پر واپس آ گئیں</string>
-    <string name="setup_content_first_toast">پہلے مواد ترتیب دیں..</string>
     <string name="prevent_sleep">نیند سے بچائیں</string>
     <string name="pref_disable_animations_title">متحرک تصاویر کو غیر فعال کریں۔</string>
     <string name="pref_disable_animations_desc">بصری منتقلی اور آرائشی متحرک تصاویر کو بند کریں۔</string>
@@ -239,7 +238,6 @@
     <string name="confirm_move_safe_mode">منتقل کرنے سے پہلے تصدیق کریں</string>
     <string name="confirm_delete_title">فائلیں حذف کریں؟</string>
     <string name="confirm_move_title">فائلیں منتقل کریں؟</string>
-    <string name="confirm_move_message">%1$d فائل(یں) کو %2$s میں منتقل کریں؟</string>
     <string name="user_guide">صارف گائیڈ</string>
     <string name="how_to_guides">طریقہ کار گائیڈز</string>
     <string name="open_welcome_tutorial">خوش آمدید ٹیوٹوریل</string>
@@ -567,7 +565,6 @@
     <string name="menu_compress_copy">کمپریسڈ کاپی</string>
     <string name="dialog_crop_filename_hint">فائل کا نام</string>
     <string name="crop_save_to_downloads_note">صرف پڑھنے کے قابل ذریعہ - فائل ڈاؤن لوڈز میں محفوظ کی جائے گی</string>
-    <string name="crop_file_created">فائل %s بن گئی</string>
     <string name="crop_error_outside_image">کراپ انتخاب تصویر کے علاقے سے باہر ہے۔ براہ کرم ایڈجسٹ کریں اور دوبارہ کوشش کریں۔</string>
     <string name="crop_failed">تصویر کراپ نہیں ہو سکی۔ دوبارہ کوشش کریں۔</string>
     <string name="crop_to_file_failed">کراپ شدہ کاپی محفوظ نہیں ہو سکی۔ دوبارہ کوشش کریں۔</string>
@@ -957,19 +954,7 @@
     <string name="toast_delete_cancelled">حذف کرنے کا عمل منسوخ کر دیا گیا</string>
     <string name="toast_unexpected_result">غیر متوقع نتیجہ</string>
     <string name="error_deletion_failed">حذف کرنا ناکام ہوا</string>
-    <string name="toast_filter_applied">فلٹر کامیابی سے لاگو ہو گیا</string>
-    <string name="toast_filter_failed">وہ فلٹر لاگو نہیں ہو سکا۔ دوبارہ کوشش کریں۔</string>
-    <string name="toast_adjustments_applied">ایڈجسٹمنٹس کامیابی سے لاگو ہو گئیں</string>
-    <string name="toast_adjustments_failed">وہ ایڈجسٹمنٹس لاگو نہیں ہو سکیں۔ دوبارہ کوشش کریں۔</string>
-    <string name="toast_image_rotated">تصویر کامیابی سے گھما دی گئی</string>
-    <string name="toast_rotate_failed">تصویر گھمائی نہیں جا سکی۔ دوبارہ کوشش کریں۔</string>
-    <string name="toast_image_flipped">تصویر کامیابی سے پلٹ دی گئی</string>
-    <string name="toast_flip_failed">تصویر پلٹائی نہیں جا سکی۔ دوبارہ کوشش کریں۔</string>
     <string name="toast_filter_active">فلٹر فعال ہے..</string>
-    <string name="progress_applying_filter">فلٹر لگایا جا رہا ہے..</string>
-    <string name="progress_applying_adjustments">ایڈجسٹمنٹ لاگو کر رہا ہے..</string>
-    <string name="progress_rotating_image">تصویر گھوم رہی ہے..</string>
-    <string name="progress_flipping_image">تصویر کو پلٹ رہا ہے %1$s..</string>
     <string name="toast_no_files_to_play">چلانے کے لیے کوئی فائل نہیں</string>
     <string name="toast_resource_not_loaded">وسیلہ لوڈ نہیں ہوا</string>
     <string name="at_least_one_media_type_required">کم از کم ایک میڈیا قسم کا انتخاب کرنا ضروری ہے۔</string>
@@ -1457,7 +1442,7 @@
     </plurals>
     <string name="webview_auth_save_button">اجازت محفوظ کریں۔</string>
     <string name="webview_auth_cancel_button">منسوخ کریں۔</string>
-    <string name="webview_auth_url_prompt">URL درج کریں (https://..)</string>
+    <string name="webview_auth_url_prompt">URL درج کریں (\u2066https://..\u2069)</string>
     <string name="webview_auth_invalid_url">غلط URL - http:// یا https:// سے شروع ہونا چاہیے</string>
     <string name="auth_add_picker_title">ایک وسیلہ منتخب کریں۔</string>
     <string name="auth_add_enter_manually">دستی طور پر پتہ درج کریں۔</string>
@@ -1568,7 +1553,7 @@
     <string name="ext_ocr_engines_title">OCR انجن</string>
     <string name="ext_ocr_engines_desc">تصاویر اور دستاویزات سے آف لائن متن پڑھنے کے لیے Tesseract مقامی شناخت لائبریری فعال کرتا ہے۔</string>
     <string name="ext_translation_title">ترجمے کا ماڈیول</string>
-    <string name="ext_translation_desc">آف لائن ML Kit مترجم اور زبان شناخت کنندہ فعال کرتا ہے تاکہ معاون زبانوں کے درمیان متن کا ترجمہ ہو سکے۔</string>
+    <string name="ext_translation_desc">آف لائن ترجمہ اور زبان کی شناخت فعال کرتا ہے تاکہ معاون زبانوں کے درمیان متن کا ترجمہ ہو سکے۔</string>
     <string name="ext_audio_viz_title">آڈیو مناظر</string>
     <string name="ext_audio_viz_desc">آڈیو فائلیں چلاتے وقت پلیئر میں پس منظر کی دہرائی جانے والی ویڈیوز فعال کرتا ہے۔</string>
     <string name="ext_ffmpeg_dts_title">FFmpeg DTS ڈیکوڈر</string>
@@ -1591,7 +1576,6 @@
     <string name="sftp_host_key_fingerprint_helper">اسے صرف اس صورت میں استعمال کریں جب آپ سرور کو پن کرنا چاہتے ہیں اور سرور کی نقالی سے بچانا چاہتے ہیں۔ فارمیٹ: SHA256:..</string>
     <string name="ext_section_ocr_translation">ترجمہ اور OCR شناخت</string>
     <string name="ext_section_media_playback">میڈیا پلے بیک</string>
-    <string name="ext_shortcut_packs_title">OCR اور ترجمے کے ڈاؤن لوڈز</string>
     <string name="ext_shortcut_packs_desc">OCR اور ترجمے کے پیکس انسٹال کرنے کے لیے ڈاؤن لوڈ کے قابل توسیعات کھولیں</string>
     <string name="download_runner_notif_channel_name">عنصر ڈاؤن لوڈز</string>
     <string name="download_runner_notif_title_running">%s ڈاؤن لوڈ ہو رہا ہے۔</string>
@@ -1761,7 +1745,7 @@
     <string name="statistics_report_unknown">نامعلوم</string>
     <string name="error_dialog_report_to_author">کریش رپورٹ مصنف کو ای میل کریں</string>
     <string name="crash_report_email_subject">Fast Media Sorter &amp; Organizer کی کریش رپورٹ</string>
-    <string name="crash_report_email_body_intro">براہ کرم بیان کریں کہ جب مسئلہ پیش آیا تو آپ کیا کر رہے تھے۔ تکنیکی تفصیلات اور ایپ لاگ ذیل میں منسلک ہیں۔</string>
+    <string name="crash_report_email_body_intro">تکنیکی تفصیلات اور ایپ لاگ منسلک ہیں۔</string>
     <string name="crash_prompt_title">کریش رپورٹ بھیجیں؟</string>
     <string name="crash_prompt_message">ایپ پچھلی بار غیر متوقع طور پر بند ہوگئی۔ ایپ لاگ کے ساتھ کریش رپورٹ مصنف کو بھیجیں؟</string>
     <string name="crash_prompt_send">رپورٹ بھیجیں۔</string>
@@ -1806,7 +1790,6 @@
     <string name="streams_error_unsupported_in_build">ایپ کے اس ورژن میں اس قسم کی سٹریم معاون نہیں ہے۔</string>
     <string name="streams_title">سٹریمز</string>
     <string name="streams_add">سٹریم شامل کریں</string>
-    <string name="streams_import">فہرست درآمد کریں</string>
     <string name="streams_refresh">چینل کی حالت ریفریش کریں</string>
     <string name="streams_pin_to_top">اوپر پن کریں</string>
     <string name="streams_remove">ہٹائیں</string>
@@ -1820,7 +1803,6 @@
     <string name="streams_stop">روکیں</string>
     <string name="streams_import_done">%1$d سٹریمز درآمد ہوئیں</string>
     <string name="settings_streams_summary">انٹرنیٹ آڈیو، ویڈیو اور RTSP سٹریمز کھولیں۔</string>
-    <string name="streams_import_choose_title">فہرست درآمد کریں</string>
     <string name="streams_import_catalog">کیٹلاگ امپورٹ کریں</string>
     <string name="streams_import_from_url">URL سے درآمد کریں</string>
     <string name="streams_catalog_updated">کیٹلاگ: +%1$d نئی، %2$d اپ ڈیٹ، %3$d ہٹائی گئیں</string>
@@ -2155,7 +2137,7 @@
     <string name="gesture_action_explain_toggle_split_screen">اسپلٹ اسکرین موڈ آن یا آف کرتا ہے۔</string>
     <string name="gesture_action_explain_previous_app">حالیہ ایپس کا جائزہ کھولتا ہے۔</string>
     <string name="gesture_write_settings_title">چمک کے کنٹرول کی اجازت دیں</string>
-    <string name="gesture_write_settings_message">اشارے سے اسکرین کی چمک تبدیل کرنے کے لیے اس ایپ کو سسٹم کی ترتیبات میں ترمیم کی اجازت دیں۔</string>
+    <string name="perm_rationale_write_settings">اشارے سے اسکرین کی چمک تبدیل کرنے کے لیے اس ایپ کو سسٹم کی ترتیبات میں ترمیم کی اجازت دیں۔</string>
     <string name="transfer_destination_unreachable">منزل کا سرور ناقابل رسائی ہے - منتقلی روک دی گئی۔</string>
     <string name="rotate_content_90_title">90° گھمائیں</string>
     <string name="rotate_content_90_desc">فریم کو 90 ڈگری گھڑی کی سمت گھمائیں۔</string>
@@ -2711,7 +2693,6 @@
     <string name="network_monitor_actions_heading">جانچیں</string>
     <string name="network_monitor_target_label">کیا چیک کرنا ہے۔</string>
     <string name="network_monitor_target_internet">انٹرنیٹ</string>
-    <string name="network_monitor_range_heading">اسکین کرنے کے لیے پتہ کی حد - اس آلے کے سب نیٹ کو اسکین کرنے کے لیے خالی چھوڑ دیں۔</string>
     <string name="network_monitor_range_first_hint">سے</string>
     <string name="network_monitor_action_check_resource">منتخب کردہ وسائل کو چیک کریں۔</string>
     <string name="network_monitor_action_scan_subnet">مقامی نیٹ ورک کو اسکین کریں۔</string>
@@ -2723,10 +2704,6 @@
     <string name="network_monitor_running_scan_subnet">نیٹ ورک کو سکین کیا جا رہا ہے..</string>
     <string name="network_monitor_running_external_ip">باہر کا پتہ پوچھ رہا ہوں..</string>
     <string name="network_monitor_running_speed_test">رفتار کی پیمائش..</string>
-    <string name="network_monitor_warn_speed_test_title">یہ ٹریفک استعمال کرے گا۔</string>
-    <string name="network_monitor_warn_speed_test_message">اسپیڈ ٹیسٹ کل 20 MB ڈاؤن لوڈ اور اپ لوڈ کرتا ہے۔ ایک موبائل پلان پر کہ ٹریفک کا بل لیا جاتا ہے۔ آپ اسے کسی بھی وقت روک سکتے ہیں۔</string>
-    <string name="network_monitor_warn_subnet_title">یہ آپ کے مقامی نیٹ ورک کی جانچ کرے گا۔</string>
-    <string name="network_monitor_warn_subnet_message">آپ کے مقامی نیٹ ورک پر رابطوں کے پتوں کو اسکین کریں تاکہ معلوم ہو سکے کہ کون سے جوابات ہیں۔ نیٹ ورک کو کچھ بھی نہیں چھوڑتا، لیکن کچھ آفس اور کیمپس نیٹ ورک اس طرح کے اسکین کو ناپسندیدہ سمجھتے ہیں۔ آپ اسے کسی بھی وقت روک سکتے ہیں۔</string>
     <string name="network_monitor_warn_external_ip_title">آپ کا پتہ کسی اور سروس کو جاتا ہے۔</string>
     <string name="network_monitor_warn_external_ip_message">آپ کا بیرونی پتہ جاننے کے لیے ایپ انٹرنیٹ پر ایک پبلک سروس سے پوچھتی ہے، اور وہ سروس اس ایڈریس کو دیکھتی ہے جس کا وہ جواب دیتا ہے۔ پتہ صرف یہاں دکھایا گیا ہے - یہ پیمائش کی تاریخ میں کبھی نہیں لکھا جاتا ہے۔</string>
     <string name="network_monitor_warn_metered_title">یہ نیٹ ورک ٹریفک کے لیے چارج کرتا ہے۔</string>
@@ -3231,7 +3208,6 @@
     <string name="widget_network_monitor_indicator_hotspot_state">ہاٹ اسپاٹ</string>
     <string name="widget_network_monitor_indicator_hotspot_enabled">ہاٹ اسپاٹ: آن</string>
     <string name="widget_network_monitor_indicator_hotspot_disabled">ہاٹ اسپاٹ: بند</string>
-    <string name="widget_network_monitor_indicator_hotspot_unknown">ہاٹ اسپاٹ: متعین نہیں</string>
     <string name="mirror_title">آئینہ</string>
     <string name="mirror_settings_row_title">آئینہ</string>
     <string name="mirror_settings_row_summary">چہرہ روشن کرنے کے لیے روشن میدان کے ساتھ سامنے والا کیمرہ</string>
@@ -3496,7 +3472,7 @@
     <string name="tourist_tile_weather">موسم</string>
     <string name="tourist_tile_dew_point">شبنم نقطہ</string>
     <string name="tourist_action_reset_tile">ریسیٹ</string>
-    <string name="tourist_detail_speed">زیادہ سے زیادہ: %1$.1f %2$s • سفر: %3$.2f %4$s</string>
+    <string name="tourist_detail_speed">زیادہ سے زیادہ: %1$.1f %2$s • سفر: %3$s %4$s</string>
     <string name="tourist_detail_altitude">MSL / GPS بلندی</string>
     <string name="tourist_detail_coordinates">WGS84 • Lat, Lon</string>
     <string name="tourist_detail_steps">سیشن کا قدموں کا شمار</string>
@@ -3778,7 +3754,6 @@
     <string name="player_audio_channel_stereo">اسٹیریو</string>
     <string name="player_track_unsupported_marker">%1$s ⚠ غیر تعاون یافتہ</string>
     <string name="system_info_save_failed">سسٹم کی معلومات کو Downloads میں محفوظ نہیں کیا جا سکا</string>
-    <string name="player_destination_fallback">دوسرا فولڈر</string>
     <string name="msg_gif_changing_speed">رفتار تبدیل ہو رہی ہے..</string>
     <string name="msg_gif_saving_first_frame">پہلا فریم محفوظ ہو رہا ہے..</string>
     <string name="sos_watch_start_channel">واچ پر SOS شروع ہو گیا</string>

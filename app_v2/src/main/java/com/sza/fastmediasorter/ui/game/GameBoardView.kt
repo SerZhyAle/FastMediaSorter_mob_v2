@@ -35,6 +35,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 
 class GameBoardView @JvmOverloads constructor(
@@ -204,16 +205,20 @@ class GameBoardView @JvmOverloads constructor(
         invalidate()
     }
 
+    private fun computeScale(state: GameBoardRenderState): GameBoardScale {
+        // Sized from the unframed cell, which is never smaller than the drawn one, so the frame always fits.
+        scalingManager.framePx = borderWidth(
+            min(width / state.boardWidth.toFloat(), height / state.boardHeight.toFloat())
+        )
+        return scalingManager.compute(width, height, state.boardWidth, state.boardHeight, state.isLargeBoard)
+    }
+
+    private fun borderWidth(cellSize: Float): Float = max(MIN_BORDER_WIDTH, cellSize * BORDER_WIDTH_FACTOR)
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val currentRenderState = renderState ?: return
-        val scale = scalingManager.compute(
-            width,
-            height,
-            currentRenderState.boardWidth,
-            currentRenderState.boardHeight,
-            currentRenderState.isLargeBoard
-        )
+        val scale = computeScale(currentRenderState)
         if (scale == GameBoardScale.EMPTY) return
 
         val animating = SystemClock.uptimeMillis() < actorAnimationUntilMs &&
@@ -472,13 +477,14 @@ class GameBoardView @JvmOverloads constructor(
     }
 
     private fun drawBoardBorder(canvas: Canvas, scale: GameBoardScale, renderState: GameBoardRenderState) {
-        borderPaint.strokeWidth = max(MIN_BORDER_WIDTH, scale.cellSize * BORDER_WIDTH_FACTOR)
+        borderPaint.strokeWidth = borderWidth(scale.cellSize)
         val halfStroke = borderPaint.strokeWidth / 2f
+        // The whole stroke sits outside the cells; drawn inside, it made the outer row and column narrower.
         boardRect.set(
-            scale.offsetX + halfStroke,
-            scale.offsetY + halfStroke,
-            scale.offsetX + renderState.boardWidth * scale.cellSize - halfStroke,
-            scale.offsetY + renderState.boardHeight * scale.cellSize - halfStroke
+            scale.offsetX - halfStroke,
+            scale.offsetY - halfStroke,
+            scale.offsetX + renderState.boardWidth * scale.cellSize + halfStroke,
+            scale.offsetY + renderState.boardHeight * scale.cellSize + halfStroke
         )
         canvas.drawRect(boardRect, borderPaint)
     }
@@ -543,13 +549,7 @@ class GameBoardView @JvmOverloads constructor(
 
     private fun directionFromTap(x: Float, y: Float): GameDirection? {
         val currentRenderState = renderState ?: return null
-        val scale = scalingManager.compute(
-            width,
-            height,
-            currentRenderState.boardWidth,
-            currentRenderState.boardHeight,
-            currentRenderState.isLargeBoard
-        )
+        val scale = computeScale(currentRenderState)
         if (scale == GameBoardScale.EMPTY) return null
 
         val boardLeft = scale.offsetX

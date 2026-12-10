@@ -21,6 +21,7 @@ import com.sza.fastmediasorter.domain.usecase.UriMaterialization
 import com.sza.fastmediasorter.ui.player.helpers.PlayerStereoModeCoordinator
 import com.sza.fastmediasorter.ui.player.helpers.ViewerKeyStepMath
 import com.sza.fastmediasorter.ui.player.standalone.StandaloneFolderPagingManager
+import com.sza.fastmediasorter.utils.canOpenForRead
 import com.sza.fastmediasorter.utils.queryDisplayName
 import dagger.Lazy
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -205,6 +206,15 @@ class StandalonePlayerViewModel @Inject constructor(
      */
     fun loadFromIncomingUri(uri: Uri, mimeType: String?) {
         viewModelScope.launch {
+            updateState { it.copy(isLoading = true, errorMessage = null) }
+            // Checked before the type: a viewer built around an unreadable source stays black, and a
+            // type mismatch would blame the format for what is an access failure.
+            if (!context.contentResolver.canOpenForRead(uri)) {
+                updateState {
+                    it.copy(isLoading = false, errorMessage = context.getString(R.string.error_file_not_found))
+                }
+                return@launch
+            }
             val displayName = context.contentResolver.queryDisplayName(uri) ?: uri.lastPathSegment
             loadFromUri(uri, mimeType, displayName)
         }

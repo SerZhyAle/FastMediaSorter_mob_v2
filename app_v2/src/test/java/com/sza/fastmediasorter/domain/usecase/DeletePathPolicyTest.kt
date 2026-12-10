@@ -12,9 +12,29 @@ class DeletePathPolicyTest {
     }
 
     @Test
-    fun `content uri is rejected`() {
-        assertFalse(DeletePathPolicy.canUseSoftDelete("content://media/external/images/1"))
+    fun `document inside a picker-granted tree allows soft delete`() {
+        assertTrue(DeletePathPolicy.canUseSoftDelete(TREE_DOCUMENT))
+        assertTrue(DeletePathPolicy.isDocumentTreeUri(TREE_DOCUMENT))
+    }
+
+    @Test
+    fun `bare tree uri without a document is rejected`() {
+        val bareTree = "content://com.android.externalstorage.documents/tree/primary%3ADCIM"
+        assertFalse(DeletePathPolicy.canUseSoftDelete(bareTree))
+    }
+
+    @Test
+    fun `media store uri is rejected`() {
+        assertFalse(DeletePathPolicy.canUseSoftDelete("content://media/external/images/media/12"))
         assertFalse(DeletePathPolicy.canUseSoftDelete("content:/media/external"))
+        assertFalse(DeletePathPolicy.isDocumentTreeUri("content://media/external/images/media/12"))
+    }
+
+    @Test
+    fun `mixed list with a media store uri is rejected`() {
+        assertFalse(
+            DeletePathPolicy.canUseSoftDelete(listOf(TREE_DOCUMENT, "content://media/external/images/media/12"))
+        )
     }
 
     @Test
@@ -50,5 +70,10 @@ class DeletePathPolicyTest {
     @Test
     fun `empty list is vacuously true`() {
         assertTrue(DeletePathPolicy.canUseSoftDelete(emptyList()))
+    }
+
+    private companion object {
+        const val TREE_DOCUMENT = "content://com.android.externalstorage.documents/tree/primary%3ADCIM" +
+            "/document/primary%3ADCIM%2Fa.jpg"
     }
 }

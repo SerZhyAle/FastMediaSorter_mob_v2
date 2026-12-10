@@ -61,7 +61,7 @@ internal class AddResourceSftpFtpCoordinator(
         } else {
             bridge.emit(
                 AddResourceEvent.ShowTestResult(
-                    context.getString(R.string.addresource_connection_failed),
+                    context.getString(ConnectionTestFailureResolver.resolve(e)),
                     isSuccess = false
                 )
             )
@@ -121,7 +121,7 @@ internal class AddResourceSftpFtpCoordinator(
                         Timber.e(e, "FTP test connection failed")
                         bridge.emit(
                             AddResourceEvent.ShowTestResult(
-                                context.getString(R.string.addresource_connection_failed),
+                                context.getString(ConnectionTestFailureResolver.resolve(e)),
                                 isSuccess = false
                             )
                         )

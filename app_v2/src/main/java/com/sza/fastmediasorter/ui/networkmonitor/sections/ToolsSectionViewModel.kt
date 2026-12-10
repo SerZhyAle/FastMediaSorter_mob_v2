@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sza.fastmediasorter.data.repository.networkmonitor.ProbeTargetStore
 import com.sza.fastmediasorter.domain.networkmonitor.HostProbeResult
+import com.sza.fastmediasorter.domain.repository.NetworkMonitorRepository
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.PingHostState
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.PingHostUseCase
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.ScanSubnetUseCase
@@ -11,6 +12,7 @@ import com.sza.fastmediasorter.domain.usecase.networkmonitor.SubnetScanState
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.SubnetScanTarget
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.TraceRouteState
 import com.sza.fastmediasorter.domain.usecase.networkmonitor.TraceRouteUseCase
+import com.sza.fastmediasorter.ui.networkmonitor.helpers.currentHistoryNetworkLabel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,13 +33,16 @@ sealed interface ToolsOperation {
     data object SubnetScan : ToolsOperation
 }
 
+/** S1433: why a scan never started. Each has its own sentence; none is an exception message. */
+enum class SubnetRefusal { PERMISSION, SUBNET_UNKNOWN, RANGE_TOO_LARGE, RANGE_INVALID }
+
 /**
  * S2347: one console line held as data rather than as a finished sentence.
  *
  * The section used to build each line as an English literal inside this ViewModel, which put every
  * lexeme out of reach of `strings.xml` and therefore out of reach of the thirteen-locale gate. No
  * ViewModel in this feature holds a `Context`, so the only place a line can be worded is the
- * fragment - the same split the Internet section already uses for these very use-case states.
+ * fragment - the same split the Internet section uses for its own use-case states.
  */
 sealed interface ToolsConsoleLine {
 
@@ -62,8 +67,8 @@ sealed interface ToolsConsoleLine {
     data class ScanFinished(val hostsFound: Int, val probed: Int) : ToolsConsoleLine
 
     /**
-     * Carries no reason text: the refusal sentences are the Internet section's, one per
-     * [SubnetRefusal] arm, and the underlying raw reason goes to the log instead.
+     * Carries no reason text: there is one refusal sentence per [SubnetRefusal] arm, and the
+     * underlying raw reason goes to the log instead.
      */
     data class ScanRefused(val reason: SubnetRefusal, val cap: Int?) : ToolsConsoleLine
 
@@ -77,6 +82,8 @@ data class ToolsSectionUiState(
     val targets: List<String> = emptyList(),
     val rangeFirst: String = "",
     val rangeLast: String = "",
+    // S5470: the first-time question before a subnet scan is still open.
+    val isProbeWarning: Boolean = false,
 )
 
 @HiltViewModel
@@ -84,6 +91,7 @@ class ToolsSectionViewModel @Inject constructor(
     private val pingHostUseCase: PingHostUseCase,
     private val traceRouteUseCase: TraceRouteUseCase,
     private val scanSubnetUseCase: ScanSubnetUseCase,
+    private val networkMonitorRepository: NetworkMonitorRepository,
     private val probeTargetStore: ProbeTargetStore
 ) : ViewModel() {
 
@@ -91,6 +99,14 @@ class ToolsSectionViewModel @Inject constructor(
     val uiState: StateFlow<ToolsSectionUiState> = _uiState.asStateFlow()
 
     private var activeJob: Job? = null
+
+    private var pendingScan: Pair<String, String>? = null
+
+    /**
+     * Per open screen, like the Internet section's address warning: a scan on the same screen does not ask
+     * again, and nothing is stored across launches.
+     */
+    private var probeWarned = false
 
     init {
         viewModelScope.launch {
@@ -106,7 +122,7 @@ class ToolsSectionViewModel @Inject constructor(
         }
     }
 
-    fun startPing(host: String, networkLabel: String) {
+    fun startPing(host: String) {
         val cleanHost = host.trim()
         if (cleanHost.isEmpty()) return
         probeTargetStore.addTarget(cleanHost)
@@ -115,7 +131,7 @@ class ToolsSectionViewModel @Inject constructor(
         beginOperation(operation)
 
         activeJob = viewModelScope.launch {
-            pingHostUseCase(cleanHost, networkLabel).collect { state ->
+            pingHostUseCase(cleanHost, networkMonitorRepository.currentHistoryNetworkLabel()).collect { state ->
                 when (state) {
                     is PingHostState.Started ->
                         appendLine(ToolsConsoleLine.PingStarted(cleanHost, state.totalAttempts))
@@ -130,7 +146,7 @@ class ToolsSectionViewModel @Inject constructor(
         }
     }
 
-    fun startTraceRoute(host: String, networkLabel: String) {
+    fun startTraceRoute(host: String) {
         val cleanHost = host.trim()
         if (cleanHost.isEmpty()) return
         probeTargetStore.addTarget(cleanHost)
@@ -139,7 +155,7 @@ class ToolsSectionViewModel @Inject constructor(
         beginOperation(operation)
 
         activeJob = viewModelScope.launch {
-            traceRouteUseCase(cleanHost, networkLabel).collect { state ->
+            traceRouteUseCase(cleanHost, networkMonitorRepository.currentHistoryNetworkLabel()).collect { state ->
                 when (state) {
                     is TraceRouteState.Started ->
                         appendLine(ToolsConsoleLine.TraceStarted(cleanHost, state.maxHops))
@@ -155,7 +171,29 @@ class ToolsSectionViewModel @Inject constructor(
         }
     }
 
-    fun startSubnetScan(first: String, last: String, networkLabel: String) {
+    fun requestSubnetScan(first: String, last: String) {
+        if (probeWarned) {
+            startSubnetScan(first, last)
+            return
+        }
+        pendingScan = first to last
+        _uiState.update { it.copy(isProbeWarning = true) }
+    }
+
+    fun onProbeWarningAccepted() {
+        val (first, last) = pendingScan ?: return
+        pendingScan = null
+        probeWarned = true
+        _uiState.update { it.copy(isProbeWarning = false) }
+        startSubnetScan(first, last)
+    }
+
+    fun onProbeWarningDismissed() {
+        pendingScan = null
+        _uiState.update { it.copy(isProbeWarning = false) }
+    }
+
+    private fun startSubnetScan(first: String, last: String) {
         val target = if (first.isBlank() || last.isBlank()) {
             SubnetScanTarget.DeviceSubnet
         } else {
@@ -165,6 +203,7 @@ class ToolsSectionViewModel @Inject constructor(
         beginOperation(ToolsOperation.SubnetScan)
 
         activeJob = viewModelScope.launch {
+            val networkLabel = networkMonitorRepository.currentHistoryNetworkLabel()
             scanSubnetUseCase(target, networkLabel).collect { state -> onSubnetScanState(state) }
         }
     }

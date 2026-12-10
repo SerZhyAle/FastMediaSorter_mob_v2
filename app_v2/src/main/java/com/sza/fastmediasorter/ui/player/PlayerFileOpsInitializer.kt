@@ -92,12 +92,18 @@ internal class PlayerFileOpsInitializer(
 
     private fun buildFileOpsCallback() = object : FileOperationsHandler.FileOperationCallback {
         override fun onBeforeMove(movedFilePath: String) {
-            if (movedFilePath != activity.viewModel.state.value.currentFile?.path) return
-            activity.stopVideoPlayback()
+            val onScreen = movedFilePath == activity.viewModel.state.value.currentFile?.path
+            if (onScreen) activity.stopVideoPlayback()
             activity.viewModel.state.value.resource?.let { resource ->
                 MediaFilesCacheManager.removeFile(resource.id, movedFilePath)
             }
-            dropFromNavigationList(movedFilePath)
+            // The player may have advanced past the file while a picker or confirmation was open, and
+            // the transfer coordinator reports nothing back here, so that entry leaves by path now.
+            if (onScreen) {
+                dropFromNavigationList(movedFilePath)
+            } else {
+                activity.viewModel.confirmFileRemoved(movedFilePath)
+            }
         }
 
         override fun onBeforeDelete(deletedFilePath: String) {
@@ -143,15 +149,20 @@ internal class PlayerFileOpsInitializer(
     }
 
     private fun buildDestinationButtonsCallback() = object : DestinationButtonsManager.DestinationButtonsCallback {
-        override fun onCopyClicked(destination: com.sza.fastmediasorter.domain.model.MediaResource) =
-            afterEditorCommit(closeEditor = false) { activity.fileOperationsHandler.performCopy(destination) }
-        override fun onMoveClicked(destination: com.sza.fastmediasorter.domain.model.MediaResource) =
-            afterEditorCommit(closeEditor = true) { activity.fileOperationsHandler.performMove(destination) }
+        override fun onCopyClicked(destination: com.sza.fastmediasorter.domain.model.MediaResource) {
+            val source = activity.viewModel.state.value.currentFile?.toTransferSource() ?: return
+            afterEditorCommit(closeEditor = false) { activity.fileOperationsHandler.performCopy(destination, source) }
+        }
+        override fun onMoveClicked(destination: com.sza.fastmediasorter.domain.model.MediaResource) {
+            val source = activity.viewModel.state.value.currentFile?.toTransferSource() ?: return
+            afterEditorCommit(closeEditor = true) { activity.fileOperationsHandler.performMove(destination, source) }
+        }
         override fun onCustomPathPickerRequested(operationType: com.sza.fastmediasorter.domain.model.FileOperationType) {
+            val source = activity.viewModel.state.value.currentFile?.toTransferSource() ?: return
             val isMove = operationType == com.sza.fastmediasorter.domain.model.FileOperationType.MOVE
             afterEditorCommit(closeEditor = isMove) {
                 val credId = activity.viewModel.state.value.resource?.credentialsId
-                activity.playerFolderPickerHandler.requestFolderPick(operationType, credId)
+                activity.playerFolderPickerHandler.requestFolderPick(operationType, source, credId)
             }
         }
         override fun getCurrentResourceId(): Long = activity.intent.getLongExtra("resourceId", -1)
@@ -164,7 +175,11 @@ internal class PlayerFileOpsInitializer(
             // S0741: an active image-edit overlay (draw/crop) full-screens the media and
             // PlayerImmersiveModeManager already hid the panels - this async populate must not
             // re-show them over the overlay. imageEditMode is the same state immersive keys off.
-            if (state.imageEditMode != com.sza.fastmediasorter.ui.player.state.PlayerImageEditMode.NONE) return false
+            val editOverlay = state.imageEditMode != com.sza.fastmediasorter.ui.player.state.PlayerImageEditMode.NONE
+            // The same race for the centre-tap toggle: a populate in flight must not undo the hide.
+            val type = state.currentFile?.type
+            val chromeHidden = state.commandChromeHidden && (type == MediaType.IMAGE || type == MediaType.GIF)
+            if (editOverlay || chromeHidden) return false
             return state.showCommandPanel || state.currentFile?.type == MediaType.AUDIO
         }
     }
@@ -261,8 +276,7 @@ internal class PlayerFileOpsInitializer(
 
     private fun onPermissionRequired(event: PlayerFileOperationEvent.PermissionRequired) {
         Timber.i("PlayerFileOperationQueue: permission required for %s", event.op.sourcePath)
-        activity.lifecycleManager.storePendingBatchDeleteFilePath(event.op.sourcePath)
-        activity.lifecycleManager.storePendingBatchDeleteOperation(event.op)
+        activity.lifecycleManager.storePendingBatchDelete(event.op, event.grantOnly)
         try {
             activity.batchDeletePermissionLauncher.launch(
                 androidx.activity.result.IntentSenderRequest.Builder(event.pendingIntent.intentSender).build()

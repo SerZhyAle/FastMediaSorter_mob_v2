@@ -857,6 +857,13 @@ class PlayerMediaLoaderManager(
         videoPlayerManager.setRepeatMode(repeatMode)
     }
 
+    /** Fresh player instances must inherit the persisted playback-order mode and any hint pause. */
+    private fun onVideoPlayerBuilt() {
+        syncVideoPlaybackOrderMode()
+        exoPlayerControlsManager.updatePlaybackOrderButtonState()
+        activity.touchZoneSetupManager.reapplyPlaybackHold()
+    }
+
     /** Play local video file (legacy method for compatibility) */
     fun playLocalVideo(path: String) {
         Timber.d("PlayerMediaLoaderManager.playLocalVideo: Delegating to VideoPlayerManager")
@@ -1149,10 +1156,7 @@ class PlayerMediaLoaderManager(
                 resourceType = resourceType,
                 credentialsId = null,
                 playWhenReady = !viewModel.state.value.isPaused,
-                onComplete = {
-                    syncVideoPlaybackOrderMode()
-                    exoPlayerControlsManager.updatePlaybackOrderButtonState()
-                }
+                onComplete = ::onVideoPlayerBuilt
             )
             return
         }
@@ -1180,9 +1184,7 @@ class PlayerMediaLoaderManager(
                         credentialsId = credId,
                         playWhenReady = !viewModel.state.value.isPaused,
                         onComplete = {
-                            // Fresh player instances must inherit the persisted playback-order mode.
-                            syncVideoPlaybackOrderMode()
-                            exoPlayerControlsManager.updatePlaybackOrderButtonState()
+                            onVideoPlayerBuilt()
                             videoPlayerManager.getPlayer()?.let {
                                 viewModel.attachStallTracker(it, videoPlayerManager.bufferingTarget())
                             }
@@ -1197,8 +1199,7 @@ class PlayerMediaLoaderManager(
                     credentialsId = resource?.credentialsId,
                     playWhenReady = !viewModel.state.value.isPaused,
                     onComplete = {
-                        syncVideoPlaybackOrderMode()
-                        exoPlayerControlsManager.updatePlaybackOrderButtonState()
+                        onVideoPlayerBuilt()
                         videoPlayerManager.getPlayer()?.let {
                             viewModel.attachStallTracker(it, videoPlayerManager.bufferingTarget())
                         }
@@ -1212,10 +1213,7 @@ class PlayerMediaLoaderManager(
                 resourceType = ResourceType.LOCAL,
                 credentialsId = null,
                 playWhenReady = !viewModel.state.value.isPaused,
-                onComplete = {
-                    syncVideoPlaybackOrderMode()
-                    exoPlayerControlsManager.updatePlaybackOrderButtonState()
-                }
+                onComplete = ::onVideoPlayerBuilt
             )
         }
     }

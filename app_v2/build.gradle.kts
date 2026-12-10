@@ -1,4 +1,5 @@
 import com.android.build.api.variant.BuildConfigField
+import groovy.json.JsonSlurper
 import java.io.FileInputStream
 import java.io.File
 import java.time.Duration
@@ -46,7 +47,7 @@ abstract class GenerateReleasedTicketsTask : DefaultTask() {
     @get:Optional
     @get:InputFile
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val releaseReadyFile: RegularFileProperty
+    abstract val specCatalogFile: RegularFileProperty
 
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
@@ -61,12 +62,12 @@ abstract class GenerateReleasedTicketsTask : DefaultTask() {
         // correct answer is an empty listing - the settings screen renders whatever this task
         // emitted. Failing the whole variant over their absence is what kept CI red.
         val queueFile = releaseQueueFile.orNull?.asFile?.takeIf(File::isFile)
-        val readyFile = releaseReadyFile.orNull?.asFile?.takeIf(File::isFile)
-        if (queueFile == null || readyFile == null) {
+        val catalogFile = specCatalogFile.orNull?.asFile?.takeIf(File::isFile)
+        if (queueFile == null || catalogFile == null) {
             listing.writeText("")
             val missing = listOfNotNull(
                 "RELEASE_QUEUE.md".takeIf { queueFile == null },
-                "RELEASE_READY.md".takeIf { readyFile == null }
+                "spec-catalog.jsonl".takeIf { catalogFile == null }
             ).joinToString(separator = ", ")
             logger.lifecycle(
                 "released tickets: no listing - PLAN/ is gitignored and this checkout has no $missing"
@@ -74,28 +75,52 @@ abstract class GenerateReleasedTicketsTask : DefaultTask() {
             return
         }
 
-        val markerRx = Regex("""^\s*current-next-release:\s*(\d+)\s*$""")
+        val markerRx = Regex("""^\s*current-(?:next-)?release:\s*(\d+)\s*$""")
         // The marker is the only authority on which package this build carries. The highest package
-        // present in RELEASE_READY.md is NOT it: that file legitimately holds rows for the next
+        // present in spec-catalog.jsonl is NOT it: the catalog legitimately holds rows for the next
         // package too, so reading the maximum would ship a listing of the wrong, tiny package.
-        val currentRelease = queueFile.readLines()
+        val currentRelease = queueFile.readLines(Charsets.UTF_8)
             .firstNotNullOfOrNull { markerRx.find(it)?.groupValues?.get(1) }
             ?: throw GradleException(
                 "No 'current-next-release:' marker in $queueFile - cannot tell which release " +
                     "package this build carries."
             )
 
-        val rowRx = Regex("""^\s*(\d+)\s+(S\d{4})_(\S+)\s+\d{4}-\d{2}-\d{2}\s+(\S+)\s*$""")
-        val rows = readyFile.readLines()
-            .mapNotNull { rowRx.find(it)?.groupValues }
-            .filter { it[1] == currentRelease }
+        // S5290: per TASK-FLOW 0.52 (S5289), finished unshipped tickets live in PLAN/spec-catalog.jsonl
+        // with package/packageOrder/status fields rather than the retired PLAN/RELEASE_READY.md.
+        val finishedStatuses = setOf("Implemented", "Verified", "BlockNeedUserTest")
+        val slurper = JsonSlurper()
+        val rows = catalogFile.readLines(Charsets.UTF_8).mapNotNull { rawLine ->
+            val trimmed = rawLine.trimStart('\uFEFF').trim()
+            if (trimmed.isEmpty()) return@mapNotNull null
+            val obj = slurper.parseText(trimmed) as? Map<*, *> ?: return@mapNotNull null
+            val pkg = obj["package"]?.toString()?.trim()
+            val status = obj["status"]?.toString()?.trim().orEmpty()
+            if (pkg != currentRelease || status !in finishedStatuses) return@mapNotNull null
+            val id = obj["id"]?.toString()?.trim().orEmpty()
+            val slug = obj["name"]?.toString()?.trim().orEmpty()
+            if (id.isEmpty() || slug.isEmpty()) return@mapNotNull null
+            val order = (obj["packageOrder"] as? Number)?.toInt()
+                ?: obj["packageOrder"]?.toString()?.trim()?.toIntOrNull()
+                ?: Int.MAX_VALUE
+            order to Triple(id, slug, status)
+        }
 
-        // BlockNeedUserTest first - those are the rows a tester actually has to act on. sortedBy is
-        // stable, so the owner's order inside each group survives.
-        val ordered = rows.sortedBy { if (it[4] == "BlockNeedUserTest") 0 else 1 }
+        // BlockNeedUserTest first - those are the rows a tester actually has to act on. Within each
+        // group preserve packageOrder (with id as deterministic tiebreak, matching _plan-ledger.ps1).
+        val ordered = rows.sortedWith(
+            compareBy<Pair<Int, Triple<String, String, String>>>(
+                { if (it.second.third == "BlockNeedUserTest") 0 else 1 },
+                { it.first },
+                { it.second.first }
+            )
+        )
 
         listing.writeText(
-            ordered.joinToString(separator = "\n") { "${it[2]}\t${it[3]}\t${it[4]}" }
+            ordered.joinToString(separator = "\n") { (_, ticket) ->
+                "${ticket.first}\t${ticket.second}\t${ticket.third}"
+            },
+            Charsets.UTF_8
         )
         logger.lifecycle(
             "released tickets: ${ordered.size} row(s) for package $currentRelease"
@@ -613,9 +638,9 @@ android {
     // minor-qualified (android-37.0 / android-37.1 on the workstation), and AGP resolves the
     // highest installed 37.x - the same way compileSdk 36 compiled against installed android-36.1.
     compileSdk = 37
-    // NDK r27c required: first NDK release that ships a 16 KB page-size aligned libc++_shared.so
-    // (Google Play requirement since Nov 1 2025 for apps targeting Android 15+).
-    ndkVersion = "27.2.12479018"
+    // NDK r27d (r27c+ required: 16 KB page-size aligned libc++_shared.so
+    // Google Play requirement since Nov 1 2025 for apps targeting Android 15+).
+    ndkVersion = "27.3.13750724"
 
     defaultConfig {
         applicationId = "com.sza.fastmediasorter"
@@ -1833,10 +1858,9 @@ android {
             // Исключаем дубликаты нативных библиотек BouncyCastle
             pickFirsts += "**/*.so"
             
-            // APK Size Optimization (S0385): drop the German locale of the X.509 cert-path
-            // reviewer messages, a data resource no code path loads. The PICNIC data-table
-            // exclude was dropped with S5103: bcprov 1.85.2 no longer ships
-            // org/bouncycastle/pqc/crypto/picnic at all.
+            // excludes += "org/bouncycastle/x509/CertPathReviewerMessages_de.properties" (verified on 1.87)
+            // The PICNIC data-table exclude was dropped with S5103: bcprov 1.85.2+ no longer
+            // ships org/bouncycastle/pqc/crypto/picnic at all.
             excludes += "org/bouncycastle/x509/CertPathReviewerMessages_de.properties"
         }
         
@@ -2021,9 +2045,9 @@ androidComponents {
                 // is gitignored, so on CI and on any clean clone both of these are absent and the
                 // task emits an empty listing instead of failing the variant.
                 val queue = rootProject.layout.projectDirectory.file("PLAN/RELEASE_QUEUE.md")
-                val ready = rootProject.layout.projectDirectory.file("PLAN/RELEASE_READY.md")
+                val catalog = rootProject.layout.projectDirectory.file("PLAN/spec-catalog.jsonl")
                 if (queue.asFile.isFile) releaseQueueFile.set(queue)
-                if (ready.asFile.isFile) releaseReadyFile.set(ready)
+                if (catalog.asFile.isFile) specCatalogFile.set(catalog)
             }
             variant.sources.assets?.addGeneratedSourceDirectory(
                 generateReleasedTickets,
@@ -2634,7 +2658,7 @@ dependencies {
     // the flavor boundary is the ticket's legal premise (patents/DMCA), so this must never move
     // to implementation(). Ships prebuilt .so per ABI; noLegal abiFilters govern which are packaged.
     // 3.7.5, not the spec's 3.6.0 pin: 3.6.0's libvlc.so is 4 KB-aligned and fails the repo's
-    // 16 KB page-alignment rule; 3.7.5 ships 16 KB-aligned .so for arm64-v8a and x86_64 (measured).
+    // 16 KB page-alignment rule; 3.7.8 ships 16 KB-aligned .so for arm64-v8a and x86_64 (measured).
     "noLegalImplementation"(libs.libvlc.libvlc.all)
     // S0305: MIDI playback is available only in flavors that support audio.
     "standardImplementation"(libs.androidx.media3.exoplayer.midi)
@@ -2655,6 +2679,11 @@ dependencies {
     // S1066: post-record re-encode that bakes the in-app digital zoom into the camera MP4 (all flavors -
     // the camera lives in src/main and compiles into every flavor, so the dep cannot be flavor-scoped).
     implementation(libs.androidx.media3.transformer)
+    // S5243: patch transitive guava 33.3.1-android (GHSA-xxph-c9ww-hj94 / CVE-2026-102554) pulled by
+    // media3-common 1.11.1 and kotlinx-coroutines-guava across all flavors.
+    constraints {
+        "implementation"(libs.guava)
+    }
 
     // Image Loading - Glide
     implementation(libs.glide.glide)
@@ -2783,7 +2812,7 @@ dependencies {
     // Network - Retrofit for iTunes Search API
     implementation(libs.retrofit.retrofit)
     implementation(libs.retrofit.converter.gson)
-    // S5104: explicit Gson 2.10.1 so GMS-free flavors such as foss never inherit gson < 2.8.9 from Retrofit POM.
+    // S5104: explicit Gson 2.15.0 so GMS-free flavors such as foss never inherit gson < 2.8.9 from Retrofit POM.
     implementation(libs.gson)
     implementation(libs.okhttp.okhttp)
     debugImplementation(libs.chucker.library)
@@ -2799,7 +2828,7 @@ dependencies {
     "legacyImplementation"(libs.dropbox.dropbox.core.sdk)
     "vrImplementation"(libs.dropbox.dropbox.core.sdk)
     "xrImplementation"(libs.dropbox.dropbox.core.sdk)
-    // S5104: patch dropbox-core-sdk:5.4.5 transitive jackson-core:2.15.0 (3 Dependabot alerts: 2H, 1M).
+    // S5104: patch dropbox-core-sdk:5.4.6 transitive jackson-core:2.15.0 (3 Dependabot alerts: 2H, 1M).
     // Scoped to the exact flavors that ship dropbox-core-sdk so foss stays free of Dropbox/Jackson.
     constraints {
         "standardImplementation"(libs.jackson.core)
@@ -2821,15 +2850,27 @@ dependencies {
     // only its vulnerable transitive edges are lifted, to patched releases binary-compatible with it.
     "legacyImplementation"(libs.msal.legacy)
     constraints {
-        "legacyImplementation"("org.apache.httpcomponents.core5:httpcore5:5.4.3") {
-            because("CVE fix; MSAL 6.0.1 pulls httpcore5 5.3")
+        "legacyImplementation"("org.apache.httpcomponents.core5:httpcore5:5.5") {
+            because("CVE fix; MSAL 6.2.0 pulls httpcore5 5.3")
         }
-        "legacyImplementation"("com.nimbusds:nimbus-jose-jwt:9.37.4") {
-            because("CVE fix; MSAL 6.0.1 pulls nimbus-jose-jwt 9.37.3")
+        "legacyImplementation"("com.nimbusds:nimbus-jose-jwt:9.48") {
+            because("CVE fix; MSAL 6.2.0 pulls nimbus-jose-jwt 9.37.3")
         }
     }
     "vrImplementation"(libs.msal)
     "xrImplementation"(libs.msal)
+    // S5243: patch transitive opentelemetry-api (GHSA-ccrj-gw8r-854m, GHSA-rcgg-9c38-7xpx): MSAL 8.7.0
+    // pulls 1.62.0 (via common 25.1.0) and MSAL 6.2.0 on legacy pulls 1.18.0. Scoped to the exact
+    // flavors that ship MSAL so foss stays free of MSAL/OpenTelemetry.
+    constraints {
+        "standardImplementation"(libs.opentelemetry.api)
+        "noLegalImplementation"(libs.opentelemetry.api)
+        "liteImplementation"(libs.opentelemetry.api)
+        "photosImplementation"(libs.opentelemetry.api)
+        "legacyImplementation"(libs.opentelemetry.api)
+        "vrImplementation"(libs.opentelemetry.api)
+        "xrImplementation"(libs.opentelemetry.api)
+    }
 
     // Google Cast SDK + MediaRouter (Chromecast output from player) + NanoHTTPD proxy.
     // S0403: consumed only by src/castEnabled (CastMediaManagerImpl / LocalCastProxyServer). Scoped
@@ -2873,7 +2914,7 @@ dependencies {
     // Document Support - encrypted ZIP archives
     implementation(libs.zip4j)
     // S0117: GPL extractor is linked only into the sideload-only noLegal flavor.
-    // S0175: bumped v0.24.0 -> v0.26.1; no wrapper changes needed (breaking changes in v0.25/v0.26 don't touch our API surface).
+    // S0175/S5246: bumped v0.24.0 -> v0.27.1; no wrapper changes needed (removed YouTube helpers/PoToken methods in v0.27.0 are not used).
     "noLegalImplementation"(libs.newpipe.extractor)
 
     // Markdown Rendering (for .md text files)
@@ -2889,11 +2930,12 @@ dependencies {
     "xrImplementation"(libs.openxr.loader)
     "noLegalImplementation"(libs.openxr.loader)
 
-    // S1059: Media3's source-only AV1 extension (dav1d), built from the media3 1.11.0 tree by
-    // scripts/builders/build-dav1d-av1.sh. Unlike fms-vpx.aar it must match the media3 pin: 1.11.0's
-    // DefaultRenderersFactory reflects only Libdav1dVideoRenderer, so the 1.2.1 libgav1 renderer is
-    // never loaded. EXTENSION_RENDERER_MODE_ON keeps MediaCodec first and reaches dav1d only when
-    // the platform has no AV1 decoder (below Android 10 on most devices).
+    // S1059 / S5247: Media3's source-only AV1 extension (dav1d 1.5.5), built from the media3 1.11.1
+    // tree by scripts/builders/compile-av1-classes.ps1 + build-dav1d-av1.sh (NDK r25c, API 23, four
+    // ABIs, 16 KB LOAD alignment, proguard.txt). Unlike fms-vpx.aar it must match the media3 pin:
+    // 1.11.1's DefaultRenderersFactory reflects only Libdav1dVideoRenderer, so the 1.2.1 libgav1
+    // renderer is never loaded. EXTENSION_RENDERER_MODE_ON keeps MediaCodec first and reaches dav1d
+    // only when the platform has no AV1 decoder (below Android 10 on most devices).
     "standardImplementation"(files("libs/fms-av1.aar"))
     "noLegalImplementation"(files("libs/fms-av1.aar"))
     "legacyImplementation"(files("libs/fms-av1.aar"))
@@ -2907,20 +2949,10 @@ dependencies {
     // so the platform decoder stays first and libvpx is reached only when it fails or is absent -
     // a backstop, not the default path. No Kotlin change is needed; the classpath IS the wiring.
     //
-    // Build script: scripts/builders/build-libvpx-vp9.sh (+ compile-vp9-classes.ps1 for classes.jar)
-    // Built from media3 1.2.1 sources + libvpx v1.8.0, NDK r25c, four ABIs,
-    // -Wl,-z,max-page-size=16384. readelf LOAD Align=0x4000 (16 KB). Play-safe.
-    // S2876 moved the media3 pin to 1.11.0 and left this AAR on its 1.2.1 build, against the
-    // blanket "raising the pin invalidates this AAR" that stood here before. The reason is
-    // measured, not assumed: the AAR carries only the six androidx.media3.decoder.vp9 classes and
-    // inherits SimpleDecoder / DecoderVideoRenderer from the runtime classpath, and a javap
-    // comparison against media3 1.11.0 found every abstract member still implemented, every used
-    // constructor still present, and no new abstract member on either base. What that check cannot
-    // reach is the JNI side - vpxGetFrame and friends touch VideoDecoderOutputBuffer fields by name
-    // from C - so the runtime verdict is a device test, not a build. Full evidence:
-    // PLAN/S2876_media3-1-11-upgrade/research/03__prebuilt-native-aar-compatibility.md.
-    // A device test that shows NoSuchFieldError / UnsatisfiedLinkError or a silent fall back to the
-    // platform decoder means this AAR did need the rebuild - do it from the matching source tree.
+    // Build script: scripts/builders/compile-vp9-classes.ps1 + build-libvpx-vp9.sh
+    // S5247: rebuilt from media3 1.11.1 sources + libvpx v1.17.0 (0 OSV), NDK r25c, API 23, four
+    // ABIs, -Wl,-z,max-page-size=16384 (readelf LOAD Align=0x4000), and packaged proguard.txt.
+    // Verification evidence: PLAN/S5247_rebuild-native-decoder-aars/research/02__build-verification-evidence.md.
     //
     // noLegal bundles it like the other three rather than delivering it on demand: VP9 is
     // royalty-free, and on-demand delivery exists for payloads that cannot be bundled, not for
@@ -2932,14 +2964,12 @@ dependencies {
     "xrImplementation"(files("libs/fms-vpx.aar"))
 
     // ── Custom FFmpeg AAR (DTS + APE/WMA/WavPack/TTA/DSD) ─────────────────────────────────────
-    // DTS/extended codec decoder via custom FFmpeg AAR - built from media3 1.2.1 sources, kept on
-    // that build across S2876's move to media3 1.11.0 for the reason recorded above fms-vpx.aar:
-    // the AAR subclasses DecoderAudioRenderer / SimpleDecoder, and both contracts survive the move.
-    // Build script: scripts/builders/build-ffmpeg-dts.sh
-    // Spec: PLAN/spec_ffmpeg-custom-build-dts.md §7, Phase 3
-    //
-    // AAR built: app_v2/libs/fms-ffmpeg-dts.aar (libffmpegJNI.so arm64-v8a + classes.jar)
-    // Rebuilt with NDK r25c + -Wl,-z,max-page-size=16384. readelf LOAD Align=0x4000 (16 KB). ✓ Play-safe.
+    // DTS/extended audio codec decoder via custom FFmpeg AAR.
+    // S5247: rebuilt from media3 1.11.1 sources + FFmpeg n9.1 (--disable-avformat, audio decoders
+    // only, API 23 for legacy compatibility), NDK r25c, four ABIs, stripped libffmpegJNI.so with
+    // -Wl,-z,max-page-size=16384 (readelf LOAD Align=0x4000), and packaged proguard.txt.
+    // Build scripts: scripts/builders/compile-ffmpeg-classes.ps1 + build-ffmpeg-dts.sh (or build-ffmpeg-dts-wsl.ps1)
+    // Spec: PLAN/spec_ffmpeg-custom-build-dts.md, PLAN/S5247_rebuild-native-decoder-aars.md
     "standardImplementation"(files("libs/fms-ffmpeg-dts.aar"))
     "noLegalImplementation"(files("libs/fms-ffmpeg-dts.aar"))
     "legacyImplementation"(files("libs/fms-ffmpeg-dts.aar"))
@@ -2971,9 +3001,10 @@ dependencies {
 // library move unnoticed. S3382 declared bcprov-jdk18on directly (the FD-SEC reader needs it on
 // every flavor, SMBJ-less `lite` included); the assertion is what keeps the declared edge and the
 // transitive one from resolving to two different versions.
-// Test configurations are excluded on purpose: Robolectric 4.16.1 requests bcprov-jdk18on:1.81 on
-// the unit-test classpath, and nothing on a test classpath reaches the APK, so asserting there
-// would break the suite over a version that never ships.
+// Test configurations are excluded on purpose: nothing on a test classpath reaches the APK, so
+// asserting there would risk breaking the unit suite over a test-only dependency version that
+// never ships (Robolectric 4.16.1 previously pulled bcprov-jdk18on:1.81; S5243 bumped to 4.18.1,
+// which no longer declares bcprov).
 //
 // S1636: the scope is a WHITELIST of variant runtime classpaths, not "everything except test".
 // The guard's own justification is "what ships in the APK", and a variant's `*RuntimeClasspath`
@@ -2983,19 +3014,25 @@ dependencies {
 // the APK built green: `.\a.ps1 ch` and `lint-baseline.xml` regeneration were unusable, which
 // is what blocked S1329 step 06.2. Naming lint in a blacklist would have left the next tool
 // configuration (ksp, kapt, detekt, lintChecks) to trip the same wire.
-val expectedBouncyCastleVersion = "1.85.2"
+// Checks the post-conflict-resolution version via incoming.afterResolve so an explicit higher
+// libs.bouncycastle.bcprov upgrades smbj's older transitive request while still failing on drift.
+val expectedBouncyCastleVersion = "1.87"
 
 configurations.matching {
     it.name.endsWith("RuntimeClasspath") && !it.name.contains("test", ignoreCase = true)
 }.configureEach {
-    resolutionStrategy.eachDependency {
-        if (requested.group == "org.bouncycastle" && requested.version != expectedBouncyCastleVersion) {
-            throw GradleException(
-                "BouncyCastle version drift: ${requested.group}:${requested.name} resolved to " +
-                    "${requested.version}, expected $expectedBouncyCastleVersion. Re-check the " +
-                    "org/bouncycastle/** entries in packagingOptions against the new layout, then " +
-                    "raise expectedBouncyCastleVersion in app_v2/build.gradle.kts."
-            )
+    val expected = expectedBouncyCastleVersion
+    incoming.afterResolve {
+        resolutionResult.allComponents.forEach { component ->
+            val id = component.id as? ModuleComponentIdentifier ?: return@forEach
+            if (id.group == "org.bouncycastle" && id.version != expected) {
+                throw GradleException(
+                    "BouncyCastle version drift: ${id.group}:${id.module} resolved to " +
+                        "${id.version}, expected $expected. Re-check the " +
+                        "org/bouncycastle/** entries in packagingOptions against the new layout, then " +
+                        "raise expectedBouncyCastleVersion in app_v2/build.gradle.kts."
+                )
+            }
         }
     }
 }

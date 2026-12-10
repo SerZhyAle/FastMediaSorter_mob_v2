@@ -18,12 +18,13 @@ internal class TextViewerRebindStateManager {
         val editorText: String?,
         val selectionStart: Int,
         val selectionEnd: Int,
+        val isChecklistMode: Boolean = false,
     ) {
         val isViewerVisible: Boolean get() = visibility[R.id.textViewerContainer] == true
     }
 
     /** Read from the tree [safeViews] points at now - call before it is re-pointed. */
-    fun capture(safeViews: PlayerBindingSafeViews): Snapshot {
+    fun capture(safeViews: PlayerBindingSafeViews, isChecklistMode: Boolean = false): Snapshot {
         val visibility = carriedViews(safeViews).associate { (id, view) -> id to view.isVisible }
         val editorOpen = safeViews.textEditContainer.isVisible
         val editText = safeViews.etTextContent
@@ -32,6 +33,7 @@ internal class TextViewerRebindStateManager {
             editorText = if (editorOpen) editText.text.toString() else null,
             selectionStart = editText.selectionStart.coerceAtLeast(0),
             selectionEnd = editText.selectionEnd.coerceAtLeast(0),
+            isChecklistMode = editorOpen && isChecklistMode,
         )
     }
 

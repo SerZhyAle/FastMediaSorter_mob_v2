@@ -65,7 +65,7 @@ steps:
       - **Save & send** - saves and opens the send menu, so you can pass the file to another app or person.
       - **Cancel** - leaves the editor without saving.
 
-      Before saving, the **Save note** window shows the **File name**, so you can keep it or give the file a new name. A file in a network folder or cloud storage is saved on the phone first and then uploaded back; if the upload fails, you see "Saved on this device, but couldn't upload the file back to the server." and your text is not lost.
+      A save keeps the file name and writes your changes over the same file. Only a note you have just created asks for its name the first time you save it, in the **Save note** window with the **File name** field. A file in a network folder or cloud storage is saved on the phone first and then uploaded back; if the upload fails, you see "Saved on this device, but couldn't upload the file back to the server." and your text is not lost.
     image_bookmark:
       shot_id: documents.text-editor-edit-mode
       device_profile: phone

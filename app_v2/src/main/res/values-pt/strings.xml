@@ -222,7 +222,6 @@
     <string name="reset_settings_title">Redefinir todas as configurações?</string>
     <string name="reset_settings_message">Isto redefine todas as configurações para os valores padrão. Os seus recursos e destinos serão preservados. Continuar?</string>
     <string name="reset_settings_success">Configurações redefinidas para os valores padrão com sucesso</string>
-    <string name="setup_content_first_toast">Configure o conteúdo primeiro..</string>
     <string name="prevent_sleep">Impedir a suspensão</string>
     <string name="pref_disable_animations_title">Desativar animações</string>
     <string name="pref_disable_animations_desc">Desative a transição visual e animações decorativas</string>
@@ -240,7 +239,6 @@
     <string name="confirm_move_safe_mode">Confirmar antes de mover</string>
     <string name="confirm_delete_title">Eliminar ficheiros?</string>
     <string name="confirm_move_title">Mover ficheiros?</string>
-    <string name="confirm_move_message">Mover %1$d ficheiro(s) para %2$s?</string>
     <string name="user_guide">Guia do Usuário</string>
     <string name="how_to_guides">Guias Práticos</string>
     <string name="open_welcome_tutorial">Tutorial de Boas-vindas</string>
@@ -568,7 +566,6 @@
     <string name="menu_compress_copy">Cópia compactada</string>
     <string name="dialog_crop_filename_hint">Nome do arquivo</string>
     <string name="crop_save_to_downloads_note">Fonte somente leitura - o arquivo será salvo em Downloads</string>
-    <string name="crop_file_created">Arquivo %s criado</string>
     <string name="crop_error_outside_image">A seleção de recorte está fora da área da imagem. Ajuste e tente novamente.</string>
     <string name="crop_failed">Não foi possível recortar a imagem. Tente novamente.</string>
     <string name="crop_to_file_failed">Não foi possível salvar a cópia recortada. Tente novamente.</string>
@@ -958,19 +955,7 @@
     <string name="toast_delete_cancelled">Operação de excluir cancelada</string>
     <string name="toast_unexpected_result">Resultado inesperado</string>
     <string name="error_deletion_failed">Falha na exclusão</string>
-    <string name="toast_filter_applied">Filtro aplicado com sucesso</string>
-    <string name="toast_filter_failed">Não foi possível aplicar esse filtro. Tente novamente.</string>
-    <string name="toast_adjustments_applied">Ajustes aplicados com sucesso</string>
-    <string name="toast_adjustments_failed">Não foi possível aplicar esses ajustes. Tente novamente.</string>
-    <string name="toast_image_rotated">Imagem girada com sucesso</string>
-    <string name="toast_rotate_failed">Não foi possível girar a imagem. Tente novamente.</string>
-    <string name="toast_image_flipped">Imagem espelhada com sucesso</string>
-    <string name="toast_flip_failed">Não foi possível espelhar a imagem. Tente novamente.</string>
     <string name="toast_filter_active">Filtro ativo..</string>
-    <string name="progress_applying_filter">Aplicando filtro..</string>
-    <string name="progress_applying_adjustments">Aplicando ajustes..</string>
-    <string name="progress_rotating_image">Imagem rotativa..</string>
-    <string name="progress_flipping_image">Invertendo a imagem %1$s..</string>
     <string name="toast_no_files_to_play">Nenhum arquivo para reproduzir</string>
     <string name="toast_resource_not_loaded">Recurso não carregado</string>
     <string name="at_least_one_media_type_required">Pelo menos um tipo de mídia deve ser selecionado.</string>
@@ -1572,7 +1557,7 @@
     <string name="ext_ocr_engines_title">Motores de OCR</string>
     <string name="ext_ocr_engines_desc">Ativa a biblioteca nativa de reconhecimento Tesseract para extrair texto de imagens e documentos offline.</string>
     <string name="ext_translation_title">Módulo de tradução</string>
-    <string name="ext_translation_desc">Ativa o tradutor offline do ML Kit e o identificador de idioma para traduzir texto entre os idiomas suportados.</string>
+    <string name="ext_translation_desc">Ativa a tradução e a identificação de idioma offline para traduzir texto entre os idiomas suportados.</string>
     <string name="ext_audio_viz_title">Visualizações de áudio</string>
     <string name="ext_audio_viz_desc">Ativa vídeos de fundo em repetição no leitor durante a reprodução de arquivos de áudio.</string>
     <string name="ext_ffmpeg_dts_title">Decodificador FFmpeg DTS</string>
@@ -1595,7 +1580,6 @@
     <string name="sftp_host_key_fingerprint_helper">Use isso somente se você quiser fixar o servidor e se proteger contra falsificação de identidade. Formato: SHA256:..</string>
     <string name="ext_section_ocr_translation">Tradução e reconhecimento OCR</string>
     <string name="ext_section_media_playback">Reprodução de mídia</string>
-    <string name="ext_shortcut_packs_title">Downloads de OCR e tradução</string>
     <string name="ext_shortcut_packs_desc">Abrir as extensões para download e instalar os pacotes de OCR e de tradução</string>
     <string name="download_runner_notif_channel_name">Downloads de elementos</string>
     <string name="download_runner_notif_title_running">Baixando %s</string>
@@ -1765,7 +1749,7 @@
     <string name="statistics_report_unknown">desconhecido</string>
     <string name="error_dialog_report_to_author">Enviar relatório de falha por e-mail ao autor</string>
     <string name="crash_report_email_subject">Relatório de falhas do Fast Media Sorter &amp; Organizer</string>
-    <string name="crash_report_email_body_intro">Por favor, descreva o que você estava fazendo quando o problema ocorreu. Os detalhes técnicos e o registro do aplicativo estão anexados abaixo.</string>
+    <string name="crash_report_email_body_intro">Os detalhes técnicos e o registro do app estão anexados.</string>
     <string name="crash_prompt_title">Enviar relatório de falha?</string>
     <string name="crash_prompt_message">O aplicativo fechou inesperadamente da última vez. Envie um relatório de falha com o registro do aplicativo para o autor.</string>
     <string name="crash_prompt_send">Enviar relatório</string>
@@ -1810,7 +1794,6 @@
     <string name="streams_error_unsupported_in_build">Este tipo de transmissão não é suportado nesta versão da aplicação.</string>
     <string name="streams_title">Transmissões</string>
     <string name="streams_add">Adicionar transmissão</string>
-    <string name="streams_import">Importar lista</string>
     <string name="streams_refresh">Atualizar status do canal</string>
     <string name="streams_pin_to_top">Fixar no topo</string>
     <string name="streams_remove">Remover</string>
@@ -1824,7 +1807,6 @@
     <string name="streams_stop">Parar</string>
     <string name="streams_import_done">%1$d transmissões importadas</string>
     <string name="settings_streams_summary">Abra transmissões de áudio, vídeo e RTSP da internet.</string>
-    <string name="streams_import_choose_title">Importar lista</string>
     <string name="streams_import_catalog">Importar catálogo</string>
     <string name="streams_import_from_url">Importar de URL</string>
     <string name="streams_catalog_updated">Catálogo: +%1$d novas, %2$d atualizadas, %3$d removidas</string>
@@ -2159,7 +2141,7 @@
     <string name="gesture_action_explain_toggle_split_screen">Ativa ou desativa o modo de ecrã dividido.</string>
     <string name="gesture_action_explain_previous_app">Abre a vista geral das aplicações recentes.</string>
     <string name="gesture_write_settings_title">Permitir controlo do brilho</string>
-    <string name="gesture_write_settings_message">Para alterar o brilho do ecrã com um gesto, permita que esta aplicação modifique as definições do sistema.</string>
+    <string name="perm_rationale_write_settings">Para alterar o brilho do ecrã com um gesto, permita que esta aplicação modifique as definições do sistema.</string>
     <string name="transfer_destination_unreachable">O servidor de destino está inacessível - transferência abortada.</string>
     <string name="rotate_content_90_title">Rodar 90°</string>
     <string name="rotate_content_90_desc">Gire a moldura 90 graus no sentido horário.</string>
@@ -2715,7 +2697,6 @@
     <string name="network_monitor_actions_heading">Verificações</string>
     <string name="network_monitor_target_label">O que verificar</string>
     <string name="network_monitor_target_internet">A Internet</string>
-    <string name="network_monitor_range_heading">Intervalo de endereços a serem verificados - deixe em branco para verificar esta sub-rede do dispositivo.</string>
     <string name="network_monitor_range_first_hint">De</string>
     <string name="network_monitor_action_check_resource">Verifique o recurso selecionado.</string>
     <string name="network_monitor_action_scan_subnet">Analise a rede local</string>
@@ -2727,10 +2708,6 @@
     <string name="network_monitor_running_scan_subnet">Analisando a rede..</string>
     <string name="network_monitor_running_external_ip">Solicitando o endereço externo..</string>
     <string name="network_monitor_running_speed_test">Medindo a velocidade..</string>
-    <string name="network_monitor_warn_speed_test_title">Isso vai usar tráfego</string>
-    <string name="network_monitor_warn_speed_test_message">O teste de velocidade consome cerca de 20 MB no total, entre downloads e uploads. Em um plano de dados móveis, esse tráfego é cobrado. Você pode interromper o teste a qualquer momento.</string>
-    <string name="network_monitor_warn_subnet_title">Isso irá sondar sua rede local.</string>
-    <string name="network_monitor_warn_subnet_message">A varredura contata endereços na sua rede local para verificar quais respondem. Nada sai da rede, mas algumas redes de escritórios e campus consideram essa varredura indesejada. Você pode interrompê-la a qualquer momento.</string>
     <string name="network_monitor_warn_external_ip_title">Seu endereço foi encaminhado para outro serviço.</string>
     <string name="network_monitor_warn_external_ip_message">Para obter seu endereço externo, o aplicativo consulta um serviço público na internet, e esse serviço visualiza o endereço fornecido. O endereço é exibido apenas aqui - ele nunca é registrado no histórico de medições.</string>
     <string name="network_monitor_warn_metered_title">Esta rede cobra pelo tráfego.</string>
@@ -3235,7 +3212,6 @@
     <string name="widget_network_monitor_indicator_hotspot_state">Hotspot</string>
     <string name="widget_network_monitor_indicator_hotspot_enabled">Hotspot: ligado</string>
     <string name="widget_network_monitor_indicator_hotspot_disabled">Hotspot: desligado</string>
-    <string name="widget_network_monitor_indicator_hotspot_unknown">Hotspot: não determinado</string>
     <string name="mirror_title">Espelho</string>
     <string name="mirror_settings_row_title">Espelho</string>
     <string name="mirror_settings_row_summary">Câmara frontal com um campo brilhante para iluminar o seu rosto</string>
@@ -3500,7 +3476,7 @@
     <string name="tourist_tile_weather">Clima</string>
     <string name="tourist_tile_dew_point">Ponto de orvalho</string>
     <string name="tourist_action_reset_tile">Redefinir</string>
-    <string name="tourist_detail_speed">Máx.: %1$.1f %2$s • Viagem: %3$.2f %4$s</string>
+    <string name="tourist_detail_speed">Máx.: %1$.1f %2$s • Viagem: %3$s %4$s</string>
     <string name="tourist_detail_altitude">Altitude MSL / GPS</string>
     <string name="tourist_detail_coordinates">WGS84 • Lat, Lon</string>
     <string name="tourist_detail_steps">Contador de passos da sessão</string>
@@ -3780,7 +3756,6 @@
     <string name="player_audio_channel_stereo">Estéreo</string>
     <string name="player_track_unsupported_marker">%1$s ⚠ Não compatível</string>
     <string name="system_info_save_failed">Não foi possível salvar as informações do sistema em Downloads</string>
-    <string name="player_destination_fallback">outra pasta</string>
     <string name="msg_gif_changing_speed">Alterando a velocidade..</string>
     <string name="msg_gif_saving_first_frame">Salvando o primeiro quadro..</string>
     <string name="sos_watch_start_channel">SOS iniciado no relógio</string>

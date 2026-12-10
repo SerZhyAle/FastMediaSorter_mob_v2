@@ -33,7 +33,7 @@ class TouristCounterStateTest {
     @Test
     fun `reset archives a counted session newest first and returns to the start value`() {
         val state = TouristCounterState()
-            .withStartValue(10L)
+            .withStartValue(10L, nowMillis = 50L)
             .plus(3, nowMillis = 100L)
             .reset(nowMillis = 500L)
             .plus(1, nowMillis = 600L)
@@ -66,8 +66,18 @@ class TouristCounterStateTest {
     }
 
     @Test
-    fun `start value sets the count and drops the open session`() {
-        val state = TouristCounterState().plus(7, nowMillis = 100L).withStartValue(50L)
+    fun `start value sets the count and archives an open session`() {
+        val state = TouristCounterState().plus(7, nowMillis = 100L).withStartValue(50L, nowMillis = 400L)
+
+        assertEquals(50L, state.value)
+        assertEquals(50L, state.startValue)
+        assertNull(state.sessionStartedAtMillis)
+        assertEquals(listOf(TouristCounterRecord(7L, 100L, 400L)), state.history)
+    }
+
+    @Test
+    fun `start value with nothing counted archives nothing`() {
+        val state = TouristCounterState().withStartValue(50L, nowMillis = 400L)
 
         assertEquals(50L, state.value)
         assertEquals(50L, state.startValue)

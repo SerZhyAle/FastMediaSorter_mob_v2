@@ -11,6 +11,7 @@ import com.sza.fastmediasorter.ui.share.helpers.LinkDestinationOption
 import com.sza.fastmediasorter.ui.share.helpers.LinkDestinationOptions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.first
+import timber.log.Timber
 import java.time.Instant
 import javax.inject.Inject
 
@@ -56,12 +57,18 @@ class ReceiveShareViewModel @Inject constructor(
             .filter { !it.isDismissed && it.cookieCount > 0 }
             .maxByOrNull { it.lastUsedAt ?: Instant.MIN }
 
-    /** The account id a download should run under: most recently used and not dismissed. */
-    suspend fun accountIdForDownload(host: String): String? =
-        authSessionRepository.listAccountsForHost(host)
-            .filter { !it.isDismissed }
+    /**
+     * The account id a download should run under: most recently used, not dismissed, and holding the
+     * host's session cookie (S4876) - a record without it cannot sign a download in, and the silent
+     * path (S5241) shows no window where the person would notice.
+     */
+    suspend fun accountIdForDownload(host: String): String? {
+        Timber.d("S5281: silent account pick host=%s", host)
+        return authSessionRepository.listAccountsForHost(host)
+            .filter { !it.isDismissed && it.hasSessionCookie }
             .maxByOrNull { it.lastUsedAt ?: Instant.MIN }
             ?.accountId
+    }
 
     /** True when any non-dismissed account exists, which is what "already signed in" means here. */
     suspend fun hasUsableAccount(host: String): Boolean =

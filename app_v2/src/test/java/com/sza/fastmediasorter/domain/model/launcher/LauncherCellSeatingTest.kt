@@ -53,4 +53,54 @@ class LauncherCellSeatingTest {
         assertEquals(1, LauncherCellSeating.seatSpanW(spanW = 3, columns = 0))
         assertEquals(0, LauncherCellSeating.seatColumn(colIndex = 3, spanW = 3, columns = 0))
     }
+
+    @Test
+    fun `a narrower grid moves the overflowing head cell under its neighbour and pushes the sections`() {
+        // The reported desktop: search and weather side by side on four columns, then drawn on three.
+        val search = cell(id = 1, row = 2, col = 0, spanW = 2)
+        val weather = cell(id = 2, row = 2, col = 2, spanW = 2)
+        val header = cell(id = 3, row = 3, col = 0, spanW = 2, kind = LauncherCellKind.SECTION)
+        val shortcut = cell(id = 4, row = 3, col = 2, spanW = 1)
+
+        val moved = LauncherCellSeating.reflowUnsectioned(listOf(search, weather, header, shortcut), columns = 3)
+
+        assertEquals(
+            listOf(weather.copy(rowIndex = 3, colIndex = 0), header.copy(rowIndex = 4), shortcut.copy(rowIndex = 4)),
+            moved,
+        )
+    }
+
+    @Test
+    fun `a head that fits the grid is not touched`() {
+        val search = cell(id = 1, row = 0, col = 0, spanW = 2)
+        val weather = cell(id = 2, row = 0, col = 2, spanW = 2)
+
+        assertEquals(emptyList<LauncherCell>(), LauncherCellSeating.reflowUnsectioned(listOf(search, weather), 4))
+    }
+
+    @Test
+    fun `a cell wider than the grid keeps its stored width and row`() {
+        val clock = cell(id = 1, row = 0, col = 0, spanW = 4)
+
+        assertEquals(emptyList<LauncherCell>(), LauncherCellSeating.reflowUnsectioned(listOf(clock), columns = 3))
+    }
+
+    private fun cell(
+        id: Long,
+        row: Int,
+        col: Int,
+        spanW: Int,
+        kind: LauncherCellKind = LauncherCellKind.GADGET,
+    ) = LauncherCell(
+        id = id,
+        orientation = LauncherOrientation.PORTRAIT,
+        rowIndex = row,
+        colIndex = col,
+        spanW = spanW,
+        spanH = 1,
+        kind = kind,
+        target = "target$id",
+        labelOverride = null,
+        addedAt = 0L,
+    )
 }

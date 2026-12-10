@@ -146,9 +146,13 @@ class FrontFlashlightActivity : BaseActivity<ActivityFrontFlashlightBinding>() {
     }
 
     private fun applyControlInsets() {
+        // The layout's own horizontal padding is the gap to the screen edge; replacing it with the bar
+        // insets alone leaves the controls flush with the edge wherever the bars have no width (S5328).
+        val baseLeft = binding.controlsOverlay.paddingLeft
+        val baseRight = binding.controlsOverlay.paddingRight
         ViewCompat.setOnApplyWindowInsetsListener(binding.controlsOverlay) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            view.updatePadding(top = bars.top, left = bars.left, right = bars.right)
+            view.updatePadding(top = bars.top, left = baseLeft + bars.left, right = baseRight + bars.right)
             insets
         }
     }

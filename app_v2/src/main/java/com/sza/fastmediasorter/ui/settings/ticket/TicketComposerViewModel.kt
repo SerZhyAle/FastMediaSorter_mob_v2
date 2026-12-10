@@ -17,6 +17,7 @@ import com.sza.fastmediasorter.domain.usecase.feedback.ObserveFeedbackFoldersUse
 import com.sza.fastmediasorter.domain.usecase.ticket.FileTicketUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.GetTicketProjectsUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.GrantTicketDriveAccessUseCase
+import com.sza.fastmediasorter.domain.usecase.ticket.ObserveTicketDriveAccountUseCase
 import com.sza.fastmediasorter.domain.usecase.ticket.ObserveTicketOutboxUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,7 +70,9 @@ data class TicketComposerUiState(
     /** S4765: a Drive packet waits only for the consent no worker can ask for. */
     val driveAccessNeeded: Boolean = false,
     /** S5090: one-shot text and project restored from an outbox row. */
-    val restoredForm: RestoredComposerForm? = null
+    val restoredForm: RestoredComposerForm? = null,
+    /** S5361: the Google account behind the Drive destination; null while none is signed in. */
+    val driveAccount: String? = null
 )
 
 @HiltViewModel
@@ -79,7 +82,8 @@ class TicketComposerViewModel @Inject constructor(
     private val observeOutbox: ObserveTicketOutboxUseCase,
     private val grantAccess: GrantTicketDriveAccessUseCase,
     private val attachFeedbackLogs: AttachFeedbackLogsUseCase,
-    observeFolders: ObserveFeedbackFoldersUseCase
+    observeFolders: ObserveFeedbackFoldersUseCase,
+    observeDriveAccount: ObserveTicketDriveAccountUseCase
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(TicketComposerUiState())
@@ -97,6 +101,9 @@ class TicketComposerViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { loadProjects() }
+        viewModelScope.launch {
+            observeDriveAccount().collect { email -> mutableState.update { it.copy(driveAccount = email) } }
+        }
         viewModelScope.launch {
             outbox.collect { rows ->
                 val needed = rows.any(TicketOutboxEntry::needsDriveAccess)
@@ -208,7 +215,6 @@ class TicketComposerViewModel @Inject constructor(
     }
 
     fun chooseDestination(destination: TicketDestination) {
-        Timber.d("S4806: composer destination=%s", destination)
         if (mutableState.value.destination == destination) return
         mutableState.update { it.copy(destination = destination, projectsLoaded = false) }
         viewModelScope.launch { loadProjects(destination) }

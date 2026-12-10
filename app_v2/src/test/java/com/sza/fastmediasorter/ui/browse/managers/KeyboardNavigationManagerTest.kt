@@ -1,15 +1,20 @@
 package com.sza.fastmediasorter.ui.browse.managers
 
+import android.view.KeyEvent
+import android.view.View
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * S3067: arrow navigation in an empty browser list used to crash with
- * IllegalArgumentException from coerceIn on the empty range 0..-1.
+ * Unit tests for [KeyboardNavigationManager] focus stepping, empty-list safety (S3067),
+ * and TV D-pad toolbar passthrough / grid edge exits.
  */
 class KeyboardNavigationManagerTest {
 
@@ -19,6 +24,19 @@ class KeyboardNavigationManagerTest {
     private fun manager(): KeyboardNavigationManager {
         every { recyclerView.layoutManager } returns mockk<LinearLayoutManager>(relaxed = true)
         return KeyboardNavigationManager(recyclerView, callbacks)
+    }
+
+    private fun gridManager(spanCount: Int = 2): KeyboardNavigationManager {
+        val gridLm = mockk<GridLayoutManager>(relaxed = true)
+        every { gridLm.spanCount } returns spanCount
+        every { recyclerView.layoutManager } returns gridLm
+        return KeyboardNavigationManager(recyclerView, callbacks)
+    }
+
+    private fun downKeyEvent(keyCode: Int): KeyEvent = mockk(relaxed = true) {
+        every { action } returns KeyEvent.ACTION_DOWN
+        every { metaState } returns 0
+        every { this@mockk.keyCode } returns keyCode
     }
 
     @Test
@@ -39,5 +57,86 @@ class KeyboardNavigationManagerTest {
         manager().dispatchCommandId("navigation.next_file")
 
         verify { recyclerView.scrollToPosition(2) }
+    }
+
+    @Test
+    fun dpadDown_whenRecyclerNotFocused_returnsFalseAndDoesNotScroll() {
+        every { recyclerView.hasFocus() } returns false
+        every { callbacks.getMediaFilesCount() } returns 10
+        every { callbacks.getCurrentFocusPosition() } returns 0
+
+        val handled = gridManager(spanCount = 2).handleKeyDown(
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            downKeyEvent(KeyEvent.KEYCODE_DPAD_DOWN),
+        )
+
+        assertFalse(handled)
+        verify(exactly = 0) { recyclerView.scrollToPosition(any()) }
+    }
+
+    @Test
+    fun dpadUp_onFirstGridRow_returnsFalseForToolbarExit() {
+        every { recyclerView.hasFocus() } returns true
+        every { callbacks.getMediaFilesCount() } returns 10
+        every { callbacks.getCurrentFocusPosition() } returns 1
+
+        val handled = gridManager(spanCount = 2).handleKeyDown(
+            KeyEvent.KEYCODE_DPAD_UP,
+            downKeyEvent(KeyEvent.KEYCODE_DPAD_UP),
+        )
+
+        assertFalse(handled)
+        verify(exactly = 0) { recyclerView.scrollToPosition(any()) }
+    }
+
+    @Test
+    fun dpadDown_onFirstGridRowWithFocus_movesBySpanCountAndFocusesSynchronously() {
+        val targetItemView = mockk<View>(relaxed = true)
+        val targetHolder = mockk<RecyclerView.ViewHolder>(relaxed = true) {
+            every { itemView } returns targetItemView
+        }
+        every { recyclerView.hasFocus() } returns true
+        every { recyclerView.findViewHolderForAdapterPosition(2) } returns targetHolder
+        every { callbacks.getMediaFilesCount() } returns 10
+        every { callbacks.getCurrentFocusPosition() } returns 0
+
+        val handled = gridManager(spanCount = 2).handleKeyDown(
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            downKeyEvent(KeyEvent.KEYCODE_DPAD_DOWN),
+        )
+
+        assertTrue(handled)
+        verify { recyclerView.scrollToPosition(2) }
+        verify { targetItemView.requestFocus() }
+    }
+
+    @Test
+    fun dpadRight_inGridModeWithFocus_movesOneCardForward() {
+        every { recyclerView.hasFocus() } returns true
+        every { callbacks.getMediaFilesCount() } returns 10
+        every { callbacks.getCurrentFocusPosition() } returns 0
+
+        val handled = gridManager(spanCount = 2).handleKeyDown(
+            KeyEvent.KEYCODE_DPAD_RIGHT,
+            downKeyEvent(KeyEvent.KEYCODE_DPAD_RIGHT),
+        )
+
+        assertTrue(handled)
+        verify { recyclerView.scrollToPosition(1) }
+    }
+
+    @Test
+    fun dpadDown_onLastGridRow_returnsFalse() {
+        every { recyclerView.hasFocus() } returns true
+        every { callbacks.getMediaFilesCount() } returns 5
+        every { callbacks.getCurrentFocusPosition() } returns 4
+
+        val handled = gridManager(spanCount = 2).handleKeyDown(
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            downKeyEvent(KeyEvent.KEYCODE_DPAD_DOWN),
+        )
+
+        assertFalse(handled)
+        verify(exactly = 0) { recyclerView.scrollToPosition(any()) }
     }
 }

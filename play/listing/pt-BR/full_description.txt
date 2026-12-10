@@ -6,7 +6,7 @@ Organizar é para o que o aplicativo serve:
 • Decida e siga em frente - copiar, mover, renomear ou excluir, e direto para o próximo arquivo.
 • Todo tipo de arquivo, não só mídia - fotos, vídeos, música, PDF, EPUB, texto e compactados.
 • Operações em lote entre pastas e protocolos, incluindo de nuvem para nuvem, com progresso e tempo estimado.
-• Operações agendadas - configure uma transferência entre duas pastas uma vez e deixe que siga sozinha.
+• Operações agendadas - configure uma transferência entre duas pastas e deixe-a seguir sozinha.
 • Lixeira com 5 minutos para recuperar, miniaturas, ordenação e filtros avançados, seleção múltipla e reordenação arrastando.
 • Compartilhe uma pasta de rede como QR code: outro aparelho entra só escaneando.
 
@@ -21,13 +21,13 @@ A localização é opcional e usada apenas pelos recursos que precisam dela: gra
 Como é preciso ver um arquivo antes de decidir sobre ele, os visualizadores e players são integrados:
 
 • Visualizador de imagens - girar, filtros de cor, recorte, anotações, extração de texto por OCR, tradução em estilo AR e cópia comprimida.
-• Player de vídeo com ExoPlayer (Media3) - Picture-in-Picture, timer de sono, retomada por arquivo, detecção de 3D/estéreo e 360°.
+• Player de vídeo com ExoPlayer (Media3) - Picture-in-Picture, timer de sono, retomada por arquivo, detecção 3D e 360°.
 • Player de música - reprodução em segundo plano, busca de letras, capas de álbum, visualizadores e saída Chromecast.
-• Leitor de PDF e EPUB - leitura em voz alta, temas, busca e tradução no próprio texto.
-• Editor de texto - detecção automática de codificação, renderização de Markdown, destaque de sintaxe.
+• Leitor de PDF e EPUB - leitura em voz alta, temas, busca e tradução no texto.
+• Editor de texto - detecção de codificação, renderização de Markdown, destaque de sintaxe.
 • Apresentação de slides - música de fundo, intervalo por item, vídeo até o fim, transições configuráveis.
-• Câmera integrada - lentes, zoom e tamanhos de foto conforme o aparelho, fotografando direto na pasta escolhida.
-• Rádio e TV online - um catálogo de canais públicos abertos, mais seus próprios links, com busca, filtros por tema, favoritos fixados, arte das estações e o que toca agora.
+• Câmera integrada - lentes, zoom e tamanhos de foto do aparelho, direto na pasta escolhida.
+• Rádio e TV online - canais públicos abertos, mais seus links, com busca, filtros por tema, favoritos fixados e o que toca agora.
 
 Para cada tela e cada forma de entrada:
 
@@ -37,10 +37,10 @@ Para cada tela e cada forma de entrada:
 
 No seu relógio:
 
-• Apps - Calculadora, Cronómetro e Mini-jogo.
-• Bloco Programas - adicione-o ao seu carrossel de blocos para abrir qualquer um deles com um toque.
+• Blocos: Programas (calculadora, cronômetro, mini-jogo), Recurso, Stream, Favoritos e Seções (atalhos da tela inicial).
+• Complicações: Último recurso, Favoritos, Reproduzindo agora, Estilo de relógio do telefone, Foto de fundo, Tela desligada e seis botões do mostrador.
 
-Livre, aberto e privado - o código-fonte é publicado sob a Apache License 2.0, e a navegação local, SMB, FTP e SFTP, além dos visualizadores de imagem, vídeo, áudio, PDF e EPUB, funcionam totalmente offline, sem nenhuma conta.
+Livre, aberto e privado - o código-fonte é publicado sob Apache License 2.0, e a navegação local, SMB, FTP e SFTP, além dos visualizadores de imagem, vídeo, áudio, PDF e EPUB, funcionam offline, sem conta.
 
 Source and issues: https://github.com/SerZhyAle/FastMediaSorter_mob_v2
 User guide: https://serzhyale.github.io/FastMediaSorter_mob_v2/documentation/

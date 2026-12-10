@@ -274,7 +274,6 @@ class CloudDownloadUseCase @Inject constructor(
     ): Boolean {
         val localFile = File(destDir, resolvedFileName)
         val blockedByConflict = localFile.exists() && !overwrite
-        Timber.d("S5091: local download overwrite=$overwrite exists=${localFile.exists()}")
         val moved = if (!tempFile.exists()) {
             Timber.w("downloadFromCloudTo: downloaded temp copy vanished before cloud->local transfer")
             false

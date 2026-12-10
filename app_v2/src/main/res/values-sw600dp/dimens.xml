@@ -3,22 +3,35 @@
     <!-- Tablet dimensions for screens >= 600dp width (7" tablets and larger) -->
     
     <!-- Base spacing and padding - scaled up 1.5x for tablets -->
+    <!-- S5462: declare every step here; an omitted one falls back to the compact values-sw480dp
+         value and ends up below the steps under it. -->
     <dimen name="padding_tiny">6dp</dimen>
     <dimen name="padding_small">12dp</dimen>
     <dimen name="padding_normal">18dp</dimen>
     <dimen name="padding_large">24dp</dimen>
-    <!-- S1282: pins the value a tablet already resolved through values-sw480dp. Without a
-         declaration at this threshold the new values-sw480dp-land bucket would win here on
-         orientation and hand tablets the phone landscape value. -->
-    <dimen name="padding_xxlarge">18dp</dimen>
+    <dimen name="padding_huge">36dp</dimen>
+    <!-- S1282: must stay declared at this threshold, or the values-sw480dp-land bucket wins here on
+         orientation and hands tablets the phone landscape value. -->
+    <dimen name="padding_xxlarge">48dp</dimen>
 
     <dimen name="margin_tiny">6dp</dimen>
     <dimen name="margin_small">12dp</dimen>
+    <dimen name="margin_normal">12dp</dimen>
+    <!-- Below the 1.5x step so it never exceeds the values-sw720dp value. -->
+    <dimen name="margin_medium">16dp</dimen>
     <dimen name="margin_large">24dp</dimen>
-    
+    <dimen name="margin_xlarge">36dp</dimen>
+    <dimen name="margin_huge">36dp</dimen>
+    <dimen name="margin_xxlarge">48dp</dimen>
+
     <!-- Text sizes - scaled up for better readability on tablets -->
-    <dimen name="text_size_small">14sp</dimen>
+    <!-- S5388: declare every step here; an omitted one falls back to the compact values-sw480dp
+         size and ends up below the steps under it. -->
+    <dimen name="text_size_huge">24sp</dimen>
     <dimen name="text_size_large">20sp</dimen>
+    <dimen name="text_size_normal">16sp</dimen>
+    <dimen name="text_size_small">14sp</dimen>
+    <dimen name="text_size_title_dialog">20sp</dimen>
     
     <!-- Touch targets - increased for tablets -->
     <dimen name="button_height">56dp</dimen>
@@ -50,12 +63,18 @@
     <dimen name="player_small_button_size">52dp</dimen>
     <dimen name="player_medium_button_size">60dp</dimen>
     <dimen name="player_large_button_size">72dp</dimen>
+    <dimen name="player_text_viewer_padding_horizontal">40dp</dimen>
+    <dimen name="player_text_viewer_content_max_width">760dp</dimen>
     
     <!-- Dialog dimensions -->
     <dimen name="dialog_min_width">400dp</dimen>
     <dimen name="dialog_max_width">720dp</dimen>
+    <dimen name="dialog_filter_max_width">560dp</dimen>
     <dimen name="dialog_padding_large">32dp</dimen>
-    
+
+    <!-- S5343: field labels stay inside the edge of the group tiles above them, whose margin grows here. -->
+    <dimen name="system_info_field_padding_horizontal">16dp</dimen>
+
     <!-- Item layouts overrides -->
     <dimen name="item_padding">24dp</dimen>
     <dimen name="item_padding_vertical">16dp</dimen>
@@ -121,5 +140,34 @@
     <dimen name="welcome_player_type_button_text_size">16sp</dimen>
     <dimen name="welcome_player_type_button_min_width">200dp</dimen>
 
+    <!-- S5326: stopwatch region controls and lap list sized for a tablet; the corner radius is half the
+         minimum height so the buttons stay pills. -->
+    <dimen name="stopwatch_region_button_min_width">160dp</dimen>
+    <dimen name="stopwatch_region_button_min_height">64dp</dimen>
+    <dimen name="stopwatch_region_button_text_size">22sp</dimen>
+    <dimen name="stopwatch_region_button_corner_radius">32dp</dimen>
+    <dimen name="stopwatch_lap_text_size">20sp</dimen>
+
     <!-- Grid columns for tablets (defined in integers.xml) -->
+    <dimen name="network_monitor_tile_padding">16dp</dimen>
+
+    <dimen name="app_launch_panel_edit_tile_min_height">160dp</dimen>
+
+    <!-- S5480: every dimen declared in a compact bucket (sw320dp, sw480dp) must be declared here too,
+         or tablets resolve the compact value; TabletDimenCoverageTest enforces it. -->
+    <dimen name="button_height_small">36dp</dimen>
+    <dimen name="list_item_height">52dp</dimen>
+    <dimen name="icon_size_normal">@dimen/icon_tier_32</dimen>
+    <dimen name="icon_size_small">@dimen/icon_tier_24</dimen>
+    <dimen name="icon_size_button">@dimen/icon_tier_20</dimen>
+    <dimen name="icon_size_menu">@dimen/icon_tier_20</dimen>
+    <dimen name="margin_minimal">2dp</dimen>
+    <dimen name="stroke_width_normal">2dp</dimen>
+    <dimen name="text_line_spacing_extra">4dp</dimen>
+    <dimen name="indicator_size">8dp</dimen>
+    <dimen name="indicator_margin">4dp</dimen>
+    <dimen name="destination_button_min_height">56dp</dimen>
+    <dimen name="destination_border_width">2dp</dimen>
+    <dimen name="mirror_zoom_preset_size">72dp</dimen>
+    <dimen name="network_monitor_tile_title_text_size_min">@dimen/text_size_tiny</dimen>
 </resources>

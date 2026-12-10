@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
+import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
 import com.sza.fastmediasorter.utils.SafHelper
 import io.mockk.every
 import io.mockk.mockk
@@ -180,7 +181,7 @@ class LocalMoveFileOperationTest {
         val a = File(src, "a.txt").apply { writeText("aaa") }
         val destination = mockTreeDestination()
         val written = ByteArrayOutputStream()
-        every { treeResolver.openOutputStream(pendingUri, "w") } returns written
+        every { treeResolver.openSyncedOutputStream(pendingUri, "w") } returns written
 
         val result = op.execute(move(listOf(a), destination))
 
@@ -196,7 +197,7 @@ class LocalMoveFileOperationTest {
         val src = tempFolder.newFolder("src")
         val a = File(src, "a.txt").apply { writeText("aaa") }
         val destination = mockTreeDestination()
-        every { treeResolver.openOutputStream(pendingUri, "w") } returns object : OutputStream() {
+        every { treeResolver.openSyncedOutputStream(pendingUri, "w") } returns object : OutputStream() {
             override fun write(b: Int) {
                 throw IOException("disk full")
             }
@@ -226,6 +227,7 @@ class LocalMoveFileOperationTest {
     fun unmockSaf() {
         unmockkObject(SafHelper)
         unmockkStatic(Uri::class)
+        unmockkStatic(SYNCED_STREAMS_CLASS)
     }
 
     private fun mockUriAndSaf() {
@@ -249,6 +251,7 @@ class LocalMoveFileOperationTest {
     // Sets treeResolver, pendingDoc and pendingUri for the test body and returns the mocked destination.
     private fun mockTreeDestination(): File {
         mockUriAndSaf()
+        mockkStatic(SYNCED_STREAMS_CLASS)
         treeResolver = mockk()
         every { context.contentResolver } returns treeResolver
         pendingUri = mockk(relaxed = true)
@@ -283,5 +286,6 @@ class LocalMoveFileOperationTest {
     private companion object {
         const val PARTIAL_BYTES = 100
         const val TREE_URI = "content://tree/dest"
+        const val SYNCED_STREAMS_CLASS = "com.sza.fastmediasorter.data.transfer.SyncedOutputStreamsKt"
     }
 }

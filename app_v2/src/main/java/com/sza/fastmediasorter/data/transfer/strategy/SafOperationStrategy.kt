@@ -9,10 +9,13 @@ import com.sza.fastmediasorter.data.transfer.DirectoryEntry
 import com.sza.fastmediasorter.data.transfer.DirectoryInfo
 import com.sza.fastmediasorter.data.transfer.FileExistsException
 import com.sza.fastmediasorter.data.transfer.FileOperationStrategy
+import com.sza.fastmediasorter.data.transfer.SyncedFileOutputStream
+import com.sza.fastmediasorter.data.transfer.TreeTrashOperations
+import com.sza.fastmediasorter.data.transfer.openSyncedOutputStream
+import com.sza.fastmediasorter.data.transfer.trash.SafTrashManager
 import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
 import com.sza.fastmediasorter.utils.SafHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -44,13 +47,18 @@ import javax.inject.Inject
  */
 class SafOperationStrategy @Inject constructor(
     @ApplicationContext private val context: Context,
-) : FileOperationStrategy {
+    private val trashManager: SafTrashManager,
+) : FileOperationStrategy, TreeTrashOperations {
 
     private val walker = SafDirectoryWalker(context.contentResolver)
 
     override fun supportsProtocol(path: String): Boolean = SafHelper.isContentUri(path)
 
     override fun getProtocolName(): String = "saf"
+
+    // Registered above this seam: a MutationJournal entry needs the resource id only the caller owns.
+    override suspend fun moveToTrash(path: String, timestampMs: Long): Result<Unit> =
+        trashManager.moveToTrash(path, timestampMs)
 
     // The broad catch is an operation-boundary guard: every SAF failure mode (SecurityException on a
     // revoked grant, FileNotFoundException, provider-specific IllegalArgumentException) must surface
@@ -166,7 +174,7 @@ class SafOperationStrategy @Inject constructor(
                 ?: return@withContext Result.failure(
                     java.io.IOException("SAF refused to create file: $fileName in $parentPath")
                 )
-            context.contentResolver.openOutputStream(created.uri, WRITE_TRUNCATE)?.use { output ->
+            context.contentResolver.openSyncedOutputStream(created.uri, WRITE_TRUNCATE)?.use { output ->
                 output.write(content.toByteArray(Charsets.UTF_8))
             } ?: return@withContext Result.failure(
                 java.io.IOException("Cannot open the created document for writing: ${created.uri}")
@@ -184,7 +192,7 @@ class SafOperationStrategy @Inject constructor(
         try {
             val target = resolveExisting(path)
                 ?: return@withContext Result.failure(FileNotFoundException("Document not found: $path"))
-            context.contentResolver.openOutputStream(target.uri, WRITE_TRUNCATE)?.use { output ->
+            context.contentResolver.openSyncedOutputStream(target.uri, WRITE_TRUNCATE)?.use { output ->
                 output.write(content.toByteArray(Charsets.UTF_8))
             } ?: return@withContext Result.failure(
                 java.io.IOException("Cannot open document for writing: $path")
@@ -432,16 +440,18 @@ class SafOperationStrategy @Inject constructor(
         if (parent.findFile(entry.displayName) != null) return false
         val created = parent.createFile(SafHelper.guessMimeType(entry.displayName), entry.displayName)
             ?: throw java.io.IOException("SAF refused to create ${entry.relativePath}")
+        var landed = false
         try {
             openDocumentInput(entry.uri, entry.relativePath).use { input ->
                 openDocumentOutput(created.uri, entry.relativePath).use { output ->
                     pump(input, output, totalBytes = 0L, progressCallback = null)
                 }
             }
-        } catch (e: CancellationException) {
-            // This document was created above, so a cancelled copy must not leave its truncated body.
-            created.delete()
-            throw e
+            landed = true
+        } finally {
+            // This document was created above. A truncated body left behind would make a retry
+            // skip the entry as already present.
+            if (!landed) created.delete()
         }
         return true
     }
@@ -451,7 +461,7 @@ class SafOperationStrategy @Inject constructor(
             ?: throw FileNotFoundException("Cannot read $label")
 
     private fun openDocumentOutput(uri: Uri, label: String): OutputStream =
-        context.contentResolver.openOutputStream(uri, WRITE_TRUNCATE)
+        context.contentResolver.openSyncedOutputStream(uri, WRITE_TRUNCATE)
             ?: throw java.io.IOException("Cannot write $label")
 
     /**
@@ -526,7 +536,7 @@ class SafOperationStrategy @Inject constructor(
             return Result.failure(FileExistsException(file.name, destination, isMove = false))
         }
         file.parentFile?.mkdirs()
-        return Result.success(Sink(file.outputStream(), destination))
+        return Result.success(Sink(SyncedFileOutputStream(file), destination))
     }
 
     private fun openExistingDocument(
@@ -539,7 +549,7 @@ class SafOperationStrategy @Inject constructor(
                 FileExistsException(existing.name.orEmpty(), destination, isMove = false)
             )
         }
-        val stream = context.contentResolver.openOutputStream(existing.uri, WRITE_TRUNCATE)
+        val stream = context.contentResolver.openSyncedOutputStream(existing.uri, WRITE_TRUNCATE)
         return stream?.let { Result.success(Sink(it, existing.uri.toString())) }
             ?: Result.failure(java.io.IOException("Cannot open document for writing: $destination"))
     }
@@ -560,7 +570,7 @@ class SafOperationStrategy @Inject constructor(
     private fun createAndOpen(slot: CreationSlot, destination: String): Result<Sink> {
         val created = slot.parent.createFile(SafHelper.guessMimeType(slot.displayName), slot.displayName)
             ?: return Result.failure(java.io.IOException("SAF refused to create: $destination"))
-        val stream = context.contentResolver.openOutputStream(created.uri, WRITE_TRUNCATE)
+        val stream = context.contentResolver.openSyncedOutputStream(created.uri, WRITE_TRUNCATE)
         return stream?.let { Result.success(Sink(it, created.uri.toString())) }
             ?: Result.failure(java.io.IOException("Cannot open created document: ${created.uri}"))
     }

@@ -14,6 +14,9 @@
         android:id="@+id/layoutContent"
         android:layout_width="0dp"
         android:layout_height="match_parent"
+        android:paddingTop="@dimen/margin_normal"
+        android:paddingBottom="@dimen/margin_normal"
+        android:paddingEnd="@dimen/margin_large"
         app:layout_constraintWidth_max="@dimen/welcome_content_max_width"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -42,8 +45,10 @@
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_marginStart="@dimen/margin_large"
+            android:paddingBottom="@dimen/margin_medium"
             android:fillViewport="true"
             android:clipToPadding="false"
+            android:scrollbars="vertical"
             android:requiresFadingEdge="vertical"
             android:fadingEdgeLength="@dimen/welcome_body_fading_edge"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -81,80 +86,106 @@
                     android:alpha="0.85"
                     tools:text="Go beyond simple media viewing." />
 
-                <!-- Language: visible only on the first Welcome page. S1190 replaced the three-position
-                     switch - the interface language set is data now and no longer fits a fixed strip, so
-                     this control shows the current language and opens the searchable picker. -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnWelcomeLanguage"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="wrap_content"
+                <!-- Language and theme pickers sit side-by-side on wide landscape screens (tablet / TV)
+                     to preserve vertical space for the feature grid and details block, wrapping on narrower
+                     landscape phones. -->
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/welcome_description_margin_top"
-                    android:minHeight="48dp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:focusable="true"
-                    android:clickable="true"
-                    android:visibility="gone"
-                    android:contentDescription="@string/welcome_language_picker_hint"
-                    tools:text="English" />
+                    android:layout_marginTop="@dimen/welcome_description_margin_top">
 
-                <!-- Theme picker: visible only on the first Welcome page. Mirrors the language picker
-                     (styling, focusability) and recreates the activity immediately after a selection
-                     so the current welcome page redraws in the chosen app theme. -->
-                <com.google.android.material.button.MaterialButtonToggleGroup
-                    android:id="@+id/layoutThemePicker"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/welcome_description_margin_top"
-                    android:visibility="gone"
-                    app:selectionRequired="true"
-                    app:singleSelection="true">
+                    <androidx.constraintlayout.helper.widget.Flow
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        app:constraint_referenced_ids="btnWelcomeLanguage,layoutThemePicker"
+                        app:flow_horizontalGap="@dimen/margin_medium"
+                        app:flow_horizontalStyle="packed"
+                        app:flow_verticalAlign="center"
+                        app:flow_verticalGap="@dimen/margin_small"
+                        app:flow_wrapMode="chain"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
 
+                    <!-- Language: visible only on the first Welcome page. S1190 replaced the three-position
+                         switch - the interface language set is data now and no longer fits a fixed strip, so
+                         this control shows the current language and opens the searchable picker. -->
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnThemeAuto"
+                        android:id="@+id/btnWelcomeLanguage"
                         style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:focusable="true"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:minHeight="48dp"
                         android:paddingStart="16dp"
                         android:paddingEnd="16dp"
-                        android:text="@string/welcome_theme_auto"
-                        android:contentDescription="@string/welcome_theme_picker_hint" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnThemeLight"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
                         android:focusable="true"
+                        android:clickable="true"
+                        android:visibility="gone"
+                        android:contentDescription="@string/welcome_language_picker_hint"
+                        app:icon="@drawable/ic_language"
+                        app:iconGravity="textStart"
+                        app:iconPadding="8dp"
+                        app:iconTint="?attr/colorPrimary"
+                        tools:text="Language: English" />
+
+                    <!-- Theme picker: visible only on the first Welcome page. Mirrors the language picker
+                         (styling, focusability) and recreates the activity immediately after a selection
+                         so the current welcome page redraws in the chosen app theme. -->
+                    <com.google.android.material.button.MaterialButtonToggleGroup
+                        android:id="@+id/layoutThemePicker"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
-                        android:text="@string/welcome_theme_light"
-                        android:contentDescription="@string/welcome_theme_picker_hint" />
+                        android:visibility="gone"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnThemeDark"
-                        style="@style/Widget.Material3.Button.OutlinedButton"
-                        android:focusable="true"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:minHeight="48dp"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp"
-                        android:text="@string/welcome_theme_dark"
-                        android:contentDescription="@string/welcome_theme_picker_hint" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnThemeAuto"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:focusable="true"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:text="@string/welcome_theme_auto"
+                            android:contentDescription="@string/welcome_theme_picker_hint" />
 
-                </com.google.android.material.button.MaterialButtonToggleGroup>
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnThemeLight"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:focusable="true"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:text="@string/welcome_theme_light"
+                            android:contentDescription="@string/welcome_theme_picker_hint" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnThemeDark"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:focusable="true"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="16dp"
+                            android:text="@string/welcome_theme_dark"
+                            android:contentDescription="@string/welcome_theme_picker_hint" />
+
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                </androidx.constraintlayout.widget.ConstraintLayout>
 
                 <!-- Caption: selection applies immediately to the current welcome flow. -->
                 <TextView
                     android:id="@+id/tvThemeAppliesHint"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="4dp"
                     android:gravity="center"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="13sp"

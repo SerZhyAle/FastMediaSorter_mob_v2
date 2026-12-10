@@ -4,7 +4,7 @@ title: "Fast Media Sorter & Organizer"
 description: "Android-এর জন্য Fast Media Sorter & Organizer: হোম স্ক্রিন লঞ্চার, মিডিয়া প্লেয়ার এবং লোকাল স্টোরেজ, SMB, SFTP, FTP ও ক্লাউডের জন্য ফাইল ম্যানেজার।"
 permalink: /docs/README-bn.html
 ---
-<sub class="doc-stamp">26.12.01 18:01</sub>
+<sub class="doc-stamp">26.12.08 22:20</sub>
 
 <div lang="bn" dir="ltr" markdown="1">
 
@@ -12,7 +12,7 @@ permalink: /docs/README-bn.html
 
 # Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
-![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue?style=flat-square&logo=apache)
 
@@ -446,7 +446,7 @@ GitHub Actions-এর মাধ্যমে প্রতিটি push-এ স�
 - **ডেটাবেস**: Room 2.7.0
 - **নেভিগেশন**: AndroidX Navigation Component
 - **মিডিয়া**: ExoPlayer (Media3 1.2.1)
-- **ইমেজ লোডিং**: Glide 5.0.9, কাস্টম NetworkFileModelLoader-সহ
+- **ইমেজ লোডিং**: Glide 5.0.10, কাস্টম NetworkFileModelLoader-সহ
 - **নেটওয়ার্ক প্রোটোকল**:
   - SMB: SMBJ 0.15.0, BouncyCastle-সহ (transitive)
   - SFTP: JSch 0.2.26 (com.github.mwiede fork, Ed25519 বিল্ট-ইন)

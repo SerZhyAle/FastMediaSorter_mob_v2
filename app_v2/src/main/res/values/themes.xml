@@ -796,6 +796,7 @@
         <item name="navigationIconTint">?attr/colorOnPrimary</item>
         <item name="titleTextColor">?attr/colorOnPrimary</item>
         <item name="stbTitleIconTint">?attr/colorOnPrimary</item>
+        <item name="stbPrimarySurface">true</item>
     </style>
 
     <style name="Widget.FastMediaSorter.Toolbar.Flat">
@@ -865,7 +866,8 @@
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_columnWeight">1</item>
-        <item name="android:layout_gravity">fill_horizontal</item>
+        <!-- fill, not fill_horizontal: tiles of one row share the height of the tallest one. -->
+        <item name="android:layout_gravity">fill</item>
         <item name="android:layout_margin">@dimen/margin_small</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
@@ -988,7 +990,7 @@
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:textSize">@dimen/text_size_normal</item>
+        <item name="android:textSize">@dimen/text_size_small</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 

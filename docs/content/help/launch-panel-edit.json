@@ -30,13 +30,13 @@
         "You get here from the Edit button of the Quick launch panel, by tapping a free place on it, or from the edge gesture settings. The grid (3) shows the panel as it is now.",
         "Tap a free place (5) or any tile (4). The Add to panel window (9) asks what kind of shortcut you want: an Android app, a Fast Media Sorter & Organizer feature, a Fast Media Sorter & Organizer resource or an Android setting.",
         "A list of that kind opens (11 to 14). Tap the item you want and it goes into the place at once. A short list has no search field; a long one gets it (10).",
-        "To change a tile that is already there, long-press it: Move (6) swaps it with another place, Replace (7) opens the same kind choice again, Remove (8) empties the place.",
+        "To change a tile that is already there, tap it: Move (6) swaps it with another place, Replace (7) opens the same kind choice again, Remove (8) empties the place.",
         "Reset panel (2) puts the factory set back after you confirm. Back (1) leaves the screen - every change is saved as you make it."
       ],
       "groups": [
         { "title": "Top bar", "elements": ["back", "reset"] },
         { "title": "Tile grid", "elements": ["tiles", "tile", "empty-slot"] },
-        { "title": "Tile menu (long press)", "elements": ["move", "replace", "remove"] },
+        { "title": "Tile menu", "elements": ["move", "replace", "remove"] },
         { "title": "Add to panel window", "elements": ["add-chooser", "picker-search", "app-picker", "feature-picker", "os-picker", "resource-picker"] }
       ],
       "elements": {
@@ -57,7 +57,7 @@
         "tile": {
           "name": "Tile",
           "summary": "A shortcut that is already on the panel.",
-          "details": "Tap it to replace it: the Add to panel window opens for the same place, and whatever you pick takes its spot. Long-press it for the menu with Move, Replace and Remove. The icon shows what the tile opens: an app keeps its own icon, and tools and settings have theirs."
+          "details": "Tap it for the menu with Move, Replace and Remove; a long press opens the same menu. The icon shows what the tile opens: an app keeps its own icon, and tools and settings have theirs."
         },
         "empty-slot": {
           "summary": "A free place waiting for a shortcut.",
@@ -69,16 +69,16 @@
         },
         "move": {
           "summary": "Moves a tile to another place.",
-          "details": "A list of places numbered from 1 to 15 opens. Pick the number you want. If that place already has a tile, the two tiles swap; if it is free, the tile just moves there. Cancel leaves everything where it was."
+          "details": "A list of the fifteen places opens, each with its number and the tile that is in it, or the word Empty. The place the tile is in now is marked. Pick the place you want. If it already has a tile, the two tiles swap; if it is free, the tile just moves there. Cancel leaves everything where it was."
         },
         "replace": {
           "summary": "Puts something else into the same place.",
-          "details": "Opens the same Add to panel window as a tap on the tile. The new choice takes the place of the old one; the old tile is not kept."
+          "details": "Opens the same Add to panel window as a tap on a free place. The new choice takes the place of the old one; the old tile is not kept."
         },
         "remove": {
           "summary": "Empties the place.",
-          "details": "The tile is taken off the panel at once, without a question, and the place becomes free again. The app, tool or resource it pointed to is not touched.",
-          "undo": "The tile cannot be brought back with an undo button. Add it again from the free place, or use Reset panel to get the factory set."
+          "details": "The tile is taken off the panel at once and the place becomes free again. A message at the bottom of the screen names the removed tile and offers Undo. The app, tool or resource it pointed to is not touched.",
+          "undo": "Tap Undo in that message while it is on screen. Later, add the tile again from the free place, or use Reset panel to get the factory set."
         },
         "picker-search": {
           "summary": "Narrows a long list as you type.",
@@ -109,13 +109,13 @@
         "Сюда попадают кнопкой «Изменить» на панели «Быстрый запуск», нажатием на свободное место на ней или из настроек жестов края экрана. Сетка (3) показывает панель в её нынешнем виде.",
         "Нажмите свободное место (5) или любую плитку (4). Окно «Добавить на панель» (9) спросит, какой ярлык нужен: приложение, функция Fast Media Sorter & Organizer, ресурс Fast Media Sorter & Organizer или настройка Android.",
         "Откроется список выбранного вида (11-14). Нажмите нужный пункт, и он сразу встанет на место. В коротком списке поля поиска нет, в длинном оно появляется (10).",
-        "Чтобы изменить уже стоящую плитку, нажмите на неё и удерживайте: «Переместить» (6) меняет её местами с другим местом, «Заменить» (7) снова открывает выбор вида, «Удалить» (8) освобождает место.",
+        "Чтобы изменить уже стоящую плитку, нажмите на неё: «Переместить» (6) меняет её местами с другим местом, «Заменить» (7) снова открывает выбор вида, «Удалить» (8) освобождает место.",
         "«Сброс панели» (2) после подтверждения возвращает стандартный набор. «Назад» (1) закрывает экран - каждое изменение сохраняется сразу."
       ],
       "groups": [
         { "title": "Верхняя панель", "elements": ["back", "reset"] },
         { "title": "Сетка плиток", "elements": ["tiles", "tile", "empty-slot"] },
-        { "title": "Меню плитки (долгое нажатие)", "elements": ["move", "replace", "remove"] },
+        { "title": "Меню плитки", "elements": ["move", "replace", "remove"] },
         { "title": "Окно «Добавить на панель»", "elements": ["add-chooser", "picker-search", "app-picker", "feature-picker", "os-picker", "resource-picker"] }
       ],
       "elements": {
@@ -136,7 +136,7 @@
         "tile": {
           "name": "Плитка",
           "summary": "Ярлык, который уже есть на панели.",
-          "details": "Нажмите, чтобы заменить: окно «Добавить на панель» откроется для того же места, и выбранное встанет вместо прежнего. Нажмите и удерживайте, чтобы открыть меню «Переместить», «Заменить», «Удалить». Значок показывает, что откроет плитка: у приложения остаётся свой значок, а у инструментов и настроек - свои."
+          "details": "Нажмите, чтобы открыть меню «Переместить», «Заменить», «Удалить»; долгое нажатие открывает то же меню. Значок показывает, что откроет плитка: у приложения остаётся свой значок, а у инструментов и настроек - свои."
         },
         "empty-slot": {
           "summary": "Свободное место, которое ждёт ярлык.",
@@ -148,16 +148,16 @@
         },
         "move": {
           "summary": "Переносит плитку на другое место.",
-          "details": "Откроется список мест с номерами от 1 до 15. Выберите нужный номер. Если на этом месте уже есть плитка, плитки поменяются местами; если оно свободно, плитка просто переедет. «Отмена» оставляет всё как было."
+          "details": "Откроется список из пятнадцати мест: у каждого номер и плитка, которая на нём стоит, или слово «Пусто». Текущее место плитки отмечено. Выберите нужное место. Если на нём уже есть плитка, плитки поменяются местами; если оно свободно, плитка просто переедет. «Отмена» оставляет всё как было."
         },
         "replace": {
           "summary": "Ставит на это место что-то другое.",
-          "details": "Открывает то же окно «Добавить на панель», что и нажатие на плитку. Новый выбор занимает место прежнего; старая плитка не сохраняется."
+          "details": "Открывает то же окно «Добавить на панель», что и нажатие на свободное место. Новый выбор занимает место прежнего; старая плитка не сохраняется."
         },
         "remove": {
           "summary": "Освобождает место.",
-          "details": "Плитка сразу снимается с панели, без вопроса, и место снова свободно. Приложение, инструмент или ресурс, на которые она указывала, не затрагиваются.",
-          "undo": "Вернуть плитку кнопкой отмены нельзя. Добавьте её снова на свободное место или воспользуйтесь «Сбросом панели», чтобы получить стандартный набор."
+          "details": "Плитка сразу снимается с панели, и место снова свободно. Сообщение внизу экрана называет удалённую плитку и предлагает отменить удаление. Приложение, инструмент или ресурс, на которые она указывала, не затрагиваются.",
+          "undo": "Нажмите кнопку отмены в этом сообщении, пока оно на экране. Позже добавьте плитку снова на свободное место или воспользуйтесь «Сбросом панели», чтобы получить стандартный набор."
         },
         "picker-search": {
           "summary": "Сужает длинный список по мере ввода.",
@@ -188,13 +188,13 @@
         "Сюди потрапляють кнопкою «Змінити» на панелі «Швидкий запуск», натисканням на вільне місце на ній або з налаштувань жестів краю екрана. Сітка (3) показує панель у її теперішньому вигляді.",
         "Натисніть вільне місце (5) або будь-яку плитку (4). Вікно «Додати на панель» (9) запитає, який ярлик потрібен: застосунок, функція Fast Media Sorter & Organizer, ресурс Fast Media Sorter & Organizer чи налаштування Android.",
         "Відкриється список вибраного виду (11-14). Натисніть потрібний пункт, і він одразу стане на місце. У короткому списку поля пошуку немає, у довгому воно з’являється (10).",
-        "Щоб змінити плитку, що вже стоїть, натисніть на неї й утримуйте: «Перемістити» (6) міняє її місцями з іншим місцем, «Замінити» (7) знову відкриває вибір виду, «Видалити» (8) звільняє місце.",
+        "Щоб змінити плитку, що вже стоїть, натисніть на неї: «Перемістити» (6) міняє її місцями з іншим місцем, «Замінити» (7) знову відкриває вибір виду, «Видалити» (8) звільняє місце.",
         "«Скидання панелі» (2) після підтвердження повертає типовий набір. «Назад» (1) закриває екран - кожна зміна зберігається одразу."
       ],
       "groups": [
         { "title": "Верхня панель", "elements": ["back", "reset"] },
         { "title": "Сітка плиток", "elements": ["tiles", "tile", "empty-slot"] },
-        { "title": "Меню плитки (довге натискання)", "elements": ["move", "replace", "remove"] },
+        { "title": "Меню плитки", "elements": ["move", "replace", "remove"] },
         { "title": "Вікно «Додати на панель»", "elements": ["add-chooser", "picker-search", "app-picker", "feature-picker", "os-picker", "resource-picker"] }
       ],
       "elements": {
@@ -215,7 +215,7 @@
         "tile": {
           "name": "Плитка",
           "summary": "Ярлик, який уже є на панелі.",
-          "details": "Натисніть, щоб замінити: вікно «Додати на панель» відкриється для того самого місця, і вибране стане замість попереднього. Натисніть і утримуйте, щоб відкрити меню «Перемістити», «Замінити», «Видалити». Значок показує, що відкриє плитка: у застосунку лишається власний значок, а в інструментів і налаштувань - свої."
+          "details": "Натисніть, щоб відкрити меню «Перемістити», «Замінити», «Видалити»; довге натискання відкриває те саме меню. Значок показує, що відкриє плитка: у застосунку лишається власний значок, а в інструментів і налаштувань - свої."
         },
         "empty-slot": {
           "summary": "Вільне місце, що чекає на ярлик.",
@@ -227,16 +227,16 @@
         },
         "move": {
           "summary": "Переносить плитку на інше місце.",
-          "details": "Відкриється список місць із номерами від 1 до 15. Виберіть потрібний номер. Якщо на цьому місці вже є плитка, плитки поміняються місцями; якщо воно вільне, плитка просто переїде. «Скасувати» залишає все як було."
+          "details": "Відкриється список із п’ятнадцяти місць: у кожного номер і плитка, що на ньому стоїть, або слово «Порожньо». Поточне місце плитки позначене. Виберіть потрібне місце. Якщо на ньому вже є плитка, плитки поміняються місцями; якщо воно вільне, плитка просто переїде. «Скасувати» залишає все як було."
         },
         "replace": {
           "summary": "Ставить на це місце щось інше.",
-          "details": "Відкриває те саме вікно «Додати на панель», що й натискання на плитку. Новий вибір займає місце попереднього; стара плитка не зберігається."
+          "details": "Відкриває те саме вікно «Додати на панель», що й натискання на вільне місце. Новий вибір займає місце попереднього; стара плитка не зберігається."
         },
         "remove": {
           "summary": "Звільняє місце.",
-          "details": "Плитку одразу знімають із панелі, без запитання, і місце знову вільне. Застосунок, інструмент чи ресурс, на які вона вказувала, не зачіпаються.",
-          "undo": "Повернути плитку кнопкою скасування не можна. Додайте її знову на вільне місце або скористайтеся «Скиданням панелі», щоб отримати типовий набір."
+          "details": "Плитку одразу знімають із панелі, і місце знову вільне. Повідомлення внизу екрана називає видалену плитку й пропонує скасувати видалення. Застосунок, інструмент чи ресурс, на які вона вказувала, не зачіпаються.",
+          "undo": "Натисніть кнопку скасування в цьому повідомленні, поки воно на екрані. Пізніше додайте плитку знову на вільне місце або скористайтеся «Скиданням панелі», щоб отримати типовий набір."
         },
         "picker-search": {
           "summary": "Звужує довгий список під час введення.",

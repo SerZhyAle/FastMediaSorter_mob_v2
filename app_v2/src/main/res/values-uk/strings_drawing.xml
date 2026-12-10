@@ -38,4 +38,5 @@
     <string name="draw_save_format_not_writable">Цей формат не можна записати поверх. Збережіть копію в PNG.</string>
     <string name="draw_close_editor_first">Спочатку закрийте редактор малюнків</string>
     <string name="draw_save_file_changed">Файл на екрані змінився. Закрийте редактор і відкрийте його знову на потрібному файлі.</string>
+    <string name="draw_save_full_size_unavailable">Не вдається зберегти оригінал у повній роздільності. Збережіть копію.</string>
 </resources>

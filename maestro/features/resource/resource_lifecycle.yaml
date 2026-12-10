@@ -94,24 +94,24 @@ appId: com.sza.fastmediasorter.debug
       text: "Открыть"
     timeout: 8000
 # The overflow menu has 12 items and is taller than the space at the anchor, so its last item
-# ("Удалить") sits below the fold. scrollUntilVisible would scroll the grid behind and dismiss the
-# menu, so nudge the menu list itself with a short swipe inside the popup region, then tap delete.
+# ("Убрать из списка") sits below the fold. scrollUntilVisible would scroll the grid behind and dismiss
+# the menu, so nudge the menu list itself with a short swipe inside the popup region, then tap it.
 - swipe:
     start: 72%, 52%
     end: 72%, 20%
 - extendedWaitUntil:
     visible:
-      text: "Удалить"
+      text: "Убрать из списка"
     timeout: 8000
 - tapOn:
-    text: "Удалить"
+    text: "Убрать из списка"
 
 # Confirmation dialog: tap the positive button by its framework id. (The message contains the
 # resource name but Maestro text is an exact match, so it is not asserted here; the final
 # assertNotVisible is the real proof the correct resource was removed.)
 - extendedWaitUntil:
     visible:
-      text: "Удалить ресурс"
+      text: "Убрать из списка\\?"
     timeout: 8000
 - tapOn:
     id: "android:id/button1"

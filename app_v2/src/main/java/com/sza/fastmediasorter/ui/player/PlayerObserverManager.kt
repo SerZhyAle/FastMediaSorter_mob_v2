@@ -35,7 +35,7 @@ internal class PlayerObserverManager(
                                 // isPaused must participate in UI observation because pause/resume
                                 // drives filename overlay re-show logic and several playback affordances.
                                 Triple(it.currentIndex, it.currentFile?.path, Pair(it.isSlideShowActive, it.isPaused)),
-                                it.showCommandPanel,
+                                it.showCommandPanel to it.commandChromeHidden,
                                 it.currentFile?.isFavorite
                             )
                         }
@@ -141,6 +141,7 @@ internal class PlayerObserverManager(
         // deduped away and the track was never handed to the player (audio played silently).
         activity.syncPlaybackOrderForCurrentResource(state)
         activity.uiStateCoordinator.updateUI(state)
+        activity.slideshowControlsOverlayManager.render(state)
         val isAudio = state.currentFile?.type == MediaType.AUDIO
         if (!isAudio) {
             activity.sleepTimerManager?.stopVinylAnimation()

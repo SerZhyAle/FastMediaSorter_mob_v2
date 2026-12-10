@@ -64,7 +64,7 @@
     <string name="settings_log_read_failed">Couldn\'t read the log. Try again.</string>
     <string name="settings_manage_permissions">Manage Permissions</string>
     <string name="settings_manage_permissions_desc">View and grant app permissions</string>
-    <string name="settings_mic_recording_ask_filename_desc">Show rename dialog before saving the recording</string>
+    <string name="settings_mic_recording_ask_filename_desc">Show a rename dialog for recordings made in the file browser. Quick recording and the widget name them automatically</string>
     <string name="settings_mic_recording_ask_filename_title">Ask for filename</string>
     <string name="settings_mic_recording_enable_desc">Show microphone button in the file browser to record audio to a selected resource or the Downloads folder</string>
     <string name="settings_mic_recording_enable_title">Enable microphone recording</string>
@@ -148,9 +148,9 @@
     <string name="setting_enable_moving_desc">Allow moving files to destination folders</string>
     <string name="setting_enable_pip">Enable Picture-in-Picture</string>
     <string name="setting_enable_pip_desc">Show PiP button in player and auto-enter PiP on home press (Android 12+)</string>
-    <string name="setting_enable_translation_desc">Enable text translation support via OCR</string>
+    <string name="setting_enable_translation_desc">Translate text in documents and pictures</string>
     <string name="setting_file_ops_in_overflow_menu_desc">Collapse Copy/Move/Rename/Delete into a per-row ⋮ menu</string>
-    <string name="setting_follow_system_rotation_summary">When on, all app windows except the player follow the system auto-rotate setting. When off, they follow the device sensor regardless of the OS setting.</string>
+    <string name="setting_follow_system_rotation_summary">When on, app windows follow the system auto-rotate setting; when off, they follow the device sensor. The player and the broadcast screen use the player rotation setting, and the camera always stays in portrait.</string>
     <string name="setting_follow_system_rotation_title">Rotate screen with OS auto-rotate (except player)</string>
     <string name="setting_follow_system_rotation_player_title">Rotate player screen with OS auto-rotate</string>
     <string name="setting_follow_system_rotation_player_summary">Lets the player follow the OS auto-rotate independently of the app-wide setting.</string>
@@ -303,4 +303,6 @@
     <string name="settings_profile_confirm_title">Switch to the \"%1$s\" profile?</string>
     <string name="settings_profile_confirm_apply">Switch</string>
     <string name="setting_video_recording_destination_default_camera">Default: if current resource is unavailable, device camera folder</string>
+    <string name="setting_translation_desc_without_ocr">Translates text in documents and books. The camera translator is not available on this device.</string>
+    <string name="settings_category_statistics_logs">Statistics and debug logs</string>
 </resources>

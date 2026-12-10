@@ -23,7 +23,12 @@ PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 ERROR_ACCESS_DENIED = 5
 STILL_ACTIVE = 259
 REPO_ROOT = Path(__file__).resolve().parents[2]
-GO_TICKET = re.compile(r"S\d{4}")
+_UTILS_DIR = str(Path(__file__).resolve().parents[1] / "utils")
+if _UTILS_DIR not in sys.path:
+    sys.path.insert(0, _UTILS_DIR)
+from ticket_id_grammar import get_ticket_id_exact_regex  # noqa: E402
+
+GO_TICKET = get_ticket_id_exact_regex(REPO_ROOT)
 GO_LINE = re.compile(
     r"^\s*(?:[-*]\s+)?Owner go:\s*(?P<package>[^|\s]+)\s*\|\s*(?P<targets>[^|]+?)\s*\|\s*"
     r"\d{4}-\d{2}-\d{2}\s*\|\s*(?!<)\S.*$"
@@ -234,7 +239,7 @@ def go_line_template(package, operations):
 
 
 def go_files(reference):
-    if GO_TICKET.fullmatch(reference):
+    if get_ticket_id_exact_regex(REPO_ROOT).fullmatch(reference):
         plan = REPO_ROOT / "PLAN"
         return sorted([*plan.glob(f"{reference}_*.md"), *plan.glob(f"archive/{reference}_*.md")])
     path = Path(reference).expanduser().resolve()

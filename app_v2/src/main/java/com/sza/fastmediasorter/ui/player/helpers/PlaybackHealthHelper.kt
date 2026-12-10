@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.ui.player.helpers
 
 import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
@@ -8,6 +9,7 @@ import androidx.media3.common.Player
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import timber.log.Timber
+import java.io.IOException
 
 /**
  * Playback-health monitor and MediaPlayer fallback.
@@ -113,6 +115,7 @@ internal fun VideoPlayerManager.cancelPlaybackHealthCheck() {
  * Only used for LOCAL files - MediaPlayer cannot handle smb://, sftp://, ftp://, cloud://.
  */
 internal fun VideoPlayerManager.playWithMediaPlayer(path: String) {
+    var candidate: MediaPlayer? = null
     try {
         cancelPlaybackHealthCheck()
         // S0864: releaseMediaPlayer() also resets isUsingMediaPlayer - call it BEFORE the flag is
@@ -130,63 +133,71 @@ internal fun VideoPlayerManager.playWithMediaPlayer(path: String) {
         exoPlayer = null
         currentPlayerView?.player = null
 
-        mediaPlayer = MediaPlayer().apply {
-            setDataSource(path)
-            setOnPreparedListener {
-                playerCallback.onPlaybackReady()
-                playerCallback.onBuffering(false)
-                start()
-            }
-            setOnCompletionListener {
-                playerCallback.onPlaybackEnded()
-            }
-            setOnErrorListener { _, what, extra ->
-                Timber.e("MediaPlayer error: what=$what, extra=$extra, file=$path")
-
-                // MediaPlayer error codes (what):
-                // MEDIA_ERROR_UNKNOWN = 1, MEDIA_ERROR_SERVER_DIED = 100
-                // Extra codes: IO=-1004, MALFORMED=-1007, UNSUPPORTED=-1010, TIMED_OUT=-110
-
-                val errorTypeText = when (what) {
-                    1 -> context.getString(R.string.player_health_error_type_unknown)
-                    100 -> context.getString(R.string.player_health_error_type_server_died)
-                    else -> context.getString(R.string.player_health_error_type_code, what)
-                }
-                val extraBlock = when (extra) {
-                    -1004 -> context.getString(R.string.player_health_io_block)
-                    -1007 -> context.getString(R.string.player_health_malformed_block)
-                    -1010 -> context.getString(R.string.player_health_unsupported_block)
-                    -110 -> context.getString(R.string.player_health_timeout_block)
-                    else -> context.getString(R.string.player_health_default_block, extra)
-                }
-                val errorMessage = buildString {
-                    append(context.getString(R.string.player_health_dialog_header))
-                    append("\n\n")
-                    append(errorTypeText)
-                    append("\n\n")
-                    append(extraBlock)
-                    append("\n\n")
-                    append(context.getString(R.string.player_health_file_label, path.substringAfterLast('/')))
-                }
-
-                playerCallback.showError(errorMessage)
-                true
-            }
-            prepareAsync()
+        val player = MediaPlayer()
+        candidate = player
+        // SAF content:// URIs cannot be opened by MediaPlayerService via the String overload.
+        if (path.startsWith("content://", ignoreCase = true)) {
+            player.setDataSource(context, Uri.parse(path))
+        } else {
+            player.setDataSource(path)
         }
+        player.setOnPreparedListener {
+            playerCallback.onPlaybackReady()
+            playerCallback.onBuffering(false)
+            it.start()
+        }
+        player.setOnCompletionListener {
+            playerCallback.onPlaybackEnded()
+        }
+        player.setOnErrorListener { _, what, extra ->
+            Timber.e("MediaPlayer error: what=$what, extra=$extra, file=$path")
+            releaseMediaPlayer()
+            playerCallback.onBuffering(false)
+            playerCallback.onUnplayableMediaError(
+                reason = VideoPlaybackErrorReason.fromMediaPlayerExtra(extra),
+                filePath = path,
+                isLocalFile = true,
+            )
+            true
+        }
+        player.prepareAsync()
+        mediaPlayer = player
+        candidate = null
         // S0864: set after the MediaPlayer exists and the ExoPlayer is torn down, so no window
         // exists where the flag is true but no fallback player is actually reachable.
         isUsingMediaPlayer = true
 
         playerCallback.onBuffering(true)
         Timber.i("VideoPlayerManager: Using MediaPlayer fallback for: $path")
-    } catch (e: Exception) {
-        Timber.e(e, "VideoPlayerManager: MediaPlayer fallback failed")
-        playerCallback.showError(
-            context.getString(R.string.player_health_fallback_failed, context.getString(R.string.error_reason_unknown))
-        )
-        isUsingMediaPlayer = false
+    } catch (e: IOException) {
+        handleMediaPlayerStartFailure(candidate, path, e)
+    } catch (e: IllegalArgumentException) {
+        handleMediaPlayerStartFailure(candidate, path, e)
+    } catch (e: IllegalStateException) {
+        handleMediaPlayerStartFailure(candidate, path, e)
+    } catch (e: SecurityException) {
+        handleMediaPlayerStartFailure(candidate, path, e)
     }
+}
+
+private fun VideoPlayerManager.handleMediaPlayerStartFailure(
+    candidate: MediaPlayer?,
+    path: String,
+    error: Exception,
+) {
+    Timber.e(error, "VideoPlayerManager: MediaPlayer fallback failed for $path")
+    try {
+        candidate?.release()
+    } catch (releaseError: IllegalStateException) {
+        Timber.w(releaseError, "VideoPlayerManager: error releasing failed MediaPlayer candidate")
+    }
+    releaseMediaPlayer()
+    playerCallback.onBuffering(false)
+    playerCallback.onUnplayableMediaError(
+        reason = VideoPlaybackErrorReason.GENERIC,
+        filePath = path,
+        isLocalFile = true,
+    )
 }
 
 /** Release [MediaPlayer] resources and reset [VideoPlayerManager.isUsingMediaPlayer] flag. */

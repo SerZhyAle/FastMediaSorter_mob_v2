@@ -17,7 +17,9 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.Toast
 import androidx.appcompat.widget.PopupMenu
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
@@ -210,6 +212,8 @@ class LauncherAllAppsFragment : DialogFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         restorePending = true
+        applyWindowInsets()
+        applyOrientationHeaderLayout(resources.configuration)
         setUpGrid()
         attachPreviewRowMeasurement()
         attachSwipeGestures()
@@ -303,6 +307,7 @@ class LauncherAllAppsFragment : DialogFragment() {
         scrollListener = null
         previewRowsObserver?.let { binding.allAppsGrid.viewTreeObserver.removeOnGlobalLayoutListener(it) }
         previewRowsObserver = null
+        ViewCompat.setOnApplyWindowInsetsListener(binding.allAppsRoot, null)
         swipeActionHandler = null
         _binding = null
     }
@@ -311,9 +316,75 @@ class LauncherAllAppsFragment : DialogFragment() {
         saveCategoryAnchor()
         super.onConfigurationChanged(newConfig)
         restorePending = true
+        applyOrientationHeaderLayout(newConfig)
+        ViewCompat.requestApplyInsets(binding.allAppsRoot)
         // The launcher handles rotation itself, so the dialog must recalculate its grid instead of
         // waiting for a new app-list emission that may never arrive.
         renderGroups()
+    }
+
+    /**
+     * Keeps the header controls and grid inside systemBars and displayCutout bounds on edge-to-edge
+     * dialog windows (for example, 3-button landscape navigation on the right edge) and lifts the
+     * bottom above the IME when search is active.
+     */
+    private fun applyWindowInsets() {
+        val root = binding.allAppsRoot
+        val baseLeft = root.paddingLeft
+        val baseTop = root.paddingTop
+        val baseRight = root.paddingRight
+        val baseBottom = root.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(root) { target, insets ->
+            val safe = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+            )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            target.setPadding(
+                baseLeft + safe.left,
+                baseTop + safe.top,
+                baseRight + safe.right,
+                baseBottom + maxOf(safe.bottom, ime.bottom),
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
+    }
+
+    /**
+     * Re-applies orientation-dependent search bar sizing without recreating the fragment, because
+     * LauncherHomeActivity absorbs orientation changes.
+     */
+    private fun applyOrientationHeaderLayout(config: Configuration) {
+        val isLandscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val headerTopPadding = resources.getDimensionPixelSize(
+            if (isLandscape) R.dimen.launcher_all_apps_header_padding_top_land else R.dimen.margin_small,
+        )
+        binding.allAppsHeader.setPadding(
+            binding.allAppsHeader.paddingLeft,
+            headerTopPadding,
+            binding.allAppsHeader.paddingRight,
+            binding.allAppsHeader.paddingBottom,
+        )
+        val searchVerticalPadding = resources.getDimensionPixelSize(
+            if (isLandscape) {
+                R.dimen.launcher_all_apps_search_padding_vertical_land
+            } else {
+                R.dimen.launcher_all_apps_search_padding_vertical_portrait
+            },
+        )
+        binding.allAppsSearch.setPadding(
+            binding.allAppsSearch.paddingLeft,
+            searchVerticalPadding,
+            binding.allAppsSearch.paddingRight,
+            searchVerticalPadding,
+        )
+        val params = binding.allAppsSearchLayout.layoutParams as? ConstraintLayout.LayoutParams ?: return
+        params.matchConstraintMaxWidth = if (isLandscape) {
+            resources.getDimensionPixelSize(R.dimen.launcher_all_apps_search_max_width_land)
+        } else {
+            NO_SEARCH_MAX_WIDTH
+        }
+        binding.allAppsSearchLayout.layoutParams = params
     }
 
     private fun setUpGrid() {
@@ -558,6 +629,7 @@ class LauncherAllAppsFragment : DialogFragment() {
 
         /** Kept clear of the order ids, which are the map's indices. */
         private const val REVERSE_ITEM_ID = 100
+        private const val NO_SEARCH_MAX_WIDTH = 0
         private const val SYSTEM_DIALOG_REASON = "reason"
         private const val SYSTEM_DIALOG_REASON_HOME_KEY = "homekey"
 

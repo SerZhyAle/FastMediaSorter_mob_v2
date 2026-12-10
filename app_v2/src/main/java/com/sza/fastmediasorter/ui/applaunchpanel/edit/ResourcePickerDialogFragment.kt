@@ -12,12 +12,11 @@ import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.setFragmentResult
 import androidx.lifecycle.lifecycleScope
 import com.sza.fastmediasorter.R
-import com.sza.fastmediasorter.core.panel.ResourceTypeIconMap
 import com.sza.fastmediasorter.core.ui.DialogAccessibilityHelper
 import com.sza.fastmediasorter.databinding.DialogSearchableOptionPickerBinding
+import com.sza.fastmediasorter.domain.icon.ResourceIconProvider
 import com.sza.fastmediasorter.domain.model.MediaResource
 import com.sza.fastmediasorter.domain.model.MediaType
-import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.repository.ResourceRepository
 import com.sza.fastmediasorter.ui.dialog.DialogKeyboardDelegate
 import com.sza.fastmediasorter.ui.dialog.SearchableOptionPickerController
@@ -39,6 +38,9 @@ class ResourcePickerDialogFragment : DialogFragment() {
 
     @Inject
     lateinit var resourceRepository: ResourceRepository
+
+    @Inject
+    lateinit var resourceIconProvider: ResourceIconProvider
 
     private var _binding: DialogSearchableOptionPickerBinding? = null
     private val binding get() = _binding!!
@@ -80,7 +82,7 @@ class ResourcePickerDialogFragment : DialogFragment() {
         super.onViewCreated(view, savedInstanceState)
         binding.tvOptionPickerTitle.text = getString(R.string.app_launch_panel_picker_resource_title)
         binding.tvOptionPickerTitle.isVisible = true
-        val columns = SearchableOptionPickerWindow.columnsFor(resources.displayMetrics)
+        val columns = currentColumnCount()
         viewLifecycleOwner.lifecycleScope.launch {
             val options = buildOptions()
             SearchableOptionPickerController.attach(
@@ -95,6 +97,12 @@ class ResourcePickerDialogFragment : DialogFragment() {
         }
     }
 
+    /** S5320: resource names are wider than short labels, so keep columns >= 240dp. */
+    private fun currentColumnCount(): Int = SearchableOptionPickerWindow.columnsFor(
+        resources.displayMetrics,
+        minCellDp = MIN_RESOURCE_CELL_DP,
+    )
+
     /**
      * S1413: a host that absorbs rotation through android:configChanges never recreates this dialog, so
      * the column count derived in [onViewCreated] would stay at the portrait value on a screen twice as
@@ -104,10 +112,7 @@ class ResourcePickerDialogFragment : DialogFragment() {
         super.onConfigurationChanged(newConfig)
         if (_binding == null) return
         SearchableOptionPickerWindow.apply(dialog, binding)
-        SearchableOptionPickerController.reflowColumns(
-            binding,
-            SearchableOptionPickerWindow.columnsFor(resources.displayMetrics),
-        )
+        SearchableOptionPickerController.reflowColumns(binding, currentColumnCount())
     }
 
     private suspend fun buildOptions(): List<Option> {
@@ -117,7 +122,7 @@ class ResourcePickerDialogFragment : DialogFragment() {
                 Option(
                     id = resource.id.toString(),
                     label = resource.name,
-                    leading = LeadingVisual.IconRes(resourceIconRes(resource.type)),
+                    leading = LeadingVisual.IconDrawable(resourceIconProvider.iconFor(resource).drawable),
                 )
             }
         if (!allowCreateNew) return resourceOptions
@@ -139,9 +144,6 @@ class ResourcePickerDialogFragment : DialogFragment() {
         val filter = mediaTypeFilter ?: return true
         return resource.allFiles || filter in resource.supportedMediaTypes
     }
-
-    // S0890: single source of truth for the type -> icon table.
-    private fun resourceIconRes(type: ResourceType): Int = ResourceTypeIconMap.iconFor(type)
 
     private fun onResourcePicked(resourceId: String) {
         // S1423: the create-new row is not a row id - the branch must come before toLong(), which
@@ -172,6 +174,7 @@ class ResourcePickerDialogFragment : DialogFragment() {
 
     companion object {
         const val TAG = "ResourcePickerDialog"
+        private const val MIN_RESOURCE_CELL_DP = 240f
         const val RESULT_KEY = "resource_picker_result"
         const val RESULT_SLOT = "result_slot"
         const val RESULT_RESOURCE_ID = "result_resource_id"

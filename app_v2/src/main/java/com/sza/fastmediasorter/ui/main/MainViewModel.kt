@@ -362,7 +362,10 @@ class MainViewModel @Inject constructor(
                 )
 
                 updateState { it.withResources(resources) }
-
+                scanCoordinator.refreshLocalAndVirtualResourceCountsAsync(
+                    viewModelScope,
+                    ioDispatcher + exceptionHandler
+                )
                 appShortcutsManager.requestRefresh()
             } catch (e: Exception) {
                 Timber.e(e, "Error loading resources")
@@ -736,40 +739,23 @@ class MainViewModel @Inject constructor(
         }
     }
 
-    fun setSortMode(sortMode: SortMode) {
-        updateState { it.copy(sortMode = sortMode) }
+    private fun applyFilterUpdate(transform: (MainState) -> MainState) {
+        updateState(transform)
         loadResources()
         persistListSession()
     }
 
-    fun setFilterByType(types: Set<ResourceType>?) {
-        updateState { it.copy(filterByType = types) }
-        loadResources()
-        persistListSession()
-    }
+    fun setSortMode(sortMode: SortMode) = applyFilterUpdate { it.copy(sortMode = sortMode) }
 
-    fun setFilterByMediaType(mediaTypes: Set<MediaType>?) {
-        updateState { it.copy(filterByMediaType = mediaTypes) }
-        loadResources()
-        persistListSession()
-    }
+    fun setFilterByType(types: Set<ResourceType>?) = applyFilterUpdate { it.copy(filterByType = types) }
 
-    fun setFilterByName(name: String?) {
-        updateState { it.copy(filterByName = name) }
-        loadResources()
-        persistListSession()
-    }
+    fun setFilterByMediaType(mediaTypes: Set<MediaType>?) =
+        applyFilterUpdate { it.copy(filterByMediaType = mediaTypes) }
 
-    fun clearFilters() {
-        updateState {
-            it.copy(
-                filterByType = null,
-                filterByMediaType = null,
-                filterByName = null
-            )
-        }
-        loadResources()
-        persistListSession()
+    fun setFilterByName(name: String?) = applyFilterUpdate { it.copy(filterByName = name) }
+
+    fun clearFilters() = applyFilterUpdate {
+        it.copy(filterByType = null, filterByMediaType = null, filterByName = null)
     }
 
     private var tabRefilterJob: Job? = null
@@ -844,9 +830,6 @@ class MainViewModel @Inject constructor(
         sendEvent(MainEvent.NavigateToAddResourceCopy(selected.id))
     }
 
-    /**
-     * Refresh resources list from database (fast)
-     */
     fun refreshResources() {
         loadResources()
     }

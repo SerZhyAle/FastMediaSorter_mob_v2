@@ -3,6 +3,7 @@ package com.sza.fastmediasorter.util
 import android.app.Activity
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.google.android.material.snackbar.Snackbar
 import com.sza.fastmediasorter.BuildConfig
@@ -91,6 +92,9 @@ object AppErrorNotifier {
         val bgColor = ContextCompat.getColor(activity, bgColorRes)
         snackbar.view.backgroundTintList = ColorStateList.valueOf(bgColor)
         snackbar.setTextColor(textColor)
+        // Material caps the Snackbar text at two lines (design_snackbar_text_max_lines); a companion
+        // guidance runs to several paragraphs and must reach the user whole.
+        snackbar.view.findViewById<TextView>(com.google.android.material.R.id.snackbar_text)?.maxLines = Int.MAX_VALUE
 
         // S2394: the only trace a shown error surface leaves in logcat. Maestro logs plain Toasts
         // but never a Snackbar, so without this line the pre-release audit cannot see this path at

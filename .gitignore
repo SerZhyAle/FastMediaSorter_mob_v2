@@ -129,6 +129,13 @@ maestro/**/*.webm
 maestro/test-results/
 maestro/maestro-results/
 
+# Local store source material and promotional drafts.
+/store_assets/screenshots/
+/store_assets/screenshots_ready/
+/store_assets/allfiles_evidence.mp4
+/store_assets/s0184_promo_two_windows.svg
+/store_assets/post_*.md
+
 # Fastlane
 fastlane/report.xml
 fastlane/Preview.html
@@ -216,9 +223,6 @@ Desktop.ini
 # GitHub Actions artifacts (keep workflow configs)
 .github/*
 !.github/workflows/
-!.github/copilot-instructions.md
-!.github/agents/
-!.github/agents/*.agent.md
 
 # ============================================================================
 # MISCELLANEOUS
@@ -241,7 +245,11 @@ GEMINI.md
 .agents/
 .codex/
 .gemini/
-memory/
+/memory/
+/.mcp.json
+/.aiexclude
+/.claudeignore
+/.zcodeignore
 dev/
 .sza-canon.json
 .sza-profile.json

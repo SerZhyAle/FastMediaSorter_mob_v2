@@ -84,6 +84,17 @@ object FileOperationErrorFormatter {
         return UiMessageSpec(family = UiMessageFamily.ERROR, shortMessage = short, detailedMessage = detailed.takeIf { it != short })
     }
 
+    /** The reason in plain words only: an unrecognised error never echoes exception text. */
+    fun plainReason(context: Context, errorMessage: String): String {
+        val cleanMessage = cleanErrorMessage(errorMessage)
+        val errorType = detectErrorType(cleanMessage)
+        return if (errorType == ErrorType.UNKNOWN) {
+            context.getString(R.string.error_reason_unknown)
+        } else {
+            getUserFriendlyReason(context, errorType, cleanMessage)
+        }
+    }
+
     /**
      * Format multiple file operation errors into a summary.
      */

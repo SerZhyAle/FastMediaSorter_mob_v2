@@ -7,6 +7,7 @@ import android.view.Window
 import androidx.core.content.ContextCompat
 import com.google.android.material.textfield.TextInputLayout
 import com.sza.fastmediasorter.R
+import com.sza.fastmediasorter.ui.common.widget.StandardToolbar
 
 /**
  * S0943: draws the D-pad/TV focus affordance the platform-standard way - by decorating the focused
@@ -83,12 +84,25 @@ class FocusDecorationController(private val window: Window) {
     }
 
     private fun decorate(view: View) {
-        val outline = ContextCompat.getDrawable(view.context, R.drawable.focus_decoration_outline)
+        val drawableRes = if (isInsidePrimaryToolbar(view)) {
+            R.drawable.focus_decoration_outline_on_primary
+        } else {
+            R.drawable.focus_decoration_outline
+        }
+        val outline = ContextCompat.getDrawable(view.context, drawableRes)
             ?: return
         savedForeground = view.foreground
         view.foreground = outline
         decoratedView = view
     }
+
+    // Controls reparented into a primary-colored toolbar (e.g. StreamsActivity landscape bar) sit on
+    // ?attr/colorPrimary, where the default colorPrimary outline is invisible.
+    private fun isInsidePrimaryToolbar(view: View): Boolean =
+        generateSequence(view.parent) { it.parent }
+            .take(TOOLBAR_ANCESTOR_DEPTH)
+            .filterIsInstance<StandardToolbar>()
+            .any { it.usesPrimarySurface }
 
     private fun clearDecoration() {
         decoratedView?.let { it.foreground = savedForeground }
@@ -99,5 +113,8 @@ class FocusDecorationController(private val window: Window) {
     private companion object {
         // TextInputLayout hosts the field in one FrameLayout, so the layout is at most two levels up.
         const val TEXT_INPUT_ANCESTOR_DEPTH = 3
+
+        // Toolbar -> headerControlsHost -> streamControls -> button is 3 hops; 6 leaves headroom.
+        const val TOOLBAR_ANCESTOR_DEPTH = 6
     }
 }

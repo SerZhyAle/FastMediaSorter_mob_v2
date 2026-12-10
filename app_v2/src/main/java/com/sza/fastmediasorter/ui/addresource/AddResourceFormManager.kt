@@ -25,7 +25,7 @@ import com.sza.fastmediasorter.ui.common.installTextInputTapFocusBridge
 import com.sza.fastmediasorter.ui.common.widget.CollapsibleSectionsManager
 import com.sza.fastmediasorter.ui.common.widget.FormCheckboxRow
 import com.sza.fastmediasorter.utils.NetworkUtils
-import com.sza.fastmediasorter.utils.getStatusBarHeightSafe
+import com.sza.fastmediasorter.utils.applySystemBarInsetPadding
 import kotlinx.coroutines.launch
 
 internal class AddResourceFormManager(
@@ -51,21 +51,16 @@ internal class AddResourceFormManager(
     // ========== UI Setup ==========
 
     fun applyEdgeToEdgeInsets() {
-        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
-            val safeStatusBarHeight = insets.getStatusBarHeightSafe(activity.resources)
-            val navBar = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
-            // Apply the inset to the outer container so the toolbar row keeps its full height in landscape.
-            binding.toolbarContainer.setPadding(
-                binding.toolbarContainer.paddingLeft,
-                safeStatusBarHeight,
-                binding.toolbarContainer.paddingRight,
-                binding.toolbarContainer.paddingBottom
-            )
-            binding.root.setPadding(0, 0, 0, navBar.bottom)
-            insets
-        }
-        // Force re-dispatch since listener was registered after initial insets
-        androidx.core.view.ViewCompat.requestApplyInsets(binding.root)
+        // The root must not also declare fitsSystemWindows: this runs after the first inset dispatch,
+        // so a framework-applied padding would be taken as the base and the insets would count twice.
+        binding.root.applySystemBarInsetPadding(applyTop = false)
+        // The top inset goes to the toolbar container so its colour fills the status-bar band and the
+        // toolbar row keeps its full height in landscape.
+        binding.toolbarContainer.applySystemBarInsetPadding(
+            applyLeft = false,
+            applyRight = false,
+            applyBottom = false,
+        )
     }
 
     fun configureToolbarContrast() {
@@ -80,7 +75,7 @@ internal class AddResourceFormManager(
             if (activity.resources.configuration.isWideLayout()) 2 else 1
     }
 
-    fun applyFlavorRestrictions() {
+    fun applyFlavorRestrictions(isTvMode: Boolean = false) {
         // S0391: remote type cards are gated by the availability node (compile support AND user toggle).
         binding.cardNetworkFolder.isVisible = remoteSourceGate.isEnabled(RemoteSourceId.SMB)
         binding.cardSftpFolder.isVisible =
@@ -89,7 +84,8 @@ internal class AddResourceFormManager(
         binding.cardCloudStorage.isVisible = remoteSourceGate.anyCloudEnabled()
         // S1861: the paired-watch card exists only where the Wear companion is compiled in. The
         // scanner answers that instead of a BuildConfig flag, which Rule 14 forbids in src/main.
-        binding.cardPairedWatch.isVisible = viewModel.isPairedWatchAvailable
+        // Hidden in TV mode because televisions cannot pair Wear OS watches.
+        binding.cardPairedWatch.isVisible = viewModel.isPairedWatchAvailable && !isTvMode
     }
 
     // S3735: the three wire* functions run from the form's first inflation, never from the host's

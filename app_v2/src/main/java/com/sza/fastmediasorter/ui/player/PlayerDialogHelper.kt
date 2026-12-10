@@ -19,13 +19,10 @@ import com.sza.fastmediasorter.domain.model.MediaFile
 import com.sza.fastmediasorter.domain.model.MediaType
 import com.sza.fastmediasorter.domain.repository.NetworkCredentialsRepository
 import com.sza.fastmediasorter.domain.repository.SettingsRepository
-import com.sza.fastmediasorter.domain.usecase.AdjustImageUseCase
-import com.sza.fastmediasorter.domain.usecase.ApplyImageFilterUseCase
+import com.sza.fastmediasorter.domain.usecase.ApplyImageEditPlanUseCase
 import com.sza.fastmediasorter.domain.usecase.ChangeGifSpeedUseCase
 import com.sza.fastmediasorter.domain.usecase.ExtractGifFramesUseCase
-import com.sza.fastmediasorter.domain.usecase.FlipImageUseCase
 import com.sza.fastmediasorter.domain.usecase.NetworkImageEditUseCase
-import com.sza.fastmediasorter.domain.usecase.RotateImageUseCase
 import com.sza.fastmediasorter.domain.usecase.SaveGifFirstFrameUseCase
 import com.sza.fastmediasorter.ui.dialog.FileOperationDestinationDialog
 import com.sza.fastmediasorter.ui.dialog.RenameDialog
@@ -76,11 +73,8 @@ class PlayerDialogHelper(
     private val ftpClient: Lazy<FtpClient>,
     private val credentialsRepository: Lazy<NetworkCredentialsRepository>,
     private val unifiedCache: Lazy<UnifiedFileCache>,
-    private val rotateImageUseCase: RotateImageUseCase,
-    private val flipImageUseCase: FlipImageUseCase,
+    private val applyImageEditPlanUseCase: ApplyImageEditPlanUseCase,
     private val networkImageEditUseCase: NetworkImageEditUseCase,
-    private val applyImageFilterUseCase: ApplyImageFilterUseCase,
-    private val adjustImageUseCase: AdjustImageUseCase,
     private val extractGifFramesUseCase: ExtractGifFramesUseCase,
     private val saveGifFirstFrameUseCase: SaveGifFirstFrameUseCase,
     private val changeGifSpeedUseCase: ChangeGifSpeedUseCase,
@@ -97,6 +91,7 @@ class PlayerDialogHelper(
     private val resolvedUnifiedCache by lazy(LazyThreadSafetyMode.NONE) { unifiedCache.get() }
     private var onAuthRequestCallback: ((String) -> Unit)? = null
     private val activeDialogs = mutableListOf<Dialog>()
+    private var imageEditDialog: Pair<String, com.sza.fastmediasorter.ui.dialog.ImageEditDialog>? = null
 
     fun setAuthCallback(callback: (String) -> Unit) {
         onAuthRequestCallback = callback
@@ -262,34 +257,7 @@ class PlayerDialogHelper(
     fun showMoveDialog(currentFile: MediaFile, resourceId: Long) {
         activity.lifecycleScope.launch {
             val settings = settingsRepository.getSettings().first()
-
-            // Check Safe Mode for move confirmation
-            val shouldConfirmMove = settings.enableSafeMode && settings.confirmMove
-
-            if (shouldConfirmMove) {
-                // Show confirmation dialog first
-                val resource = viewModel.state.value.resource
-                safeShow(
-                    com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
-                        .setTitle(R.string.confirm_move_title)
-                        .setMessage(
-                            activity.getString(
-                                R.string.confirm_move_message,
-                                1,
-                                resource?.name ?: activity.getString(R.string.player_destination_fallback)
-                            )
-                        )
-                        .setPositiveButton(R.string.move) { _, _ ->
-                            // Proceed with move dialog
-                            showMoveDialogInternal(currentFile, resourceId, settings)
-                        }
-                        .setNegativeButton(R.string.cancel, null)
-                        .create()
-                )
-            } else {
-                // Skip confirmation - show move dialog directly
-                showMoveDialogInternal(currentFile, resourceId, settings)
-            }
+            showMoveDialogInternal(currentFile, resourceId, settings)
         }
     }
 
@@ -350,7 +318,9 @@ class PlayerDialogHelper(
             onAuthRequest = { provider ->
                 onAuthRequestCallback?.invoke(provider)
             }
-        ).also { safeShow(it) }
+        ).apply {
+            confirmMove = settings.enableSafeMode && settings.confirmMove
+        }.also { safeShow(it) }
     }
 
     /**
@@ -413,7 +383,11 @@ class PlayerDialogHelper(
     /**
      * Show image editing dialog (rotate, flip, filters)
      */
-    fun showImageEditDialog(currentFile: MediaFile) {
+    fun showImageEditDialog(
+        currentFile: MediaFile,
+        initialPlan: com.sza.fastmediasorter.domain.model.ImageEditPlan =
+            com.sza.fastmediasorter.domain.model.ImageEditPlan(),
+    ) {
         if (currentFile.type != MediaType.IMAGE) {
             Toast.makeText(activity, R.string.toast_edit_images_only, Toast.LENGTH_SHORT).show()
             return
@@ -422,18 +396,22 @@ class PlayerDialogHelper(
         val dialog = com.sza.fastmediasorter.ui.dialog.ImageEditDialog(
             context = activity,
             imagePath = currentFile.path,
-            rotateImageUseCase = rotateImageUseCase,
-            flipImageUseCase = flipImageUseCase,
+            applyImageEditPlanUseCase = applyImageEditPlanUseCase,
             networkImageEditUseCase = networkImageEditUseCase,
-            applyImageFilterUseCase = applyImageFilterUseCase,
-            adjustImageUseCase = adjustImageUseCase,
             onEditComplete = {
                 dialogCallback.onImageEditComplete()
             },
-            onCopySaved = dialogCallback::onImageCopySaved
+            onCopySaved = dialogCallback::onImageCopySaved,
+            initialPlan = initialPlan,
         )
+        imageEditDialog = currentFile.path to dialog
         safeShow(dialog)
     }
+
+    /** Path and unsaved edits of the image editor while it is on screen, else null. */
+    fun pendingImageEdit(): Pair<String, com.sza.fastmediasorter.domain.model.ImageEditPlan>? =
+        imageEditDialog?.takeIf { (_, dialog) -> dialog.isShowing }
+            ?.let { (path, dialog) -> path to dialog.pendingPlan }
 
     /**
      * Show GIF editing dialog (extract frames, change speed, save first frame)

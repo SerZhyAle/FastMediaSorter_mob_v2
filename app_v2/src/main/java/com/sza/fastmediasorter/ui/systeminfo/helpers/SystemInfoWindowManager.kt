@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.clipboard.copyTextToClipboard
 import com.sza.fastmediasorter.core.di.IoDispatcher
+import com.sza.fastmediasorter.core.systeminfo.SystemInfoGroup
 import com.sza.fastmediasorter.core.systeminfo.SystemInfoReport
 import com.sza.fastmediasorter.core.systeminfo.SystemInfoSection
 import com.sza.fastmediasorter.core.systeminfo.renderSystemInfo
@@ -89,6 +90,7 @@ class SystemInfoWindowManager @Inject constructor(
             onToggleSection = { stateKey -> onToggleSection(binding, stateKey) },
             onCopySection = { stateKey -> onCopySection(stateKey) },
             onCopyField = { label, value -> onCopyField(label, value) },
+            onOpenBatteryRuntime = { BatteryRuntimeDialogFragment.show(activity.supportFragmentManager) },
         )
 
         // Titles are unknown until the report is rendered; render() lowers the count once they are measured.
@@ -262,9 +264,7 @@ class SystemInfoWindowManager @Inject constructor(
         report.sections.filter { it.fields.isNotEmpty() }.forEach { section ->
             val matchingFields = if (isSearch) {
                 section.fields.filter { (label, value) ->
-                    label.contains(trimmedQuery, ignoreCase = true) ||
-                        value.contains(trimmedQuery, ignoreCase = true) ||
-                        section.title.contains(trimmedQuery, ignoreCase = true)
+                    SystemInfoSearchMatcher.matches(trimmedQuery, label, value, section.title)
                 }
             } else {
                 section.fields
@@ -295,6 +295,7 @@ class SystemInfoWindowManager @Inject constructor(
                                 label = label,
                                 value = value,
                                 isShaded = index % 2 == 1,
+                                opensBatteryRuntime = opensBatteryRuntime(section, label),
                             )
                         )
                     }
@@ -314,6 +315,11 @@ class SystemInfoWindowManager @Inject constructor(
             if (onCommitted != null) onCommitted() else restoreSavedViewportOnce(items, isSearch)
         }
     }
+
+    /** The report carries no field ids, so a battery time row is recognised by the label it was built with. */
+    private fun opensBatteryRuntime(section: SystemInfoSection, label: String): Boolean =
+        section.group == SystemInfoGroup.BATTERY &&
+            BATTERY_TIME_LABELS.any { appContext.getString(it) == label }
 
     private fun headerPosition(stateKey: String): Int =
         systemInfoAdapter?.currentList
@@ -452,5 +458,9 @@ class SystemInfoWindowManager @Inject constructor(
         const val SPAN_COUNT_PORTRAIT = 2
         const val SPAN_COUNT_LANDSCAPE = 4
         val WHITESPACE = Regex("\\s+")
+        val BATTERY_TIME_LABELS = listOf(
+            R.string.sysinfo_field_battery_charge_time,
+            R.string.sysinfo_field_battery_discharge_time,
+        )
     }
 }

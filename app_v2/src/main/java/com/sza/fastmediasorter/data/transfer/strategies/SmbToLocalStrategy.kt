@@ -6,6 +6,7 @@ import com.sza.fastmediasorter.core.util.rethrowIfCancellation
 import com.sza.fastmediasorter.data.cloud.NetworkCredentialsResolver
 import com.sza.fastmediasorter.data.network.SmbClient
 import com.sza.fastmediasorter.data.network.model.SmbResult
+import com.sza.fastmediasorter.data.transfer.SyncedFileOutputStream
 import com.sza.fastmediasorter.data.transfer.TransferStrategy
 import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
 import com.sza.fastmediasorter.utils.MediaStoreNotifier
@@ -43,7 +44,7 @@ class SmbToLocalStrategy @Inject constructor(
         destFile.parentFile?.mkdirs()
 
         return try {
-            destFile.outputStream().use { outputStream ->
+            SyncedFileOutputStream(destFile).use { outputStream ->
                 when (val result = smbClient.downloadFile(
                     smbConnectionInfo.connectionInfo,
                     smbConnectionInfo.remotePath,

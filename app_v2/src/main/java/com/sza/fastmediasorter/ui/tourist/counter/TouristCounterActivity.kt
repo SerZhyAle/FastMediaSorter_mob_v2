@@ -57,7 +57,7 @@ class TouristCounterActivity : BaseActivity<ActivityTouristCounterBinding>() {
 
         binding.switchExtraSteps.setOnCheckedChangeListener { viewModel.setExtraStepsVisible(it) }
         binding.btnStartValue.setOnClickListener {
-            dialogs.askStartValue(viewModel.state.value.startValue) { viewModel.setStartValue(it) }
+            dialogs.askStartValue(viewModel.state.value) { viewModel.setStartValue(it) }
         }
         binding.btnReset.setOnClickListener {
             dialogs.confirmReset(viewModel.state.value.startValue) { viewModel.reset() }

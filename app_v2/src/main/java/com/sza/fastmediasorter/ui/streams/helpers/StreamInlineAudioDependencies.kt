@@ -3,6 +3,8 @@ package com.sza.fastmediasorter.ui.streams.helpers
 import android.view.View
 import android.widget.ImageButton
 import android.widget.TextView
+import androidx.annotation.StringRes
+import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.playback.resilience.StreamFailureReason
 import com.sza.fastmediasorter.data.local.db.StreamSourceEntity
 import com.sza.fastmediasorter.domain.player.BroadcastStopSignal
@@ -57,4 +59,17 @@ data class StreamInlineAudioCallbacks(
     // Fired whenever the station enters or leaves the user-paused state. A paused station stays the active
     // row (re-tapping it stops it), so the host needs this to show the row as paused and halt its rotation.
     val onPausedChanged: (Boolean) -> Unit = {},
+    // Fired whenever the active station's audio stalls, is lost or flows again, so its row does not keep
+    // claiming playback while nothing is heard.
+    val onSignalChanged: (StreamSignal) -> Unit = {},
 )
+
+/**
+ * Whether the station the user wants to hear is actually delivering audio. [markRes] is the text shown
+ * in place of the playing state, null while audio flows.
+ */
+enum class StreamSignal(@StringRes val markRes: Int?) {
+    FLOWING(null),
+    BUFFERING(R.string.stream_wait_buffering),
+    LOST(R.string.streams_no_signal),
+}

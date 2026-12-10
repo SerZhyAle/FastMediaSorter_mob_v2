@@ -96,7 +96,8 @@ class TouristTileValueFormatter(
             R.string.tourist_detail_speed,
             convertSpeed(maxSpeedKmh.toDouble()),
             unitLabel(R.string.tourist_unit_kmh, R.string.tourist_unit_mph),
-            trip.value,
+            // Same precision as the Trip Distance tile, so one screen never writes the trip two ways.
+            decimal(trip.value, trip.decimals),
             trip.unit,
         )
     }

@@ -5,7 +5,6 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.util.rethrowIfCancellation
-import com.sza.fastmediasorter.data.network.ConnectionThrottleManager
 import com.sza.fastmediasorter.data.network.model.SmbConnectionInfo
 import com.sza.fastmediasorter.data.network.model.SmbResult
 import com.sza.fastmediasorter.data.transfer.AtomicFileOperationStrategy
@@ -20,7 +19,6 @@ import com.sza.fastmediasorter.domain.transfer.FileOperationError
 import com.sza.fastmediasorter.domain.usecase.ByteProgressCallback
 import com.sza.fastmediasorter.domain.usecase.FileOperation
 import com.sza.fastmediasorter.domain.usecase.FileOperationResult
-import com.sza.fastmediasorter.utils.MediaStoreNotifier
 import com.sza.fastmediasorter.utils.SmbPathUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -455,60 +453,6 @@ class SmbFileOperationHandler @Inject constructor(
     }
 
     // ==================== HELPER METHODS ====================
-
-    private suspend fun downloadFromSmb(
-        smbPath: String,
-        localFile: File,
-        progressCallback: ByteProgressCallback? = null
-    ): SmbResult<File> {
-        Timber.d("downloadFromSmb: $smbPath → ${localFile.absolutePath}")
-        
-        val connectionInfo = parseSmbPath(smbPath)
-        if (connectionInfo == null) {
-            val msg = "Failed to parse SMB path: $smbPath"
-            Timber.e("downloadFromSmb: $msg")
-            return SmbResult.Error(msg)
-        }
-        
-        Timber.d("downloadFromSmb: Parsed - server=${connectionInfo.connectionInfo.server}, share=${connectionInfo.connectionInfo.shareName}, path=${connectionInfo.remotePath}")
-        
-        // File size is unknown for SMB downloads, pass 0L
-        // Progress will still work, just without percentage
-        
-        return try {
-            localFile.outputStream().use { outputStream ->
-                val resourceKey = "smb://${connectionInfo.connectionInfo.server}:${connectionInfo.connectionInfo.port}"
-                when (val result = ConnectionThrottleManager.withThrottle(
-                    protocol = ConnectionThrottleManager.ProtocolLimits.SMB,
-                    resourceKey = resourceKey,
-                    highPriority = true
-                ) {
-                    smbClient.downloadFile(
-                        connectionInfo.connectionInfo,
-                        connectionInfo.remotePath,
-                        outputStream,
-                        fileSize = 0L,
-                        progressCallback = progressCallback
-                    )
-                }) {
-                    is SmbResult.Success -> {
-                        Timber.i("downloadFromSmb: SUCCESS - ${localFile.length()} bytes written to ${localFile.name}")
-                        MediaStoreNotifier.notifyFile(context, localFile.absolutePath, "smb-download")
-                        SmbResult.Success(localFile)
-                    }
-                    is SmbResult.Error -> {
-                        Timber.e("downloadFromSmb: FAILED - ${result.message}")
-                        result
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            e.rethrowIfCancellation()
-            val msg = "Failed to write local file: ${e.message}"
-            Timber.e(e, "downloadFromSmb: $msg")
-            SmbResult.Error(msg, e)
-        }
-    }
 
     private suspend fun uploadToSmb(
         localFile: File,

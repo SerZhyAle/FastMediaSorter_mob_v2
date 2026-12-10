@@ -31,6 +31,7 @@ import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxEntry
 import com.sza.fastmediasorter.domain.model.ticket.TicketOutboxState
 import com.sza.fastmediasorter.domain.model.ticket.TicketProject
 import com.sza.fastmediasorter.ui.common.help.HelpOpenManager
+import com.sza.fastmediasorter.ui.common.helpers.DraftExitConfirmManager
 import com.sza.fastmediasorter.ui.common.widget.ButtonWidthReserver
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketAttachmentPickerManager
 import com.sza.fastmediasorter.ui.settings.ticket.helpers.TicketDestinationPickerManager
@@ -103,12 +104,13 @@ class TicketComposerActivity : AppCompatActivity() {
         form.btnTicketVoice.setOnClickListener { toggleVoice() }
         form.btnTicketAttach.setOnClickListener { pickFiles.launch(arrayOf("*/*")) }
         form.btnTicketAttachLogs.setOnClickListener { viewModel.attachLogs() }
-        binding.ticketToolbar.setNavigationOnClickListener { finish() }
-        binding.btnTicketClose.setOnClickListener { finish() }
-        binding.btnTicketSend.setOnClickListener {
-            val text = form.etTicketText.text?.toString().orEmpty()
-            viewModel.send(text, form.spinnerTicketProject.selectedItemPosition)
-        }
+        val exit = DraftExitConfirmManager(this, ::hasDraft)
+        exit.interceptBack()
+        binding.ticketToolbar.setNavigationOnClickListener { exit.leave() }
+        binding.btnTicketClose.setOnClickListener { exit.leave() }
+        // A recreation must not read an earlier send as a new one and clear the text typed since.
+        handledSends = viewModel.state.value.sentCount
+        binding.btnTicketSend.setOnClickListener { sendDraft() }
         binding.outbox.btnTicketRefresh.setOnClickListener { viewModel.refresh() }
         binding.outbox.btnTicketGrantDrive.setOnClickListener { viewModel.grantDriveAccess(this) }
         bindHelpEntry()
@@ -127,8 +129,9 @@ class TicketComposerActivity : AppCompatActivity() {
         binding.outbox.listTicketOutbox.adapter = outbox
 
         destinationPicker = TicketDestinationPickerManager(
-            binding.composer.ticketDestinationRow,
-            binding.composer.spinnerTicketDestination,
+            binding.target.ticketDestinationRow,
+            binding.target.spinnerTicketDestination,
+            binding.target.tvTicketDestinationAddHint,
             viewModel::chooseDestination,
         )
 
@@ -205,7 +208,7 @@ class TicketComposerActivity : AppCompatActivity() {
                 TicketRow(
                     id = source.uri,
                     title = source.displayName,
-                    subtitle = null,
+                    subtitle = source.logArchiveSubtitle(this),
                     removeLabel = getString(R.string.ticket_inbox_remove_attachment, source.displayName)
                 )
             }
@@ -213,7 +216,8 @@ class TicketComposerActivity : AppCompatActivity() {
         if (state.projectsLoaded && (!projectsBound || shownProjects !== state.projects)) {
             bindProjects(state.projects)
         }
-        form.tvTicketProjectsHint.isVisible = state.projectsLoaded && state.projects == null
+        binding.target.tvTicketProjectsHint.isVisible = state.projectsLoaded && state.projects == null
+        renderDriveAccount(state)
         destinationPicker?.render(shownDestinations ?: FeedbackFolderChoice(), state.destination)
         val working = state.busy || state.buildingLogs
         binding.outbox.progressTicket.isVisible = working || !state.projectsLoaded
@@ -227,6 +231,13 @@ class TicketComposerActivity : AppCompatActivity() {
         }
         state.restoredForm?.let(::applyRestoredForm)
         state.notice?.let(::showNotice)
+    }
+
+    private fun renderDriveAccount(state: TicketComposerUiState) {
+        val account = binding.target.tvTicketDriveAccount
+        account.isVisible = state.destination == TicketDestination.Drive
+        account.text = state.driveAccount?.let { getString(R.string.ticket_inbox_account, it) }
+            ?: getString(R.string.ticket_inbox_account_none)
     }
 
     private fun applyRestoredForm(restored: RestoredComposerForm) {
@@ -273,9 +284,9 @@ class TicketComposerActivity : AppCompatActivity() {
         projectsBound = true
         val labels = listOf(getString(R.string.ticket_inbox_project_none)) +
             projects.orEmpty().map { "${it.name} (${it.key})" }
-        binding.composer.spinnerTicketProject.adapter =
+        binding.target.spinnerTicketProject.adapter =
             ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
-        binding.composer.spinnerTicketProject.isEnabled = !projects.isNullOrEmpty()
+        binding.target.spinnerTicketProject.isEnabled = !projects.isNullOrEmpty()
         if (hasPendingRestoredProject) {
             selectProjectKey(pendingRestoredProject)
             pendingRestoredProject = null
@@ -290,13 +301,16 @@ class TicketComposerActivity : AppCompatActivity() {
             val found = shownProjects?.indexOfFirst { it.key == projectKey } ?: -1
             if (found >= 0) found + 1 else 0
         }
-        binding.composer.spinnerTicketProject.setSelection(index, false)
+        binding.target.spinnerTicketProject.setSelection(index, false)
     }
 
+    private fun hasDraft(): Boolean =
+        !binding.composer.etTicketText.text.isNullOrBlank() ||
+            viewModel.state.value.attachments.isNotEmpty() ||
+            voice.isRecording
+
     private fun confirmOrRestore(packetId: String) {
-        val currentText = binding.composer.etTicketText.text?.toString().orEmpty()
-        val hasDraft = currentText.isNotBlank() || viewModel.state.value.attachments.isNotEmpty()
-        if (!hasDraft) {
+        if (!hasDraft()) {
             viewModel.restore(packetId)
             return
         }
@@ -370,6 +384,28 @@ class TicketComposerActivity : AppCompatActivity() {
                 getString(R.string.ticket_inbox_state_processed, entry.tickets.joinToString(", "))
             TicketOutboxState.FAILED ->
                 getString(R.string.ticket_inbox_state_failed, refusalText.line(entry.failure))
+        }
+    }
+
+    private fun sendDraft() {
+        if (voiceJob?.isActive == true) return
+        val form = binding.composer
+        val text = form.etTicketText.text?.toString().orEmpty()
+        val projectIndex = binding.target.spinnerTicketProject.selectedItemPosition
+        if (!voice.isRecording) {
+            viewModel.send(text, projectIndex)
+            return
+        }
+        voiceJob = lifecycleScope.launch {
+            val file = voice.stop()
+            renderRecording(false)
+            if (file == null) {
+                snack(getString(R.string.ticket_inbox_voice_failed))
+                return@launch
+            }
+            val picker = TicketAttachmentPickerManager(this@TicketComposerActivity)
+            viewModel.addAttachments(listOf(picker.voiceNote(file)))
+            viewModel.send(text, projectIndex)
         }
     }
 

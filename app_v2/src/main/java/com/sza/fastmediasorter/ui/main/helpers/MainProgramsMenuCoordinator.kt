@@ -20,6 +20,7 @@ import com.sza.fastmediasorter.ui.exchange.ExchangeClipboardActivity
 import com.sza.fastmediasorter.ui.feedback.FeedbackActivity
 import com.sza.fastmediasorter.ui.networkmonitor.NetworkMonitorActivity
 import com.sza.fastmediasorter.ui.notes.NotesActivity
+import com.sza.fastmediasorter.ui.settings.SettingsActivity
 import com.sza.fastmediasorter.ui.stopwatch.StopwatchActivity
 import com.sza.fastmediasorter.ui.streams.StreamsActivity
 import com.sza.fastmediasorter.ui.systeminfo.SystemInfoActivity
@@ -92,8 +93,9 @@ class MainProgramsMenuCoordinator(
 
     // S0757: the quick-launch panel entry is always present (no toggle), so the count starts at 1 and
     // the three-dots menu button stays visible even when every other program is disabled.
+    // S5324: the "More programs.." row is always present too, so the count starts at 2.
     fun itemCount(gate: ProgramsMenuGate): Int =
-        1 + (if (gate.streams) 1 else 0) + (if (gate.vrCinema) 1 else 0) + visibleSubPrograms(gate).size
+        2 + (if (gate.streams) 1 else 0) + (if (gate.vrCinema) 1 else 0) + visibleSubPrograms(gate).size
 
     // S0756: excludeStreams drops the "Streams" item (the programs panel hides it when the streams
     // panel is visible, to avoid duplicating that entry point). The dropdown menu always passes false.
@@ -129,6 +131,14 @@ class MainProgramsMenuCoordinator(
                 route.labelRes,
             ).setIcon(route.iconRes)
         }
+        // S5324: a program switched off in Settings is absent from this menu, so the menu itself names the
+        // place where the switches live; always present, like the quick-launch row.
+        popup.menu.add(
+            0,
+            MENU_ITEM_MORE_PROGRAMS,
+            MainProgramsMenuOrder.MENU_ORDER_MORE_PROGRAMS,
+            R.string.programs_menu_more_programs,
+        ).setIcon(R.drawable.ic_apps)
         applyProgramAccents(popup)
         return popup.menu.size()
     }
@@ -164,7 +174,16 @@ class MainProgramsMenuCoordinator(
     fun handleMenuItem(itemId: Int): Boolean =
         handledByManager(itemId) ||
             launchedByIntent(itemId) ||
-            handledAsVrCinema(itemId)
+            handledAsVrCinema(itemId) ||
+            handledAsMorePrograms(itemId)
+
+    // S5324: opens the Settings group holding the program switches; not a program, so nothing is reported
+    // to the launch history.
+    private fun handledAsMorePrograms(itemId: Int): Boolean {
+        if (itemId != MENU_ITEM_MORE_PROGRAMS) return false
+        activity.startActivity(SettingsActivity.openProgramsSectionIntent(activity))
+        return true
+    }
 
     private fun launchedByIntent(itemId: Int): Boolean {
         val intent = launchIntentFor(itemId) ?: return false
@@ -346,6 +365,9 @@ class MainProgramsMenuCoordinator(
         // S4568: 36 is the next free id; manager-less, so its launch sits beside the filler row.
         const val MENU_ITEM_NOTES = 36
         const val MENU_ITEM_FEEDBACK = 37
+
+        // S5324: 38 is the next free id; manager-less, dispatched in handleMenuItem beside VR Cinema.
+        const val MENU_ITEM_MORE_PROGRAMS = 38
 
         /**
          * The menu item id each sub-program's tap is dispatched on - the one thing ADR-1 keeps out of

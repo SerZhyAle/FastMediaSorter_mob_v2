@@ -1,7 +1,27 @@
 package com.sza.fastmediasorter.data.cloud.helpers
 
 import org.json.JSONObject
+import timber.log.Timber
 import java.io.IOException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+
+// An offline device is a normal state, not an app fault: it gets one warning line, so that the errors in
+// a diagnostic bundle are the ones somebody has to act on (S5491).
+internal fun logDriveFailure(error: Throwable, message: String) {
+    if (error.isConnectivityFailure()) {
+        Timber.w("$message: ${error.javaClass.simpleName}: ${error.message}")
+    } else {
+        Timber.e(error, message)
+    }
+}
+
+private fun Throwable.isConnectivityFailure(): Boolean =
+    this is DriveAppDataFailure.Network ||
+        this is UnknownHostException ||
+        this is SocketException ||
+        this is SocketTimeoutException
 
 /**
  * S4231: why a Drive appdata call failed, in the classes contract DEVICE-EXCHANGE items CQ and CS act on

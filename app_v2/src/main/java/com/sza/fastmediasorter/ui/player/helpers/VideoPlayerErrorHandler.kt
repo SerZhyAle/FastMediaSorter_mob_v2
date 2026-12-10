@@ -9,7 +9,6 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlaybackException
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.cache.VideoPlaybackFailureSessionCache
-import com.sza.fastmediasorter.domain.streams.StreamAddressSchemes
 import com.sza.fastmediasorter.ui.player.VideoPlayerManager
 import timber.log.Timber
 
@@ -152,54 +151,58 @@ internal class VideoPlayerErrorHandler(
         val isUnrecognizedInput = generateSequence<Throwable>(error) { it.cause }
             .any { it.javaClass.simpleName == "UnrecognizedInputFormatException" }
 
-        val isFormatError = error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ||
+        val isFormatOrDecoderError = error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED ||
             error.errorCode == PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED ||
             error.errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED ||
             error.errorCode == PlaybackException.ERROR_CODE_DECODING_FAILED ||
+            isMediaCodecError ||
             isUnrecognizedInput
 
-        if (isFormatError && manager.currentFilePath != null) {
+        val currentPath = manager.currentFilePath
+        if (isFormatOrDecoderError && currentPath != null) {
             val activity = manager.context as? com.sza.fastmediasorter.ui.player.PlayerActivity
             val currentFile = activity?.viewModel?.state?.value?.currentFile
-            val uri = android.net.Uri.parse(manager.currentFilePath)
+            val uri = android.net.Uri.parse(currentPath)
             val pos = manager.lastPlaybackPosition
             if (activity != null && currentFile != null && activity.tryAltEngineFallback(currentFile, uri, pos)) {
                 return true
             }
         }
 
-        // MediaPlayer cannot handle network protocols (smb://, sftp://, ftp://, etc.)
-        // setDataSource() with such URIs fails immediately (what=1, extra=Integer.MIN_VALUE).
-        // Only attempt fallback for local file:// paths.
-        val isLocalPath = manager.currentFilePath?.let { p ->
-            !p.startsWith("smb://") && !p.startsWith("sftp://") &&
-                !p.startsWith("ftp://") && !p.startsWith("ftps://") &&
-                !StreamAddressSchemes.isHttp(p) &&
-                !p.startsWith("gdrive://") && !p.startsWith("onedrive://") &&
-                !p.startsWith("dropbox://")
-        } ?: false
-
-        if (isFormatError && manager.currentFilePath != null && !manager.isUsingMediaPlayer && isLocalPath) {
-            Timber.i("VideoPlayerManager: ExoPlayer format error, trying MediaPlayer fallback..")
-            Handler(Looper.getMainLooper()).post { manager.playWithMediaPlayer(manager.currentFilePath!!) }
+        // MediaPlayer fallback has no video surface and cannot handle network protocols (smb://, sftp://, etc.),
+        // so limit it to local audio files. Video and remote format/decoder failures surface the in-player card.
+        if (isFormatOrDecoderError && currentPath != null) {
+            val isLocalPath = VideoPlaybackErrorReason.isLocalPlayablePath(currentPath)
+            val isAudioFile = VideoPlaybackErrorReason.isAudioPath(currentPath)
+            if (!manager.isUsingMediaPlayer && isLocalPath && isAudioFile) {
+                Timber.i("VideoPlayerManager: ExoPlayer audio format error, trying MediaPlayer fallback..")
+                Handler(Looper.getMainLooper()).post { manager.playWithMediaPlayer(currentPath) }
+                return true
+            }
+            if (!isLocalPath) {
+                Timber.w("VideoPlayerManager: ExoPlayer format error on network path - MediaPlayer fallback skipped")
+                val lowerPath = currentPath.lowercase()
+                if (lowerPath.endsWith(".m2ts") || lowerPath.endsWith(".m2t")) {
+                    Timber.i("VideoPlayerManager: BD-TS format error - showing informative dialog")
+                    manager.playerCallback.onBuffering(false)
+                    manager.playerCallback.onBdTsFormatError()
+                    return true
+                }
+                if (lowerPath.endsWith(".vob")) {
+                    Timber.i("VideoPlayerManager: DVD_PS_VOB route error - stopping cascade on current file")
+                    manager.playerCallback.onBuffering(false)
+                    manager.playerCallback.onNetworkContainerRouteError(
+                        currentPath,
+                        NetworkPlaybackContainerHint.DVD_PS_VOB,
+                    )
+                    return true
+                }
+            }
+            val reason = VideoPlaybackErrorReason.fromPlaybackException(error)
+            Timber.w("VideoPlayerManager: unplayable media (%s, local=%s) for %s", reason, isLocalPath, currentPath)
+            manager.playerCallback.onBuffering(false)
+            manager.playerCallback.onUnplayableMediaError(reason, currentPath, isLocalPath)
             return true
-        }
-        if (isFormatError && manager.currentFilePath != null && !isLocalPath) {
-            Timber.w("VideoPlayerManager: ExoPlayer format error on network path - MediaPlayer fallback skipped")
-            val lowerPath = manager.currentFilePath!!.lowercase()
-            if (lowerPath.endsWith(".m2ts") || lowerPath.endsWith(".m2t")) {
-                Timber.i("VideoPlayerManager: BD-TS format error - showing informative dialog")
-                manager.playerCallback.onBdTsFormatError()
-                return true
-            }
-            if (lowerPath.endsWith(".vob")) {
-                Timber.i("VideoPlayerManager: DVD_PS_VOB route error - stopping cascade on current file")
-                manager.playerCallback.onNetworkContainerRouteError(
-                    manager.currentFilePath!!,
-                    NetworkPlaybackContainerHint.DVD_PS_VOB,
-                )
-                return true
-            }
         }
 
         // ERROR_CODE_TIMEOUT (network/IO timeout) and ERROR_CODE_FAILED_RUNTIME_CHECK

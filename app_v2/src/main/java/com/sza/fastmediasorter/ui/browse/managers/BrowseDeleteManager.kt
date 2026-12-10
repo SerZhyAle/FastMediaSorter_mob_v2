@@ -46,8 +46,17 @@ class BrowseDeleteManager(
     private val clearSelection: () -> Unit,
     private val removeFiles: (List<String>) -> Unit,
     private val reloadFiles: () -> Unit,
-    private val loadResource: () -> Unit
+    private val loadResource: () -> Unit,
+    private val refreshResourceCounts: suspend (Long) -> Unit = {}
 ) {
+    // Paths of the last delete handed to the worker, run again after a grant-only consent.
+    @Volatile
+    private var lastDeletePaths: Set<String> = emptySet()
+
+    // What an accepted grant-only consent (API 29) still has to run; null when the system dialog does
+    // the delete itself. Held here because the ViewModel outlives an activity recreation.
+    private var pendingReplay: (() -> Unit)? = null
+
     // Prefer structured delete failures so browse surfaces reuse localized copy when handlers provide it.
     private fun formatFailureDetails(result: FileOperationResult.Failure): String {
         return if (result.errorRes != null) {
@@ -108,6 +117,7 @@ class BrowseDeleteManager(
                     sendEvent(BrowseEvent.ShowMessage(context.getString(R.string.browse_transfer_already_running)))
                 }
                 is BrowseFileTransferCoordinator.EnqueueResult.Enqueued -> {
+                    lastDeletePaths = selectedSet
                     if (selectedSet.size > 10) {
                         sendEvent(
                             BrowseEvent.ShowMessage(context.getString(R.string.deleting_n_files, selectedSet.size))
@@ -118,12 +128,35 @@ class BrowseDeleteManager(
         }
     }
 
+    /** Records what [onDeletePermissionGranted] must do if the consent about to be shown is accepted. */
+    fun onConsentRequested(operationType: FileOperationType, grantOnly: Boolean) {
+        pendingReplay = if (grantOnly) replayFor(operationType) else null
+    }
+
+    private fun replayFor(operationType: FileOperationType): () -> Unit {
+        val paths = lastDeletePaths
+        return if (operationType == FileOperationType.DELETE && paths.isNotEmpty()) {
+            { deleteSelectedFiles(paths) }
+        } else {
+            // A second copy or move would meet the destination the first one already wrote.
+            { sendEvent(BrowseEvent.ShowMessage(context.getString(R.string.permission_error_retry))) }
+        }
+    }
+
     /**
-     * Android 11+ callback: user granted batch-delete permission via system dialog.
-     * The system has already physically deleted the files; we only need to update UI state.
+     * The user accepted a consent dialog. A grant-only consent (API 29) changed nothing, so the armed
+     * replay runs. Otherwise (Android 11+) the system has already deleted the files and only the UI
+     * state is updated.
      */
     fun onDeletePermissionGranted() {
         Timber.i("BrowseDeleteManager.onDeletePermissionGranted: called")
+        val replay = pendingReplay
+        pendingReplay = null
+        if (replay != null) {
+            Timber.i("BrowseDeleteManager: consent only granted access, running the operation again")
+            replay()
+            return
+        }
         val selectedPaths = stateFlow.value.selectedFiles.toList()
         val currentFiles = stateFlow.value.mediaFiles.map { it.path }.toSet()
         val filesToRemove = selectedPaths.filter { it in currentFiles }
@@ -148,6 +181,9 @@ class BrowseDeleteManager(
         if (filesToRemove.isNotEmpty()) removeFiles(filesToRemove)
         clearSelection()
         reloadFiles()
+        stateFlow.value.resource?.id?.let { resourceId ->
+            scope.launch(ioDispatcher) { refreshResourceCounts(resourceId) }
+        }
 
         if (alreadyRemoved == 0) {
             sendEvent(
@@ -238,6 +274,8 @@ class BrowseDeleteManager(
                 }
                 is FileOperationResult.PermissionRequired -> {
                     withContext(Dispatchers.Main) {
+                        pendingReplay = null
+                        if (result.grantOnly) pendingReplay = { executeBySizeDeleteConfirmed(files) }
                         sendEvent(BrowseEvent.PermissionRequired(result.pendingIntent))
                     }
                 }

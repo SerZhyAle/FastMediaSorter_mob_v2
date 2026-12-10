@@ -16,6 +16,8 @@ import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.media3.exoplayer.ExoPlayer
 import com.sza.fastmediasorter.R
 import timber.log.Timber
@@ -23,7 +25,7 @@ import timber.log.Timber
 /**
  * Manages Picture-in-Picture mode for PlayerActivity and StandalonePlayerActivity.
  *
- * Scope: Android 8+ (API 26+); auto-enter on leaving the activity is API 31+ only.
+ * Scope: Android 8+ (API 26+); every API level enters on leave through [onUserLeaveHint].
  * - Auto-enter PiP on home button press (when video playing)
  * - PiP button in custom controls (hidden where the platform has no PiP)
  * - Remote actions: play/pause
@@ -41,6 +43,7 @@ class PictureInPictureManager(
     private val isVideoPlaying: () -> Boolean
 ) {
     private var pipReceiver: BroadcastReceiver? = null
+    private var entryWatcher: DefaultLifecycleObserver? = null
     private val savedVisibilities = mutableMapOf<android.view.View, Int>()
 
     /** Whether PiP is supported on this device (API 26+ and system feature present) */
@@ -114,6 +117,7 @@ class PictureInPictureManager(
     fun onPictureInPictureModeChanged(isInPipMode: Boolean) {
         Timber.d("PiPManager: mode changed, isInPip=$isInPipMode")
         this.isInPipMode = isInPipMode
+        stopWatchingEntry()
 
         if (isInPipMode) {
             savedVisibilities.clear()
@@ -153,10 +157,47 @@ class PictureInPictureManager(
     }
 
     fun release() {
+        stopWatchingEntry()
         unregisterPipReceiver()
     }
 
     // === Private ===
+
+    // An accepted request can still never become PiP, so no mode callback arrives and only the host
+    // returning to the foreground tells.
+    private fun watchForAbandonedEntry() {
+        stopWatchingEntry()
+        val host = activity as? LifecycleOwner ?: return
+        var hostPaused = false
+        val watcher = object : DefaultLifecycleObserver {
+            override fun onPause(owner: LifecycleOwner) {
+                hostPaused = true
+            }
+
+            // addObserver replays ON_RESUME for a host that is still resumed; only a real return counts.
+            override fun onResume(owner: LifecycleOwner) {
+                if (!hostPaused) return
+                Timber.d("PiPManager: host returned without PiP, restoring controller")
+                restoreAfterAbandonedEntry()
+            }
+        }
+        entryWatcher = watcher
+        host.lifecycle.addObserver(watcher)
+    }
+
+    private fun stopWatchingEntry() {
+        entryWatcher?.let { (activity as? LifecycleOwner)?.lifecycle?.removeObserver(it) }
+        entryWatcher = null
+    }
+
+    // S3776: entry disables the controller before the mode change is confirmed, so every attempt that
+    // ends outside PiP has to undo it, or the player is left without controls.
+    private fun restoreAfterAbandonedEntry() {
+        stopWatchingEntry()
+        unregisterPipReceiver()
+        playerView.useController = true
+        playerView.showController()
+    }
 
     @RequiresApi(Build.VERSION_CODES.O)
     private fun enterPipApi26() {
@@ -168,23 +209,23 @@ class PictureInPictureManager(
             // observed as a time counter/seek-bar past the clip's duration that never updates
             // again once useController=false stops the controller's refresh loop.
             playerView.useController = false
+            watchForAbandonedEntry()
             // Register receiver BEFORE building params so that the PendingIntents
             // inside RemoteActions are guaranteed to have an active receiver.
             registerPipReceiver()
             val params = buildPipParams()
-            activity.enterPictureInPictureMode(params)
-            Timber.d("PiPManager: entered PiP mode")
+            if (activity.enterPictureInPictureMode(params)) {
+                Timber.d("PiPManager: PiP mode requested")
+            } else {
+                Timber.w("PiPManager: PiP request refused")
+                restoreAfterAbandonedEntry()
+            }
         } catch (e: Exception) {
             Timber.e(e, "PiPManager: failed to enter PiP")
+            restoreAfterAbandonedEntry()
             // S2026: the refusal used to reach the log only, so a tap on the button looked like a dead
             // control. The platform rejects PiP for whole classes of host - a home-type task above all -
             // and the user is owed an answer either way.
-            unregisterPipReceiver()
-            // S3776: the try block disabled the controller before the platform refused the mode
-            // change - restore it here, the same pair the PiP-exit path runs, or the player is
-            // left without controls on a host that rejects PiP.
-            playerView.useController = true
-            playerView.showController()
             Toast.makeText(activity, R.string.pip_enter_failed, Toast.LENGTH_SHORT).show()
         }
     }
@@ -200,15 +241,13 @@ class PictureInPictureManager(
             if (isPlaying) REQUEST_PAUSE else REQUEST_PLAY
         )
 
-        val builder = PictureInPictureParams.Builder()
+        // No auto-enter flag: API 31+ drops a request made while the host is pausing - which is when
+        // onUserLeaveHint asks - if the params carry it, and the platform's own auto-enter only reads
+        // params published before the pause.
+        return PictureInPictureParams.Builder()
             .setAspectRatio(Rational(16, 9))
             .setActions(listOf(playAction))
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            builder.setAutoEnterEnabled(true)
-        }
-
-        return builder.build()
+            .build()
     }
 
     @RequiresApi(Build.VERSION_CODES.O)

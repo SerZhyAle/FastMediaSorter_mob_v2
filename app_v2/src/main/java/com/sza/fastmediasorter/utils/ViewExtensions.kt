@@ -1,11 +1,15 @@
 package com.sza.fastmediasorter.utils
 
 import android.app.Activity
+import android.content.Context
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Color
 import android.graphics.Rect
 import android.os.Build
 import android.text.TextPaint
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
@@ -14,6 +18,8 @@ import android.widget.TextView
 import androidx.annotation.AttrRes
 import androidx.annotation.DimenRes
 import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -72,6 +78,59 @@ fun WindowInsetsCompat.getStatusBarHeightSafe(resources: Resources): Int {
     if (fromSystemWindow > 0) return fromSystemWindow
     val resourceId = resources.getIdentifier("status_bar_height", "dimen", "android")
     return if (resourceId > 0) resources.getDimensionPixelSize(resourceId) else 0
+}
+
+/** Android's compact height class: a phone in landscape. */
+private const val SHORT_WINDOW_HEIGHT_DP = 480
+
+/**
+ * True while a search is typed on a window so short that the screen chrome and the keyboard together
+ * leave no room for a single result, so the chrome has to give way.
+ */
+fun Resources.isShortWindowSearchTyping(searchOpen: Boolean, imeBottom: Int): Boolean =
+    searchOpen && imeBottom > 0 && configuration.screenHeightDp < SHORT_WINDOW_HEIGHT_DP
+
+/** Lines a screen header or notice keeps while folded on a cramped window. */
+private const val FOLDED_CHROME_LINES = 2
+
+/**
+ * On a window that is short for its text size (large font, or a phone in landscape) keeps a header or
+ * notice folded so the content below keeps its height. A tap on cut text shows all of it; the next tap
+ * folds it again and runs [action]. The caller holds [expanded] because every redraw binds again.
+ */
+fun TextView.bindFoldableText(expanded: Boolean, action: (() -> Unit)?, onExpandedChange: (Boolean) -> Unit) {
+    val config = resources.configuration
+    val cramped = config.screenHeightDp / config.fontScale.coerceAtLeast(1f) < SHORT_WINDOW_HEIGHT_DP
+    val folded = cramped && !expanded
+    maxLines = if (folded) FOLDED_CHROME_LINES else Int.MAX_VALUE
+    ellipsize = if (folded) TextUtils.TruncateAt.END else null
+    val interactive = cramped || action != null
+    foreground = if (interactive) ContextCompat.getDrawable(context, R.drawable.focus_button_background) else null
+    setOnClickListener {
+        val unfold = folded && isEllipsized()
+        if (cramped && unfold != expanded) {
+            onExpandedChange(unfold)
+            bindFoldableText(unfold, action, onExpandedChange)
+        }
+        if (!unfold) action?.invoke()
+    }
+    // Set after the listener: setOnClickListener forces the view clickable.
+    isClickable = interactive
+    isFocusable = interactive
+}
+
+private fun TextView.isEllipsized(): Boolean {
+    val laidOut = layout ?: return false
+    return laidOut.lineCount > 0 && laidOut.getEllipsisCount(laidOut.lineCount - 1) > 0
+}
+
+fun Window.setStatusBarHidden(hidden: Boolean) {
+    val controller = WindowCompat.getInsetsController(this, decorView)
+    if (hidden) {
+        controller.hide(WindowInsetsCompat.Type.statusBars())
+    } else {
+        controller.show(WindowInsetsCompat.Type.statusBars())
+    }
 }
 
 /**
@@ -432,4 +491,34 @@ private fun View.systemBarInsetBasePadding(): Rect {
     }
     return Rect(paddingLeft, paddingTop, paddingRight, paddingBottom)
         .also { setTag(R.id.systemBarInsetBasePadding, it) }
+}
+
+/**
+ * True when running on an Android TV / Google TV / Fire TV device (Leanback feature or TV UI mode).
+ * Mirrors [com.sza.fastmediasorter.core.ui.BaseActivity.isTvDevice] for views outside a BaseActivity.
+ */
+fun Context.isTvOverscanDevice(): Boolean {
+    val isTvUiMode = (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
+        Configuration.UI_MODE_TYPE_TELEVISION
+    return isTvUiMode || packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+}
+
+/**
+ * 5% TV overscan safe-area insets (48dp horizontal, 27dp vertical on 960x540dp TV viewports).
+ * Returns [Insets.NONE] on non-TV devices so phones, tablets and VR layouts stay untouched.
+ */
+fun Context.tvOverscanInsets(isTv: Boolean = isTvOverscanDevice()): Insets {
+    if (!isTv) return Insets.NONE
+    return resolveTvOverscanInsets(
+        isTv = true,
+        horizontalPx = resources.getDimensionPixelSize(R.dimen.tv_overscan_horizontal),
+        verticalPx = resources.getDimensionPixelSize(R.dimen.tv_overscan_vertical),
+    )
+}
+
+internal fun resolveTvOverscanInsets(isTv: Boolean, horizontalPx: Int, verticalPx: Int): Insets {
+    if (!isTv) return Insets.NONE
+    val horizontal = horizontalPx.coerceAtLeast(0)
+    val vertical = verticalPx.coerceAtLeast(0)
+    return Insets.of(horizontal, vertical, horizontal, vertical)
 }

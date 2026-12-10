@@ -535,7 +535,7 @@ class DeliverableInventoryImpl @Inject constructor(
             // (pack + coords sidecar) and kept honest by assert-delivery-size-estimates.ps1.
             DeliverableSet.CHANNEL_PREVIEW_ATLAS to 14_806_317L,
             DeliverableSet.STREAM_LOGO_ATLAS to 10_232_740L,
-            DeliverableSet.VLC_ENGINE to 46_181_608L
+            DeliverableSet.VLC_ENGINE to 45_976_496L
         )
     }
 }

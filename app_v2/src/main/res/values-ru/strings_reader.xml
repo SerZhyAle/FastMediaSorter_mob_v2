@@ -98,4 +98,16 @@
     <string name="text_unreadable_bytes">Часть символов не читается в кодировке %1$s и заменена знаками подстановки.</string>
     <string name="pdf_search_scanning_page">Стр. %1$d..</string>
     <string name="pdf_search_document_no_text">В этом документе не найден текст</string>
+    <string name="text_editor_mode_switch_to_list">Переключить в режим списка</string>
+    <string name="text_editor_mode_switch_to_text">Переключить в режим текста</string>
+    <string name="text_editor_checklist_add_item">Добавить пункт</string>
+    <string name="text_editor_checklist_item_hint">Пункт списка..</string>
+    <string name="text_editor_checklist_edit_item">Изменить пункт</string>
+    <string name="text_editor_checklist_done_editing">Завершить редактирование</string>
+    <string name="text_editor_checklist_delete_item">Удалить пункт</string>
+    <string name="text_editor_checklist_state_plain">Пункт %1$s, обычный. Нажмите, чтобы пометить готовым.</string>
+    <string name="text_editor_checklist_state_ready">Пункт %1$s, готово. Нажмите, чтобы пометить законченным.</string>
+    <string name="text_editor_checklist_state_done">Пункт %1$s, закончено. Нажмите, чтобы вернуть в обычный вид.</string>
+    <string name="text_editor_checklist_counter">%1$d/%2$d</string>
+    <string name="note_keep_list_export_hint">Отправлено как список - нажмите + -&gt; Чекбоксы в Keep, если нужно</string>
 </resources>

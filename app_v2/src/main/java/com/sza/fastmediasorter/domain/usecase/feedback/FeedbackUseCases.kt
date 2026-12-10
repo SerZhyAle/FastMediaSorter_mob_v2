@@ -1,6 +1,7 @@
 package com.sza.fastmediasorter.domain.usecase.feedback
 
 import android.content.Context
+import android.net.Uri
 import com.sza.fastmediasorter.core.capability.RemoteSourceAvailabilityGate
 import com.sza.fastmediasorter.core.di.IoDispatcher
 import com.sza.fastmediasorter.core.logging.LogExportHelper
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 
 /** S4573: writable network folders, the exchange-reached ones first, plus direct channel and saved choice. */
@@ -153,8 +155,14 @@ class AttachFeedbackLogsUseCase @Inject constructor(
         if (LoggingHelper.getExportableLogFiles(context).isEmpty()) return@withContext null
         val uri = LogExportHelper.buildLogsZipUri(context) ?: throw ArchiveBuildFailed()
         val name = uri.lastPathSegment?.substringAfterLast('/').orEmpty().ifEmpty { FALLBACK_NAME }
-        TicketAttachmentSource(uri.toString(), name, ARCHIVE_MIME, TicketAttachmentRole.LOG)
+        TicketAttachmentSource(uri.toString(), name, ARCHIVE_MIME, TicketAttachmentRole.LOG, archiveSize(uri))
     }
+
+    private fun archiveSize(uri: Uri): Long? =
+        runCatching { context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } }
+            .onFailure { Timber.w(it, "Diagnostic archive size is not readable") }
+            .getOrNull()
+            ?.takeIf { it > 0 }
 
     /** The builder failed or produced no archive for a non-empty log set; never carries user data. */
     class ArchiveBuildFailed : IllegalStateException("diagnostic archive build failed")

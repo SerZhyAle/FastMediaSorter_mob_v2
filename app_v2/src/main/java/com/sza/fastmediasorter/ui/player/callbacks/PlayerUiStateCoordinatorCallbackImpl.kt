@@ -29,6 +29,7 @@ class PlayerUiStateCoordinatorCallbackImpl(
     override fun getCurrentFilePath(): String? = activity.currentFilePath
     override fun setCurrentFilePath(path: String?) {
         activity.currentFilePath = path
+        activity.hideVideoErrorOverlay()
     }
 
     override fun isImageVisible(): Boolean {
@@ -114,6 +115,7 @@ class PlayerUiStateCoordinatorCallbackImpl(
 
     override fun showTouchZoneHintOverlay(type: TouchZoneHintType) = activity.showTouchZoneHintOverlay(type)
     override fun dismissTouchZoneHintOverlay() = activity.touchZoneSetupManager.dismissHintOverlay()
+    override fun isTvExperience(): Boolean = activity.isTvExperience()
     override fun showSlideshowEnabledMessage() = activity.showSlideshowEnabledMessage()
 
     override fun toggleSlideShow() = viewModel.toggleSlideShow()

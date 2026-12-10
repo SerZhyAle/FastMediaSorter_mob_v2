@@ -205,8 +205,9 @@ class LinkDownloadWriter @Inject constructor(
         fileName: String,
         mime: String,
         reason: SaveFallbackReason,
-    ): WriteResult.FellBackToDownloads {
+    ): WriteResult {
         val saved = saveToDownloads(tempFile, fileName, mime)
+            ?: return WriteResult.Failed(IOException("Failed to save '$fileName' to Downloads"))
         return WriteResult.FellBackToDownloads(saved.fileName, reason, saved.uri)
     }
 
@@ -224,23 +225,22 @@ class LinkDownloadWriter @Inject constructor(
         return if (renamed != null && tempFile.renameTo(renamed)) renamed else tempFile
     }
 
-    private suspend fun saveToDownloads(tempFile: File, fileName: String, mime: String): SavedDownload {
+    private suspend fun saveToDownloads(tempFile: File, fileName: String, mime: String): SavedDownload? {
         return try {
             openUniqueDownloadsSink(fileName, mime)?.let { (finalName, sink) ->
-                writeAndCommitDownloadsSink(tempFile, finalName, fileName, sink)
-            } ?: SavedDownload(fileName, null)
+                writeAndCommitDownloadsSink(tempFile, finalName, sink)
+            }
         } catch (e: Exception) {
             e.errorUnlessCancellation("LinkDownloadWriter: failed to save to Downloads")
-            SavedDownload(fileName, null)
+            null
         }
     }
 
     private suspend fun writeAndCommitDownloadsSink(
         tempFile: File,
         finalName: String,
-        fallbackName: String,
         sink: LocalSink,
-    ): SavedDownload {
+    ): SavedDownload? {
         val written = try {
             FileInputStream(tempFile).use { input -> input.copyTo(sink.outputStream) }
             true
@@ -258,7 +258,7 @@ class LinkDownloadWriter @Inject constructor(
             null
         }
         return if (savedPath == null) {
-            SavedDownload(fallbackName, null)
+            null
         } else {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
                 // Pre-Q the writer lands a plain file the system has not indexed; the manual scan

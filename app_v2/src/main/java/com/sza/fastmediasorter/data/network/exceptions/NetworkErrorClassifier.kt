@@ -1,6 +1,8 @@
 package com.sza.fastmediasorter.data.network.exceptions
 
+import com.jcraft.jsch.ChannelSftp
 import com.jcraft.jsch.JSchException
+import com.jcraft.jsch.SftpException
 import com.sza.fastmediasorter.data.remote.sftp.HostKeyMismatchException
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.ExchangeTunnelUnavailableException
 import com.sza.fastmediasorter.data.remote.sftp.anywhere.SftpPeerUnreachableFromHereException
@@ -127,8 +129,10 @@ object NetworkErrorClassifier {
                     usedFallback = false
                 )
 
-            // File not found
-            throwable is FileNotFoundException ->
+            // File not found. JSch reports a missing path as status 2 "No such file", which no
+            // message heuristic below matches, so it is recognised by its status code.
+            throwable is FileNotFoundException ||
+                (throwable as? SftpException)?.id == ChannelSftp.SSH_FX_NO_SUCH_FILE ->
                 ClassificationResult(
                     NetworkFileNotFoundException(throwable.message ?: "File not found", throwable),
                     usedFallback = false
@@ -334,9 +338,17 @@ object NetworkErrorClassifier {
 
     // ── helpers ──────────────────────────────────────────────────────
 
+    // A numeric token is an HTTP status only as a whole number: a bare substring match read "403" out of a
+    // port such as 40312, so a refused connection was classified as access denied before the cause chain.
     private fun Throwable.messageContains(vararg tokens: String): Boolean {
         val msg = message ?: return false
-        return tokens.any { msg.contains(it, ignoreCase = true) }
+        return tokens.any { token ->
+            if (token.all(Char::isDigit)) {
+                Regex("(?<!\\d)$token(?!\\d)").containsMatchIn(msg)
+            } else {
+                msg.contains(token, ignoreCase = true)
+            }
+        }
     }
 
     private fun Throwable.isSmbAccessDenied(): Boolean {

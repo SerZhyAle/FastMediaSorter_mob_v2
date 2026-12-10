@@ -23,6 +23,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.ExoPlayer
@@ -350,6 +351,12 @@ class AudioPlaybackService : MediaSessionService() {
         @Volatile
         var isRunning: Boolean = false
 
+        // A bound controller keeps the service alive after Stop emptied the player, so [isRunning] alone
+        // does not mean anything is playing or paused.
+        @Volatile
+        var hasQueuedMedia: Boolean = false
+            private set
+
         /**
          * S2810 / S2941: the Wear OS companion packages that bridge the phone's active MediaSession
          * to the watch's system "now playing" surface. Refused in
@@ -384,6 +391,13 @@ class AudioPlaybackService : MediaSessionService() {
          *  Empty string = local file (position handled by VideoPlayerManager). */
         @Volatile
         var currentOriginalPath: String = ""
+
+        /** Clears in-memory session context so relaunch checks never target a stopped session. */
+        fun clearSessionContext() {
+            currentResourceId = -1L
+            currentInitialIndex = 0
+            currentOriginalPath = ""
+        }
     }
 
     override fun onCreate() {
@@ -507,6 +521,10 @@ class AudioPlaybackService : MediaSessionService() {
                         }
                     }
                 }
+            }
+
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                hasQueuedMedia = !timeline.isEmpty
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -673,10 +691,10 @@ class AudioPlaybackService : MediaSessionService() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val currentPlayer = mediaSession?.player
-        if (currentPlayer == null || !currentPlayer.playWhenReady
-            || currentPlayer.mediaItemCount == 0
-            || currentPlayer.playbackState == Player.STATE_ENDED
-        ) {
+        val noMedia = currentPlayer == null || !currentPlayer.playWhenReady || currentPlayer.mediaItemCount == 0
+        val stoppedState = currentPlayer?.playbackState == Player.STATE_ENDED ||
+            currentPlayer?.playbackState == Player.STATE_IDLE
+        if (noMedia || stoppedState) {
             Timber.d("AudioPlaybackService: task removed, no active playback - stopping")
             stopSelf()
         }
@@ -687,6 +705,7 @@ class AudioPlaybackService : MediaSessionService() {
         LoggingHelper.recordAudioServicePlayback(false)
         Timber.d("AudioPlaybackService: onDestroy")
         isRunning = false
+        hasQueuedMedia = false
         stopListenClock()
         autoStopHandler.removeCallbacks(autoStopRunnable)
         autoStopHandler.removeCallbacks(streamRetryRunnable)
@@ -715,6 +734,7 @@ class AudioPlaybackService : MediaSessionService() {
         }
         serviceScope.cancel()
         AudioNowPlayingSnapshotStore.clear(this)
+        clearSessionContext()
 
         (getSystemService(AUDIO_SERVICE) as? AudioManager)
             ?.unregisterAudioDeviceCallback(audioDeviceCallback)
@@ -900,12 +920,14 @@ class AudioPlaybackService : MediaSessionService() {
         val playedUrl = currentStreamUrl()
             ?.takeIf { it == streamPlayCountedUrl && broadcastFailover.isLeftToService(it) }
             ?: return false
+        Timber.d("S4874: service judges a left broadcast stop signal=%s", signal)
         cancelPendingStreamRetry()
         return broadcastEnd.judge(serviceScope, playedUrl, signal) { applyBroadcastEnd(playedUrl, it) }
     }
 
     private fun applyBroadcastEnd(playedUrl: String, decision: BroadcastEndDecision) {
         Timber.i("AudioPlaybackService: broadcast stop decided - %s", decision)
+        Timber.d("S4874: service broadcast stop decision=%s", decision)
         val p = player
         // Paused, stopped or switched while the question ran: the answer is about something no longer playing.
         if (p == null || !p.playWhenReady || currentStreamUrl() != playedUrl) return

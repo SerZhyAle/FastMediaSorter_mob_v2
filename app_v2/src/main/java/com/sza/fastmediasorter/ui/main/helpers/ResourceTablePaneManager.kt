@@ -147,7 +147,7 @@ class ResourceTablePaneManager(
             else -> View.VISIBLE
         }
         binding.tabResourceTypes.nextFocusDownId =
-            if (isShowing) R.id.btnResourceTableSortName else R.id.rvResources
+            if (isShowing) R.id.btnResourceTableSortName else View.NO_ID
     }
 
     /** The toggle shows the view it switches to, so a wide window offers the table as the third step. */

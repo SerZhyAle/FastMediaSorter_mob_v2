@@ -32,7 +32,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
@@ -160,7 +159,6 @@ abstract class BaseWearFaceSlotComplicationService : SuspendingComplicationDataS
         }
         val phoneText = freshPhone?.let { "${it.percent}%" }
             ?: getString(R.string.wear_battery_slot_phone_unknown)
-        Timber.d("S5265: face slot battery watch=%s phone=%s", watchText, phoneText)
         val description = getString(
             R.string.wear_complication_face_slot_battery_dual_a11y,
             watchText,

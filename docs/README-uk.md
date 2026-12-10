@@ -5,13 +5,13 @@ description: "Fast Media Sorter & Organizer для Android: лаунчер до�
 permalink: /docs/README-uk.html
 ---
 
-<sub class="doc-stamp">26.12.05 22:59</sub>
+<sub class="doc-stamp">26.12.08 22:20</sub>
 
 <img src="../assets/identity/out/readme-head-128.png" width="64" height="64" alt="">
 
 # Fast Media Sorter & Organizer {#fastmediasorter-v2-}
 
-![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-purple?style=flat-square&logo=kotlin)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4.21-purple?style=flat-square&logo=kotlin)
 ![Android](https://img.shields.io/badge/Platform-Android-green?style=flat-square&logo=android)
 ![License](https://img.shields.io/badge/License-Apache_2.0-blue?style=flat-square&logo=apache)
 
@@ -527,7 +527,7 @@ CI workflow:
 - **OCR та Переклад**: Tesseract4Android (витягування тексту латиницею та кирилицею), Google ML Kit (переклад і визначення мови)
 - **Навігація**: AndroidX Navigation Component
 - **Медіа**: ExoPlayer (Media3 1.2.1)
-- **Зображення**: Glide 5.0.9 з кастомним NetworkFileModelLoader
+- **Зображення**: Glide 5.0.10 з кастомним NetworkFileModelLoader
 - **Мережеві протоколи**:
   - SMB: SMBJ 0.15.0 з BouncyCastle (транзитивно)
   - SFTP: JSch 0.2.26 (форк com.github.mwiede, Ed25519 вбудований)

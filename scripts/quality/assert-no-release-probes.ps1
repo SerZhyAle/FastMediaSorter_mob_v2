@@ -83,6 +83,7 @@ $scanRoots = @(Get-ChildItem -LiteralPath $srcRoot -Directory |
 # gate pass what the tree gate fails (or vice versa).
 try {
     . (Join-Path $PSScriptRoot 'lib/blockneedusertest-probes.ps1')
+    . (Join-Path $repoRoot 'scripts/utils/ticket-id-grammar.ps1')
 } catch {
     Write-Error "assert-no-release-probes: shared harness library unavailable - $($_.Exception.Message)" -ErrorAction Continue
     Write-Host 'assert-no-release-probes: COULD NOT VERIFY (the shared harness library is unavailable)'
@@ -90,7 +91,7 @@ try {
 }
 
 $openerRx = Get-TimberOpenerRegex
-$probeRx = Get-TimberProbeFormRegex
+$probeRx = Get-TicketIdProbeFormRegex -RepoRoot $repoRoot
 
 $findings = [System.Collections.Generic.List[object]]::new()
 
@@ -121,7 +122,7 @@ foreach ($file in $files) {
         if ($trimmed.StartsWith('*') -or $trimmed.StartsWith('/*')) { continue }
 
         $lineNo = ($content.Substring(0, $m.Index) -split "`n").Count
-        $ticketId = 'S' + $pm.Groups['num'].Value
+        $ticketId = $pm.Groups['id'].Value
         $rel = $file.FullName.Substring($repoRoot.Length).TrimStart('\', '/')
         $lineEnd = $content.IndexOf("`n", $m.Index)
         if ($lineEnd -lt 0) { $lineEnd = $content.Length }

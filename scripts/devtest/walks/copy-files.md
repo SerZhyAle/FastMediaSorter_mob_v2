@@ -1,4 +1,4 @@
-<sub class="doc-stamp">26.11.23 15:16</sub>
+<sub class="doc-stamp">26.12.10 11:27</sub>
 
 # Copy files - select, copy into another folder, check the bytes
 
@@ -27,9 +27,11 @@ reads the tree after: a toast is gone within about three seconds, and the tree r
 
 ### 1. copy.select - choose three files
 
-- Do: open `src` (`walk.ps1 act -TapLabel src -Exact`), then select `walk_a01.jpg`, `walk_a02.jpg`,
-  `walk_a03.jpg` by their checkboxes (`walk.ps1 act -Tap cbSelect -Index <N>` for the first two, the third
-  with `walk.ps1 step -Name copy.selected -Tap cbSelect -Index <N>`; N is read from the digest of the list)
+- Do: open `src` with a frame, so its digest gives the indices
+  (`walk.ps1 step -Name copy.src -TapLabel src -Exact -Settle 2500`), then select `walk_a01.jpg`,
+  `walk_a02.jpg`, `walk_a03.jpg` by their checkboxes (`walk.ps1 act -Tap cbSelect -Index <N>` for the first
+  two, the third with `walk.ps1 step -Name copy.selected -Tap cbSelect -Index <N>`; in Name (A-Z) order
+  a01..a03 are indices 1..3)
 - Expect: selection mode with the three files marked, a header that counts three, and the actions (copy,
   move, rename, delete, share, archive) in a bar within reach. In the grid the checkbox sits on the
   thumbnail's corner by design; judge whether it still leaves the picture readable.
@@ -49,6 +51,10 @@ reads the tree after: a toast is gone within about three seconds, and the tree r
   `walk.ps1 step -Name copy.done-later -Settle 2500`
 - Expect: the first frame shows a sign that the copy ran (a message, a progress), the second the list of
   `src` with the selection cleared and the files still there.
+- A step spends about 15 s on its tree read, so the completion toast (posted a few seconds after the tap)
+  falls between the two frames. Settle "it told the user it finished" from the log:
+  `adb.ps1 shell -Cmd "logcat -d -t 300"` shows `executeCopy: All 3 files processed` and a toast posted for
+  the package. The `-Quick` frame's digest may describe the screen after the dialog closed: trust the frame.
 - Defect if: nothing at all tells the user it finished, the files stay selected, a file vanished from `src`.
 
 ### 4. copy.truth - what is on the disk
@@ -64,15 +70,18 @@ reads the tree after: a toast is gone within about three seconds, and the tree r
 - Do: `walk.ps1 act -Key BACK` to the main screen, then `walk.ps1 step -Name copy.main -Settle 2500 -Scroll down -Bottom`
   and again `walk.ps1 step -Name copy.main-later -Settle 6000`, then open `dst`:
   `walk.ps1 step -Name copy.dst-list -TapLabel dst -Exact -Settle 2500`
-- Expect: the main screen shows three files for `dst` (a count that stays zero is stale), and the list of
-  `dst` holds exactly the three with correct thumbnails and readable names. View mode is kept per folder,
-  so `dst` may open in the other view than `src`.
+- Expect: in list/table view the main screen shows three files for `dst` (a count that stays zero is
+  stale; the grid view shows no per-folder file counts, and in table view tapping a label selects the
+  row rather than opening it), and the list of `dst` holds exactly the three with correct thumbnails and
+  readable names. View mode is kept per folder, so `dst` may open in the other view than `src`.
 - Defect if: the count did not update, a thumbnail that is another file's, a missing file.
 
 ### 6. copy.collision - the same file again
 
 - Do: go back to `src` (`walk.ps1 act -Key BACK`, `walk.ps1 act -TapLabel src -Exact`), select
-  `walk_a01.jpg` only, `walk.ps1 act -Tap actionBrowseCopy`, then
+  `walk_a01.jpg` only (`walk.ps1 act -Tap cbSelect -Index 1`), then
+  `walk.ps1 step -Name copy.collision-chooser -Tap actionBrowseCopy` (the chooser must say "Copying 1 file"),
+  then
   `walk.ps1 step -Name copy.collision -Quick -TapLabel dst -Exact -Settle 300`, then
   `walk.ps1 step -Name copy.collision-later -Settle 2500`
 - Expect: the app notices that `dst` already has a file of that name and tells the user - either by asking

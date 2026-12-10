@@ -20,6 +20,7 @@ import com.sza.fastmediasorter.data.cloud.UnifiedCloudAuthManager
 import com.sza.fastmediasorter.databinding.ActivityAddResourceBinding
 import com.sza.fastmediasorter.domain.model.ResourceType
 import com.sza.fastmediasorter.domain.usecase.intake.DispatchIntakeTextUseCase
+import com.sza.fastmediasorter.ui.addresource.helpers.AddResourceFormRestoreManager
 import com.sza.fastmediasorter.ui.addresource.helpers.AddResourceSftpQrCoordinator
 import com.sza.fastmediasorter.ui.addresource.helpers.CreatedResourcePinManager
 import com.sza.fastmediasorter.ui.addresource.helpers.CreatedResourcePlacementManager
@@ -98,6 +99,7 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
     private lateinit var formManager: AddResourceFormManager
     private lateinit var helper: AddResourceHelper
     private lateinit var watchPromptManager: AddResourceWatchPromptManager
+    private val formRestoreManager by lazy { AddResourceFormRestoreManager(this, viewModel) }
 
     private lateinit var resourceToAddAdapter: com.sza.fastmediasorter.ui.addresource.ResourceToAddAdapter
 
@@ -108,7 +110,7 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
         if (uri != null) {
             Timber.i("FOLDER_PICKER: SAF Selected folder: $uri")
             // A pick pending across a recreation lands before setupViews() builds scanManager.
-            runWhenViewsReady { scanManager.handleSelectedFolderUri(uri) }
+            runWhenFormRestored { scanManager.handleSelectedFolderUri(uri) }
         } else {
             Timber.w("FOLDER_PICKER: SAF User cancelled")
         }
@@ -120,7 +122,7 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
     private val sshKeyFilePickerLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
-        uri?.let { runWhenViewsReady { scanManager.loadSshKeyFromFile(it) } }
+        uri?.let { runWhenFormRestored { scanManager.loadSshKeyFromFile(it) } }
     }
 
     // S0421: .fmscfg has no registered MIME type, so the picker accepts any document.
@@ -144,7 +146,7 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
             )?.let { payload ->
                 // S3041: the same scan reads an embedded-server pairing code; anything else is a companion config.
                 // After setupViews(), which would otherwise reset the SFTP form the pairing code fills.
-                runWhenViewsReady {
+                runWhenFormRestored {
                     if (!sftpQrCoordinator.handle(payload)) viewModel.importCompanionConfigFromQr(payload)
                 }
             }
@@ -159,20 +161,14 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
+        formRestoreManager.readSavedState(savedInstanceState)
 
         // S1331: registered here, not at btnScanNetwork - a recreated activity must have the listener
         // back before the restored discovery dialog resumes, otherwise the picked host is dropped.
         supportFragmentManager.setFragmentResultListener(NetworkDiscoveryDialog.RESULT_KEY, this) { _, bundle ->
             val hostIp = bundle.getString(NetworkDiscoveryDialog.RESULT_HOST_IP)
                 ?: return@setFragmentResultListener
-            forms.smb.etSmbServer.setText(hostIp)
-            viewModel.scanShares(
-                hostIp,
-                forms.smb.etSmbUsername.text?.toString()?.trim().orEmpty(),
-                forms.smb.etSmbPassword.text?.toString()?.trim().orEmpty(),
-                forms.smb.etSmbDomain.text?.toString()?.trim().orEmpty(),
-                forms.smb.etSmbPort.text?.toString()?.trim()?.toIntOrNull() ?: DEFAULT_SMB_PORT
-            )
+            runWhenFormRestored { scanDiscoveredHost(hostIp) }
         }
 
         copyResourceId = intent.getLongExtra(EXTRA_COPY_RESOURCE_ID, -1L).takeIf { it != -1L }
@@ -186,21 +182,46 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
             binding.toolbar.title = getString(R.string.copy_resource_title)
         } ?: run {
             binding.toolbar.title = getString(R.string.add_resource_title)
-            preselectedTab?.let { tab ->
-                binding.root.post {
-                    when (tab) {
-                        com.sza.fastmediasorter.ui.main.ResourceTab.LOCAL -> showLocalFolderOptions()
-                        com.sza.fastmediasorter.ui.main.ResourceTab.SMB -> showSmbFolderOptions()
-                        com.sza.fastmediasorter.ui.main.ResourceTab.FTP_SFTP -> showSftpFolderOptions()
-                        com.sza.fastmediasorter.ui.main.ResourceTab.CLOUD -> showCloudStorageOptions()
-                        // ALL/FAVORITES carry no specific source type, so the type picker would show.
-                        // Apply the same single-option skip as the no-extra path (S0391).
-                        com.sza.fastmediasorter.ui.main.ResourceTab.ALL,
-                        com.sza.fastmediasorter.ui.main.ResourceTab.FAVORITES -> maybeSkipTypeSelection()
-                    }
-                }
-            } ?: binding.root.post { maybeSkipTypeSelection() }
+            // A restored form outranks the entry navigation, which would reset it.
+            if (!formRestoreManager.hasSavedForm) openEntrySection(preselectedTab)
         }
+    }
+
+    override fun onSaveInstanceState(outState: android.os.Bundle) {
+        super.onSaveInstanceState(outState)
+        formRestoreManager.writeState(outState)
+    }
+
+    /** An activity result must land after both the deferred setup and the restored form values. */
+    private fun runWhenFormRestored(action: () -> Unit) {
+        runWhenViewsReady { formRestoreManager.runWhenRestored(action) }
+    }
+
+    private fun openEntrySection(preselectedTab: com.sza.fastmediasorter.ui.main.ResourceTab?) {
+        binding.root.post {
+            when (preselectedTab) {
+                com.sza.fastmediasorter.ui.main.ResourceTab.LOCAL -> showLocalFolderOptions()
+                com.sza.fastmediasorter.ui.main.ResourceTab.SMB -> showSmbFolderOptions()
+                com.sza.fastmediasorter.ui.main.ResourceTab.FTP_SFTP -> showSftpFolderOptions()
+                com.sza.fastmediasorter.ui.main.ResourceTab.CLOUD -> showCloudStorageOptions()
+                // ALL/FAVORITES carry no specific source type, so the type picker would show.
+                // Apply the same single-option skip as the no-extra path (S0391).
+                com.sza.fastmediasorter.ui.main.ResourceTab.ALL,
+                com.sza.fastmediasorter.ui.main.ResourceTab.FAVORITES,
+                null -> maybeSkipTypeSelection()
+            }
+        }
+    }
+
+    private fun scanDiscoveredHost(hostIp: String) {
+        forms.smb.etSmbServer.setText(hostIp)
+        viewModel.scanShares(
+            hostIp,
+            forms.smb.etSmbUsername.text?.toString()?.trim().orEmpty(),
+            forms.smb.etSmbPassword.text?.toString()?.trim().orEmpty(),
+            forms.smb.etSmbDomain.text?.toString()?.trim().orEmpty(),
+            forms.smb.etSmbPort.text?.toString()?.trim()?.toIntOrNull() ?: DEFAULT_SMB_PORT
+        )
     }
 
     /**
@@ -310,8 +331,9 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
             viewModel.addSelectedResources()
         }
 
-        formManager.applyFlavorRestrictions()
+        formManager.applyFlavorRestrictions(isTvExperience())
         forms.setInflationHooks(formInflationHooks)
+        formRestoreManager.restore()
     }
 
     /**
@@ -474,16 +496,32 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
         }
     }
 
-    /** Barcode/QR import needs a camera; camera-less devices (incl. VR headsets) fall back to file import. */
+    private var isTvProfile: Boolean = false
+
+    private fun isTvExperience(): Boolean = isTvDevice() || isTvProfile
+
+    /** Barcode/QR import needs a camera and makes no sense on TV hardware or TV / media box profiles. */
     private fun isBarcodeImportAvailable(): Boolean =
-        packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)
+        !isTvExperience() && packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)
 
     override fun observeData() {
         copyResourceId?.let { viewModel.loadResourceForCopy(it) }
 
+        collectOnLifecycle(viewModel.isTvProfile) { tvProfile ->
+            if (isTvProfile != tvProfile) {
+                isTvProfile = tvProfile
+                val isTv = isTvExperience()
+                formManager.applyFlavorRestrictions(isTv)
+                val barcodeAvailable = isBarcodeImportAvailable()
+                binding.btnImportFromBarcode.isVisible = barcodeAvailable
+                forms.sftpOrNull?.btnSftpScanCompanionQr?.isVisible = barcodeAvailable
+            }
+        }
+
         collectOnLifecycle(viewModel.state) { state ->
             val localResources = state.resourcesToAdd.filter { it.type == ResourceType.LOCAL }
 
+            resourceToAddAdapter.setSizeFilteredOutByPath(state.sizeFilteredOutByPath)
             resourceToAddAdapter.submitList(localResources)
             resourceToAddAdapter.setSelectedPaths(state.selectedPaths)
             renderLocalResources(state)
@@ -504,17 +542,7 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
                     event.isSuccess,
                     event.presentedFingerprint
                 )
-                is AddResourceEvent.LoadResourceForCopy -> {
-                    Timber.d("LoadResourceForCopy event: ${event.resource.name}, type=${event.resource.type}")
-                    helper.preFillResourceData(
-                        event.resource,
-                        event.username,
-                        event.password,
-                        event.domain,
-                        event.sshKey,
-                        event.sshPassphrase
-                    )
-                }
+                is AddResourceEvent.LoadResourceForCopy -> prefillCopy(event)
                 is AddResourceEvent.ResourcesAdded -> routeResourcesAdded(event.createdResourceIds)
                 AddResourceEvent.ShowNoSharesFound -> connectionManager.showNoSharesFoundDialog()
                 is AddResourceEvent.ShowSharePicker -> connectionManager.showSharePickerDialog(
@@ -528,6 +556,20 @@ class AddResourceActivity : BaseActivity<ActivityAddResourceBinding>() {
         }
 
         connectionManager.observeAuthEvents()
+    }
+
+    /** A restored form already holds the source values plus the user's edits, so it is left alone. */
+    private fun prefillCopy(event: AddResourceEvent.LoadResourceForCopy) {
+        if (formRestoreManager.hasSavedForm) return
+        Timber.d("LoadResourceForCopy event: ${event.resource.name}, type=${event.resource.type}")
+        helper.preFillResourceData(
+            event.resource,
+            event.username,
+            event.password,
+            event.domain,
+            event.sshKey,
+            event.sshPassphrase
+        )
     }
 
     /** Writes only to an inflated local form; the form's inflation hook replays the current state. */

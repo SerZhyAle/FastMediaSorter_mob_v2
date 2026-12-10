@@ -50,15 +50,9 @@ class SettingsSearchDeviceFeatureGateTest {
     }
 
     @Test
-    fun `suppresses in-app ocr picker rows when OCR unsupported on device`() {
-        assertFalse(decide("rowOcrFontSize", supportsOcr = false))
-        assertFalse(decide("rowOcrFontFamily", supportsOcr = false))
-    }
-
-    @Test
-    fun `keeps in-app ocr picker rows when OCR supported on device`() {
-        assertTrue(decide("rowOcrFontSize", supportsOcr = true))
-        assertTrue(decide("rowOcrFontFamily", supportsOcr = true))
+    fun `keeps font rows when OCR unsupported on device`() {
+        assertTrue(decide("rowOcrFontSize", supportsOcr = false))
+        assertTrue(decide("rowOcrFontFamily", supportsOcr = false))
     }
 
     @Test

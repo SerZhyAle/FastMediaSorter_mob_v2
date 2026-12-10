@@ -266,8 +266,10 @@ object LocaleHelper {
      * must be seen at once) and expires after [SNAPSHOT_MEMO_TTL_MS], which is what keeps the S3092
      * guarantee for a caller holding an unchanged snapshot: [getLanguage] itself is untouched and
      * remains an unconditional fresh read.
+     *
+     * S5486: suspending, so collectors waiting for the first reader's answer release their thread.
      */
-    fun getLanguageForSnapshot(snapshot: Any, context: Context): String =
+    suspend fun getLanguageForSnapshot(snapshot: Any, context: Context): String =
         snapshotLanguageMemo.getOrRead(snapshot, languageRevisionState.value) { getLanguage(context) }
 
     private fun logLanguageRead(source: String, languageCode: String) {
