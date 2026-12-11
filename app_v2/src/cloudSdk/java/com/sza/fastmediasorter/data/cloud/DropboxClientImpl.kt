@@ -703,7 +703,6 @@ class DropboxClientImpl @Inject constructor(
                 val parentPath = normalizeDropboxPath(parentFolderId)
                 val filePath = if (parentPath.isEmpty()) "/$fileName" else "$parentPath/$fileName"
                 val writeMode = if (overwrite) WriteMode.OVERWRITE else WriteMode.ADD
-                Timber.d("S5518: dropbox upload fileSize=$fileSize overwrite=$overwrite")
 
                 // CLOUD-SOURCES 0.1 rule 4: >150 MiB uploads use 4 MiB upload sessions; smaller files
                 // use a single uploadBuilder call without retrying an already-consumed stream.

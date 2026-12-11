@@ -11,7 +11,6 @@ import com.sza.fastmediasorter.ui.share.helpers.LinkDestinationOption
 import com.sza.fastmediasorter.ui.share.helpers.LinkDestinationOptions
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.first
-import timber.log.Timber
 import java.time.Instant
 import javax.inject.Inject
 
@@ -63,7 +62,6 @@ class ReceiveShareViewModel @Inject constructor(
      * path (S5241) shows no window where the person would notice.
      */
     suspend fun accountIdForDownload(host: String): String? {
-        Timber.d("S5281: silent account pick host=%s", host)
         return authSessionRepository.listAccountsForHost(host)
             .filter { !it.isDismissed && it.hasSessionCookie }
             .maxByOrNull { it.lastUsedAt ?: Instant.MIN }

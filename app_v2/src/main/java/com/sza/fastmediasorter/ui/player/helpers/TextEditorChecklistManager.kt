@@ -11,7 +11,6 @@ import com.sza.fastmediasorter.domain.notes.NoteChecklistDocument
 import com.sza.fastmediasorter.domain.notes.NoteChecklistItem
 import com.sza.fastmediasorter.domain.notes.NoteChecklistItemState
 import com.sza.fastmediasorter.ui.common.showSoftInputImplicitly
-import timber.log.Timber
 
 /**
  * Manages the interactive checklist surface inside [TextViewerManager]'s editor (S5285).
@@ -158,7 +157,6 @@ internal class TextEditorChecklistManager(
             }
         }
         if (nextState == null) return
-        Timber.d("S5285: checklist cycleItemState id=$id nextState=$nextState")
         currentDocument = currentDocument.copy(items = updatedItems)
         syncCanonicalBuffer(NoteChecklistCodec.serialize(currentDocument))
         submitListAndCounter()
@@ -232,7 +230,6 @@ internal class TextEditorChecklistManager(
         safeViews.textChecklistContainer.isVisible = true
         updateModeToggleUi()
         submitListAndCounter()
-        Timber.d("S5285: renderList items=${currentDocument.items.size} counter=${safeViews.tvEditorCursorPos.text}")
     }
 
     private fun ensureRecyclerAttached() {

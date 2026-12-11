@@ -152,7 +152,6 @@ class PhoneWearListenerService : WearableListenerService() {
     // The Data Layer only binds this service (WearableListenerService handles no start command), so a
     // start carries no work whatever action it names - but a foreground start must still be answered.
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        Timber.d("S5460: start command received, action=${intent?.action}")
         WearListenerStartGuard.answerAndStop(this, startId)
         return START_NOT_STICKY
     }

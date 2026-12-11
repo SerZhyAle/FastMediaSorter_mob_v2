@@ -268,7 +268,6 @@ class InvisibleWebViewExtractionStrategy @Inject constructor(
         imagesOnly && shouldInspectEmbeddedJson(url) -> {
             val carouselFallback = selectMetaCarouselFallbackBatch(batchCandidates)
             if (carouselFallback.size >= 2) {
-                Timber.d("S5530: meta carousel image batch count=%d", carouselFallback.size)
                 OpenResult.Batch(
                     items = carouselFallback.take(MAX_BATCH_ITEMS).map { SiteBatchItem(url = it.url) },
                 )
@@ -556,7 +555,6 @@ class InvisibleWebViewExtractionStrategy @Inject constructor(
                         baseUri != requestedUrl
                     ) {
                         val ssrCandidates = fetchSsrEmbeddedCandidates(baseUri)
-                        Timber.d("S5530: ssr embedded-json refetch count=%d", ssrCandidates.size)
                         ssrCandidates
                     } else {
                         domEmbedded
