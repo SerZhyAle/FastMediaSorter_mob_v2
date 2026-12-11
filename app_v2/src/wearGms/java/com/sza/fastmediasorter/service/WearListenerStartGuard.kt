@@ -4,8 +4,6 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
-import android.content.pm.ServiceInfo
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import com.sza.fastmediasorter.R
 import com.sza.fastmediasorter.core.notification.NotificationIcons
@@ -36,18 +34,12 @@ internal object WearListenerStartGuard {
         service.stopSelf(startId)
     }
 
+    // The two-argument call takes the type the manifest declares: shortService in noLegal. The standard
+    // manifest removes it, and on API 34+ the call then throws a ForegroundServiceTypeException (an
+    // IllegalStateException), which answerAndStop() catches; a typed call would throw an uncaught
+    // IllegalArgumentException there instead.
     private fun enterForeground(service: Service) {
-        val notification = buildNotification(service)
-        // targetSdk 34+ rejects a typeless foreground start, and shortService needs no type permission.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            service.startForeground(
-                NotificationIds.WEAR_LISTENER_START_GUARD,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE
-            )
-        } else {
-            service.startForeground(NotificationIds.WEAR_LISTENER_START_GUARD, notification)
-        }
+        service.startForeground(NotificationIds.WEAR_LISTENER_START_GUARD, buildNotification(service))
     }
 
     private fun buildNotification(service: Service): Notification {

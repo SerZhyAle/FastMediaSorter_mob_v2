@@ -11,9 +11,18 @@
     SPECIAL_USE declarations. The relocated SPECIAL_USE block lives in
     src/standardScreenCapture/AndroidManifest.xml; the shared engine in src/screenCapture/AndroidManifest.xml.
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application>
+        <!--
+            The standard store build never gains a foreground-service type over the previous release
+            (assert-fgs-types-vs-previous.ps1), so the wearGms overlay's shortService type stays in
+            noLegal. Without it WearListenerStartGuard cannot go foreground on API 34+ and only stops.
+        -->
+        <service
+            android:name="com.sza.fastmediasorter.service.PhoneWearListenerService"
+            tools:remove="android:foregroundServiceType" />
         <!--
             S2551: where the owner's "allow the watch to see this camera" tap lands. Declared for the
             standard flavor only - noLegal answers the same question from a standing switch and ships
