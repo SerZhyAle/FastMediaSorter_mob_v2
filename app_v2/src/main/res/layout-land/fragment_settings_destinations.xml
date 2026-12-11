@@ -1260,36 +1260,46 @@
 
                     <!-- S0435: Screen-gestures extracted into its own collapsible group below (after this OS-interaction card). -->
 
-                    <!-- Add-widget picker + default-apps launcher: OS-interaction actions on one row at the end of the group (landscape). -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
+                    <!-- S5535: COLLAPSIBLE-GROUP 1.4 item G - add-widget pickers and the default-apps launcher are commands of the whole body, one wrapping row. -->
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/margin_small"
-                        android:baselineAligned="false"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:layout_marginTop="@dimen/margin_small">
+                        <androidx.constraintlayout.helper.widget.Flow
+                            android:id="@+id/flowOsInteractionCommands"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            app:constraint_referenced_ids="buttonAddHomeWidget,buttonAddLauncherWidget,btnOpenDefaultAppsDialog"
+                            app:flow_wrapMode="chain"
+                            app:flow_horizontalStyle="packed"
+                            app:flow_horizontalBias="0"
+                            app:flow_verticalAlign="top"
+                            app:flow_horizontalGap="@dimen/token_spacing_8"
+                            app:flow_verticalGap="@dimen/token_spacing_8"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintBottom_toBottomOf="parent" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/buttonAddHomeWidget"
                             style="@style/Widget.FastMediaSorter.SettingsButton.Tonal"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="@dimen/margin_small"
                             android:clickable="true"
                             android:focusable="true"
                             android:text="@string/settings_add_home_widget_title"
                             app:icon="@drawable/ic_add"
                             app:iconGravity="start" />
 
-                        <!-- S1170: same picker, other destination - the launcher's own desktop instead of
-                             the Android home screen. Hidden unless launcher mode is on, via the injected
-                             LauncherModeContract (never a BuildConfig flavor guard - this is src/main). -->
+                        <!-- S1170: same picker, other destination - the launcher's own desktop instead of the
+                             Android home screen. Hidden unless launcher mode is on, via the injected
+                             LauncherModeContract (never a BuildConfig flavor guard - this file is src/main). -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/buttonAddLauncherWidget"
                             style="@style/Widget.FastMediaSorter.SettingsButton.Tonal"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="@dimen/margin_small"
                             android:clickable="true"
                             android:focusable="true"
                             android:text="@string/settings_add_launcher_widget"
@@ -1307,8 +1317,7 @@
                             android:focusable="true"
                             android:text="@string/settings_open_default_apps_dialog"
                             android:textAllCaps="false" />
-
-                    </LinearLayout>
+                    </androidx.constraintlayout.widget.ConstraintLayout>
 
                     <!-- S1051: accessibility-shortcut control (relocated from the edge-gesture dialog); visibility follows the silent-capture capability (noLegal), tap opens the OS accessibility screen with the S0449 fallback. Anchored at the very bottom of the OS-interaction group, directly above the screen-gestures group. -->
                     <TextView
@@ -1321,39 +1330,58 @@
                         android:textSize="@dimen/toggler_desc_text_size"
                         android:textColor="@color/text_color_secondary" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnOpenAccessibilitySettings"
-                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                        android:layout_width="wrap_content"
+                    <!-- S5535: COLLAPSIBLE-GROUP 1.4 item G - the shortcut buttons form one wrapping row under their one-line hint. -->
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="@dimen/margin_small"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:text="@string/setting_screenshot_accessibility_shortcut_button"
-                        android:textAllCaps="false" />
+                        android:layout_marginBottom="@dimen/margin_small">
+                        <androidx.constraintlayout.helper.widget.Flow
+                            android:id="@+id/flowAccessibilityCommands"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            app:constraint_referenced_ids="btnOpenAccessibilitySettings,btnDisableAccessibilityService,btnOpenDevSettings"
+                            app:flow_wrapMode="chain"
+                            app:flow_horizontalStyle="packed"
+                            app:flow_horizontalBias="0"
+                            app:flow_verticalAlign="top"
+                            app:flow_horizontalGap="@dimen/token_spacing_8"
+                            app:flow_verticalGap="@dimen/token_spacing_8"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintBottom_toBottomOf="parent" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnDisableAccessibilityService"
-                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="@dimen/margin_small"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:text="@string/accessibility_service_disable_now"
-                        android:textAllCaps="false"
-                        android:visibility="gone" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnOpenAccessibilitySettings"
+                            style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:text="@string/setting_screenshot_accessibility_shortcut_button"
+                            android:textAllCaps="false" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnOpenDevSettings"
-                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="@dimen/margin_small"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:text="@string/dev_options_shortcut"
-                        android:textAllCaps="false" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDisableAccessibilityService"
+                            style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:text="@string/accessibility_service_disable_now"
+                            android:textAllCaps="false"
+                            android:visibility="gone" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnOpenDevSettings"
+                            style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:text="@string/dev_options_shortcut"
+                            android:textAllCaps="false" />
+                    </androidx.constraintlayout.widget.ConstraintLayout>
 
                 </LinearLayout>
             </LinearLayout>

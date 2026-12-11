@@ -798,39 +798,61 @@
                         app:str_title="@string/external_control_switch"
                         app:str_subtitle="@string/external_control_switch_note" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnOpenExternalControl"
-                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:nextFocusUp="@id/rowRemoteControlEnabled"
-                        android:nextFocusDown="@id/btnSftpExchangeFoldersPortal"
-                        android:text="@string/external_control_open" />
+                    <!-- S5535: COLLAPSIBLE-GROUP 1.4 item G - the three page openers are commands of the whole body, one wrapping row after its last row (the landscape twin already keeps them in one row). -->
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+                        <androidx.constraintlayout.helper.widget.Flow
+                            android:id="@+id/flowSftpExchangePortals"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            app:constraint_referenced_ids="btnOpenExternalControl,btnSftpExchangeFoldersPortal,btnSftpExchangePortal"
+                            app:flow_wrapMode="chain"
+                            app:flow_horizontalStyle="packed"
+                            app:flow_horizontalBias="0"
+                            app:flow_verticalAlign="top"
+                            app:flow_horizontalGap="@dimen/token_spacing_8"
+                            app:flow_verticalGap="@dimen/token_spacing_8"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintBottom_toBottomOf="parent" />
 
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnOpenExternalControl"
+                            style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:nextFocusUp="@id/rowRemoteControlEnabled"
+                            android:nextFocusRight="@id/btnSftpExchangeFoldersPortal"
+                            android:text="@string/external_control_open" />
 
-                    <!-- S4273: SITE-STRUCTURE 0.2 item E - the page of the folders this section publishes through the server. -->
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnSftpExchangeFoldersPortal"
-                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:focusable="true"
-                        android:clickable="true"
-                        android:nextFocusUp="@id/btnOpenExternalControl"
-                        android:nextFocusDown="@id/btnSftpExchangePortal"
-                        android:text="@string/exchange_portal_link_folders_exchange_server" />
+                        <!-- S4273: SITE-STRUCTURE 0.2 item E - the page of the folders this section publishes through the server. -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSftpExchangeFoldersPortal"
+                            style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:focusable="true"
+                            android:clickable="true"
+                            android:nextFocusUp="@id/rowRemoteControlEnabled"
+                            android:nextFocusLeft="@id/btnOpenExternalControl"
+                            android:nextFocusRight="@id/btnSftpExchangePortal"
+                            android:text="@string/exchange_portal_link_folders_exchange_server" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnSftpExchangePortal"
-                        style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:focusable="true"
-                        android:clickable="true"
-                        android:nextFocusUp="@id/btnSftpExchangeFoldersPortal"
-                        android:text="@string/exchange_portal_link_home_network" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSftpExchangePortal"
+                            style="@style/Widget.FastMediaSorter.SettingsButton.Outlined"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:focusable="true"
+                            android:clickable="true"
+                            android:nextFocusUp="@id/rowRemoteControlEnabled"
+                            android:nextFocusLeft="@id/btnSftpExchangeFoldersPortal"
+                            android:text="@string/exchange_portal_link_home_network" />
+                    </androidx.constraintlayout.widget.ConstraintLayout>
 
                 </LinearLayout>
             </LinearLayout>
