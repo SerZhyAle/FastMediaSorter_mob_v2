@@ -29,4 +29,14 @@ if (-not (Test-Path -LiteralPath $checker)) {
 }
 
 & pwsh -NoProfile -File $checker -RepoRoot $repoRoot
-exit $LASTEXITCODE
+$code = $LASTEXITCODE
+if ($code -eq 0) {
+    Write-Host 'assert-wear-listing-surfaces: PASS - every listing language matches the declared surfaces' -ForegroundColor Green
+    exit 0
+}
+if ($code -eq 1) {
+    Write-Host 'assert-wear-listing-surfaces: FAIL - a listing language misses or over-claims a declared surface' -ForegroundColor Red
+    exit 1
+}
+Write-Host "assert-wear-listing-surfaces: COULD NOT VERIFY - the canon checker exited $code" -ForegroundColor Yellow
+exit 2

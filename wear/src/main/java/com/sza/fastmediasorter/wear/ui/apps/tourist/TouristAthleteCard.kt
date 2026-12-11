@@ -32,7 +32,6 @@ import com.sza.fastmediasorter.wear.ui.common.wearEdgeAffordanceClearance
 import com.sza.fastmediasorter.wear.ui.common.wearIsCompactScreen
 import com.sza.fastmediasorter.wear.ui.common.wearScreenInsets
 import com.sza.fastmediasorter.wear.ui.theme.WearAppTheme
-import java.util.Locale
 
 private const val SHORT_LABEL_LENGTH = 3
 private val SQUARE_VERTICAL_PADDING = 4.dp
@@ -142,7 +141,7 @@ private fun AthleteTitle(
     horizontalInset: Dp,
 ) {
     WearFitText(
-        text = title.uppercase(Locale.getDefault()),
+        text = title.uppercase(LocalConfiguration.current.locales[0]),
         style = MaterialTheme.typography.caption2.copy(
             color = accentColor,
             fontWeight = FontWeight.Bold,
@@ -317,7 +316,7 @@ private fun formatAthleteMetric(
         TouristMetricType.STEPS -> Triple(
             "Steps",
             "${state.stepCount}",
-            stringResource(R.string.wear_tourist_metric_steps).lowercase(Locale.getDefault()),
+            stringResource(R.string.wear_tourist_metric_steps).lowercase(LocalConfiguration.current.locales[0]),
         )
         TouristMetricType.TRIP_DISTANCE -> formatAthleteDistance(state.tripDistanceMeters, isMetric)
         TouristMetricType.HEART_RATE -> Triple(

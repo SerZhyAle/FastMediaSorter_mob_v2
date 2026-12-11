@@ -105,11 +105,12 @@ class DeviceVolumeSetRemoteVerb @Inject constructor(
         }
     }
 
+    // Flags 0 on every call below: a remote change shows no volume panel and plays no sound on the target.
     private fun apply(audio: AudioManager, stream: String, streamType: Int, mute: Boolean): JsonObject {
         audio.adjustStreamVolume(
             streamType,
             if (mute) AudioManager.ADJUST_MUTE else AudioManager.ADJUST_UNMUTE,
-            FLAGS_NONE,
+            0,
         )
         return result(audio, stream, streamType)
     }
@@ -122,7 +123,7 @@ class DeviceVolumeSetRemoteVerb @Inject constructor(
         max: Int,
     ): JsonObject {
         val target = (level.coerceIn(PERCENT_MIN, PERCENT_MAX) * max / PERCENT_DIVISOR.toDouble()).roundToInt()
-        audio.setStreamVolume(streamType, target, FLAGS_NONE)
+        audio.setStreamVolume(streamType, target, 0)
         return result(audio, stream, streamType)
     }
 
@@ -138,7 +139,7 @@ class DeviceVolumeSetRemoteVerb @Inject constructor(
             audio.adjustStreamVolume(
                 streamType,
                 if (bounded > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
-                FLAGS_NONE,
+                0,
             )
         }
         return result(audio, stream, streamType)
@@ -165,7 +166,6 @@ class DeviceVolumeSetRemoteVerb @Inject constructor(
         const val PERCENT_MAX = 100
         const val DELTA_PERCENT_MIN = -100
         const val PERCENT_DIVISOR = 100
-        const val FLAGS_NONE = 0
         val SPEC = RemoteVerbSpec(
             name = NAME,
             summary = "Set this device's volume by level, by change or by mute.",

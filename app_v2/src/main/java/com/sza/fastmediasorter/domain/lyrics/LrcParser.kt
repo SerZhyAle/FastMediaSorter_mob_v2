@@ -9,7 +9,7 @@ object LrcParser {
     private val TIME_STAMP = Regex("""\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?]""")
     private val TAG = Regex("""^\[([a-zA-Z]+):(.*)]$""")
     private val WORD_STAMP = Regex("""<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>""")
-    private const val BOM = '﻿'
+    private const val BOM = '\uFEFF'
     private const val MS_PER_SECOND = 1000L
     private const val SECONDS_PER_MINUTE = 60L
     private const val CENTIS_DIGITS = 2

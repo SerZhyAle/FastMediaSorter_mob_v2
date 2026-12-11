@@ -4,6 +4,7 @@
   S5382 - fire foreign and malformed inbound intents at an installed build on an emulator.
 
 .DESCRIPTION
+  Manual tool: run by an agent or the owner on a free emulator to probe inbound intent handling; no gate or build invokes it.
   Builds a case list from the INSTALLED package's own manifest (read with aapt2, because
   `dumpsys package` does not print the exported flag per component), then fires:
     view    "Open with": no data, unsupported MIME, file:// URIs (good, missing, corrupt, empty),

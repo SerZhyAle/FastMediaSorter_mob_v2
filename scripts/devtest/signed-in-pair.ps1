@@ -140,7 +140,7 @@ switch ($Verb) {
             if (-not (Test-AvdExists $avd)) { Stop-Unverified "$($avd.Name) does not exist - run -Verb Ensure" }
         }
         & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'device-lease.ps1') -Verb Claim -Id $leaseIds -Reason 'signed-in-pair'
-        if ($LASTEXITCODE -eq 3) { exit 3 }
+        if ($LASTEXITCODE -eq 3) { Write-Host 'signed-in-pair: another session holds one of the device leases'; exit 3 }
         if ($LASTEXITCODE -ne 0) { Stop-Unverified 'device lease claim failed' }
         $emulator = Join-Path $sdk 'emulator\emulator.exe'
         if (-not (Test-Path $emulator)) { Stop-Unverified 'emulator.exe not found' }

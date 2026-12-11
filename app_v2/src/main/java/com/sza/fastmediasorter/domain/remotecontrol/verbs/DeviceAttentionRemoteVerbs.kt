@@ -25,6 +25,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -189,18 +190,28 @@ class DeviceNotifyRemoteVerb @Inject constructor(
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH),
         )
-        NotificationManagerCompat.from(context).notify(
-            NOTIFICATION_ID,
-            NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(NotificationIcons.STATUS_BAR)
-                .setContentTitle(title)
-                .setContentText(text ?: "")
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setSilent(!sound)
-                .setAutoCancel(true)
-                .build(),
-        )
-        return RemoteCommandAnswer.done(JsonObject().apply { addProperty(ARG_TITLE, title) })
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(NotificationIcons.STATUS_BAR)
+            .setContentTitle(title)
+            .setContentText(text ?: "")
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setSilent(!sound)
+            .setAutoCancel(true)
+            .build()
+        val posted = try {
+            NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
+            true
+        } catch (e: SecurityException) {
+            // POST_NOTIFICATIONS revoked after available() offered the verb: the controller is told
+            // the target refused rather than receiving a "done" for a notification nobody sees.
+            Timber.i(e, "DeviceNotifyRemoteVerb: post refused - POST_NOTIFICATIONS not granted")
+            false
+        }
+        return if (posted) {
+            RemoteCommandAnswer.done(JsonObject().apply { addProperty(ARG_TITLE, title) })
+        } else {
+            RemoteCommandAnswer.notPermitted()
+        }
     }
 
     companion object {

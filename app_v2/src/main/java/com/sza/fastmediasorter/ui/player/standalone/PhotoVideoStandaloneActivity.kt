@@ -285,6 +285,9 @@ class PhotoVideoStandaloneActivity :
     // S0393 U1: Picture-in-Picture, ported from legacy StandalonePlayerActivity.
     private var pipManager: com.sza.fastmediasorter.ui.player.helpers.PictureInPictureManager? = null
 
+    // Latest enablePictureInPicture value; null until the settings flow first emits.
+    private var pipSettingEnabled: Boolean? = null
+
     // S2026: the immersive-fullscreen claim held when PiP started, re-asserted when PiP ends.
     private var wasFullscreenBeforePip = false
 
@@ -1125,8 +1128,12 @@ class PhotoVideoStandaloneActivity :
             )
         }
         // S0763: keep the 3D/VR master-toggle snapshot current for the playback control dialog.
+        // The PiP button follows the same flow here, collected once from onCreate: setupPictureInPicture()
+        // is reached from onStart() through the video rebuild, where a collector would repeat per start.
         collectOnLifecycle(standaloneHostFactory.settingsRepository.getSettings()) { settings ->
             cached3dVrEnabled = !settings.disable3dVr
+            pipSettingEnabled = settings.enablePictureInPicture
+            pipManager?.setupPipButton(settings.enablePictureInPicture, isAudio = false)
         }
     }
 
@@ -1175,9 +1182,7 @@ class PhotoVideoStandaloneActivity :
             isVideoPlaying = { viewManager.getExoPlayer()?.isPlaying == true },
         )
         pipManager = manager
-        collectOnLifecycle(standaloneHostFactory.settingsRepository.getSettings()) { settings ->
-            manager.setupPipButton(settings.enablePictureInPicture, isAudio = false)
-        }
+        pipSettingEnabled?.let { manager.setupPipButton(it, isAudio = false) }
     }
 
     override fun onUserLeaveHint() {

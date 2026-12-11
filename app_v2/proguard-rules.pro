@@ -801,3 +801,23 @@
 -keepclassmembernames enum com.sza.fastmediasorter.ui.wearresources.ResourceCategory {
     <fields>;
 }
+# RemoteTransport.name is the transport field of RemoteSentCommandStore's JSON and is read back by name,
+# so a rename drops the transport of every sent command the phone still lists.
+-keepclassmembernames enum com.sza.fastmediasorter.domain.remotecontrol.controller.RemoteTransport {
+    <fields>;
+}
+# AddResourceFormRestoreManager.Section.name is stored in the Add Resource form's saved state and read
+# back by name after process death, which can span an app update.
+-keepclassmembernames enum com.sza.fastmediasorter.ui.addresource.helpers.AddResourceFormRestoreManager$Section {
+    <fields>;
+}
+# These three reach diagnostic logs by name; pinned so a release log names the reason or source itself.
+-keepclassmembernames enum com.sza.fastmediasorter.ui.player.helpers.VideoPlaybackErrorReason {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.data.link.HtmlMediaCandidate$Source {
+    <fields>;
+}
+-keepclassmembernames enum com.sza.fastmediasorter.ui.player.VideoPosterExtractor$Source {
+    <fields>;
+}

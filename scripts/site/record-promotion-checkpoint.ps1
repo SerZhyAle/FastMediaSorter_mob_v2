@@ -4,6 +4,7 @@
     Write a dated promotion checkpoint file from GitHub repository, release and traffic counters (S1268 step 0.2).
 
 .DESCRIPTION
+    Manual tool: run by an agent or the owner when a promotion checkpoint is due; no gate or build invokes it.
     Collects repository metadata (stars, forks, open issues, description, homepage, topics, license,
     usesCustomOpenGraphImage), release counts and asset download sums (excluding .sha256 checksum files),
     and repository traffic (views, clones, referrers - marked unavailable when GitHub returns 403/404)

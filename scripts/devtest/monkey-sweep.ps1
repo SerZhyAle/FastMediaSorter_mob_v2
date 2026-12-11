@@ -4,6 +4,7 @@
     Seeded adb monkey sweep, one app section per run, on an emulator.
 
 .DESCRIPTION
+    Manual tool: run by an agent or the owner on a free emulator to hunt crashes and ANRs; no gate or build invokes it.
     For every section and seed in monkey-seeds.json: force-stop the app, start the section's
     activity, run `monkey -s <seed>`, then collect what broke - monkey's own CRASH / NOT
     RESPONDING block, the logcat crash buffer and any new
@@ -144,6 +145,6 @@ Invoke-Adb shell wm user-rotation free | Out-Null
 Invoke-Adb shell pm enable $leakLauncher | Out-Null
 Invoke-Adb shell am force-stop $package | Out-Null
 "findings=$findings incomplete=$incomplete out=$OutDir" | Tee-Object -FilePath $summary -Append
-if ($findings -gt 0) { exit 1 }
-if ($incomplete -gt 0) { exit 2 }
+if ($findings -gt 0) { Write-Host "monkey-sweep: FAIL - $findings crash/ANR finding(s), summary $summary"; exit 1 }
+if ($incomplete -gt 0) { Write-Host "monkey-sweep: COULD NOT VERIFY - $incomplete run(s) incomplete, summary $summary"; exit 2 }
 exit 0

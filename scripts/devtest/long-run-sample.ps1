@@ -4,6 +4,7 @@
     Sample memory and frame statistics of a long-running app session on an emulator.
 
 .DESCRIPTION
+    Manual tool: run by an agent or the owner around a long playback or slideshow session; no gate or build invokes it.
     Start the scenario in the app first (slideshow, video on repeat, radio), then:
 
       -Verb Start   pushes a sampler that runs ON THE DEVICE, so it needs no live host process.

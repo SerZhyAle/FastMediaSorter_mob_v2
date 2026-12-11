@@ -44,7 +44,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.os.ConfigurationCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -999,8 +998,7 @@ private fun ScalingLazyListScope.streamCollectionFilterChoices(
         // The locale is read inside the label lambda, because reading LocalConfiguration is itself
         // composable and this section function is not.
         labelOf = { collectionId ->
-            val locale = ConfigurationCompat.getLocales(LocalConfiguration.current).get(0)
-                ?: java.util.Locale.getDefault()
+            val locale = LocalConfiguration.current.locales[0]
             collectionId
                 ?.let { id -> state.availableCollections.firstOrNull { it.id == id } }
                 ?.let { collection -> collection.displayName(locale) }
