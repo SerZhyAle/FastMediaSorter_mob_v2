@@ -3,7 +3,6 @@ package com.sza.fastmediasorter.data.repository.settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
@@ -15,12 +14,10 @@ import com.sza.fastmediasorter.data.remote.exchange.ExchangePinRecorder
 import com.sza.fastmediasorter.domain.model.DeviceExchangeAccountEntry
 import com.sza.fastmediasorter.domain.model.DeviceExchangeOutgoingRule
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import timber.log.Timber
-import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -36,14 +33,7 @@ class DeviceExchangeAccountStore @Inject constructor(
     private val dataStore: DataStore<Preferences>,
 ) : ExchangePinRecorder {
 
-    // Long-lived app-scope collectors (announcer, cast coordinator) read this flow: an unhandled read failure
-    // there is an uncaught exception on an IO thread. Writes go through edit() and are not affected.
     val entries: Flow<List<DeviceExchangeAccountEntry>> = dataStore.data
-        .catch { exception ->
-            if (exception !is IOException) throw exception
-            Timber.w(exception, "Exchange account entries could not be read; treating them as none")
-            emit(emptyPreferences())
-        }
         .map { it[keyEntries] }
         .distinctUntilChanged()
         .map(::decode)
